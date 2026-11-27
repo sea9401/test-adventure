@@ -1,5 +1,6 @@
 import { db } from "@/db";
-import { growthGuideStep } from "@/adventure/data/v2/growthGuide";
+import { growthGuideEquipOffer, growthGuideStep } from "@/adventure/data/v2/growthGuide";
+import { parseEquipmentSave } from "@/adventure/data/v2/v2Equipment";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { readSave } from "@/lib/server/savesKv";
 import {
@@ -51,5 +52,11 @@ export async function GET() {
     craftingRaw: {},
     extras: NO_EXTRAS,
   });
-  return Response.json({ ok: true, step: growthGuideStep(ctx, parseClaimed(guideRaw)) });
+  const step = growthGuideStep(ctx, parseClaimed(guideRaw));
+  // 장비는 무장하기 단계에서만 읽는다. 그 밖의 단계는 지금처럼 세이브 네 개로 끝난다.
+  if (step?.id === "g_equip" && step.status === "active") {
+    const equipment = parseEquipmentSave(await readSave(db, userId, "equipment.v2", {}));
+    return Response.json({ ok: true, step: { ...step, equipOffer: growthGuideEquipOffer(step, equipment) } });
+  }
+  return Response.json({ ok: true, step });
 }

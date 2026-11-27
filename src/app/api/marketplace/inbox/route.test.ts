@@ -172,6 +172,28 @@ describe("GET /api/marketplace/inbox", () => {
     expect(cosmeticMocks.avatarIds).toEqual([["u2"]]);
   });
 
+  it("거래소 체결 우편은 이름뿐 아니라 보낸 계정 식별자도 내려 주지 않는다", async () => {
+    const anonymousSale = {
+      ...pendingReward,
+      id: 9,
+      kind: "sale_proceeds",
+      fromName: "구매자",
+      fromUserId: "u-buyer",
+    };
+    mocks.results.push([pendingMessage, anonymousSale], []);
+
+    const response = await GET(new Request("http://t/api/marketplace/inbox"));
+    const json = await response.json();
+    const sale = json.items.find((item: { id: number }) => item.id === 9);
+    const message = json.items.find((item: { id: number }) => item.id === 1);
+
+    expect(sale.fromName).toBeNull();
+    expect(sale.fromUserId).toBeNull();
+    expect(JSON.stringify(sale)).not.toContain("u-buyer");
+    // 사람이 보낸 쪽지는 차단·답장에 쓰이므로 그대로 둔다.
+    expect(message.fromUserId).toBe("u2");
+  });
+
   it("보낸 우편에는 받는 사람의 프사를 붙인다", async () => {
     mocks.results.push([
       {

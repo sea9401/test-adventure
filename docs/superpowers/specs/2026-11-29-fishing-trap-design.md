@@ -93,8 +93,8 @@
 - 코인과 어획물 한도 계산은 지금의 `applyCatchCoin`과 어획물 하루 집계를 여러 마리 단위로 쓸 수 있게 넓힌다.
 - 경제 기록: `life.fishing.trap`(걷은 마릿수와 낚시터), `currency.fishing.trap`(낚시 코인), 어획물은 지금의
   `life.fishing.gather`에 통발 표시를 달아 남긴다.
-- `/api/v2/me/state`에 통발이 가득 차는 시각을 더해 하단 메뉴 상태가 쓰게 한다.
-- 오늘의 모험 체크(`src/lib/server/adventureDashboard.ts`)에 `fishing_trap_ready` 항목을 더한다.
+- 오늘의 모험 체크(`src/lib/server/adventureDashboard.ts`)에 `fishing_trap_ready` 항목을 더한다. 하단 메뉴의
+  상태 글과 할 일 점은 이 항목에서 따라오므로 `/api/v2/me/state`는 바꾸지 않는다.
 - 마이그레이션, 새 테이블, 새 크론은 없다.
 
 ## 5. 안내서

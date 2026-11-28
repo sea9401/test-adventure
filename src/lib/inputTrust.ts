@@ -21,12 +21,12 @@ export function isScriptedInput(
   return event.isTrusted === false || event.nativeEvent?.isTrusted === false;
 }
 
-export type InputSignalActivity = "fishing" | "dangerous_fishing";
+type InputSignalActivity = "fishing" | "dangerous_fishing";
 
 const reportedActivities = new Set<InputSignalActivity>();
 
 // 막힌 입력을 운영 기록으로만 남긴다. 화면을 다시 불러오기 전까지 활동마다 한 번.
-export function reportScriptedInput(activity: InputSignalActivity): void {
+function reportScriptedInput(activity: InputSignalActivity): void {
   if (reportedActivities.has(activity)) return;
   reportedActivities.add(activity);
   if (typeof fetch !== "function") return;
@@ -40,6 +40,16 @@ export function reportScriptedInput(activity: InputSignalActivity): void {
   } catch {
     // 기록 실패는 플레이에 영향을 주지 않는다.
   }
+}
+
+// 사람이 낸 입력이면 true. 스크립트 입력이면 기록만 남기고 false.
+export function acceptManualInput(
+  activity: InputSignalActivity,
+  event: TrustCarrier | null | undefined,
+): boolean {
+  if (!isScriptedInput(event)) return true;
+  reportScriptedInput(activity);
+  return false;
 }
 
 export function resetScriptedInputReportsForTests(): void {

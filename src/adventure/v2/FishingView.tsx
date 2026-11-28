@@ -42,7 +42,7 @@ import {
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isScriptedInput, reportScriptedInput } from "@/lib/inputTrust";
+import { acceptManualInput } from "@/lib/inputTrust";
 import { LifeFestivalBadge } from "./LifeFestivalBadge";
 import { LifeMajorBadge } from "./LifeMajorBadge";
 import { sharedNetworkLimitMessage } from "./sharedNetworkLimit";
@@ -602,35 +602,11 @@ export function FishingView({
     }
   }, [phase, resolveReel, startCast]);
 
-  // 던지기·챔질은 사람이 직접 낸 입력만 받는다.
-  const acceptManualInput = useCallback(
-    (event: Parameters<typeof isScriptedInput>[0]) => {
-      if (!isScriptedInput(event)) return true;
-      reportScriptedInput("fishing");
-      return false;
-    },
-    [],
-  );
-  const onTapZoneInput = useCallback(
-    (event: Parameters<typeof isScriptedInput>[0]) => {
-      if (acceptManualInput(event)) onTapZone();
-    },
-    [acceptManualInput, onTapZone],
-  );
-  const onCastInput = useCallback(
-    (event: Parameters<typeof isScriptedInput>[0]) => {
-      if (acceptManualInput(event)) void startCast();
-    },
-    [acceptManualInput, startCast],
-  );
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (verification) return;
-      if (event.repeat || isTextEntryTarget(event.target)) return;
+      if (verification || event.repeat || isTextEntryTarget(event.target)) return;
       if (event.key !== " " && event.key !== "Enter") return;
-      if (!acceptManualInput(event)) return;
-
+      if (!acceptManualInput("fishing", event)) return;
       if (
         (phase === "idle" || phase === "result") &&
         cooldownRemainingSec <= 0 &&
@@ -646,7 +622,7 @@ export function FishingView({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [acceptManualInput, activeAutoActivity, cooldownRemainingSec, onTapZone, phase, startCast, verification]);
+  }, [activeAutoActivity, cooldownRemainingSec, onTapZone, phase, startCast, verification]);
 
   const canStartCast = cooldownRemainingSec <= 0 && !activeAutoActivity;
   const tapAction = fishingTapAction(phase);
@@ -805,7 +781,7 @@ export function FishingView({
         <button
           type="button"
           disabled={!tapActive}
-          onClick={onTapZoneInput}
+          onClick={(event) => acceptManualInput("fishing", event) && onTapZone()}
           aria-label={phase === "idle" ? "찌 던지기" : "챔질"}
           className={`ui-fishing-zone relative flex h-56 w-full touch-manipulation select-none flex-col items-center justify-center overflow-hidden rounded-lg border-2 text-center transition ${
             biting
@@ -831,7 +807,7 @@ export function FishingView({
             type="button"
             aria-label="다시 던지기"
             disabled={!canStartCast}
-            onClick={onTapZoneInput}
+            onClick={(event) => acceptManualInput("fishing", event) && onTapZone()}
             className="absolute inset-0 z-10 touch-manipulation rounded-xl bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed"
           />
           {error ? (
@@ -942,7 +918,7 @@ export function FishingView({
           <button
             type="button"
             disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-            onClick={onCastInput}
+            onClick={(event) => acceptManualInput("fishing", event) && void startCast()}
             className={`${idleActionClass} disabled:cursor-not-allowed disabled:opacity-60`}
           >
             {activeAutoActivityName
@@ -959,7 +935,7 @@ export function FishingView({
         <button
           type="button"
           disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-          onClick={onCastInput}
+          onClick={(event) => acceptManualInput("fishing", event) && void startCast()}
           className={`${resultActionClass} disabled:cursor-not-allowed disabled:opacity-60`}
         >
           {activeAutoActivityName

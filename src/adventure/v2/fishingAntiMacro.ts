@@ -127,7 +127,7 @@ export function parseFishingAntiMacroState(
 }
 
 // 이어서 낚을 때만 쉬는 시간으로 본다. 오래 쉬었다 돌아온 것은 표본에서 뺀다.
-export const FISHING_REST_SAMPLE_MAX_MS = 60_000;
+const FISHING_REST_SAMPLE_MAX_MS = 60_000;
 
 export function fishingRestMs(
   state: FishingAntiMacroState,

@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Card } from "@/components/ui/Card";
+import { useEffect, useRef, useState } from "react";
 import { GameIcon } from "@/adventure/v2/GameIcon";
-import { RareMapCountdownText } from "@/adventure/v2/RareMapCountdownText";
+import {
+  formatRareMapRemaining,
+  formatRareMapRemainingShort,
+  rareMapRemainingMs,
+} from "@/adventure/v2/rareMapCountdown";
 import { huntStageName } from "@/adventure/data/v2/dungeon";
 import {
   RARE_MAP_KINDS,
@@ -27,87 +30,145 @@ export function heldRareMapsAfterExpedition(
   return won ? maps.filter((map) => map.iid !== activeIid) : [...maps];
 }
 
-export function RareMapQuickEntry({
+/** 1초마다 갱신되는 이 기기의 현재 시각. */
+function useClientNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/**
+ * 사냥 버튼 옆에 놓는 희귀 탐사 단추. 가장 먼저 만료되는 지도의 남은 시간과 지도 수만 보여 주고,
+ * 누르면 버튼 줄 위로 지도 목록(`RareMapEntryList`)이 펼쳐진다. 사냥형 지도가 없으면 그리지 않는다.
+ * 만료된 지도는 여기서 알아채 `onExpire`로 알린다.
+ */
+export function RareMapEntryButton({
   maps,
-  serverNow,
-  onEnter,
+  clockOffsetMs,
+  open,
+  onToggle,
   onExpire,
-  nextLabel = false,
-  className = "mt-2",
 }: {
   maps: readonly RareMapInstance[];
-  serverNow: number | null;
-  onEnter: (map: RareMapInstance) => void;
+  /** 서버 시각 − 이 기기 시각. 아직 모르면 null(남은 시간을 그리지 않는다). */
+  clockOffsetMs: number | null;
+  open: boolean;
+  onToggle: () => void;
   onExpire?: (map: RareMapInstance) => void;
-  nextLabel?: boolean;
-  className?: string;
 }) {
-  const [otherMapsOpen, setOtherMapsOpen] = useState(false);
   const huntMaps = sortHuntRareMaps(maps);
+  const now = useClientNow();
+  const notified = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (clockOffsetMs == null) return;
+    for (const map of huntMaps) {
+      if (notified.current.has(map.iid)) continue;
+      if (rareMapRemainingMs(map.foundAt, clockOffsetMs, now) > 0) continue;
+      notified.current.add(map.iid);
+      onExpire?.(map);
+    }
+  });
+
   const primary = huntMaps[0];
   if (!primary) return null;
-
-  const primaryDef = RARE_MAP_KINDS[primary.kind];
+  const remaining =
+    clockOffsetMs == null
+      ? null
+      : formatRareMapRemainingShort(
+          rareMapRemainingMs(primary.foundAt, clockOffsetMs, now),
+        );
+  const label =
+    `희귀 탐사 지도 ${huntMaps.length}개` +
+    (remaining ? `, 남은 시간 ${remaining}` : "");
   return (
-    <Card
-      padding="sm"
-      data-rare-map-quick-entry
-      className={`${className} border-amber-400 dark:border-amber-700`}
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={label}
+      aria-expanded={open}
+      data-rare-map-entry
+      className="ui-game-button relative flex size-[3.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-500 bg-amber-500 text-white hover:bg-amber-600 dark:border-amber-500 dark:bg-amber-600 dark:hover:bg-amber-500"
     >
-      <button
-        type="button"
-        onClick={() => onEnter(primary)}
-        className="ui-game-button flex w-full items-center justify-center gap-2 rounded-md border border-amber-500 bg-amber-500 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600"
-      >
-        <GameIcon name="Sparkle" size={17} className="shrink-0" />
-        {nextLabel ? "다음 희귀 탐사" : "희귀 탐사"} · {primaryDef.name}
-      </button>
-      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[11px] text-zinc-600 dark:text-zinc-300">
-        <span>{huntStageName(primary.depth)} · 지도 {huntMaps.length}개</span>
-        <span aria-hidden="true">·</span>
-        <span>보상 {primary.runsLeft}회분</span>
-        {serverNow != null && (
-          <>
-            <span aria-hidden="true">·</span>
-            <RareMapCountdownText
-              foundAt={primary.foundAt}
-              serverNow={serverNow}
-              onExpire={() => onExpire?.(primary)}
-            />
-          </>
-        )}
-      </div>
-      {huntMaps.length > 1 && (
-        <div className="mt-2 border-t border-zinc-200 pt-2 dark:border-zinc-800">
-          <button
-            type="button"
-            onClick={() => setOtherMapsOpen((open) => !open)}
-            aria-expanded={otherMapsOpen}
-            className="ui-game-button w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            다른 지도
-          </button>
-          {otherMapsOpen && (
-            <div className="mt-1.5 grid gap-1.5">
-              {huntMaps.slice(1).map((map) => (
-                <button
-                  key={map.iid}
-                  type="button"
-                  onClick={() => onEnter(map)}
-                  className="ui-game-button rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-left text-xs text-sky-800 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200 dark:hover:bg-sky-900"
-                >
-                  <span className="block font-semibold">
-                    {RARE_MAP_KINDS[map.kind].name}
-                  </span>
-                  <span className="mt-0.5 block text-[11px] opacity-80">
-                    {huntStageName(map.depth)} · 보상 {map.runsLeft}회분
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+      <GameIcon name="Sparkle" size={18} className="shrink-0" />
+      {remaining && (
+        <span className="text-[10px] font-bold leading-none tabular-nums">
+          {remaining}
+        </span>
       )}
-    </Card>
+      {huntMaps.length > 1 && (
+        <span
+          aria-hidden
+          className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-zinc-900 px-0.5 text-[10px] font-extrabold leading-none text-white dark:border-zinc-900 dark:bg-zinc-100 dark:text-zinc-900"
+        >
+          {huntMaps.length}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** 희귀 탐사 단추를 눌렀을 때 버튼 줄 위로 펼치는 지도 목록. 줄을 누르면 그 지도로 입장한다. */
+export function RareMapEntryList({
+  maps,
+  clockOffsetMs,
+  onEnter,
+}: {
+  maps: readonly RareMapInstance[];
+  clockOffsetMs: number | null;
+  onEnter: (map: RareMapInstance) => void;
+}) {
+  const huntMaps = sortHuntRareMaps(maps);
+  const now = useClientNow();
+  if (huntMaps.length === 0) return null;
+  return (
+    <section
+      aria-label="희귀 탐사 지도"
+      data-rare-map-list
+      className="mb-3 grid gap-1.5"
+    >
+      <h3 className="text-[13px] font-extrabold text-zinc-900 dark:text-zinc-100">
+        희귀 탐사 · 지도 {huntMaps.length}개
+      </h3>
+      {huntMaps.map((map) => {
+        const name = RARE_MAP_KINDS[map.kind].name;
+        return (
+          <button
+            key={map.iid}
+            type="button"
+            onClick={() => onEnter(map)}
+            aria-label={`${name} 입장`}
+            className="ui-game-button flex w-full items-center gap-2 rounded-[10px] border border-amber-200 bg-white px-2.5 py-[7px] text-left hover:bg-amber-50 dark:border-amber-800 dark:bg-zinc-900 dark:hover:bg-zinc-800"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-bold text-zinc-900 dark:text-zinc-100">
+                {name}
+              </span>
+              <span className="block truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                {huntStageName(map.depth)} · 보상 {map.runsLeft}회분
+                {clockOffsetMs != null && (
+                  <span className="tabular-nums">
+                    {" "}
+                    · 남은 시간{" "}
+                    {formatRareMapRemaining(
+                      rareMapRemainingMs(map.foundAt, clockOffsetMs, now),
+                    )}
+                  </span>
+                )}
+              </span>
+            </span>
+            <span
+              aria-hidden
+              className="shrink-0 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-bold text-white shadow-[0_2px_0_#b45309] dark:bg-amber-600"
+            >
+              입장
+            </span>
+          </button>
+        );
+      })}
+    </section>
   );
 }

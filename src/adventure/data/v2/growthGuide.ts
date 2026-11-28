@@ -3,9 +3,11 @@
 import {
   V2_QUESTS,
   deriveQuestViews,
+  questById,
   type QuestCtx,
   type QuestReward,
 } from "./v2Quests";
+import { V2_EQUIPMENT, type V2EquipInstance, type V2EquipSlot } from "./v2Equipment";
 
 const GROWTH_LINE_ID = "growth";
 
@@ -26,7 +28,31 @@ export type GrowthGuideStep = {
   /** 성장의 길에서 몇 번째 단계인지(1부터). */
   stepNumber: number;
   stepCount: number;
+  /** 무장하기 단계에서 사냥 화면을 떠나지 않고 바로 장착할 수 있는 보상 장비. 없으면 인벤토리로 안내한다. */
+  equipOffer?: GrowthGuideEquipOffer | null;
 };
+
+export type GrowthGuideEquipOffer = { slot: V2EquipSlot; iid: string; name: string };
+
+const EQUIP_STEP_ID = "g_equip";
+const EQUIP_REWARD_STEP_ID = "g_first_battle";
+
+/**
+ * 무장하기 단계가 진행 중이면 첫 전투 보상으로 받은 장비 가운데 아직 장착하지 않은 것을 찾는다.
+ * 새로 온 모험가가 인벤토리에서 분류 탭을 찾다 떠나는 일이 많아, 카드에서 바로 장착하게 한다.
+ */
+export function growthGuideEquipOffer(
+  step: Pick<GrowthGuideStep, "id" | "status"> | null,
+  equipment: { owned: readonly V2EquipInstance[]; equipped: Partial<Record<V2EquipSlot, string>> },
+): GrowthGuideEquipOffer | null {
+  if (!step || step.id !== EQUIP_STEP_ID || step.status !== "active") return null;
+  const itemId = questById(EQUIP_REWARD_STEP_ID)?.reward.equip;
+  const item = itemId ? V2_EQUIPMENT[itemId] : undefined;
+  if (!itemId || !item) return null;
+  const equippedIids = new Set(Object.values(equipment.equipped));
+  const instance = equipment.owned.find((owned) => owned.id === itemId && !equippedIids.has(owned.iid));
+  return instance ? { slot: item.slot, iid: instance.iid, name: item.name } : null;
+}
 
 /** 받을 보상이 있는 단계가 먼저, 없으면 진행 중인 단계. 라인을 모두 받았으면 null. */
 export function growthGuideStep(ctx: QuestCtx, claimed: ReadonlySet<string>): GrowthGuideStep | null {

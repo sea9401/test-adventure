@@ -58,6 +58,9 @@ export type TabBarProps<K extends string> = {
     icon?: ReactNode;
     badge?: string | number;
     badgeLabel?: string;
+    /** 숫자 없이 "새 것이 있음"만 알리는 작은 점. 탭이 많아 배지를 넣을 자리가 없을 때 쓴다. */
+    dot?: boolean;
+    dotLabel?: string;
   }>;
   active: K;
   onChange: (next: K) => void;
@@ -173,7 +176,16 @@ export function TabBar<K extends string>({
                   {t.icon}
                 </span>
               )}
-              <span>{t.label}</span>
+              <span className={t.dot ? "relative" : undefined}>
+                {t.label}
+                {t.dot && (
+                  <span
+                    role="img"
+                    aria-label={t.dotLabel ?? "새 항목 있음"}
+                    className="absolute -right-1.5 -top-0.5 size-1.5 rounded-full bg-rose-500"
+                  />
+                )}
+              </span>
               {t.badge != null && (
                 <span
                   aria-label={t.badgeLabel}

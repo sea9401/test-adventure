@@ -333,6 +333,24 @@ describe("오늘의 모험 타일", () => {
     expect(summary.getAttribute("href")).toBe("/town/farm");
   });
 
+  it("가득 찬 통발은 걷기로 안내한다", () => {
+    renderHome([
+      {
+        ...farm,
+        id: "fishing_trap_ready",
+        title: "통발",
+        detail: "통발이 가득 찼습니다",
+        href: "/town/fishing",
+      },
+    ]);
+
+    const rows = screen
+      .getAllByRole("link", { name: /통발/ })
+      .map((link) => link.textContent ?? "");
+    expect(rows.some((text) => text.includes("걷기"))).toBe(true);
+    expect(rows.some((text) => text.includes("이동"))).toBe(false);
+  });
+
   it("지금 할 수 있는 일이 없으면 안내 줄을 만들지 않는다", () => {
     renderHome([counted("hunt", "일일 사냥", 12, 30)]);
 

@@ -319,10 +319,48 @@ describe("HuntResultCard 방금 전투 머리가 있을 때", () => {
     expect(html).toMatch(/골드\s*<b class="[^"]*text-yellow-700[^"]*">\+15<\/b>/);
     expect(html).toMatch(/숙달 포인트\s*<b class="[^"]*text-violet-700[^"]*">\+2<\/b>/);
     expect(html).toMatch(/경험치\s*<b class="[^"]*text-emerald-700[^"]*">\+30<\/b>/);
-    // 얻은 것이 없는 항목과 보유량 칸은 그리지 않는다.
-    expect(html).not.toContain("직업 숙련도");
+    // 얻은 것이 없는 항목과 예전의 큰 보유량 칸은 그리지 않는다.
+    expect(html).not.toMatch(/직업 숙련도\s*<b/);
     expect(html).not.toContain("전투 후 보유량과 이번 변동");
     expect(html).not.toContain("전투 결과");
+  });
+
+  it("얻은 양 아래에 보유량을 칸으로 나눠 보여 준다 (건의 #884)", () => {
+    const html = renderToStaticMarkup(
+      <HuntResultCard
+        result={{ ...won, goldAfter: 206_583_481, masteryAfter: 48_200, proficiencyPointsAfter: 3_352_784, expAfter: 212_400 }}
+        encounter={<div>방금 전투 승리</div>}
+      />,
+    );
+
+    expect(html).toContain('aria-label="전투 후 보유량"');
+    expect(html).toMatch(/보유 골드<\/dt><dd[^>]*>206,583,481<\/dd>/);
+    expect(html).toMatch(/보유 직업 숙련도<\/dt><dd[^>]*>48,200<\/dd>/);
+    expect(html).toMatch(/보유 숙달 포인트<\/dt><dd[^>]*>3,352,784<\/dd>/);
+    // 숫자가 길어져도 줄이 밀리지 않게 항목 수만큼 같은 너비의 칸으로 나눈다.
+    expect(html).toContain("grid-template-columns:repeat(3, minmax(0, 1fr))");
+    // 경험치는 막대가 따로 있어 보유량에 넣지 않는다.
+    expect(html).not.toContain("보유 경험치");
+  });
+
+  it("직업이 없는 모험가는 직업 숙련도 칸 없이 두 칸만 보여 준다", () => {
+    const html = renderToStaticMarkup(
+      <HuntResultCard
+        result={{ ...won, goldAfter: 58, masteryAfter: null, proficiencyPointsAfter: 12 }}
+        encounter={<div>방금 전투 승리</div>}
+      />,
+    );
+
+    expect(html).toContain("보유 골드");
+    expect(html).toContain("보유 숙달 포인트");
+    expect(html).not.toContain("보유 직업 숙련도");
+    expect(html).toContain("grid-template-columns:repeat(2, minmax(0, 1fr))");
+  });
+
+  it("머리가 없는 카드는 예전처럼 큰 보유량 칸만 쓴다", () => {
+    const html = renderToStaticMarkup(<HuntResultCard result={{ ...won, goldAfter: 500 }} />);
+    expect(html).toContain("전투 후 보유량과 이번 변동");
+    expect(html).not.toContain('aria-label="전투 후 보유량"');
   });
 
   it("레벨 업은 칩과 오른 능력치 한 줄로 줄인다", () => {

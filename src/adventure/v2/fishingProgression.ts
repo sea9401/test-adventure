@@ -606,6 +606,38 @@ export function addFishingCatchXp(
   };
 }
 
+/** 어획 수와 어종별 마릿수는 그대로 두고 경험치만 더한다. 통발처럼 누적 목표에 세지 않는 보상에 쓴다. */
+export function addFishingBonusXp(
+  state: FishingProgressionState,
+  xp: number,
+): {
+  state: FishingProgressionState;
+  xpGained: number;
+  levelBefore: number;
+  levelAfter: number;
+} {
+  const levelBefore = fishingLevelForXp(state.xp);
+  const applied = applyLifeXpGain({
+    xp: state.xp,
+    gainedXp: Math.max(0, Math.floor(Number(xp) || 0)),
+    legacyThreshold: legacyFishingLevelXpThreshold,
+  });
+  if (applied.appliedXp <= 0) {
+    return { state, xpGained: 0, levelBefore, levelAfter: levelBefore };
+  }
+  const next = {
+    ...state,
+    levelCurveVersion: Math.max(LIFE_LEVEL_CURVE_VERSION, state.levelCurveVersion),
+    xp: applied.xp,
+  };
+  return {
+    state: next,
+    xpGained: applied.appliedXp,
+    levelBefore,
+    levelAfter: fishingLevelForXp(next.xp),
+  };
+}
+
 function addBonuses(
   target: FishingGearBonuses,
   source: Partial<FishingGearBonuses> | undefined,

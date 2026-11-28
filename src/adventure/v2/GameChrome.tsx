@@ -86,18 +86,22 @@ export function GameChrome({ children }: { children: React.ReactNode }) {
       const height = Math.ceil(header.getBoundingClientRect().height);
       if (height > 0) {
         chrome.style.setProperty("--game-header-height", `${height}px`);
+        // 알림창처럼 이 틀 밖에 떠 있는 요소도 머리 바로 아래에 놓을 수 있게 문서에도 알려 준다.
+        root.style.setProperty("--game-header-height", `${height}px`);
       }
     };
+    const root = document.documentElement;
+    const forget = () => root.style.removeProperty("--game-header-height");
     syncHeaderHeight();
 
     if (typeof ResizeObserver === "undefined") {
       window.addEventListener("resize", syncHeaderHeight);
-      return () => window.removeEventListener("resize", syncHeaderHeight);
+      return () => { window.removeEventListener("resize", syncHeaderHeight); forget(); };
     }
 
     const observer = new ResizeObserver(syncHeaderHeight);
     observer.observe(header);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); forget(); };
   }, []);
 
   // 탭/화면별 배경 이미지 — 우선순위: 특정 화면(치료소·은행·상점·대장간·낚시터·사냥터·숙련의 탑·아레나·대련장)

@@ -38,6 +38,11 @@ const EQUIP: GrowthGuideStep = {
   stepNumber: 2,
   stepCount: 11,
 };
+const EQUIP_WITH_OFFER: GrowthGuideStep = {
+  ...EQUIP,
+  equipOffer: { slot: "armor", iid: "inst-chain", name: "쇠사슬 갑옷" },
+};
+const EQUIP_DONE: GrowthGuideStep = { ...EQUIP, status: "claimable", progress: 1 };
 const LEVEL: GrowthGuideStep = {
   id: "g_level10",
   title: "성장의 감각",
@@ -54,12 +59,20 @@ const LEVEL: GrowthGuideStep = {
 let steps: (GrowthGuideStep | null)[] = [];
 let claimResponse: { ok: boolean; error?: string } = { ok: true };
 let claimBodies: unknown[] = [];
+let equipResponse: { ok: boolean; error?: string } = { ok: true };
+let equipBodies: unknown[] = [];
 
 function stubFetch(queue: (GrowthGuideStep | null)[]) {
   steps = [...queue];
   claimBodies = [];
   claimResponse = { ok: true };
+  equipBodies = [];
+  equipResponse = { ok: true };
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST" && url.includes("/equipment/equip")) {
+      equipBodies.push(JSON.parse(String(init.body)));
+      return { ok: equipResponse.ok, status: equipResponse.ok ? 200 : 400, json: async () => equipResponse };
+    }
     if (init?.method === "POST") {
       claimBodies.push(JSON.parse(String(init.body)));
       return { ok: claimResponse.ok, status: claimResponse.ok ? 200 : 400, json: async () => claimResponse };
@@ -77,6 +90,41 @@ afterEach(() => {
   notifyReward.mockClear();
   notifySystem.mockClear();
   refreshGameState.mockClear();
+});
+
+describe("HuntNextStepCard 무장하기", () => {
+  it("받은 갑옷이 있으면 인벤토리로 보내지 않고 카드에서 바로 장착하게 한다", async () => {
+    stubFetch([EQUIP_WITH_OFFER, EQUIP_DONE]);
+    render(<HuntNextStepCard jobId="none" refreshKey={1} />);
+
+    expect(await screen.findByText(/쇠사슬 갑옷을 여기서 바로 장착할 수 있어요/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "인벤토리로 가기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "쇠사슬 갑옷 장착" }));
+
+    await waitFor(() => expect(equipBodies).toEqual([{ slot: "armor", iid: "inst-chain" }]));
+    // 장착하면 같은 카드가 달성으로 바뀌어 보상을 바로 받을 수 있다.
+    expect(await screen.findByText("무장하기 달성")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "보상 받기" })).toBeTruthy();
+    expect(refreshGameState).toHaveBeenCalled();
+  });
+
+  it("장착에 실패하면 이유를 알리고 버튼을 그대로 둔다", async () => {
+    stubFetch([EQUIP_WITH_OFFER]);
+    equipResponse = { ok: false, error: "not_owned" };
+    render(<HuntNextStepCard jobId="none" refreshKey={1} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "쇠사슬 갑옷 장착" }));
+    await waitFor(() => expect(notifySystem).toHaveBeenCalledWith(expect.stringContaining("인벤토리에서 확인")));
+    expect(screen.getByRole("button", { name: "쇠사슬 갑옷 장착" })).toBeTruthy();
+  });
+
+  it("받은 갑옷을 찾지 못하면 지금처럼 인벤토리로 안내한다", async () => {
+    stubFetch([{ ...EQUIP, equipOffer: null }]);
+    render(<HuntNextStepCard jobId="none" refreshKey={1} />);
+
+    expect(await screen.findByRole("link", { name: "인벤토리로 가기" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /장착$/ })).toBeNull();
+  });
 });
 
 describe("HuntNextStepCard", () => {

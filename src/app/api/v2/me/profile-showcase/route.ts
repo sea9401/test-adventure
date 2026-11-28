@@ -11,6 +11,7 @@ import { parseEquipmentSave } from "@/adventure/data/v2/v2Equipment";
 import { CODEX_MASTERY_CATALOG } from "@/adventure/data/v2/codexMasteryProductionCatalog";
 import { CODEX_MASTERY_CATALOG_VERSION } from "@/adventure/data/v2/codexMasteryProductionCatalog";
 import { isCodexTrophyId } from "@/adventure/data/v2/codexMasteryTrophies";
+import { trophySymbolForChain } from "@/adventure/data/v2/trophySymbols";
 import {
   PROFILE_SHOWCASE_SAVE_KEY,
   parseProfileBadgeStandVisible,
@@ -133,7 +134,7 @@ export async function GET(req: Request) {
     trophyOptions: [
       ...V2_QUESTS.filter(
         (quest) => !isTutorialLine(quest.line) && quest.badgeTier != null,
-      ).map(({ id, title, desc, points, badgeTier }) => ({
+      ).map(({ id, title, desc, points, badgeTier, chain }) => ({
         id,
         kind: "achievement" as const,
         title,
@@ -141,6 +142,7 @@ export async function GET(req: Request) {
         points: points ?? 0,
         badgeTier: badgeTier!,
         unlocked: claimed.has(id),
+        symbol: trophySymbolForChain(chain),
       })),
       ...codexTrophyOptions,
     ],

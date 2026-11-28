@@ -232,10 +232,39 @@ export function GoldLossNotice({
 }
 
 /**
- * 이번에 얻은 것을 칩으로 — "방금 전투" 머리가 있는 결과 카드에서 보유량 네 칸 대신 쓴다.
+ * 이번에 얻은 것을 칩으로, 그 아래에 보유량을 작은 칸으로 — "방금 전투" 머리가 있는 결과 카드에서 보유량 네 칸 대신 쓴다.
  * 숫자 색은 보유량 칸과 같은 뜻이다: 골드 노랑, 숙련도 하늘, 숙달 포인트 보라, 경험치 초록.
  * 한 번 사냥과 여러 번 사냥(합계)이 같은 모양을 쓴다.
  */
+/**
+ * 얻은 양 칩 아래에 붙이는 보유량. 은행에 맡길 때와 수행할 때를 결과 화면에서 알 수 있게 한다(건의 #884).
+ * 골드는 억 단위, 숙달 포인트는 백만 단위까지 가므로 한 줄로 이으면 줄이 꺾인다. 항목마다 칸을 나눠
+ * 숫자가 길어져도 자리가 밀리지 않게 한다. 경험치는 경험치 막대가 따로 있어 넣지 않는다.
+ */
+export function HuntHoldingsLine({ items }: { items: RewardBalanceItem[] }) {
+  const held = items.filter((item) => item.label !== "경험치" && item.current != null);
+  if (held.length === 0) return null;
+  return (
+    <dl
+      aria-label="전투 후 보유량"
+      className="grid gap-x-2 border-t border-dashed border-zinc-200 pt-1.5 dark:border-zinc-700"
+      style={{ gridTemplateColumns: `repeat(${held.length}, minmax(0, 1fr))` }}
+    >
+      {held.map((item) => (
+        <div key={item.label} className="min-w-0">
+          <dt className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">보유 {item.label}</dt>
+          <dd
+            className={`truncate text-[13px] font-semibold tabular-nums ${item.currentClassName}`}
+            title={item.current!.toLocaleString("ko-KR")}
+          >
+            {item.current!.toLocaleString("ko-KR")}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function HuntGainChips({
   items,
   levelsGained,
@@ -273,6 +302,7 @@ export function HuntGainChips({
           {detail}
         </p>
       ) : null}
+      <HuntHoldingsLine items={items} />
     </div>
   );
 }
@@ -286,8 +316,8 @@ export function HuntResultCard({
   encounter,
 }: {
   /**
-   * 싸운 상대와 승패를 보여 주는 머리. 주면 "전투 결과" 한 줄을 대신하고, 보상은 보유량 칸
-   * 대신 이번에 얻은 양만 적은 칩으로 줄인다(보유량은 상단바와 캐릭터 화면에 있다).
+   * 싸운 상대와 승패를 보여 주는 머리. 주면 "전투 결과" 한 줄을 대신하고, 보상은 보유량 큰 칸
+   * 대신 이번에 얻은 양을 적은 칩과 그 아래 작은 보유량 칸으로 줄인다.
    */
   encounter?: ReactNode;
   result: HuntResult;
@@ -504,7 +534,7 @@ export function HuntResultCard({
           </div>
         )}
         {(result.goldTaxed ?? 0) > 0 && (
-          <div className="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+          <div className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
             세금 −{result.goldTaxed} G → {result.taxOwnerLabel ?? "점령자"}
           </div>
         )}

@@ -8,6 +8,8 @@ import { Gear, MapTrifold } from "@phosphor-icons/react";
 import { Card } from "@/components/ui/Card";
 import { AdventurerMasteryNotice } from "@/adventure/v2/AdventurerMasteryNotice";
 import { HuntNextStepCard } from "@/adventure/v2/HuntNextStepCard";
+import { shouldShowLevelUpGuide } from "@/adventure/v2/levelUpGuide";
+import { useFixedBarHeightVar } from "@/adventure/v2/useFixedBarHeightVar";
 import { HuntResultCard } from "@/adventure/v2/HuntResultCard";
 import { LowStaminaPotionPrompt } from "@/adventure/v2/LowStaminaPotionPrompt";
 import { applyHpRegen, canHuntWithHp } from "@/adventure/v2/hpRegen";
@@ -68,7 +70,8 @@ import { PotionTargetStepper } from "@/adventure/v2/PotionTargetStepper";
 import { RareMapCountdownText } from "@/adventure/v2/RareMapCountdownText";
 import {
   heldRareMapsAfterExpedition,
-  RareMapQuickEntry,
+  RareMapEntryButton,
+  RareMapEntryList,
   sortHuntRareMaps,
 } from "@/adventure/v2/RareMapQuickEntry";
 import {
@@ -460,7 +463,9 @@ export function V2DungeonFloorView({
   });
   // 희귀 탐사 보유 목록과 현재 지도의 압축 보상 횟수 — 서버 응답을 권위로 갱신한다.
   const [heldRareMaps, setHeldRareMaps] = useState<RareMapInstance[]>([]);
-  const [rareMapServerNow, setRareMapServerNow] = useState<number | null>(null);
+  // 서버 시각 − 이 기기 시각. 응답을 받은 순간에 재 두고, 나중에 얻은 지도의 남은 시간도 이 기준으로 센다.
+  const [rareMapClockOffset, setRareMapClockOffset] = useState<number | null>(null);
+  const [rareMapListOpen, setRareMapListOpen] = useState(false);
   const [rareMapRunsLeft, setRareMapRunsLeft] = useState<number | null>(null);
   const [rareMapSnapshot, setRareMapSnapshot] = useState<{
     map: RareMapInstance;
@@ -495,7 +500,7 @@ export function V2DungeonFloorView({
             typeof data.serverNow === "number" &&
             Number.isFinite(data.serverNow)
           ) {
-            setRareMapServerNow(data.serverNow);
+            setRareMapClockOffset(data.serverNow - Date.now());
           }
           if (!rareMapIid) return;
           const map = maps.find(
@@ -775,12 +780,18 @@ export function V2DungeonFloorView({
   };
 
   const { state: storyFlags, set: setStoryFlag } = useStoryFlags();
+  // 희귀 지도 바로가기가 붙어 버튼 줄이 높아지면 떠 있는 채팅 버튼도 그만큼 올린다. 설정을 펼친 동안에는 줄이 채팅 버튼을 덮는다.
+  const rareMapEntryShown = !isUnexplored && !rareMapIid && onEnterRareMap != null;
+  const rareMapListShown =
+    rareMapEntryShown && rareMapListOpen && sortHuntRareMaps(heldRareMaps).length > 0;
+  useFixedBarHeightVar("[data-hunt-action-bar]", !settingsOpen && !rareMapListShown);
 
-  const showLevelupModal =
-    !!lastResult &&
-    lastResult.levelsGained > 0 &&
-    storyFlags.flags.includes(TUTORIAL_ENABLED_FLAG) &&
-    !storyFlags.flags.includes(TUTORIAL_V2_FIRST_LEVELUP);
+  const showLevelupModal = !!lastResult && shouldShowLevelUpGuide({
+    levelsGained: lastResult.levelsGained,
+    levelAfter: currentLevel,
+    tutorialEnabled: storyFlags.flags.includes(TUTORIAL_ENABLED_FLAG),
+    alreadySeen: storyFlags.flags.includes(TUTORIAL_V2_FIRST_LEVELUP),
+  });
 
   // 일괄 사냥 — 서버가 count 회를 한 트랜잭션으로 처리(한 왕복, 딸깍). 합산 결과만 받아 표시 +
   //   최종 HP/깊이/레벨을 한 번만 반영(옛 클라 50회 루프·드르륵 카운터 폐기).
@@ -1475,12 +1486,23 @@ export function V2DungeonFloorView({
           같은 자리에 있게 한다. 설정을 펼쳐 길어지면 카드 안에서 스크롤한다. */}
       <Card
         padding="sm"
+        data-hunt-action-bar
         // 설정을 펼친 동안에는 떠 있는 채팅 버튼(z-44)이 설정 칸을 가리지 않게 그 위로 올린다.
         // max-sm:m-0 — 부모의 space-y 여백이 남으면 고정된 줄이 그만큼 떠서 하단 바와의 사이로 뒤 내용이 비친다.
         className={`max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(env(safe-area-inset-bottom)+var(--game-bottom-nav,0px))] max-sm:m-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:shadow-[0_-4px_12px_rgba(0,0,0,0.08)] ${
-          settingsOpen ? "max-sm:z-[45]" : "max-sm:z-20"
+          settingsOpen || rareMapListShown ? "max-sm:z-[45]" : "max-sm:z-20"
         }`}
       >
+        {rareMapListShown && onEnterRareMap && (
+          <RareMapEntryList
+            maps={heldRareMaps}
+            clockOffsetMs={rareMapClockOffset}
+            onEnter={(map) => {
+              setRareMapListOpen(false);
+              onEnterRareMap(map);
+            }}
+          />
+        )}
         <div
           data-hunt-primary-actions
           className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-3"
@@ -1520,29 +1542,38 @@ export function V2DungeonFloorView({
           >
             <HuntButtonLabel text={huntButtonText} />
           </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen((o) => !o)}
-            disabled={batchRunning}
-            aria-label="전투 설정"
-            aria-expanded={settingsOpen}
-            className="ui-game-button flex size-[3.25rem] shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
-          >
-            <Gear size={20} weight="duotone" />
-          </button>
-          {!isUnexplored && !rareMapIid && onEnterRareMap && (
-            <RareMapQuickEntry
-              className="col-start-1 mt-0"
-              maps={heldRareMaps}
-              serverNow={rareMapServerNow}
-              onEnter={onEnterRareMap}
-              onExpire={(expiredMap) =>
-                setHeldRareMaps((current) =>
-                  current.filter((map) => map.iid !== expiredMap.iid),
-                )
-              }
-            />
-          )}
+          {/* 희귀 탐사 단추는 설정 버튼과 같은 칸에 나란히 둔다. 지도가 있어도 버튼 줄 높이가 그대로다. */}
+          <div className="flex items-center gap-2">
+            {rareMapEntryShown && (
+              <RareMapEntryButton
+                maps={heldRareMaps}
+                clockOffsetMs={rareMapClockOffset}
+                open={rareMapListShown}
+                onToggle={() => {
+                  setSettingsOpen(false);
+                  setRareMapListOpen((open) => !open);
+                }}
+                onExpire={(expiredMap) =>
+                  setHeldRareMaps((current) =>
+                    current.filter((map) => map.iid !== expiredMap.iid),
+                  )
+                }
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setRareMapListOpen(false);
+                setSettingsOpen((o) => !o);
+              }}
+              disabled={batchRunning}
+              aria-label="전투 설정"
+              aria-expanded={settingsOpen}
+              className="ui-game-button flex size-[3.25rem] shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            >
+              <Gear size={20} weight="duotone" />
+            </button>
+          </div>
         </div>
         {settingsOpen && (
           <div className="mt-3 space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
@@ -1857,16 +1888,8 @@ export function V2DungeonFloorView({
           title={<LevelUpTutorialTitle />}
           body={
             <>
-              <p>새로운 레벨에 도달했습니다. 캐릭터가 더 강해졌어요.</p>
-              <p>
-                레벨이 오르면 능력치가 한계치까지 무작위로 성장합니다. 그
-                한계치를 더 끌어올리려면 사냥으로 모은 숙달 포인트를{" "}
-                <strong>성장의 신전</strong>
-                에서 수행에 쓰면 돼요.
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                계속 사냥해 다음 구역 입장 레벨까지 도달해보세요.
-              </p>
+              <p>레벨이 오르면 능력치도 함께 오릅니다.</p>
+              <p>계속 사냥하면 더 깊은 구역이 열립니다.</p>
             </>
           }
           dismissLabel="계속 사냥"

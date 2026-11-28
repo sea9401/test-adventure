@@ -12,6 +12,11 @@ import { SURFACE_ACCENT } from "@/components/ui/surfaces";
 import { useOptionalRefreshGameState } from "./GameStateRefreshContext";
 import { useRewardToast } from "./RewardToastProvider";
 
+function equipErrorText(error: string | undefined): string {
+  if (error === "not_owned") return "장착할 장비를 찾지 못했어요. 인벤토리에서 확인해 주세요";
+  return "장착하지 못했어요. 잠시 뒤 다시 시도해 주세요";
+}
+
 function claimErrorText(error: string | undefined): string {
   if (error === "not_complete") return "아직 완료 조건을 채우지 못했어요";
   if (error === "already_claimed") return "이미 수령했어요";
@@ -79,6 +84,30 @@ export function HuntNextStepCard({
     }
   };
 
+  // 무장하기 — 인벤토리로 보내지 않고 받은 장비를 여기서 바로 장착한다. 장착하면 단계가 달성으로 바뀐다.
+  const offer = step.status === "active" ? step.equipOffer ?? null : null;
+  const equipOffered = async () => {
+    if (!offer) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/v2/me/equipment/equip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slot: offer.slot, iid: offer.iid }),
+      });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!json?.ok) {
+        notifySystem(equipErrorText(json?.error));
+        return;
+      }
+      await Promise.all([load(), refreshGameState?.()]);
+    } catch {
+      notifySystem(equipErrorText(undefined));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const reward = questRewardText(step.reward);
   const shortcut = growthGuideShortcutLabel(step.href);
   const showProgress = step.status === "active" && step.goal !== null && step.goal > 1;
@@ -96,12 +125,18 @@ export function HuntNextStepCard({
           {step.status === "claimable" ? (
             reward ? <p className="text-sm text-zinc-700 dark:text-zinc-200">보상: {reward}</p> : null
           ) : (
-            <p className="text-sm text-zinc-700 dark:text-zinc-200">{step.desc}</p>
+            <p className="text-sm text-zinc-700 dark:text-zinc-200">
+              {offer ? `첫 전투 보상으로 받은 ${offer.name}을 여기서 바로 장착할 수 있어요.` : step.desc}
+            </p>
           )}
         </div>
         {step.status === "claimable" ? (
           <Button className="min-h-10 shrink-0" loading={busy} onClick={() => void claim()}>
             보상 받기
+          </Button>
+        ) : offer ? (
+          <Button className="min-h-10 shrink-0" loading={busy} onClick={() => void equipOffered()}>
+            {offer.name} 장착
           </Button>
         ) : showProgress ? (
           <span className="shrink-0 text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">

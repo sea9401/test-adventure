@@ -115,12 +115,13 @@ export function RewardToastProvider({ children }: { children: ReactNode }) {
   return (
     <RewardToastContext.Provider value={value}>
       {children}
-      {/* 모바일도 하단에 띄운다. 상단 메뉴 높이는 전광판·줄바꿈으로 바뀌어 고정 오프셋이면
-          메뉴를 가린다(건의 #767). 우하단 채팅 버튼(하단 4.75rem + 3rem) 위에 둔다. */}
+      {/* 휴대폰 폭에서는 메뉴가 화면 아래에 있으므로 알림은 위쪽 머리 바로 아래에 띄운다(건의 #884).
+          머리 높이는 전광판·줄바꿈으로 바뀌어 고정값이면 머리를 가린다(건의 #767). GameChrome이 잰
+          실제 높이(--game-header-height)를 쓴다. PC 폭은 메뉴가 위에 있어 지금처럼 왼쪽 아래에 둔다. */}
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8.25rem+var(--game-bottom-nav,0px))] z-[120] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-[calc(1.25rem+var(--game-bottom-nav,0px))] sm:left-5 sm:w-[23rem]"
+        className="pointer-events-none fixed inset-x-3 top-[calc(var(--game-header-height,4rem)+0.5rem)] z-[120] flex flex-col items-stretch gap-2 md:inset-x-auto md:top-auto md:bottom-5 md:left-5 md:w-[23rem]"
       >
         {toasts.map((toast) => (
           <div

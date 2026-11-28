@@ -11,6 +11,7 @@ import { PageShell } from "@/components/ui/PageShell";
 import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TabBar } from "@/components/ui/TabBar";
+import { useNewEquipment } from "./inventory/useNewEquipment";
 import { confirmGameAction } from "@/components/ui/gameDialog";
 import { type RareMapInstance } from "@/adventure/data/v2/rareMaps";
 import {
@@ -201,6 +202,9 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
   }, [sortModeHydrated, sortMode]);
   const [lockFilter, setLockFilter] = useState<EquipmentLockFilter>("all");
   const [uniqueOnly, setUniqueOnly] = useState(false);
+  const [newOnly, setNewOnly] = useState(false);
+  // 보유 장비를 실제로 받아 온 뒤에만 새 장비 기준을 잡는다(실패한 빈 목록을 기준으로 삼지 않게).
+  const [equipmentLoaded, setEquipmentLoaded] = useState(false);
   // 소모품 탭 — 보유 레어맵. 탭 진입 시 lazy 조회(판수 소모/30분 만료는 서버 권위).
   const [rareMaps, setRareMaps] = useState<RareMapInstance[] | null>(null);
   const [cashItems, setCashItems] = useState<MuseunCashItemCounts>({});
@@ -326,6 +330,7 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
         };
         setOwned(j.owned ?? []);
         setEquipped(j.equipped ?? {});
+        setEquipmentLoaded(true);
       }
     } catch {
       setLoadError(true);
@@ -1250,6 +1255,24 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
     () => groupEquipInstancesBySlot(owned),
     [owned],
   );
+  // 마지막으로 본 뒤에 얻은 장비. 카드의 "새 장비", 분류 탭의 점, "새 장비만" 칩이 이 값을 쓴다.
+  const newIidsBySlot = useNewEquipment(
+    ownedBySlot,
+    equipped,
+    tab === "material" || tab === "consumable" ? null : tab,
+    equipmentLoaded,
+  );
+  const itemTabs = useMemo(
+    () =>
+      V2_ITEM_TABS.map((item) =>
+        item.key !== "material" &&
+        item.key !== "consumable" &&
+        newIidsBySlot[item.key].size > 0
+          ? { ...item, dot: true, dotLabel: "새 장비 있음" }
+          : item,
+      ),
+    [newIidsBySlot],
+  );
 
   const equipmentCodexBulkCounts = useMemo(() => {
     const counts: Record<V2EquipSlot, number> = {
@@ -1309,7 +1332,7 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
       >
         <Card padding="md" className="space-y-3">
           <TabBar
-            tabs={V2_ITEM_TABS}
+            tabs={itemTabs}
             active={tab}
             onChange={(nextTab) => {
               setSaleSelection(null);
@@ -1379,6 +1402,9 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
               setLockFilter={setLockFilter}
               uniqueOnly={uniqueOnly}
               setUniqueOnly={setUniqueOnly}
+              newIids={newIidsBySlot[tab]}
+              newOnly={newOnly}
+              setNewOnly={setNewOnly}
               sellQualityPct={sellQualityPct}
               setSellQualityPct={setSellQualityPct}
               pageSize={INVENTORY_PAGE_SIZE}

@@ -5018,6 +5018,256 @@
       "source": "official-gcrb-rating-marks"
     },
     {
+      "path": "public/images/trophy/arena.webp",
+      "sha256": "95ccd1c0ac730719a912d7fe6bb23f2ba176dea637760ef3493b0654f341caf3",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/battles.webp",
+      "sha256": "324206f97d2a64be9ba9ce70f454453562dd5aabd49d3f74282022e0cfe67d21",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/boss.webp",
+      "sha256": "96b871270285cefd0882ee7b5f0299b609448bed47502747e256e4c9bc309dc2",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/byproduct.webp",
+      "sha256": "d1517145adec927f5fa5f69d882f65e34d0d069fafdc791c2728c92c876af1db",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/cooking-level.webp",
+      "sha256": "7a642f78bb21da08cb3c56ff188efe82c3c74b5280940966d4603846a1982db5",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/craft-discovery.webp",
+      "sha256": "9084244f5cb3a8f0514f0a5d9d3a8da705a224820a446f2bf53f5db9fafc08b6",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/crafting.webp",
+      "sha256": "397655610c795a4bde6dbf08c8add340c1e29c057c2a665655b516c1950a11e4",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/dish-delivery.webp",
+      "sha256": "5f5dd3c0c661274ea1ea92de16e549ba2c8918bf020b6532da65ca4f911ee3b2",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/dishes.webp",
+      "sha256": "5646efd2f103247062a070ff2a4b424e389c94d86412fbb507749c05cdd3fdb7",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/enchant.webp",
+      "sha256": "5ef1f2b0e3bba7e6a27aac67d0a3e61a7a464a7a6639929296492a7a611285a2",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/enhance.webp",
+      "sha256": "c19290fb9118daf21d768380076b9fd41a60884f7a49a3e65e81ecfd8a86314a",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/equipment-codex.webp",
+      "sha256": "8c2c1ff7332fc95bb95904e9459d156a2db0522591cba93515551860d95fe183",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/farm-delivery.webp",
+      "sha256": "7b52d7db706035ab09ec185f9c6bf6afd75575187e417d25124f1d8b5efd5051",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/farm-token.webp",
+      "sha256": "b08c0cd06fb1cf1e844fe93a77f0367015056adc9cdfb6f13b3a0c3e994e388b",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/farming-level.webp",
+      "sha256": "c43921a9ba4a1ea5af6edd7035b2f8a5b53c034a47ef37f58d3659e939f053b0",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/field-record.webp",
+      "sha256": "2a90b5f0a2b1c95ae5797944078bc2fdab2d99c40f401ef137b247a42db57b44",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/fish-codex.webp",
+      "sha256": "6ea355ee94367a2627a80cc87d83a83e01bc397ca6b3f51554f6b35d80884ebb",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/fishing-level.webp",
+      "sha256": "c529af50b79bd93f7645e22fb96e584fdf5c4641de4f3bff996f18113bc3cdb4",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/fishing.webp",
+      "sha256": "de2751db040d0139f44f0b7c98d2533ac8c8dc33917e2e4ffab9a8744a4b639d",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/frontier.webp",
+      "sha256": "55acc8f256cfcd96659c7bb02de7ecdc632f8de9bbda44f05fdbd132ca2baa2e",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/furniture.webp",
+      "sha256": "2a5aaca8ec25b9606a34eba256016793094b8eec7039fdbe75d893dc19fa94ff",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/great-success.webp",
+      "sha256": "44fd8ca4a07c2767493fad27d277d2db64d4d874ace47924eb47b82f907408f5",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/harvest.webp",
+      "sha256": "8151020ad53e8cb0bcfc8f419760df4f714dbc7fabf76093874ec7598766b8ef",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/hidden-pattern.webp",
+      "sha256": "086614906b314b09c7cfa364a9eba5f32417f57c412cc551074055617f3a3072",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/job-mastery.webp",
+      "sha256": "b7d9c83efc0d2674bd73a0b2185abe9b56f1ccfa8c9afc36d9f422126e16ae87",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/life-request.webp",
+      "sha256": "f6741fe85ab3e541d41a58559ebb092ffbb8411b609592b5618a658d3f965b77",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/logging.webp",
+      "sha256": "dfd3f462fd344555864851ddc7e529fd533dda86fcf7fcb43742d2cc4530b3c5",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/masterpiece.webp",
+      "sha256": "4faf7a5b0d8b57afbb482966f9b1d77136a218bb6079452f9e3caf6cee7e0ffe",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mastery-cooking.webp",
+      "sha256": "04bd8b9d867a6be042c3ce6e08a12037f675e2c2ba0dc5c58b526873348a5564",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mastery-equipment.webp",
+      "sha256": "335778c5ec936dd591f7b5835c4dc5ff989c77b7d318a437d0773a47552a98e9",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mastery-fish.webp",
+      "sha256": "85cd6b292da8bd2f1e51baad108c4ad7b117e51c5e927b69eb5fa232bb34ab00",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mastery-job.webp",
+      "sha256": "fa2650f12196f6f8e05c73a5d29b4d9d39d72ca2d69894dc0ab5bfb6efd8ffaf",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mastery-life.webp",
+      "sha256": "88ccc1bbb39f46586754053962281b2d40f90336e649a3fa9a5168fd27189e31",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mastery-monster.webp",
+      "sha256": "5f7968bfde6f98548946707117fb5a5f92356bd48544ee37e9786d06956e02c8",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mastery-overall.webp",
+      "sha256": "ca60ae2d5a224b2412000794a4d06cddec02f4c47b8f6a2abd792e6adb041548",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/material.webp",
+      "sha256": "d7047729b64a4a9d74ef0644a2eeb0e0b3f6aa9fd2ce4d241a4b07175b8ba92a",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mining-level.webp",
+      "sha256": "733fbbfabb77d5d0d77b8292461fc93485c0a6bfabcbd22a79e84fd74a8640fc",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/mining.webp",
+      "sha256": "29f0fa35636dc99d648a7832bbafa7cb5dbb1323477480aa060478f26502b5a7",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/pattern-mastery.webp",
+      "sha256": "4ba13c45408dde521ce1ddae9e896ad66f68222af68e49c91fc9de24a5597aa8",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/processing.webp",
+      "sha256": "2159f7254053e8ec79e9acfc5dd654260e2c8b85c95ecf31141b08f6d80c2b21",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/promotion.webp",
+      "sha256": "07cfb9ea6efb0b09be41c127159fa1da979235a47a69709941108b911d2dedaf",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/rebirth.webp",
+      "sha256": "7cef926a613d0eab382a44524732767dcb8138b91fc437e43f3738f54da3bb67",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/research.webp",
+      "sha256": "36243ffd86c17c23b8c0c41660419ba5ba6d64464420bf1704877d034d782042",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/secret-recipe.webp",
+      "sha256": "f0ac5782a55eb5ae5518930846778256868d71348d8dc12b75330ee8dacd6b5f",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/species.webp",
+      "sha256": "aeb98e29c887c11a25631af2ff82f7160be1a65da5d5fbf7e2047c675220e436",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/tool-tier.webp",
+      "sha256": "8dc387e953e006553ef04e23d5cd78981b0035fd3e444a55413853f128f0985b",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/tower.webp",
+      "sha256": "fdc160edc80a6671acdee2f55d9837d2fcaf4e0e10736b6721516475b06e3b6d",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/transcend.webp",
+      "sha256": "4152759a1c9ce73e7512c0b5dd0a3300525e2dd07aca6e3aae4a47842e120b1f",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/unique.webp",
+      "sha256": "f47db831e2a14ccd2d9bdd1ad76d721b9e08cfefa6fa079164956c4b53cceb5f",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/trophy/woodcutting-level.webp",
+      "sha256": "ac0c020b9697c5a6e2fdf529af20c930478939197a89b340b9394d7c7e42fbe7",
+      "source": "operator-cleared-game-art"
+    },
+    {
       "path": "public/images/ui/apex_throne.webp",
       "sha256": "a65683eca30208892b8e2271e012627d1e83dd078690add04483fe6941d424f3",
       "source": "operator-cleared-game-art"

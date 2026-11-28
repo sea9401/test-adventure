@@ -42,9 +42,11 @@ import {
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { acceptManualInput } from "@/lib/inputTrust";
 import { LifeFestivalBadge } from "./LifeFestivalBadge";
 import { LifeMajorBadge } from "./LifeMajorBadge";
 import { sharedNetworkLimitMessage } from "./sharedNetworkLimit";
+import { fishingCastBlockLabel, fishingCastErrorMessage } from "./fishingCastBlock";
 
 // 완전 수동·반응형 낚시 미니게임 UI.
 //
@@ -147,6 +149,7 @@ export type FishingHandlers = {
   challengeBadgeCount?: number;
   fishingSpot?: FishingSpot;
   activeAutoActivity?: AutoGatheringActivity | null;
+  trapPlaced?: boolean;
   verification?: ActivityVerificationChallenge | null;
   verifyHuman?: (submission: ActivityVerificationSubmission) => Promise<boolean>;
 };
@@ -428,6 +431,7 @@ export function FishingView({
   challengeBadgeCount,
   fishingSpot,
   activeAutoActivity,
+  trapPlaced,
   verification,
   verifyHuman,
 }: FishingHandlers & {
@@ -457,12 +461,7 @@ export function FishingView({
     cooldownRemainingSec,
   } = useActivityCooldown();
   const currentTideId = useCurrentMulttaeConditionId();
-  const activeAutoActivityName =
-    activeAutoActivity === "woodcutting"
-      ? "벌목"
-      : activeAutoActivity === "mining"
-        ? "채광"
-        : null;
+  const castBlockLabel = fishingCastBlockLabel(activeAutoActivity, trapPlaced);
 
   const biteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const preBiteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -547,7 +546,7 @@ export function FishingView({
   }, [resolveReel]);
 
   const startCast = useCallback(async () => {
-    if (cooldownRemainingSec > 0 || activeAutoActivity) return;
+    if (cooldownRemainingSec > 0 || castBlockLabel) return;
     setError(null);
     setResult(null);
     setLastReactionMs(null);
@@ -576,10 +575,10 @@ export function FishingView({
         setPhase("idle");
         return;
       }
-      setError(sharedNetworkLimitMessage(caught) ?? "찌를 던지지 못했다. 잠시 후 다시 시도해 보자.");
+      setError(sharedNetworkLimitMessage(caught) ?? fishingCastErrorMessage(caught));
       setPhase("idle");
     }
-  }, [activeAutoActivity, cast, cooldownRemainingSec, handleCooldownError, onBite]);
+  }, [castBlockLabel, cast, cooldownRemainingSec, handleCooldownError, onBite]);
 
   // 중앙 탭 — 첫/재투척과 챔질 모두 엄지 위치를 옮기지 않고 처리한다.
   const onTapZone = useCallback(() => {
@@ -603,14 +602,13 @@ export function FishingView({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (verification) return;
-      if (event.repeat || isTextEntryTarget(event.target)) return;
+      if (verification || event.repeat || isTextEntryTarget(event.target)) return;
       if (event.key !== " " && event.key !== "Enter") return;
-
+      if (!acceptManualInput("fishing", event)) return;
       if (
         (phase === "idle" || phase === "result") &&
         cooldownRemainingSec <= 0 &&
-        !activeAutoActivity
+        !castBlockLabel
       ) {
         event.preventDefault();
         startCast();
@@ -622,9 +620,9 @@ export function FishingView({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeAutoActivity, cooldownRemainingSec, onTapZone, phase, startCast, verification]);
+  }, [castBlockLabel, cooldownRemainingSec, onTapZone, phase, startCast, verification]);
 
-  const canStartCast = cooldownRemainingSec <= 0 && !activeAutoActivity;
+  const canStartCast = cooldownRemainingSec <= 0 && !castBlockLabel;
   const tapAction = fishingTapAction(phase);
   const tapActive =
     tapAction === "reel" || (tapAction === "cast" && canStartCast);
@@ -781,7 +779,7 @@ export function FishingView({
         <button
           type="button"
           disabled={!tapActive}
-          onClick={onTapZone}
+          onClick={(event) => acceptManualInput("fishing", event) && onTapZone()}
           aria-label={phase === "idle" ? "찌 던지기" : "챔질"}
           className={`ui-fishing-zone relative flex h-56 w-full touch-manipulation select-none flex-col items-center justify-center overflow-hidden rounded-lg border-2 text-center transition ${
             biting
@@ -807,7 +805,7 @@ export function FishingView({
             type="button"
             aria-label="다시 던지기"
             disabled={!canStartCast}
-            onClick={onTapZone}
+            onClick={(event) => acceptManualInput("fishing", event) && onTapZone()}
             className="absolute inset-0 z-10 touch-manipulation rounded-xl bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed"
           />
           {error ? (
@@ -917,12 +915,12 @@ export function FishingView({
         {phase === "idle" && !verification && (
           <button
             type="button"
-            disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-            onClick={startCast}
+            disabled={cooldownRemainingSec > 0 || Boolean(castBlockLabel)}
+            onClick={(event) => acceptManualInput("fishing", event) && void startCast()}
             className={`${idleActionClass} disabled:cursor-not-allowed disabled:opacity-60`}
           >
-            {activeAutoActivityName
-              ? `자동 ${activeAutoActivityName} 진행 중`
+            {castBlockLabel
+              ? castBlockLabel
               : cooldownRemainingSec > 0
               ? `다음 낚시까지 ${cooldownRemainingSec}초`
               : "찌 던지기"}
@@ -934,12 +932,12 @@ export function FishingView({
       {phase === "result" && !verification && (
         <button
           type="button"
-          disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-          onClick={startCast}
+          disabled={cooldownRemainingSec > 0 || Boolean(castBlockLabel)}
+          onClick={(event) => acceptManualInput("fishing", event) && void startCast()}
           className={`${resultActionClass} disabled:cursor-not-allowed disabled:opacity-60`}
         >
-          {activeAutoActivityName
-            ? `자동 ${activeAutoActivityName} 진행 중`
+          {castBlockLabel
+            ? castBlockLabel
             : cooldownRemainingSec > 0
             ? `다음 낚시까지 ${cooldownRemainingSec}초`
             : "다시 던지기"}

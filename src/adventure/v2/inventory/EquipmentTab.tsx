@@ -74,10 +74,13 @@ export function EquipmentLockFilterButton({
 function FilterChip({
   pressed,
   onClick,
+  tone = "default",
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
+  /** new = 새 장비 칩. 눈에 띄도록 붉은 계열을 쓴다. */
+  tone?: "default" | "new";
   children: ReactNode;
 }) {
   return (
@@ -86,7 +89,11 @@ function FilterChip({
       aria-pressed={pressed}
       onClick={onClick}
       className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-[0.8125rem] font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-        pressed
+        tone === "new"
+          ? pressed
+            ? "border-rose-600 bg-rose-600 font-bold text-white"
+            : "border-rose-300 bg-rose-50 font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900"
+          : pressed
           ? "border-primary-border bg-primary text-on-primary"
           : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
       }`}
@@ -162,6 +169,9 @@ export function EquipmentTab({
   setLockFilter,
   uniqueOnly = false,
   setUniqueOnly,
+  newIids,
+  newOnly = false,
+  setNewOnly,
   sellQualityPct,
   setSellQualityPct,
   pageSize,
@@ -192,6 +202,10 @@ export function EquipmentTab({
   /** 유니크만 보기(건의 #821) — 잠금 필터·검색과 함께 적용된다. */
   uniqueOnly?: boolean;
   setUniqueOnly?: (next: boolean) => void;
+  /** 마지막으로 이 분류를 본 뒤에 얻은 장비(장착 중인 것은 빼고 넘긴다). 주지 않으면 새 장비 표시를 하지 않는다. */
+  newIids?: ReadonlySet<string>;
+  newOnly?: boolean;
+  setNewOnly?: (next: boolean) => void;
   sellQualityPct: number;
   setSellQualityPct: Dispatch<SetStateAction<number>>;
   pageSize: number;
@@ -217,14 +231,18 @@ export function EquipmentTab({
     () => sortEquipInstances(instances, sortMode),
     [instances, sortMode],
   );
+  const newCount = newIids?.size ?? 0;
+  // 새 장비가 없어지면(분류를 떠났다 돌아옴) 칩이 사라지므로 걸러 보기도 함께 풀린 것으로 본다.
+  const showNewOnly = newOnly && newCount > 0;
   const tabInstances = useMemo(
     () =>
       sortedInstances.filter((instance) =>
         (lockFilter === "all" || (instance.locked === true) === (lockFilter === "locked")) &&
         (!uniqueOnly || isUniqueInstance(instance)) &&
+        (!showNewOnly || newIids?.has(instance.iid) === true) &&
         matchesEquipmentSearch(instance.id, search),
       ),
-    [lockFilter, uniqueOnly, sortedInstances, search],
+    [lockFilter, uniqueOnly, showNewOnly, newIids, sortedInstances, search],
   );
   const comparing = compare?.active === true;
   const compareCount = compare?.selectedIids.size ?? 0;
@@ -253,7 +271,7 @@ export function EquipmentTab({
   const equipPager = usePagination(
     tabInstances,
     pageSize,
-    `${slot}:${sortMode}:${lockFilter}:${uniqueOnly}:${search}`,
+    `${slot}:${sortMode}:${lockFilter}:${uniqueOnly}:${showNewOnly}:${search}`,
   );
   const qualitySellCount = useMemo(
     () =>
@@ -336,10 +354,24 @@ export function EquipmentTab({
                 {uniqueOnly ? `유니크만 ${uniqueCount}` : `유니크 ${uniqueCount}`}
               </FilterChip>
             ) : null}
+            {newCount > 0 && setNewOnly ? (
+              <FilterChip
+                tone="new"
+                pressed={showNewOnly}
+                onClick={() => setNewOnly(!showNewOnly)}
+              >
+                {showNewOnly ? `새 장비만 ${newCount}` : `새 장비 ${newCount}`}
+              </FilterChip>
+            ) : null}
             <span className="ml-auto text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
               {tabInstances.length.toLocaleString()}개
             </span>
           </div>
+          {showNewOnly ? (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              마지막으로 {tabLabel} 분류를 본 뒤에 얻은 장비입니다. 이 분류를 떠나면 표시가 지워집니다.
+            </p>
+          ) : null}
           {selection.active ? (
             <p className="text-sm font-medium text-rose-600 dark:text-rose-300">
               판매할 장비를 선택하세요
@@ -500,6 +532,7 @@ export function EquipmentTab({
         recentlyAcquiredIid={
           sortMode === "acquired" ? tabInstances[0]?.iid : undefined
         }
+        newIids={newIids}
         frontierDepth={frontierDepth}
         emptyState={
           search.trim()

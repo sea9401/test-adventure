@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { V2TrophyCabinetView } from "./V2TrophyCabinetView";
-import { profileSelectionForTrophy } from "./V2TrophyCabinetView";
+import { profileSelectionForTrophy, trophySymbolOf } from "./V2TrophyCabinetView";
 
 describe("V2TrophyCabinetView", () => {
   it("shows a compact representative area and an opaque unlocked/locked grid", () => {
@@ -45,6 +45,41 @@ describe("V2TrophyCabinetView", () => {
     expect(html).toContain("미획득");
     expect(html).toContain("bg-zinc-50");
     expect(html).not.toContain("opacity-40");
+  });
+
+  it("트로피 묶음마다 그림을 보여 주고 미획득은 같은 그림을 흐리게 보여 준다", () => {
+    const html = renderToStaticMarkup(
+      <V2TrophyCabinetView
+        previewData={{
+          ok: true,
+          standOwned: true,
+          visible: true,
+          slots: [null, null, null],
+          trophyOptions: [
+            { id: "battle_100", title: "백전", desc: "전투를 100회 완료하세요.", points: 10, badgeTier: "bronze", unlocked: true, symbol: "battles" },
+            { id: "boss_10", title: "거인 사냥꾼", desc: "보스를 10회 처치하세요.", points: 30, badgeTier: "gold", unlocked: false, symbol: "boss" },
+            { id: "mastery:fish", kind: "mastery", category: "fish", title: "만경의 어탁", desc: "", points: 0, badgeTier: "platinum", unlocked: true },
+            { id: "research:2026-11", kind: "research", category: "research", title: "11월 연구전", desc: "", points: 0, badgeTier: "silver", unlocked: true },
+            { id: "new_kind_1", title: "그림 없는 트로피", desc: "", points: 5, badgeTier: "bronze", unlocked: true, symbol: "../not-a-symbol" },
+          ],
+        }}
+      />,
+    );
+
+    expect(html).toContain("trophy%2Fbattles.webp");
+    expect(html).toContain("trophy%2Fmastery-fish.webp");
+    expect(html).toContain("trophy%2Fresearch.webp");
+    // 미획득은 자물쇠가 아니라 같은 그림을 회색으로 흐리게.
+    expect(html).toMatch(/trophy%2Fboss\.webp[^>]*grayscale|grayscale[^>]*trophy%2Fboss\.webp/);
+    // 모르는 값은 그림 경로로 쓰지 않고 기본 아이콘으로 둔다.
+    expect(html).not.toContain("not-a-symbol");
+  });
+
+  it("도감 숙련과 월간 연구 트로피는 id로 그림을 정한다", () => {
+    expect(trophySymbolOf({ id: "mastery:overall" })).toBe("mastery-overall");
+    expect(trophySymbolOf({ id: "research:2026-10" })).toBe("research");
+    expect(trophySymbolOf({ id: "battle_100", symbol: "battles" })).toBe("battles");
+    expect(trophySymbolOf({ id: "battle_100" })).toBeNull();
   });
 
   it("keeps collection browsing available before purchasing the display stand", () => {

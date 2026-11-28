@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  awardFishingCatchItem,
   emptyFishingStock,
   fishingCatchItemDailyProgress,
   parseFishingCatchItemDailyProgress,
@@ -225,5 +226,33 @@ describe("fishing stock", () => {
       cap: 8,
     });
     expect(next.find((row) => row.itemId === "catch_common")?.awarded).toBe(0);
+  });
+});
+
+describe("awardFishingCatchItem — 확률을 받아 굴리는 어획물", () => {
+  it("확률 미만의 굴림에서만 준다", () => {
+    expect(awardFishingCatchItem(emptyFishingStock(), "common", "d", () => 0.149, 15).awarded).toBe(true);
+    const miss = awardFishingCatchItem(emptyFishingStock(), "common", "d", () => 0.15, 15);
+    expect(miss.awarded).toBe(false);
+    expect(miss.reason).toBe("roll_miss");
+  });
+
+  it("등급에 맞는 어획물을 하루 집계와 함께 더한다", () => {
+    const r = awardFishingCatchItem(emptyFishingStock(), "uncommon", "d", () => 0, 15);
+    expect(r.item.id).toBe("catch_fresh");
+    expect(r.stock.items).toEqual({ catch_fresh: 1 });
+    expect(r.stock.daily).toEqual({ date: "d", awarded: { catch_fresh: 1 } });
+  });
+
+  it("하루 한도에 닿으면 굴리지 않는다", () => {
+    const full = {
+      version: 1 as const,
+      items: { catch_common: 50 },
+      daily: { date: "d", awarded: { catch_common: 50 } },
+    };
+    const r = awardFishingCatchItem(full, "common", "d", () => 0, 15);
+    expect(r.awarded).toBe(false);
+    expect(r.reason).toBe("daily_cap");
+    expect(r.stock).toBe(full);
   });
 });

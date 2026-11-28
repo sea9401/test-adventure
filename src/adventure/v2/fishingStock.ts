@@ -234,6 +234,23 @@ export function rollFishingCatchToStock(
   rng: () => number = Math.random,
   fishingLevel = 1,
 ): FishingCatchStockRoll {
+  return awardFishingCatchItem(
+    stock,
+    tier,
+    dayKey,
+    rng,
+    fishingCatchItemChancePct(fishingLevel),
+  );
+}
+
+/** 주어진 확률(%)로 등급에 맞는 어획물 하나를 굴린다. 하루 한도에 닿았으면 굴리지 않는다. */
+export function awardFishingCatchItem(
+  stock: FishingStock,
+  tier: FishTier,
+  dayKey: string,
+  rng: () => number,
+  chancePct: number,
+): FishingCatchStockRoll {
   const item = fishingCatchItemForTier(tier);
   const dailyAwarded =
     stock.daily?.date === dayKey ? stock.daily.awarded[item.id] ?? 0 : 0;
@@ -248,7 +265,7 @@ export function rollFishingCatchToStock(
   if (dailyAwarded >= dailyCap) {
     return { ...base, awarded: false, reason: "daily_cap" };
   }
-  if (rng() >= fishingCatchItemChancePct(fishingLevel) / 100) {
+  if (rng() >= chancePct / 100) {
     return { ...base, awarded: false, reason: "roll_miss" };
   }
   const balance = (stock.items[item.id] ?? 0) + 1;

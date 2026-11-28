@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  applyCappedCatchCoins,
   applyCatchCoin,
   FISHING_CATCH_COIN_BY_TIER,
   FISHING_CATCH_COIN_DAILY_CAP,
@@ -85,5 +86,29 @@ describe("applyCatchCoin — 챔질당 코인(티어 소량·일일 상한)", ()
       catchDay: { date: DAY, earned: FISHING_CATCH_COIN_DAILY_CAP },
     });
     expect(applyCatchCoin(next, "legendary", DAY).awarded).toBe(0);
+  });
+});
+
+describe("applyCappedCatchCoins — 여러 코인을 하루 한도 안에서 한 번에", () => {
+  const DAY = "2026-11-29";
+
+  it("한도까지 남은 만큼만 더한다", () => {
+    const raw = { coins: 100, catchDay: { date: DAY, earned: 2_990 } };
+    const r = applyCappedCatchCoins(raw, 180, DAY);
+    expect(r.awarded).toBe(10);
+    expect(r.next).toEqual({ coins: 110, catchDay: { date: DAY, earned: 3_000 } });
+  });
+
+  it("날이 바뀌면 새 한도에서 센다", () => {
+    const raw = { coins: 100, catchDay: { date: DAY, earned: 2_990 } };
+    const r = applyCappedCatchCoins(raw, 180, "2026-11-30");
+    expect(r.awarded).toBe(180);
+    expect(r.next).toEqual({ coins: 280, catchDay: { date: "2026-11-30", earned: 180 } });
+  });
+
+  it("0 이하와 숫자가 아닌 값은 주지 않는다", () => {
+    expect(applyCappedCatchCoins({ coins: 5 }, 0, DAY).awarded).toBe(0);
+    expect(applyCappedCatchCoins({ coins: 5 }, -4, DAY).awarded).toBe(0);
+    expect(applyCappedCatchCoins({ coins: 5 }, Number.NaN, DAY).next.coins).toBe(5);
   });
 });

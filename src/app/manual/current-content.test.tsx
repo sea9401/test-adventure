@@ -634,6 +634,19 @@ describe("최신 게임 안내서 내용", () => {
     expect(text).toContain("거대어 제압은 이 한도에 들어가지 않습니다");
   });
 
+  it("통발의 수치와 손낚시로만 얻는 것을 안내한다", () => {
+    const html = renderToStaticMarkup(<PastimesContent />);
+
+    expect(html).toContain("통발");
+    expect(html).toContain("8시간");
+    expect(html).toContain("90마리");
+    expect(html).toContain("마리당 2코인");
+    expect(html).toContain("손낚시의 70%");
+    expect(html).toContain("15%");
+    expect(html).toContain("하루 한도는 손낚시와 같이 씁니다");
+    expect(html).toContain("주간 최대어 기록");
+  });
+
   it("일반 낚시와 위험 해역 실시간 조작을 구분해 안내한다", () => {
     const html = renderToStaticMarkup(<PastimesContent />);
 

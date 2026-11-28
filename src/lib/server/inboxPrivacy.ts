@@ -24,3 +24,11 @@ export function visibleInboxSenderName(
 ): string | null {
   return isAnonymousMarketplaceMail(kind) ? null : fromName;
 }
+
+/** 보낸 계정 식별자도 이름과 같은 규칙으로 가린다. 차단·프사 조회에 쓰이는 값이라 익명 우편에서는 내려 주지 않는다. */
+export function visibleInboxSenderId(
+  kind: string,
+  fromUserId: string | null,
+): string | null {
+  return isAnonymousMarketplaceMail(kind) ? null : fromUserId;
+}

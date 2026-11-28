@@ -19,6 +19,7 @@ export function FishingPanel({
   onOpenHallOfFame,
   onOpenCoopSession,
   spotId = DEFAULT_FISHING_SPOT_ID,
+  trapPlaced = false,
 }: {
   onBack: () => void;
   onOpenLeaderboard: () => void;
@@ -28,6 +29,8 @@ export function FishingPanel({
   onOpenHallOfFame: () => void;
   onOpenCoopSession?: (sessionId: string) => void;
   spotId?: FishingSpotId;
+  /** 통발이 놓여 있으면 찌 던지기를 막는다. */
+  trapPlaced?: boolean;
 }) {
   const handlers = useFishing(spotId);
   const { setFishingActive } = useGameActivityState();
@@ -37,6 +40,7 @@ export function FishingPanel({
       {...handlers}
       onFishingActiveChange={setFishingActive}
       fishingSpot={spot}
+      trapPlaced={trapPlaced}
       onBack={onBack}
       onOpenLeaderboard={onOpenLeaderboard}
       onOpenDangerous={onOpenDangerous}

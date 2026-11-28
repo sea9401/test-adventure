@@ -14,6 +14,7 @@ import { lifeMajorBonusPct } from "@/adventure/v2/lifeMajor";
 import { readLifeMajorState } from "@/lib/server/lifeMajor";
 import { getFishingSpot } from "@/adventure/data/v2/fishingSpots";
 import { multtaeAt } from "@/adventure/data/v2/multtae";
+import { FISHING_TRAP_KEY, parseFishingTrapState } from "@/adventure/v2/fishingTrap";
 import { kstDailyKey } from "@/adventure/data/v2/v2RepeatQuests";
 import {
   FISHING_ANTI_MACRO_KEY,
@@ -72,6 +73,12 @@ export async function POST(req: Request) {
     windowMs: 60_000,
   });
   if (limited) return limited;
+
+  // 통발이 놓여 있는 동안에는 손낚시를 받지 않는다. 걷으면 다시 던질 수 있다.
+  const trap = parseFishingTrapState(await readSave(db, userId, FISHING_TRAP_KEY, {})).trap;
+  if (trap) {
+    return Response.json({ ok: false, error: "trap_active" }, { status: 409 });
+  }
 
   const now = Date.now();
   const [antiMacroRaw, guardRaw] = await Promise.all([

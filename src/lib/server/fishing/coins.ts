@@ -79,6 +79,29 @@ export function fishingCatchCoinProgress(
   };
 }
 
+// 챔질 코인 여러 개를 하루 상한 안에서 한 번에 적립 — 통발처럼 여러 마리를 같이 정산할 때 쓴다. 비파괴.
+//   반환 = 저장할 다음 지갑 + 실제 지급액(awarded). 상한을 넘는 몫은 버린다.
+export function applyCappedCatchCoins(
+  raw: unknown,
+  amount: number,
+  dayKey: string,
+): { next: FishingWallet; awarded: number } {
+  const coins = walletCoins(raw);
+  const earnedToday = catchEarnedToday(raw, dayKey);
+  const wanted = Math.max(0, Math.floor(Number(amount) || 0));
+  const awarded = Math.max(
+    0,
+    Math.min(wanted, FISHING_CATCH_COIN_DAILY_CAP - earnedToday),
+  );
+  return {
+    next: {
+      coins: coins + awarded,
+      catchDay: { date: dayKey, earned: earnedToday + awarded },
+    },
+    awarded,
+  };
+}
+
 // 잡은 물고기 1마리 코인 적립 — 티어값을 일일 상한 내에서 지급. 비파괴.
 //   raw = 현재 지갑 세이브(잠금 read), tier = 종 티어, dayKey = kstDailyKey.
 //   반환 = 저장할 다음 지갑 + 실제 지급액(awarded). 상한 도달이면 awarded 0.
@@ -88,22 +111,10 @@ export function applyCatchCoin(
   dayKey: string,
   bonus: number = 0,
 ): { next: FishingWallet; awarded: number } {
-  const coins = walletCoins(raw);
-  const earnedToday = catchEarnedToday(raw, dayKey);
   const tierCoin =
     (FISHING_CATCH_COIN_BY_TIER[tier] ?? 0) +
     Math.max(0, Math.floor(Number(bonus) || 0));
-  const awarded = Math.max(
-    0,
-    Math.min(tierCoin, FISHING_CATCH_COIN_DAILY_CAP - earnedToday),
-  );
-  return {
-    next: {
-      coins: coins + awarded,
-      catchDay: { date: dayKey, earned: earnedToday + awarded },
-    },
-    awarded,
-  };
+  return applyCappedCatchCoins(raw, tierCoin, dayKey);
 }
 
 // 표시용 잔액 read(잠금 없음). 차감/적립은 트랜잭션 안에서 lockSaveForUpdate 로.

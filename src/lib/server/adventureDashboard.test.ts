@@ -25,6 +25,10 @@ import { GUILD_WORKSHOP_DELIVERY_IDS } from "@/adventure/data/v2/guildWorkshopDe
 import { FISHING_SHOP_STATE_KEY, FISHING_STAMINA_POTION_WEEKLY_LIMIT } from "@/adventure/v2/fishingShop";
 import { COOP_SHOP_STATE_KEY } from "@/adventure/v2/coop/coopShop";
 import { LIFE_FESTIVAL_SAVE_KEY } from "@/adventure/v2/lifeFestival";
+import {
+  FISHING_TRAP_DURATION_MS,
+  FISHING_TRAP_KEY,
+} from "@/adventure/v2/fishingTrap";
 
 describe("일일 퀘스트 보상 레드닷", () => {
   it.each([
@@ -505,5 +509,58 @@ describe("주간 스태미나 회복약 교환 체크 항목", () => {
       { [LIFE_FESTIVAL_SAVE_KEY]: { weekId: "2026-11-09", weeklyPurchases: { stamina_potion: 2 } } },
       "festival_potion_weekly",
     )).toMatchObject({ detail: "0 / 2", state: "in_progress" });
+  });
+});
+
+describe("통발 체크 항목", () => {
+  const now = Date.parse("2026-11-29T12:00:00+09:00");
+  const HOUR = 60 * 60 * 1000;
+  const activitiesFor = (saves: Record<string, unknown>) =>
+    resolveAdventureActivities({ ...ADVENTURE_DASHBOARD_SAVE_FALLBACKS, ...saves }, now);
+  const trapActivity = (saves: Record<string, unknown>) =>
+    activitiesFor(saves).find((activity) => activity.id === "fishing_trap_ready");
+  const placed = (placedAt: number) => ({
+    [FISHING_TRAP_KEY]: { trap: { spotId: "village_pier", placedAt } },
+  });
+
+  it("통발을 놓지 않았으면 재촉하지 않는다", () => {
+    expect(trapActivity({})).toMatchObject({
+      group: "ready",
+      tab: "life",
+      title: "통발",
+      detail: "놓은 통발 없음",
+      href: "/town/fishing",
+      state: "completed",
+      defaultEnabled: true,
+    });
+  });
+
+  it("담기는 중이면 가득 찰 때까지 남은 시간을 보인다", () => {
+    const placedAt = now - 5 * HOUR;
+    const activity = trapActivity(placed(placedAt));
+    expect(activity).toMatchObject({
+      detail: "3시간 남음",
+      state: "in_progress",
+      readyAt: placedAt + FISHING_TRAP_DURATION_MS,
+    });
+  });
+
+  it("가득 차면 걷으라고 알리고 낚시 메뉴에 할 일 점을 찍는다", () => {
+    const activities = activitiesFor(placed(now - FISHING_TRAP_DURATION_MS));
+    expect(activities.find(({ id }) => id === "fishing_trap_ready")).toMatchObject({
+      detail: "통발이 가득 찼습니다",
+      state: "actionable",
+    });
+    const dots = activityTabDots(
+      applyActivityPreferences(activities, DEFAULT_ADVENTURE_HOME_PREFERENCES),
+      true,
+    );
+    expect(dots.paths["/town/fishing"]).toBe(true);
+  });
+
+  it("틀린 통발 세이브는 놓지 않은 것으로 본다", () => {
+    expect(
+      trapActivity({ [FISHING_TRAP_KEY]: { trap: { spotId: "nowhere", placedAt: 1 } } }),
+    ).toMatchObject({ state: "completed" });
   });
 });

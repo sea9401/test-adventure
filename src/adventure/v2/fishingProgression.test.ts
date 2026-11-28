@@ -8,6 +8,7 @@ import {
   FISHING_MASTER_LEVEL,
   FISHING_RODS,
   FISHING_ROD_IDS,
+  addFishingBonusXp,
   addFishingCatchXp,
   buyFishingLure,
   buyFishingRod,
@@ -295,5 +296,33 @@ describe("낚시 진행도", () => {
     expect(fishingGearPrice("lure", "rare_lure")).toBe(2200);
     expect(fishingGearPrice("lure", "prism_lure")).toBe(5000);
     expect(fishingGearPrice("rod", "ghost_rod")).toBeNull();
+  });
+});
+
+describe("addFishingBonusXp — 어획 수를 올리지 않는 경험치", () => {
+  it("경험치만 더하고 어획 수와 어종별 마릿수는 그대로 둔다", () => {
+    const before = { ...emptyFishingProgression(), catches: 7, fishCounts: { carp: 3 } };
+    const r = addFishingBonusXp(before, 215);
+    expect(r.xpGained).toBe(215);
+    expect(r.state.xp).toBe(215);
+    expect(r.state.catches).toBe(7);
+    expect(r.state.fishCounts).toEqual({ carp: 3 });
+    expect(r.levelBefore).toBe(1);
+    expect(r.levelAfter).toBe(fishingLevelForXp(215));
+    expect(r.levelAfter).toBeGreaterThan(1);
+  });
+
+  it("최고 레벨에서는 더 오르지 않는다", () => {
+    const capXp = fishingLevelXpThreshold(FISHING_LEVEL_CAP);
+    const r = addFishingBonusXp({ ...emptyFishingProgression(), xp: capXp }, 500);
+    expect(r.xpGained).toBe(0);
+    expect(r.state.xp).toBe(capXp);
+    expect(r.levelAfter).toBe(FISHING_LEVEL_CAP);
+  });
+
+  it("0 이하의 경험치는 상태를 바꾸지 않는다", () => {
+    const before = emptyFishingProgression();
+    expect(addFishingBonusXp(before, 0).state.xp).toBe(0);
+    expect(addFishingBonusXp(before, -9).xpGained).toBe(0);
   });
 });

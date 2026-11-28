@@ -99,6 +99,9 @@ describe("sanctuary play screen", () => {
     expect(body.preferences.altar.slice(0, 2)).toEqual(["storm_guard", "tempest_might"]);
     expect(screen.getByText("1회차 노말 · 클리어 · 문장 1개")).toBeTruthy();
     expect(screen.getByText("2회차 하드 · 문장의 파수꾼에서 패배 · 임시 문장 4개 잃음")).toBeTruthy();
+    // 얻은 문장은 문장 화면과 같은 그림 배지와 함께 보여 준다.
+    const gained = screen.getByText(/HP 문장 · 1등급/);
+    expect(gained.querySelector("img")?.getAttribute("src")).toContain("emblem%2Fhp.webp");
     expect((screen.getByRole("button", { name: /일괄 진행/ }) as HTMLButtonElement).disabled).toBe(true);
   });
   it("runs a single attempt automatically and leaves the remaining attempts", async () => {

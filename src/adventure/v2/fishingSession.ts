@@ -40,6 +40,8 @@ export const SESSION_GRACE_MS = 15000;
 
 export type FishingSession = {
   castId: string;
+  /** 찌를 던진 시각(서버 시계, epoch ms). 예전 세션에는 없다. */
+  castAt?: number;
   /** 입질 시각(서버 시계, epoch ms). */
   biteAt: number;
   /** 이 시각 이후 reel 은 무효(만료). */
@@ -80,6 +82,10 @@ export function parseFishingSession(raw: unknown): FishingSession | null {
       : undefined;
   return {
     castId: r.castId,
+    castAt:
+      typeof r.castAt === "number" && Number.isFinite(r.castAt)
+        ? r.castAt
+        : undefined,
     biteAt,
     expiresAt,
     fishId: r.fishId,

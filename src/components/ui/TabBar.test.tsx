@@ -69,6 +69,24 @@ describe("TabBar 선택과 알림", () => {
   });
 });
 
+describe("TabBar 점 표시", () => {
+  it("점을 켠 탭에만 라벨이 붙은 작은 점을 그린다", () => {
+    const html = renderToStaticMarkup(
+      <TabBar
+        tabs={[
+          { key: "weapon", label: "무기" },
+          { key: "armor", label: "갑옷", dot: true, dotLabel: "새 장비 있음" },
+        ]}
+        active="weapon"
+        onChange={() => {}}
+        ariaLabel="인벤토리 카테고리"
+      />,
+    );
+    expect(html.match(/aria-label="새 장비 있음"/g)).toHaveLength(1);
+    expect(html).toContain("bg-rose-500");
+  });
+});
+
 describe("TabBar PC 좁은 칸", () => {
   it("desktopColumns를 주면 1024px 이상에서 가로 스크롤 대신 여러 줄 격자로 놓는다", () => {
     const html = renderToStaticMarkup(

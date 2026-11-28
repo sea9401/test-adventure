@@ -11,7 +11,6 @@ import {
   Plus,
   SpinnerGap,
   Sword,
-  Trophy,
   X,
 } from "@phosphor-icons/react";
 import { TITLES } from "@/adventure/data/titles";
@@ -21,6 +20,10 @@ import {
   type AchievementBadgeTier,
 } from "@/adventure/data/v2/v2Quests";
 import {
+  trophySymbolForChain,
+  trophySymbolForCodexTrophy,
+} from "@/adventure/data/v2/trophySymbols";
+import {
   type ProfileMasteryTrophyDisplay,
   type ProfileShowcaseSelection,
   type ProfileShowcaseSlots,
@@ -29,6 +32,7 @@ import { Button } from "@/components/ui/Button";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useModalA11y } from "@/lib/useModalA11y";
+import { TrophyArt } from "./TrophyArt";
 
 type AchievementOption = {
   id: string;
@@ -59,6 +63,19 @@ type BadgeContent = {
   detail: string;
   icon: ReactNode;
   tone: BadgeTone;
+  /** 트로피 그림이 들어가는 메달. 그림의 외곽선이 짙어 안쪽 바탕을 어두운 화면에서도 밝게 둔다. */
+  art?: boolean;
+};
+
+const ART_INNER: Record<BadgeTone, string> = {
+  bronze: "bg-orange-50 text-orange-700",
+  silver: "bg-white text-zinc-600",
+  gold: "bg-amber-50 text-amber-700",
+  platinum: "bg-white text-sky-700",
+  diamond: "bg-teal-50 text-teal-700",
+  legendary: "bg-violet-50 text-violet-700",
+  rose: "bg-rose-50 text-rose-700",
+  violet: "bg-indigo-50 text-indigo-700",
 };
 
 const BADGE_TONE: Record<
@@ -350,8 +367,11 @@ function BadgeMedallion({
     >
       <span
         className={`flex items-center justify-center rounded-full ${
-          iconOnly ? "size-5 border" : `border-2 ${compact ? "size-7" : "size-10"}`
-        } ${tone.inner} ${tone.icon}`}
+          content.art
+            ? // 그림이 들어가는 메달은 안쪽 테를 없애고 그림 자리를 넓힌다.
+              `ui-trophy-medal ${iconOnly ? "size-[1.625rem]" : compact ? "size-[2.125rem]" : "size-11"} ${ART_INNER[content.tone]}`
+            : `${iconOnly ? "size-5 border" : `border-2 ${compact ? "size-7" : "size-10"}`} ${tone.inner} ${tone.icon}`
+        }`}
       >
         {content.icon}
       </span>
@@ -657,19 +677,22 @@ function resolveBadgeContent(
         ? "월간 도감 연구전의 최종 성적으로 획득한 시즌 트로피입니다."
         : "도감 숙련의 누적 기록으로 획득한 성장형 트로피입니다.",
       detail: `${tierLabel[trophy.currentTier]} · ${trophy.kind === "research" ? "월간 연구" : "도감 숙련"}`,
-      icon: <Trophy size={23} weight="duotone" aria-hidden="true" />,
+      icon: <TrophyArt symbol={trophySymbolForCodexTrophy(trophy.trophyId)} artSize="fit" iconSize={23} />,
       tone: trophy.currentTier,
+      art: trophySymbolForCodexTrophy(trophy.trophyId) != null,
     };
   }
   return null;
 }
 
 function achievementBadgeContent(option: AchievementOption): BadgeContent {
+  const symbol = trophySymbolForChain(questById(option.id)?.chain);
   return {
     title: option.title,
     description: option.desc,
     detail: `${option.points}점`,
-    icon: <Trophy size={23} weight="duotone" aria-hidden="true" />,
+    icon: <TrophyArt symbol={symbol} artSize="fit" iconSize={23} />,
     tone: option.badgeTier,
+    art: symbol != null,
   };
 }

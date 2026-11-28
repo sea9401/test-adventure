@@ -30,7 +30,9 @@
   }
 }
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* 터미널 모드는 화면이 검으므로 테마가 밝게 설정돼 있어도 어두운 화면용 색을 쓴다.
+   밝은 테마의 짙은 글자가 검은 바탕에 그대로 남아 메뉴 이름과 장비 이름이 거의 보이지 않았다. */
+@custom-variant dark (&:where(.dark, .dark *, .ui-terminal-mode, .ui-terminal-mode *));
 
 /* 스크롤은 그대로, 스크롤바 막대만 숨김 — UI 와 어울리지 않는 네이티브 스크롤바 제거용 */
 @utility no-scrollbar {
@@ -3193,6 +3195,24 @@ html.ui-terminal-mode .ui-emblem-art {
 html.ui-discreet-mode .ui-emblem-fallback,
 html.ui-terminal-mode .ui-emblem-fallback {
   display: flex;
+}
+
+/* 트로피 그림 — 은신 모드와 터미널 모드에서는 그림 대신 컵(미획득은 자물쇠) 아이콘을 보여 준다. */
+html.ui-discreet-mode .ui-trophy-art,
+html.ui-terminal-mode .ui-trophy-art {
+  display: none;
+}
+
+html.ui-discreet-mode .ui-trophy-fallback,
+html.ui-terminal-mode .ui-trophy-fallback {
+  display: block;
+}
+
+/* 그림이 없는 동안에는 밝은 메달 바탕이 필요 없다. 어두운 은신 화면과 터미널 화면에서는 바탕을 비워 눈에 덜 띄게 한다. */
+html.dark.ui-discreet-mode .ui-trophy-medal,
+html.ui-terminal-mode .ui-trophy-medal {
+  background-color: transparent;
+  color: #d4d4d8;
 }
 
 /* 휴대폰 폭의 하단 메뉴 바 높이(기기 하단 안전 영역 제외). 화면 아래에 고정되는 요소는

@@ -2,6 +2,7 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetScriptedInputReportsForTests } from "@/lib/inputTrust";
 import {
   createDangerousRealtimeState,
   dangerousRealtimeMinimumCatchTick,
@@ -390,6 +391,41 @@ describe("useDangerousFishingRealtime", () => {
       expect(result.current.holding).toBe(false);
     },
   );
+
+  it("스크립트가 만든 누름과 키 입력은 감기로 처리하지 않고 한 번만 기록한다", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    resetScriptedInputReportsForTests();
+    const encounter = encounterFixture();
+    const fetchMock = vi.fn(async (...args: Parameters<typeof fetch>) => {
+      void args;
+      return Response.json({ ok: true });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderRealtime(encounter);
+
+    const scripted = { ...pointerEvent(), isTrusted: false };
+    act(() => result.current.onPointerDown(scripted as never));
+    expect(result.current.holding).toBe(false);
+    expect(result.current.view.mode).toBe("release");
+    expect(scripted.currentTarget.setPointerCapture).not.toHaveBeenCalled();
+
+    const scriptedKey = { ...keyboardEvent("space"), isTrusted: false };
+    act(() => result.current.onKeyDown(scriptedKey as never));
+    expect(result.current.holding).toBe(false);
+
+    const signalCalls = fetchMock.mock.calls.filter(
+      ([url]) => url === "/api/v2/activity-verification/input-signal",
+    );
+    expect(signalCalls).toHaveLength(1);
+    expect(JSON.parse(String(signalCalls[0][1]?.body))).toEqual({
+      activity: "dangerous_fishing",
+    });
+
+    const real = { ...pointerEvent(), isTrusted: true };
+    act(() => result.current.onPointerDown(real as never));
+    expect(result.current.holding).toBe(true);
+    vi.unstubAllEnvs();
+  });
 
   it("같은 encounter의 상위 status refresh가 진행 중 hold와 loop를 재시작하지 않는다", () => {
     const encounter = encounterFixture();

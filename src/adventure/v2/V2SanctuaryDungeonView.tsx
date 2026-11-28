@@ -10,6 +10,7 @@ import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import type { Gender } from "@/adventure/profile/avatars";
 import type { ReplayPayload } from "@/adventure/data/v2/replayPayload";
 import { EMBLEM_BOSS_DROP_COUNT, EMBLEM_DROP_CHANCE, EMBLEM_GRADE_PCT, EMBLEM_LABELS, type Emblem } from "@/adventure/data/v2/emblems";
+import { EmblemBadge } from "./EmblemBadge";
 import {
   SANCTUARY_DAILY_ATTEMPTS, SANCTUARY_DIFFICULTIES, SANCTUARY_DIFFICULTY_LABELS, SANCTUARY_NAME, SANCTUARY_NODES,
   sanctuaryNode, sanctuaryChoices, sanctuaryChoiceCatalog, sanctuaryEnemy,
@@ -129,8 +130,14 @@ function AutoRunResult({ runs, onOpenEmblems }: { runs: SanctuaryAutoRun[]; onOp
 function runLabel(run: SanctuaryAutoRun): string {
   return run.deepStage ? `${SANCTUARY_DIFFICULTY_LABELS[run.difficulty]} · 심층 ${run.deepStage}단계` : SANCTUARY_DIFFICULTY_LABELS[run.difficulty];
 }
+// 문장 화면과 같은 육각 배지를 앞에 붙여, 무엇을 얻었는지 글자를 읽지 않아도 보이게 한다.
 function EmblemList({ items }: { items: Emblem[] }) {
-  return <div className="flex flex-wrap gap-2">{items.map((item) => <span key={item.iid} className={`${SURFACE_INSET} px-2 py-1 text-sm`}>{EMBLEM_LABELS[item.kind]} 문장 · {item.grade}등급</span>)}</div>;
+  return <div className="flex flex-wrap gap-2">{items.map((item) => (
+    <span key={item.iid} className={`${SURFACE_INSET} flex items-center gap-1.5 py-1 pl-1.5 pr-2.5 text-sm`}>
+      <EmblemBadge kind={item.kind} grade={item.grade} size={30} />
+      {EMBLEM_LABELS[item.kind]} 문장 · {item.grade}등급
+    </span>
+  ))}</div>;
 }
 
 export function V2SanctuaryDungeonView() {

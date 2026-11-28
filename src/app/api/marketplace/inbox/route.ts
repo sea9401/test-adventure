@@ -21,6 +21,7 @@ import type { ProfileBorderId } from "@/adventure/data/v2/museunCosmetics";
 import {
   ANONYMOUS_MARKETPLACE_MAIL_KINDS,
   PERSONAL_MESSAGE_KINDS,
+  visibleInboxSenderId,
   visibleInboxSenderName,
 } from "@/lib/server/inboxPrivacy";
 import { inboxClaimState } from "@/lib/server/inboxPayload";
@@ -177,7 +178,9 @@ export async function GET(req: Request) {
 
   // 카드 맨 앞 프사 — 사람이 보낸 우편에만. 거래소 체결 상대는 익명이라 읽지 않는다.
   const senderIdOf = (r: (typeof rows)[number]) =>
-    visibleInboxSenderName(r.kind, r.fromName) ? r.fromUserId : null;
+    visibleInboxSenderName(r.kind, r.fromName)
+      ? visibleInboxSenderId(r.kind, r.fromUserId)
+      : null;
   const personOf = await mailPersonResolver(rows.map(senderIdOf));
 
   return Response.json({
@@ -190,7 +193,8 @@ export async function GET(req: Request) {
         message: r.message,
         listingId: r.listingId,
         fromName: visibleInboxSenderName(r.kind, r.fromName),
-        fromUserId: r.fromUserId,
+        // 거래소 체결 상대는 익명이다. 이름만 가리고 식별자를 내려 주면 상대를 알아낼 수 있다.
+        fromUserId: visibleInboxSenderId(r.kind, r.fromUserId),
         recipientName: r.recipientName,
         person: personOf(
           senderIdOf(r),

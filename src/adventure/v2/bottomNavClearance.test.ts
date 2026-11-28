@@ -7,7 +7,6 @@ const CLEARANCE = "var(--game-bottom-nav,0px)";
 
 const BOTTOM_ANCHORED = [
   ["채팅 버튼", "src/components/ChatButton.tsx"],
-  ["보상 알림", "src/adventure/v2/RewardToastProvider.tsx"],
   ["새 버전 안내", "src/components/VersionCheck.tsx"],
   ["농장 안내", "src/adventure/v2/AdventurerFarmPanel.tsx"],
   ["낚시 버튼", "src/adventure/v2/FishingView.tsx"],
@@ -34,6 +33,14 @@ describe("하단 메뉴 바와 겹치지 않기", () => {
 
   it.each(BOTTOM_ANCHORED)("%s은(는) 바 높이만큼 위로 올린다", (_name, file) => {
     expect(readFileSync(file, "utf8")).toContain(CLEARANCE);
+  });
+
+  it("보상 알림은 휴대폰에서 아래가 아니라 머리 바로 아래에 띄운다", () => {
+    // 건의 #884: 아래에 띄우면 하단 메뉴 바와 사냥 버튼 줄을 가렸다. PC 폭에서는 전처럼 왼쪽 아래다.
+    const source = readFileSync("src/adventure/v2/RewardToastProvider.tsx", "utf8");
+    expect(source).toContain("top-[calc(var(--game-header-height,4rem)+0.5rem)]");
+    expect(source).toContain("md:top-auto md:bottom-5");
+    expect(source).not.toContain("bottom-[calc(env(safe-area-inset-bottom)");
   });
 
   it("바 높이를 더하지 않은 옛 아래 고정 값이 남아 있지 않다", () => {

@@ -131,8 +131,31 @@ import { MINING_AUTO_KEY } from "@/adventure/v2/autoGathering";
 import { FISH } from "@/adventure/data/v2/fish";
 import { LIFE_MAJOR_SAVE_KEY, lifeMajorStageXp } from "@/adventure/v2/lifeMajor";
 
-const { festivalBonus } = vi.hoisted(() => ({
+const { festivalBonus, inputProfileRules, abuseEvents } = vi.hoisted(() => ({
   festivalBonus: vi.fn(),
+  inputProfileRules: { current: null as unknown },
+  abuseEvents: [] as Array<{
+    action: string;
+    reason: string;
+    detail?: Record<string, unknown> | null;
+  }>,
+}));
+vi.mock("@/lib/server/opsSettings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/opsSettings")>();
+  const { parseFishingInputProfileRules } = await import(
+    "@/adventure/v2/fishingInputProfile"
+  );
+  return {
+    ...actual,
+    readFishingInputProfileRules: async () =>
+      parseFishingInputProfileRules(inputProfileRules.current),
+  };
+});
+vi.mock("@/lib/server/abuseLog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/abuseLog")>()),
+  recordAbuseEventSoon: (entry: (typeof abuseEvents)[number]) => {
+    abuseEvents.push(entry);
+  },
 }));
 vi.mock("@/adventure/v2/lifeFestival", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/adventure/v2/lifeFestival")>()),
@@ -141,6 +164,8 @@ vi.mock("@/adventure/v2/lifeFestival", async (importOriginal) => ({
 beforeEach(() => {
   festivalBonus.mockReset();
   festivalBonus.mockReturnValue({ themeId: null, chancePct: 0, xpPct: 0 });
+  inputProfileRules.current = null;
+  abuseEvents.length = 0;
 });
 
 function reelReq(body: Record<string, unknown>): Request {
@@ -778,6 +803,96 @@ describe("POST /api/v2/fishing/reel", () => {
         expect.objectContaining({ earlyByMs: 300 }),
       ]),
     });
+  });
+
+  it("던진 시각을 세션에 남기고 이어서 낚을 때 쉬는 시간을 표본에 적는다", async () => {
+    const now = Date.now();
+    seedFisherSession(now);
+    await POST(reelReq({ castId: "cast-1", reactionMs: 200 }));
+
+    vi.spyOn(Date, "now").mockReturnValue(now + 2_040);
+    const castRes = await CAST(
+      new Request("http://t/api/v2/fishing/cast", {
+        method: "POST",
+        body: JSON.stringify({}),
+      }),
+    );
+    const cast = (await castRes.json()) as { castId: string; biteDelayMs: number };
+    expect(store.get(FISHING_SESSION_KEY)).toMatchObject({
+      castId: cast.castId,
+      castAt: now + 2_040,
+    });
+
+    vi.spyOn(Date, "now").mockReturnValue(now + 2_040 + cast.biteDelayMs + 400);
+    await POST(reelReq({ castId: cast.castId, reactionMs: 320 }));
+
+    const recent = (
+      store.get(FISHING_ANTI_MACRO_KEY) as {
+        recent: Array<{ restMs?: number }>;
+      }
+    ).recent;
+    expect(recent).toHaveLength(2);
+    expect(recent[0]).not.toHaveProperty("restMs");
+    expect(recent[1].restMs).toBe(2_040);
+    expect(abuseEvents.filter((e) => e.action === "v2:fishing:input-profile"))
+      .toEqual([]);
+  });
+
+  it("운영 설정에 적힌 요청 표식은 하루에 한 번만 운영 기록으로 남기고 보상은 그대로 준다", async () => {
+    inputProfileRules.current = { requestMarkers: ["x-sample-marker"] };
+    const now = Date.now();
+    seedFisherSession(now);
+    const marked = (castId: string) =>
+      new Request("http://t/api/v2/fishing/reel", {
+        method: "POST",
+        headers: { "X-Sample-Marker": "1" },
+        body: JSON.stringify({ castId, reactionMs: 200 }),
+      });
+
+    const res = await POST(marked("cast-1"));
+    expect(await res.json()).toMatchObject({ caught: true, fishId: "carp" });
+
+    store.set(FISHING_SESSION_KEY, {
+      castId: "cast-2",
+      biteAt: now - 100,
+      expiresAt: now + 10_000,
+      fishId: "carp",
+      size: 42,
+    });
+    const again = await POST(marked("cast-2"));
+    expect(await again.json()).toMatchObject({ caught: true });
+
+    expect(
+      abuseEvents.filter((e) => e.action === "v2:fishing:input-profile"),
+    ).toEqual([
+      expect.objectContaining({
+        reason: "request_marker",
+        detail: { markers: ["x-sample-marker"] },
+      }),
+    ]);
+    expect(store.get(FISHING_ANTI_MACRO_KEY)).toMatchObject({
+      noted: {
+        dayKey: kstDailyKey(new Date(now)),
+        signals: ["request_marker"],
+      },
+    });
+    expect(
+      activityGuardView(
+        parseActivityGuardState(store.get(ACTIVITY_GUARD_KEY)),
+        "fishing",
+      ).riskScore,
+    ).toBe(0);
+  });
+
+  it("표식이 없는 요청은 규칙이 켜져 있어도 기록하지 않는다", async () => {
+    inputProfileRules.current = { requestMarkers: ["x-sample-marker"] };
+    const now = Date.now();
+    seedFisherSession(now);
+    await POST(reelReq({ castId: "cast-1", reactionMs: 200 }));
+    expect(
+      abuseEvents.filter((e) => e.action === "v2:fishing:input-profile"),
+    ).toEqual([]);
+    expect(store.get(FISHING_ANTI_MACRO_KEY)).not.toHaveProperty("noted");
   });
 
   it("일일 활동량만 많으면 어획 보상을 유지하고 대기를 추가하지 않는다", async () => {

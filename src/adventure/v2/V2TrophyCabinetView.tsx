@@ -10,9 +10,13 @@ import {
   LockKey,
   SpinnerGap,
   Sword,
-  Trophy,
 } from "@phosphor-icons/react";
 import type { AchievementBadgeTier } from "@/adventure/data/v2/v2Quests";
+import {
+  isTrophySymbol,
+  trophySymbolForCodexTrophy,
+  type TrophySymbol,
+} from "@/adventure/data/v2/trophySymbols";
 import type {
   ProfileShowcaseSelection,
   ProfileShowcaseSlots,
@@ -22,11 +26,14 @@ import { Card } from "@/components/ui/Card";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
+import { TrophyArt } from "./TrophyArt";
 
 export type TrophyOption = {
   id: string;
   kind?: "achievement" | "mastery" | "research";
   category?: "equipment" | "fish" | "monster" | "cooking" | "life" | "job" | "overall" | "research";
+  /** 메달 가운데 그림. 업적은 서버가 묶음에 맞춰 내려 주고, 도감 숙련·월간 연구는 id로 정한다. */
+  symbol?: string | null;
   title: string;
   desc: string;
   points: number;
@@ -66,41 +73,47 @@ const CATEGORY_LABELS = {
   research: "월간 연구",
 } as const;
 
+// 메달 바탕은 어두운 화면에서도 밝은 색이다. 가운데 그림의 외곽선이 짙은 남색이라 어두운 바탕에서는 묻힌다.
 const TIER_STYLE: Record<
   AchievementBadgeTier,
   { ring: string; icon: string; label: string }
 > = {
   bronze: {
-    ring: "border-orange-700 bg-orange-100 dark:border-orange-500 dark:bg-orange-950",
-    icon: "text-orange-700 dark:text-orange-300",
+    ring: "border-orange-700 bg-orange-100",
+    icon: "text-orange-700",
     label: "동",
   },
   silver: {
-    ring: "border-zinc-500 bg-zinc-100 dark:border-zinc-400 dark:bg-zinc-900",
-    icon: "text-zinc-600 dark:text-zinc-200",
+    ring: "border-zinc-500 bg-zinc-100",
+    icon: "text-zinc-600",
     label: "은",
   },
   gold: {
-    ring: "border-amber-600 bg-amber-100 dark:border-amber-500 dark:bg-amber-950",
-    icon: "text-amber-700 dark:text-amber-300",
+    ring: "border-amber-500 bg-amber-100",
+    icon: "text-amber-700",
     label: "금",
   },
   platinum: {
-    ring: "border-sky-500 bg-sky-50 dark:border-sky-300 dark:bg-sky-950",
-    icon: "text-sky-700 dark:text-sky-200",
+    ring: "border-sky-500 bg-sky-100",
+    icon: "text-sky-700",
     label: "백금",
   },
   diamond: {
-    ring: "border-teal-500 bg-teal-50 dark:border-teal-300 dark:bg-teal-950",
-    icon: "text-teal-700 dark:text-teal-200",
+    ring: "border-teal-500 bg-teal-100",
+    icon: "text-teal-700",
     label: "다이아",
   },
   legendary: {
-    ring: "border-violet-600 bg-violet-100 dark:border-violet-400 dark:bg-violet-950",
-    icon: "text-violet-700 dark:text-violet-200",
+    ring: "border-violet-600 bg-violet-100",
+    icon: "text-violet-700",
     label: "전설",
   },
 };
+
+/** 트로피 그림 — 업적은 응답에 실려 온 값을, 도감 숙련·월간 연구는 id에서 정한 값을 쓴다. */
+export function trophySymbolOf(trophy: Pick<TrophyOption, "id" | "symbol">): TrophySymbol | null {
+  return isTrophySymbol(trophy.symbol) ? trophy.symbol : trophySymbolForCodexTrophy(trophy.id);
+}
 
 const KIND_FILTERS: ReadonlyArray<{ key: TrophyKindFilter; label: string }> = [
   { key: "all", label: "전체" },
@@ -651,16 +664,17 @@ function TrophyMedallion({
   const tone = TIER_STYLE[trophy.badgeTier];
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full border-[3px] ${
+      className={`ui-trophy-medal flex shrink-0 items-center justify-center rounded-full border-[3px] ${
         size === "lg" ? "size-14" : size === "md" ? "size-11" : "size-9 border-2"
-      } ${locked ? "border-zinc-400 bg-zinc-100 text-zinc-400 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-500" : `${tone.ring} ${tone.icon} ${trophy.badgeTier === "legendary" ? "motion-safe:animate-pulse" : ""}`}`}
+      } ${locked ? "border-zinc-400 bg-zinc-100 text-zinc-400" : `${tone.ring} ${tone.icon} ${trophy.badgeTier === "legendary" ? "motion-safe:animate-pulse" : ""}`}`}
       title={`${trophy.title} · ${tone.label}`}
     >
-      {locked ? (
-        <LockKey size={size === "lg" ? 24 : size === "md" ? 19 : 16} weight="duotone" />
-      ) : (
-        <Trophy size={size === "lg" ? 27 : size === "md" ? 21 : 18} weight="duotone" />
-      )}
+      <TrophyArt
+        symbol={trophySymbolOf(trophy)}
+        artSize={size === "lg" ? 38 : size === "md" ? 28 : 22}
+        iconSize={locked ? (size === "lg" ? 24 : size === "md" ? 19 : 16) : size === "lg" ? 27 : size === "md" ? 21 : 18}
+        locked={locked}
+      />
     </span>
   );
 }

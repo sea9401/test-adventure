@@ -132,8 +132,11 @@ describe("경매 설정의 유찰 시 자동 인하 재등록", () => {
     expect(on).toContain("인하 폭");
     expect(on).toContain('value="20"');
     expect(on).toContain("(1~90)");
-    expect(on).toContain("10,000골드에 올린 매물은");
-    expect(on).toContain("8,000골드로 다시 올라갑니다");
+    expect(on).toContain("예: 10,000골드 →");
+    expect(on).toContain("8,000골드");
+    // 긴 설명은 접혀 있다.
+    expect(on).not.toContain("입찰 없이 끝나면");
+    expect(on).not.toContain("묶음 전체가 한 번에 낙찰됩니다");
 
     expect(renderToStaticMarkup(<AutoRelistNote cutPct={20} />)).toContain(
       "유찰 시 20% 인하 재등록",

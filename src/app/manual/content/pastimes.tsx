@@ -68,6 +68,7 @@ import {
 import { ENHANCE_CATALYST_DEMOTE_SHIFT } from "@/adventure/data/v2/v2Enhance";
 import { COOKING_SIGNATURE_DURATION_MULTIPLIER } from "@/adventure/v2/cooking/foodShared";
 import { CookingBranchManualSection } from "./pastimes-cooking-branch";
+import { FishingTrapManualSection } from "./pastimes-fishing-trap";
 import { GatheringUpkeepManualSection } from "./pastimes-gathering-upkeep";
 import { GemCuttingManualSection } from "./pastimes-gem-cutting";
 import { PeddlerManualSection } from "./pastimes-peddler";
@@ -650,6 +651,8 @@ export function PastimesContent() {
         })}
         caption={`챔질 코인은 KST 일자 기준 하루 ${FISHING_CATCH_COIN_DAILY_CAP.toLocaleString()}코인까지만 직접 적립됩니다. 연속 낚시·물때·핫타임 보너스가 더해질 수 있으며, 일일 과제·의뢰·누적 목표·주간 랭킹·낚시 레벨업 보상은 별도 보상입니다.`}
       />
+
+      <FishingTrapManualSection />
 
       <H2>위험 해역 낚시</H2>
       <P>

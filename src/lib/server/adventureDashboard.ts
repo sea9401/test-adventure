@@ -88,6 +88,11 @@ import {
   parseCoopShopState,
 } from "@/adventure/v2/coop/coopShop";
 import { LIFE_FESTIVAL_SAVE_KEY, parseLifeFestivalState } from "@/adventure/v2/lifeFestival";
+import {
+  FISHING_TRAP_KEY,
+  fishingTrapFullAt,
+  parseFishingTrapState,
+} from "@/adventure/v2/fishingTrap";
 import { LIFE_FESTIVAL_SHOP_ITEM_BY_ID } from "@/adventure/data/v2/lifeFestival";
 
 export const ADVENTURE_HOME_SAVE_KEY = "adventure-home.v1";
@@ -115,6 +120,7 @@ export const ADVENTURE_DASHBOARD_SAVE_FALLBACKS = {
   [LIFE_MAJOR_SAVE_KEY]: {},
   [COOKING_SAVE_KEY]: {},
   [PEDDLER_SAVE_KEY]: {},
+  [FISHING_TRAP_KEY]: {},
   // 행상을 한 번도 보내지 않은 계정의 해금(생활 레벨) 판정용.
   [FISHING_PROGRESS_KEY]: {},
   [GUILD_TRAINING_SAVE_KEY]: {},
@@ -134,6 +140,7 @@ export const ADVENTURE_ACTIVITY_IDS = [
   "woodcutting_ready",
   "mining_ready",
   "peddler_ready",
+  "fishing_trap_ready",
   "mastery_tower_daily",
   "storm_expedition_daily",
   "sanctuary_daily",
@@ -205,6 +212,28 @@ function gatheringActivity(
     readyAt: promptReadyAt,
     defaultEnabled: true,
   };
+}
+
+// 통발은 놓지 않은 상태를 재촉하지 않는다. 가득 찼을 때만 할 일로 올린다.
+function fishingTrapActivity(
+  saves: Record<string, unknown>,
+  now: number,
+): RawActivity {
+  const base = {
+    id: "fishing_trap_ready",
+    group: "ready",
+    tab: "life",
+    title: "통발",
+    href: "/town/fishing",
+    defaultEnabled: true,
+  } as const;
+  const trap = parseFishingTrapState(saves[FISHING_TRAP_KEY]).trap;
+  if (!trap) return { ...base, detail: "놓은 통발 없음", state: "completed" };
+  const readyAt = fishingTrapFullAt(trap.placedAt);
+  if (readyAt <= now) {
+    return { ...base, detail: "통발이 가득 찼습니다", state: "actionable", readyAt };
+  }
+  return { ...base, detail: minutesRemaining(readyAt, now), state: "in_progress", readyAt };
 }
 
 function peddlerActivity(
@@ -598,6 +627,7 @@ export function resolveAdventureActivities(
       autoReservation,
     ),
     peddlerActivity(saves, now),
+    fishingTrapActivity(saves, now),
     {
       id: "mastery_tower_daily",
       group: "daily",

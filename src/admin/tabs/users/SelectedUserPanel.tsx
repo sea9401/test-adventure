@@ -22,6 +22,7 @@ import { V2GrantSection } from "./V2GrantSection";
 import { CharacterPreviewSection } from "./CharacterPreviewSection";
 import { UserImpersonationSection } from "./UserImpersonationSection";
 import { ActivityVerificationTestSection } from "./ActivityVerificationTestSection";
+import { ActivityWatchSection } from "./ActivityWatchSection";
 import { ReviewOpPresetSection } from "./ReviewOpPresetSection";
 import { Warning } from "@phosphor-icons/react";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
@@ -144,6 +145,14 @@ export function SelectedUserPanel({
       {canTestActivityVerification ? (
         <ActivityVerificationTestSection
           key={`activity-verification:${user.id}`}
+          userId={user.id}
+          readOnly={readOnly}
+        />
+      ) : null}
+
+      {canTestActivityVerification ? (
+        <ActivityWatchSection
+          key={`activity-watch:${user.id}`}
           userId={user.id}
           readOnly={readOnly}
         />

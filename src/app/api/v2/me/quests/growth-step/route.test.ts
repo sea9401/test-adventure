@@ -55,6 +55,35 @@ describe("GET /api/v2/me/quests/growth-step", () => {
     });
   });
 
+  it("무장하기 단계에서는 받은 갑옷을 바로 장착할 수 있게 알려 준다", async () => {
+    saves.set("character.v2", { class: "none", level: 2 });
+    saves.set("adventure-log.v2", { monsters: { slime: { kills: 3 } } });
+    saves.set("guide-quests.v2", { claimed: ["g_first_battle"] });
+    saves.set("equipment.v2", {
+      owned: [
+        { iid: "leather", id: "v2_leather_armor" },
+        { iid: "chain", id: "v2_chain_mail" },
+      ],
+      equipped: { armor: "leather" },
+    });
+    expect((await step()).step).toMatchObject({
+      id: "g_equip",
+      status: "active",
+      equipOffer: { slot: "armor", iid: "chain", name: "쇠사슬 갑옷" },
+    });
+  });
+
+  it("받은 갑옷이 없거나 이미 입고 있으면 장착 안내를 싣지 않는다", async () => {
+    saves.set("character.v2", { class: "none", level: 2 });
+    saves.set("adventure-log.v2", { monsters: { slime: { kills: 3 } } });
+    saves.set("guide-quests.v2", { claimed: ["g_first_battle"] });
+    saves.set("equipment.v2", { owned: [{ iid: "leather", id: "v2_leather_armor" }], equipped: { armor: "leather" } });
+    expect((await step()).step).toMatchObject({ id: "g_equip", equipOffer: null });
+
+    saves.set("equipment.v2", { owned: [{ iid: "chain", id: "v2_chain_mail" }], equipped: { armor: "chain" } });
+    expect((await step()).step).toMatchObject({ id: "g_equip", equipOffer: null });
+  });
+
   it("받은 단계는 건너뛰고 다음 단계와 이동할 곳을 알려 준다", async () => {
     saves.set("character.v2", { class: "none", level: 2 });
     saves.set("adventure-log.v2", { monsters: { slime: { kills: 3 } } });

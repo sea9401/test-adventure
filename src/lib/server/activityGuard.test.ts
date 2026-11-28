@@ -8,6 +8,8 @@ import {
   ACTIVITY_RISK_HIGH_THRESHOLD,
   ACTIVITY_SEQUENCE_RESET_MS,
   ACTIVITY_STRONG_SIGNAL_THRESHOLD,
+  ACTIVITY_WATCH_CHECKPOINT_RANGE,
+  activeActivityWatch,
   activeManualActivityVerification,
   activityCheckpointTarget,
   activityGuardView,
@@ -15,11 +17,13 @@ import {
   activityVerificationReason,
   activityVerificationRequired,
   clearActivityVerification,
+  clearActivityWatch,
   emptyActivityGuardState,
   parseActivityGuardState,
   recordActivityCompletion,
   recordActivityEarlyAttempt,
   recordActivityStrongSignal,
+  setActivityWatch,
   setManualActivityVerification,
 } from "./activityGuard";
 
@@ -393,5 +397,133 @@ describe("activityGuard", () => {
         },
         risk: { score: 0, cooldownUntil: null },
       });
+  });
+
+  describe("운영자 집중 확인", () => {
+    const DAY = 24 * 60 * 60_000;
+    const [WATCH_MIN, WATCH_MAX] = ACTIVITY_WATCH_CHECKPOINT_RANGE;
+
+    function completeUntilRequired(
+      start: ReturnType<typeof emptyActivityGuardState>,
+      startAt: number,
+      limit: number,
+    ) {
+      let state = start;
+      let now = startAt;
+      for (let count = 1; count <= limit; count += 1) {
+        now += 5_000 + ((count * 977) % 4_000);
+        const update = recordActivityCompletion(state, "fishing", now);
+        state = update.state;
+        if (update.checkpointNewlyRequired) return { state, now, count };
+      }
+      return { state, now, count: null };
+    }
+
+    it("걸려 있는 동안 짧은 주기 안에 사람 확인을 요구한다", () => {
+      const now = 10_000;
+      const watched = setActivityWatch(
+        emptyActivityGuardState(),
+        now + 30 * DAY,
+        now,
+        () => 0.999,
+      );
+      expect(activeActivityWatch(watched, now)).toEqual({
+        setAt: now,
+        until: now + 30 * DAY,
+      });
+
+      const result = completeUntilRequired(watched, now, 200);
+      expect(result.count).toBe(WATCH_MAX);
+    });
+
+    it("마지막 확인 뒤로 이미 많이 했다면 다음 활동에서 바로 확인이 뜬다", () => {
+      let state = emptyActivityGuardState();
+      let now = 10_000;
+      for (let count = 0; count < 120; count += 1) {
+        now += 6_000 + ((count * 613) % 3_000);
+        state = recordActivityCompletion(state, "fishing", now).state;
+      }
+      const watched = setActivityWatch(state, now + DAY, now, () => 0);
+      expect(activityGuardView(watched, "fishing").checkpointTarget).toBe(
+        WATCH_MIN,
+      );
+      const result = completeUntilRequired(watched, now, 200);
+      expect(result.count).toBe(1);
+    });
+
+    it("확인을 통과해도 다음 확인이 다시 짧은 주기로 잡히고 세 활동 모두에 적용된다", () => {
+      const now = 10_000;
+      const watched = setActivityWatch(
+        emptyActivityGuardState(),
+        now + 30 * DAY,
+        now,
+      );
+      const first = completeUntilRequired(watched, now, 200);
+      const passed = clearActivityVerification(first.state, "fishing", first.now);
+      const target = activityGuardView(passed, "fishing").checkpointTarget;
+      expect(target).toBeGreaterThanOrEqual(WATCH_MIN);
+      expect(target).toBeLessThanOrEqual(WATCH_MAX);
+      expect(activeActivityWatch(passed, first.now)).not.toBeNull();
+      for (const activity of ["woodcutting", "mining"] as const) {
+        expect(
+          activityGuardView(passed, activity).checkpointTarget,
+        ).toBeLessThanOrEqual(WATCH_MAX);
+      }
+    });
+
+    it("기간이 끝나거나 해제하면 평소 주기로 돌아간다", () => {
+      const now = 10_000;
+      const watched = setActivityWatch(
+        emptyActivityGuardState(),
+        now + DAY,
+        now,
+      );
+      const afterExpiry = now + DAY + 1;
+      expect(activeActivityWatch(watched, afterExpiry)).toBeNull();
+      const passedAfterExpiry = clearActivityVerification(
+        watched,
+        "fishing",
+        afterExpiry,
+      );
+      expect(
+        activityGuardView(passedAfterExpiry, "fishing").checkpointTarget,
+      ).toBeGreaterThanOrEqual(400);
+
+      const cleared = clearActivityWatch(watched);
+      expect(cleared).not.toHaveProperty("watch");
+      const passedAfterClear = clearActivityVerification(cleared, "fishing", now);
+      expect(
+        activityGuardView(passedAfterClear, "fishing").checkpointTarget,
+      ).toBeGreaterThanOrEqual(400);
+    });
+
+    it("저장본을 다시 읽어도 유지되고 깨진 값은 버린다", () => {
+      const now = 10_000;
+      const watched = setActivityWatch(
+        emptyActivityGuardState(),
+        now + DAY,
+        now,
+      );
+      const reparsed = parseActivityGuardState(
+        JSON.parse(JSON.stringify(watched)),
+      );
+      expect(reparsed.watch).toEqual({ setAt: now, until: now + DAY });
+      expect(
+        parseActivityGuardState({ ...watched, watch: { until: "x" } }),
+      ).not.toHaveProperty("watch");
+      expect(emptyActivityGuardState()).not.toHaveProperty("watch");
+    });
+
+    it("위험 점수는 올리지 않는다", () => {
+      const now = 10_000;
+      const watched = setActivityWatch(
+        emptyActivityGuardState(),
+        now + DAY,
+        now,
+      );
+      const result = completeUntilRequired(watched, now, 200);
+      expect(activityGuardView(result.state, "fishing").riskScore).toBe(0);
+      expect(activityVerificationReason(result.state, "fishing")).toBe("volume");
+    });
   });
 });

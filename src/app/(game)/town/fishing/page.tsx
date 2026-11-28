@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FishingPanel } from "@/adventure/v2/FishingPanel";
 import { FishingTrapPanel } from "@/adventure/v2/FishingTrapPanel";
+import { useFishingTrap } from "@/adventure/v2/useFishingTrap";
 import {
   DEFAULT_FISHING_SPOT_ID,
   isFishingSpotId,
@@ -21,6 +22,8 @@ export default function FishingPage() {
     ? (spotParam as FishingSpotId)
     : null;
   const spotId: FishingSpotId = querySpotId ?? DEFAULT_FISHING_SPOT_ID;
+  // 통발이 놓여 있는 동안에는 손낚시를 막으므로 낚시 판과 통발 카드가 같은 상태를 본다.
+  const trapState = useFishingTrap();
 
   useEffect(() => {
     if (querySpotId) {
@@ -37,6 +40,7 @@ export default function FishingPage() {
     <>
     <FishingPanel
       spotId={spotId}
+      trapPlaced={Boolean(trapState.trap)}
       onBack={() => router.push("/map")}
       onOpenLeaderboard={() => router.push("/town/fishing/leaderboard")}
       onOpenDangerous={() => router.push("/town/fishing/dangerous")}
@@ -45,7 +49,7 @@ export default function FishingPage() {
       onOpenHallOfFame={() => router.push("/town/fishing/hall-of-fame")}
       onOpenCoopSession={(sessionId) => router.push(`/battle/coop/${sessionId}`)}
     />
-    <FishingTrapPanel spotId={spotId} />
+    <FishingTrapPanel spotId={spotId} state={trapState} />
     </>
   );
 }

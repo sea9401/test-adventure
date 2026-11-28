@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   onBack: null as (() => void) | null,
   onOpenDangerous: null as (() => void) | null,
+  trapPlaced: null as boolean | null,
+  trap: null as { spotId: string } | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -18,10 +20,13 @@ vi.mock("@/adventure/v2/FishingPanel", () => ({
   FishingPanel: ({
     onBack,
     onOpenDangerous,
+    trapPlaced,
   }: {
     onBack: () => void;
     onOpenDangerous: () => void;
+    trapPlaced?: boolean;
   }) => {
+    mocks.trapPlaced = trapPlaced ?? null;
     mocks.onBack = onBack;
     mocks.onOpenDangerous = onOpenDangerous;
     return <div>낚시 화면</div>;
@@ -31,6 +36,15 @@ vi.mock("@/adventure/v2/FishingPanel", () => ({
 vi.mock("@/adventure/v2/FishingTrapPanel", () => ({
   FishingTrapPanel: ({ spotId }: { spotId: string }) => <div>통발 {spotId}</div>,
 }));
+vi.mock("@/adventure/v2/useFishingTrap", () => ({
+  useFishingTrap: () => ({
+    trap: mocks.trap,
+    result: null,
+    loading: false,
+    place: vi.fn(),
+    collect: vi.fn(),
+  }),
+}));
 
 describe("FishingPage", () => {
   beforeEach(() => {
@@ -38,6 +52,17 @@ describe("FishingPage", () => {
     mocks.replace.mockClear();
     mocks.onBack = null;
     mocks.onOpenDangerous = null;
+    mocks.trapPlaced = null;
+    mocks.trap = null;
+  });
+
+  it("통발이 놓여 있으면 낚시 판에 손낚시를 막으라고 알린다", () => {
+    renderToStaticMarkup(<FishingPage />);
+    expect(mocks.trapPlaced).toBe(false);
+
+    mocks.trap = { spotId: "mist_lake" };
+    renderToStaticMarkup(<FishingPage />);
+    expect(mocks.trapPlaced).toBe(true);
   });
 
   it("낚시 판 아래에 보고 있는 낚시터의 통발을 둔다", () => {

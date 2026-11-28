@@ -103,8 +103,8 @@ export function FishingTrapCard({
         <div>
           <h2 className="text-sm font-extrabold">통발</h2>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            놓아 두면 {DURATION_HOURS}시간 동안 {FISHING_TRAP_CAPACITY}마리가 담깁니다. 손낚시와 따로
-            돕니다.
+            놓아 두면 {DURATION_HOURS}시간 동안 {FISHING_TRAP_CAPACITY}마리가 담깁니다. 통발이 놓여 있는
+            동안에는 손낚시를 할 수 없습니다.
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-zinc-300 bg-zinc-50 px-2 py-1 text-xs font-bold text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">

@@ -28,12 +28,23 @@ vi.mock("@/adventure/v2/FishingPanel", () => ({
   },
 }));
 
+vi.mock("@/adventure/v2/FishingTrapPanel", () => ({
+  FishingTrapPanel: ({ spotId }: { spotId: string }) => <div>통발 {spotId}</div>,
+}));
+
 describe("FishingPage", () => {
   beforeEach(() => {
     mocks.push.mockClear();
     mocks.replace.mockClear();
     mocks.onBack = null;
     mocks.onOpenDangerous = null;
+  });
+
+  it("낚시 판 아래에 보고 있는 낚시터의 통발을 둔다", () => {
+    const html = renderToStaticMarkup(<FishingPage />);
+
+    expect(html.indexOf("낚시 화면")).toBeGreaterThanOrEqual(0);
+    expect(html.indexOf("통발 village_pier")).toBeGreaterThan(html.indexOf("낚시 화면"));
   });
 
   it("낚시 화면에서 뒤로가면 생활지도로 이동한다", () => {

@@ -534,7 +534,7 @@ export function HuntResultCard({
           </div>
         )}
         {(result.goldTaxed ?? 0) > 0 && (
-          <div className="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+          <div className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
             세금 −{result.goldTaxed} G → {result.taxOwnerLabel ?? "점령자"}
           </div>
         )}

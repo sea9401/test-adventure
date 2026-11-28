@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { V2DungeonFloorView } from "./V2DungeonFloorView";
 
@@ -96,7 +96,7 @@ describe("희귀 탐사 지도 전환", () => {
     ).toBeNull();
   });
 
-  it("일반 사냥 버튼 바로 아래 같은 왼쪽 열에 열린 희귀 탐사 빠른 입장을 표시한다", async () => {
+  it("희귀 탐사 단추는 사냥 버튼과 같은 줄에 있고, 누르면 지도 목록이 펼쳐져 그 지도로 입장한다", async () => {
     const now = Date.now();
     fetchMock.mockResolvedValueOnce(
       response({
@@ -114,6 +114,7 @@ describe("희귀 탐사 지도 전환", () => {
       }),
     );
 
+    const onEnterRareMap = vi.fn();
     render(
       <V2DungeonFloorView
         floorId={10}
@@ -123,25 +124,41 @@ describe("희귀 탐사 지도 전환", () => {
         stamina={{ current: 100, lastUpdatedAt: 0 }}
         setStamina={vi.fn()}
         onBack={vi.fn()}
-        onEnterRareMap={vi.fn()}
+        onEnterRareMap={onEnterRareMap}
       />,
     );
 
     const huntButton = screen.getByRole("button", { name: /사냥/ });
     const rareMapButton = await screen.findByRole("button", {
-      name: "희귀 탐사 · 낡은 탐사로",
+      name: /^희귀 탐사 지도 1개, 남은 시간 (30|29)분$/,
     });
-    expect(
-      huntButton.compareDocumentPosition(rareMapButton) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
     const actionGrid = huntButton.closest("[data-hunt-primary-actions]");
     expect(actionGrid).not.toBeNull();
     expect(rareMapButton.closest("[data-hunt-primary-actions]")).toBe(actionGrid);
-    expect(actionGrid?.className).toContain("grid-cols-[minmax(0,1fr)_auto]");
+    // 설정 버튼과 같은 칸에 나란히 있어 버튼 줄이 한 줄로 유지된다.
+    const settingsButton = screen.getByRole("button", { name: "전투 설정" });
+    expect(rareMapButton.parentElement).toBe(settingsButton.parentElement);
+    expect(screen.queryByRole("button", { name: "낡은 탐사로 입장" })).toBeNull();
+
+    fireEvent.click(rareMapButton);
+    expect(rareMapButton.getAttribute("aria-expanded")).toBe("true");
+    const entry = screen.getByRole("button", { name: "낡은 탐사로 입장" });
+    // 목록은 버튼 줄 위에 펼쳐진다.
     expect(
-      rareMapButton.closest("[data-rare-map-quick-entry]")?.className,
-    ).toContain("col-start-1");
+      entry.compareDocumentPosition(huntButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // 설정을 열면 지도 목록은 닫힌다.
+    fireEvent.click(settingsButton);
+    expect(screen.queryByRole("button", { name: "낡은 탐사로 입장" })).toBeNull();
+    fireEvent.click(rareMapButton);
+    expect(settingsButton.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: "낡은 탐사로 입장" }));
+    expect(onEnterRareMap).toHaveBeenCalledWith(
+      expect.objectContaining({ iid: "quick-map" }),
+    );
+    expect(screen.queryByRole("button", { name: "낡은 탐사로 입장" })).toBeNull();
   });
 
   it("부모가 탐사 콜백을 새로 만들어도 희귀 지도 목록을 다시 요청하지 않는다", async () => {

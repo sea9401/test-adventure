@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   heldRareMapsAfterExpedition,
-  RareMapQuickEntry,
+  RareMapEntryButton,
+  RareMapEntryList,
   sortHuntRareMaps,
 } from "./RareMapQuickEntry";
 import type { RareMapInstance } from "@/adventure/data/v2/rareMaps";
@@ -33,7 +34,10 @@ const maps: RareMapInstance[] = [
   },
 ];
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("희귀 탐사 빠른 입장", () => {
   it("사냥형 지도만 만료 순으로 정렬한다", () => {
@@ -44,37 +48,114 @@ describe("희귀 탐사 빠른 입장", () => {
     ]);
   });
 
-  it("가장 먼저 만료되는 지도를 기본 행동으로 표시한다", () => {
-    const onEnter = vi.fn();
+  it("단추는 가장 먼저 만료되는 지도의 남은 시간과 지도 수를 보여 준다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const onToggle = vi.fn();
+    // 서버가 이 기기보다 9초 느리다고 보면 서버 시각은 1,000이고 낡은 탐사로(1,000에 발견)는 30분이 그대로 남는다.
     render(
-      <RareMapQuickEntry
+      <RareMapEntryButton
         maps={maps}
-        serverNow={1_000}
-        onEnter={onEnter}
+        clockOffsetMs={-9_000}
+        open={false}
+        onToggle={onToggle}
       />,
     );
 
-    expect(screen.getByText("별의 무덤 · 심부 · 지도 2개")).toBeDefined();
-    expect(screen.getByText("보상 17회분")).toBeDefined();
-    fireEvent.click(
-      screen.getByRole("button", { name: "희귀 탐사 · 낡은 탐사로" }),
-    );
-    expect(onEnter).toHaveBeenCalledWith(maps[2]);
+    const button = screen.getByRole("button", {
+      name: "희귀 탐사 지도 2개, 남은 시간 30분",
+    });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.textContent).toContain("30분");
+    expect(button.textContent).toContain("2");
+    fireEvent.click(button);
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("여러 장이면 다른 지도를 펼쳐 직접 선택한다", () => {
-    const onEnter = vi.fn();
-    render(
-      <RareMapQuickEntry
-        maps={maps}
-        serverNow={1_000}
-        onEnter={onEnter}
+  it("지도가 한 장이면 수를 붙이지 않고, 사냥형 지도가 없으면 단추를 그리지 않는다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const view = render(
+      <RareMapEntryButton
+        maps={[maps[2]]}
+        clockOffsetMs={-9_000}
+        open={false}
+        onToggle={vi.fn()}
       />,
     );
+    expect(
+      screen.getByRole("button", { name: "희귀 탐사 지도 1개, 남은 시간 30분" })
+        .textContent,
+    ).toBe("30분");
 
-    fireEvent.click(screen.getByRole("button", { name: "다른 지도" }));
-    fireEvent.click(screen.getByRole("button", { name: /현자의 탐사로/ }));
+    view.rerender(
+      <RareMapEntryButton
+        maps={[maps[1]]}
+        clockOffsetMs={-9_000}
+        open={false}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("시간이 다 된 지도는 한 번만 만료를 알린다", () => {
+    // Break caught: an expired map stays enterable, or the parent is told about the same map every second.
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const onExpire = vi.fn();
+    render(
+      <RareMapEntryButton
+        maps={maps}
+        clockOffsetMs={-9_000}
+        open={false}
+        onToggle={vi.fn()}
+        onExpire={onExpire}
+      />,
+    );
+    expect(onExpire).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(30 * 60 * 1_000 + 3_000);
+    });
+    // 낡은 탐사로(1,000에 발견)는 끝났고 현자의 탐사로(2,000에 발견)도 1초 뒤에 끝난다.
+    expect(onExpire.mock.calls.map(([map]) => map.iid)).toEqual([
+      "rm-first",
+      "rm-later",
+    ]);
+  });
+
+  it("목록은 지역, 보상 회분, 남은 시간을 보여 주고 누른 지도로 입장한다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const onEnter = vi.fn();
+    render(
+      <RareMapEntryList maps={maps} clockOffsetMs={-9_000} onEnter={onEnter} />,
+    );
+
+    expect(screen.getByText("희귀 탐사 · 지도 2개")).toBeDefined();
+    const first = screen.getByRole("button", { name: "낡은 탐사로 입장" });
+    expect(first.textContent).toContain("별의 무덤 · 심부 · 보상 17회분");
+    expect(first.textContent).toContain("남은 시간 30:00");
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "낡은 탐사로 입장",
+      "현자의 탐사로 입장",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "현자의 탐사로 입장" }));
     expect(onEnter).toHaveBeenCalledWith(maps[0]);
+  });
+
+  it("서버 시각을 아직 모르면 남은 시간을 적지 않는다", () => {
+    render(
+      <RareMapEntryButton
+        maps={maps}
+        clockOffsetMs={null}
+        open={false}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "희귀 탐사 지도 2개" })).toBeDefined();
   });
 
   it("승리한 지도만 목록에서 제거하고 패배한 지도는 보존한다", () => {

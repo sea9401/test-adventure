@@ -30,7 +30,9 @@
   }
 }
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* 터미널 모드는 화면이 검으므로 테마가 밝게 설정돼 있어도 어두운 화면용 색을 쓴다.
+   밝은 테마의 짙은 글자가 검은 바탕에 그대로 남아 메뉴 이름과 장비 이름이 거의 보이지 않았다. */
+@custom-variant dark (&:where(.dark, .dark *, .ui-terminal-mode, .ui-terminal-mode *));
 
 /* 스크롤은 그대로, 스크롤바 막대만 숨김 — UI 와 어울리지 않는 네이티브 스크롤바 제거용 */
 @utility no-scrollbar {

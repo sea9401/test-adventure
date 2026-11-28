@@ -59,10 +59,16 @@ import {
 } from "@/adventure/v2/fishingSession";
 import {
   FISHING_ANTI_MACRO_KEY,
+  fishingRestMs,
   isFishingAntiMacroStrongSignal,
+  noteFishingSignals,
   parseFishingAntiMacroState,
   recordFishingAntiMacroSample,
 } from "@/adventure/v2/fishingAntiMacro";
+import {
+  fishingInputProfileSignals,
+  requestMarkersIn,
+} from "@/adventure/v2/fishingInputProfile";
 import {
   FISHING_CODEX_KEY,
   countDiscoveredFish,
@@ -114,7 +120,12 @@ import {
   fishingProgressNotices,
 } from "@/adventure/v2/fishingChallengeProgress";
 import { recordEconomyEventSoon } from "@/lib/server/economyLog";
-import { applyPctBonus, bonusDelta, readActiveHotTime } from "@/lib/server/opsSettings";
+import {
+  applyPctBonus,
+  bonusDelta,
+  readActiveHotTime,
+  readFishingInputProfileRules,
+} from "@/lib/server/opsSettings";
 import {
   trySpawnFishingCoopBoss,
 } from "@/lib/server/v2Coop";
@@ -176,6 +187,8 @@ export async function POST(req: Request) {
   const castId = b.castId;
   const reactionMs = b.reactionMs;
   const now = Date.now();
+  const inputProfileRules = await readFishingInputProfileRules();
+  const requestMarkers = requestMarkersIn(req.headers, inputProfileRules);
 
   const result = await db.transaction(async (tx) => {
     const masteryContext: CodexMasteryGameplayContext = {};
@@ -214,10 +227,12 @@ export async function POST(req: Request) {
       biteAt: session.biteAt,
       expiresAt: session.expiresAt,
     });
+    const antiMacroBefore = parseFishingAntiMacroState(
+      fishingSaves[FISHING_ANTI_MACRO_KEY],
+    );
+    const restMs = fishingRestMs(antiMacroBefore, session.castAt);
     const antiMacro = recordFishingAntiMacroSample(
-      parseFishingAntiMacroState(
-        fishingSaves[FISHING_ANTI_MACRO_KEY],
-      ),
+      antiMacroBefore,
       {
         at: now,
         caught: judgment.caught,
@@ -225,10 +240,25 @@ export async function POST(req: Request) {
         clientReactionMs: reactionMs,
         serverReactionMs: Math.max(0, judgment.serverReactionMs),
         earlyByMs: Math.max(0, -judgment.serverReactionMs),
+        ...(restMs === undefined ? {} : { restMs }),
       },
       now,
     );
-    dirtySaves[FISHING_ANTI_MACRO_KEY] = antiMacro.state;
+    // 입력 모양 관찰은 운영 기록 전용이다. 판정·보상·대기에는 쓰지 않는다.
+    const observedInputSignals = fishingInputProfileSignals({
+      recent: antiMacro.state.recent,
+      markers: requestMarkers,
+      rules: inputProfileRules,
+    });
+    const notedInput = noteFishingSignals(
+      antiMacro.state,
+      observedInputSignals.map((entry) => entry.signal),
+      kstDailyKey(new Date(now)),
+    );
+    const inputProfileNotes = observedInputSignals.filter((entry) =>
+      notedInput.fresh.includes(entry.signal),
+    );
+    dirtySaves[FISHING_ANTI_MACRO_KEY] = notedInput.state;
     let guardUpdate = recordActivityCompletion(
       parseActivityGuardState(
         fishingSaves[ACTIVITY_GUARD_KEY],
@@ -275,6 +305,7 @@ export async function POST(req: Request) {
           signals: antiMacro.signals,
           frictionMs: antiMacro.frictionMs,
         },
+        inputProfileNotes,
         guardState: guardUpdate.state,
         guardExtremeVolumeAlert: guardUpdate.extremeVolumeAlert,
         guardCheckpointNewlyRequired: guardUpdate.checkpointNewlyRequired,
@@ -652,6 +683,7 @@ export async function POST(req: Request) {
         signals: antiMacro.signals,
         frictionMs: antiMacro.frictionMs,
       },
+      inputProfileNotes,
       guardState: guardUpdate.state,
       guardExtremeVolumeAlert: guardUpdate.extremeVolumeAlert,
       guardCheckpointNewlyRequired: guardUpdate.checkpointNewlyRequired,
@@ -738,6 +770,18 @@ export async function POST(req: Request) {
         frictionMs: result.antiMacro.frictionMs,
       },
     });
+  }
+
+  if ("inputProfileNotes" in result && result.inputProfileNotes) {
+    for (const note of result.inputProfileNotes) {
+      recordAbuseEventSoon({
+        userId,
+        ip: clientIpFromRequest(req),
+        action: "v2:fishing:input-profile",
+        reason: note.signal,
+        detail: note.detail,
+      });
+    }
   }
 
   if (!result.caught) {

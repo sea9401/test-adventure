@@ -191,6 +191,7 @@ export async function POST(req: Request) {
 
   const session: FishingSession = {
     castId,
+    castAt: now,
     biteAt,
     expiresAt: expiresAtFor(biteAt),
     fishId,

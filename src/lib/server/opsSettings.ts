@@ -4,6 +4,10 @@ import { db } from "@/db";
 import { opsSettings } from "@/db/schema";
 import type { DbExecutor } from "@/lib/server/savesKv";
 import { ShortTtlCache } from "@/lib/server/shortTtlCache";
+import {
+  parseFishingInputProfileRules,
+  type FishingInputProfileRules,
+} from "@/adventure/v2/fishingInputProfile";
 
 export const HOT_TIME_KEY = "hot-time.v1";
 export const HOT_TIME_SCHEDULES_KEY = "hot-time-schedules.v1";
@@ -14,6 +18,7 @@ export const REWARD_COMPENSATION_PRESETS_KEY = "reward-compensation-presets.v1";
 export const OPS_NOTE_TEMPLATES_KEY = "ops-note-templates.v1";
 export const LIFE_FIELD_FEATURES_KEY = "life-field-features.v1";
 export const CODEX_MASTERY_FEATURES_KEY = "codex-mastery-features.v1";
+export const FISHING_INPUT_PROFILE_KEY = "fishing-input-profile.v1";
 
 const OPS_SETTINGS_CACHE_TTL_MS = 1_000;
 const ACTIVE_HOT_TIME_INPUTS_CACHE_KEY = "active-hot-time-inputs";
@@ -364,6 +369,17 @@ export async function readLifeFieldFeatureSettings(
             .limit(1)
         )[0];
   return parseLifeFieldFeatureSettings(row?.value);
+}
+
+// 낚시 입력 모양 관찰 규칙. 행이 없으면 아무 신호도 기록하지 않는다.
+// 관찰은 플레이를 막으면 안 되므로 읽기에 실패해도 빈 규칙으로 진행한다.
+export async function readFishingInputProfileRules(): Promise<FishingInputProfileRules> {
+  try {
+    const row = await readSettingRow(FISHING_INPUT_PROFILE_KEY);
+    return parseFishingInputProfileRules(row?.value);
+  } catch {
+    return parseFishingInputProfileRules(null);
+  }
 }
 
 export function parseCodexMasteryFeatureSettings(

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   emptyFishingAntiMacroState,
   fishingAntiMacroFriction,
+  fishingRestMs,
   isFishingAntiMacroStrongSignal,
+  noteFishingSignals,
   parseFishingAntiMacroState,
   recordFishingAntiMacroSample,
   type FishingAntiMacroState,
@@ -277,5 +279,104 @@ describe("fishing anti macro", () => {
         recent: [{ at: 1, reason: "ok", caught: true }],
       }),
     ).toMatchObject({ suspicion: 30, frictionUntil: null, recent: [] });
+  });
+
+  it("keeps the rest time and the noted signals across parse and record", () => {
+    const parsed = parseFishingAntiMacroState({
+      suspicion: 0,
+      frictionUntil: null,
+      recent: [
+        {
+          at: 5_000,
+          caught: true,
+          reason: "ok",
+          clientReactionMs: 400,
+          serverReactionMs: 480,
+          earlyByMs: 0,
+          restMs: 2_034.6,
+        },
+        {
+          at: 12_000,
+          caught: true,
+          reason: "ok",
+          clientReactionMs: 410,
+          serverReactionMs: 470,
+          earlyByMs: 0,
+          restMs: -3,
+        },
+      ],
+      noted: { dayKey: "2026-11-29", signals: ["flat_reaction", 7] },
+    });
+    expect(parsed.recent[0].restMs).toBe(2_034);
+    expect(parsed.recent[1]).not.toHaveProperty("restMs");
+    expect(parsed.noted).toEqual({
+      dayKey: "2026-11-29",
+      signals: ["flat_reaction"],
+    });
+
+    const next = recordFishingAntiMacroSample(
+      parsed,
+      {
+        at: 20_000,
+        caught: true,
+        reason: "ok",
+        clientReactionMs: 420,
+        serverReactionMs: 500,
+        earlyByMs: 0,
+        restMs: 2_050,
+      },
+      20_000,
+    ).state;
+    expect(next.recent.at(-1)?.restMs).toBe(2_050);
+    expect(next.noted).toEqual(parsed.noted);
+    expect(emptyFishingAntiMacroState()).not.toHaveProperty("noted");
+  });
+
+  it("measures rest only when the next cast follows the previous catch closely", () => {
+    const state = recordMany(emptyFishingAntiMacroState(), [
+      { client: 400, server: 480 },
+    ]);
+    const lastAt = state.recent.at(-1)!.at;
+    expect(fishingRestMs(state, lastAt + 2_040)).toBe(2_040);
+    expect(fishingRestMs(state, lastAt + 60_001)).toBeUndefined();
+    expect(fishingRestMs(state, lastAt - 1)).toBeUndefined();
+    expect(fishingRestMs(state, undefined)).toBeUndefined();
+    expect(fishingRestMs(emptyFishingAntiMacroState(), 5_000)).toBeUndefined();
+  });
+
+  it("notes each observation signal once per day", () => {
+    const first = noteFishingSignals(
+      emptyFishingAntiMacroState(),
+      ["flat_reaction", "flat_reaction", "steady_rest"],
+      "2026-11-29",
+    );
+    expect(first.fresh).toEqual(["flat_reaction", "steady_rest"]);
+
+    const again = noteFishingSignals(
+      first.state,
+      ["steady_rest", "request_marker"],
+      "2026-11-29",
+    );
+    expect(again.fresh).toEqual(["request_marker"]);
+    expect(again.state.noted?.signals).toEqual([
+      "flat_reaction",
+      "steady_rest",
+      "request_marker",
+    ]);
+
+    const same = noteFishingSignals(again.state, ["steady_rest"], "2026-11-29");
+    expect(same.fresh).toEqual([]);
+    expect(same.state).toBe(again.state);
+
+    const nextDay = noteFishingSignals(
+      again.state,
+      ["steady_rest"],
+      "2026-11-30",
+    );
+    expect(nextDay.fresh).toEqual(["steady_rest"]);
+    expect(nextDay.state.noted).toEqual({
+      dayKey: "2026-11-30",
+      signals: ["steady_rest"],
+    });
   });
 });

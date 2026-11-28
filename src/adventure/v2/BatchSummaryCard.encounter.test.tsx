@@ -63,7 +63,12 @@ describe("여러 번 사냥 요약: 사냥 화면의 칩 모양", () => {
     expect(chips?.innerHTML).toContain("text-yellow-700");
     expect(chips?.innerHTML).toContain("text-violet-700");
     expect(chips?.innerHTML).toContain("text-emerald-700");
-    // 보유량 네 칸과 예전 레벨 업 상자는 그리지 않는다.
+    // 합계 아래에 지금 보유량을 칸으로 나눠 보여 준다(건의 #884).
+    const holdings = container.querySelector('[aria-label="전투 후 보유량"]');
+    expect(holdings?.textContent).toContain("보유 골드442");
+    expect(holdings?.textContent).toContain("보유 숙달 포인트66");
+    expect(holdings?.textContent).not.toContain("경험치");
+    // 예전의 큰 보유량 네 칸과 레벨 업 상자는 그리지 않는다.
     expect(
       container.querySelector('[aria-label="전투 후 보유량과 이번 변동"]'),
     ).toBeNull();

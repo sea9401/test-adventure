@@ -115,10 +115,10 @@ export async function POST(req: Request) {
     const current = parseFishingTrapState(
       await lockSaveForUpdate(tx, userId, FISHING_TRAP_KEY, {}),
     );
-    if (!current.trap) return { error: "no_trap" as const };
+    if (!current.trap) return { ok: false as const, error: "no_trap" };
     const spotId = current.trap.spotId;
     const caught = fishingTrapCaughtCount(current.trap.placedAt, now);
-    if (caught <= 0) return { error: "empty" as const };
+    if (caught <= 0) return { ok: false as const, error: "empty" };
 
     const fishingSaves = await lockSavesForUpdate(tx, userId, {
       [FISHING_STOCK_KEY]: emptyFishingStock(),
@@ -163,10 +163,10 @@ export async function POST(req: Request) {
       new Date(now),
       masteryContext,
     );
-    return { spotId, settlement, nextTrap: nextTrap.trap };
+    return { ok: true as const, spotId, settlement, nextTrap: nextTrap.trap };
   });
 
-  if ("error" in outcome) return fail(outcome.error, 409);
+  if (!outcome.ok) return fail(outcome.error, 409);
   const { spotId, settlement, nextTrap } = outcome;
   const spotName = FISHING_SPOTS[spotId].name;
 

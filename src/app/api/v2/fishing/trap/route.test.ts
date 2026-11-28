@@ -11,7 +11,7 @@ import { FISHING_WALLET_KEY } from "@/lib/server/fishing/coins";
 
 const mocks = vi.hoisted(() => ({
   economy: vi.fn(),
-  mastery: vi.fn(async () => undefined),
+  mastery: vi.fn(async (..._args: unknown[]) => undefined),
 }));
 
 vi.mock("@/db", () => ({
@@ -250,7 +250,10 @@ describe("통발 걷기", () => {
         quantity: 20,
       }),
     );
-    const events = mocks.mastery.mock.calls[0]?.[2] as Array<{ amount: number; source: string }>;
+    const events = mocks.mastery.mock.calls[0]?.[2] as unknown as Array<{
+      amount: number;
+      source: string;
+    }>;
     expect(events.reduce((sum, event) => sum + event.amount, 0)).toBe(10);
     expect(events.every((event) => event.source === "fishing.catch")).toBe(true);
   });

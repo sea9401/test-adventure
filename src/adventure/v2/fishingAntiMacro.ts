@@ -25,6 +25,14 @@ export type FishingAntiMacroSample = {
   clientReactionMs: number;
   serverReactionMs: number;
   earlyByMs: number;
+  /** 직전 낚시가 끝난 뒤 이번 찌를 던지기까지 걸린 시간. 이어서 낚았을 때만 있다. */
+  restMs?: number;
+};
+
+/** 하루에 같은 관찰 신호를 한 번만 운영 기록으로 남기기 위한 표시. */
+export type FishingAntiMacroNoted = {
+  dayKey: string;
+  signals: string[];
 };
 
 export type FishingAntiMacroState = {
@@ -32,6 +40,7 @@ export type FishingAntiMacroState = {
   suspicion: number;
   frictionUntil: number | null;
   recent: FishingAntiMacroSample[];
+  noted?: FishingAntiMacroNoted;
 };
 
 export type FishingAntiMacroRecordResult = {
@@ -69,13 +78,29 @@ function sampleOf(raw: unknown): FishingAntiMacroSample | null {
   ) {
     return null;
   }
-  return {
+  const sample: FishingAntiMacroSample = {
     at,
     caught: r.caught === true,
     reason,
     clientReactionMs: nonNegativeMs(r.clientReactionMs),
     serverReactionMs: nonNegativeMs(r.serverReactionMs),
     earlyByMs: nonNegativeMs(r.earlyByMs),
+  };
+  if (typeof r.restMs === "number" && Number.isFinite(r.restMs) && r.restMs >= 0) {
+    sample.restMs = Math.floor(r.restMs);
+  }
+  return sample;
+}
+
+function notedOf(raw: unknown): FishingAntiMacroNoted | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.dayKey !== "string" || !Array.isArray(r.signals)) return undefined;
+  return {
+    dayKey: r.dayKey,
+    signals: r.signals
+      .filter((signal): signal is string => typeof signal === "string")
+      .slice(0, 16),
   };
 }
 
@@ -95,7 +120,43 @@ export function parseFishingAntiMacroState(
         .filter((sample): sample is FishingAntiMacroSample => Boolean(sample))
         .slice(-FISHING_ANTI_MACRO_RECENT_LIMIT)
     : [];
-  return { version: 1, suspicion, frictionUntil, recent };
+  const noted = notedOf(r.noted);
+  return noted
+    ? { version: 1, suspicion, frictionUntil, recent, noted }
+    : { version: 1, suspicion, frictionUntil, recent };
+}
+
+// 이어서 낚을 때만 쉬는 시간으로 본다. 오래 쉬었다 돌아온 것은 표본에서 뺀다.
+const FISHING_REST_SAMPLE_MAX_MS = 60_000;
+
+export function fishingRestMs(
+  state: FishingAntiMacroState,
+  castAt: number | undefined,
+): number | undefined {
+  const previous = state.recent.at(-1);
+  if (!previous || typeof castAt !== "number" || !Number.isFinite(castAt)) {
+    return undefined;
+  }
+  const rest = castAt - previous.at;
+  return rest >= 0 && rest <= FISHING_REST_SAMPLE_MAX_MS ? rest : undefined;
+}
+
+// 오늘 아직 남기지 않은 신호만 골라 주고, 남겼다는 표시를 상태에 더한다.
+export function noteFishingSignals(
+  state: FishingAntiMacroState,
+  signals: string[],
+  dayKey: string,
+): { state: FishingAntiMacroState; fresh: string[] } {
+  const already =
+    state.noted?.dayKey === dayKey ? state.noted.signals : [];
+  const fresh = [...new Set(signals)].filter(
+    (signal) => !already.includes(signal),
+  );
+  if (fresh.length === 0) return { state, fresh };
+  return {
+    state: { ...state, noted: { dayKey, signals: [...already, ...fresh] } },
+    fresh,
+  };
 }
 
 export function fishingAntiMacroFriction(
@@ -220,7 +281,9 @@ export function recordFishingAntiMacroSample(
     state.frictionUntil !== null && state.frictionUntil > now;
   const frictionUntil = frictionMs > 0 ? now + frictionMs : state.frictionUntil;
   return {
-    state: { version: 1, suspicion, frictionUntil, recent },
+    state: state.noted
+      ? { version: 1, suspicion, frictionUntil, recent, noted: state.noted }
+      : { version: 1, suspicion, frictionUntil, recent },
     flagged: score > 0 && frictionMs > 0 && !previousFrictionActive,
     signals,
     frictionMs,

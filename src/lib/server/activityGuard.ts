@@ -22,6 +22,9 @@ export const ACTIVITY_REGULARITY_MIN_INTERVALS = 24;
 export const ACTIVITY_REGULARITY_MAX_CV = 0.015;
 export const ACTIVITY_REGULARITY_MIN_ACTIVE_MS = 2 * 60_000;
 export const MANUAL_ACTIVITY_VERIFICATION_TTL_MS = 10 * 60_000;
+// 운영자가 지정한 계정에만 적용하는 짧은 확인 주기(활동 횟수).
+export const ACTIVITY_WATCH_CHECKPOINT_RANGE: [number, number] = [40, 80];
+export const ACTIVITY_WATCH_MAX_DAYS = 365;
 
 const ACTIVITY_GLOBAL_VOLUME_STAGES = [
   { completions: 500, score: 5 },
@@ -72,10 +75,17 @@ type ActivityRiskState = {
   dailyVerifications: number;
 };
 
+/** 운영자가 건 집중 확인. until 까지 모든 감시 활동의 확인 주기를 짧게 한다. */
+export type ActivityWatch = {
+  setAt: number;
+  until: number;
+};
+
 export type ActivityGuardState = {
   version: 5;
   activities: Record<GuardedActivity, ActivityGuardEntry>;
   risk: ActivityRiskState;
+  watch?: ActivityWatch | null;
 };
 
 export type ActivityGuardUpdate = {
@@ -226,6 +236,7 @@ export function parseActivityGuardState(raw: unknown): ActivityGuardState {
     activities && typeof activities === "object"
       ? (activities as Record<string, unknown>)
       : {};
+  const watch = parseWatch((raw as { watch?: unknown }).watch);
   return {
     version: 5,
     activities: {
@@ -234,7 +245,63 @@ export function parseActivityGuardState(raw: unknown): ActivityGuardState {
       mining: parseEntry(source.mining),
     },
     risk: parseRisk((raw as { risk?: unknown }).risk),
+    ...(watch ? { watch } : {}),
   };
+}
+
+function parseWatch(raw: unknown): ActivityWatch | null {
+  if (!raw || typeof raw !== "object") return null;
+  const value = raw as Record<string, unknown>;
+  const until = nullableTimestamp(value.until);
+  if (until === null) return null;
+  return { setAt: nullableTimestamp(value.setAt) ?? 0, until };
+}
+
+export function activeActivityWatch(
+  state: ActivityGuardState,
+  now = Date.now(),
+): ActivityWatch | null {
+  return state.watch && state.watch.until > now ? state.watch : null;
+}
+
+function watchCheckpointTarget(rng: () => number = Math.random): number {
+  const [min, max] = ACTIVITY_WATCH_CHECKPOINT_RANGE;
+  const roll = Math.min(0.999999, Math.max(0, Number(rng()) || 0));
+  return min + Math.floor(roll * (max - min + 1));
+}
+
+// 집중 확인을 건다. 이미 길게 잡혀 있던 다음 확인 시점도 짧은 주기로 당긴다.
+// 마지막 확인 뒤로 이미 그보다 많이 했다면 다음 활동에서 바로 확인이 뜬다.
+export function setActivityWatch(
+  state: ActivityGuardState,
+  until: number,
+  now = Date.now(),
+  rng: () => number = Math.random,
+): ActivityGuardState {
+  const activities = Object.fromEntries(
+    (Object.keys(state.activities) as GuardedActivity[]).map((activity) => {
+      const entry = state.activities[activity];
+      return [
+        activity,
+        {
+          ...entry,
+          checkpointTarget: Math.min(
+            entry.checkpointTarget,
+            watchCheckpointTarget(rng),
+          ),
+        },
+      ];
+    }),
+  ) as Record<GuardedActivity, ActivityGuardEntry>;
+  return { ...state, activities, watch: { setAt: now, until } };
+}
+
+export function clearActivityWatch(
+  state: ActivityGuardState,
+): ActivityGuardState {
+  const next = { ...state };
+  delete next.watch;
+  return next;
 }
 
 export function activityRiskLevel(score: number): ActivityRiskLevel {
@@ -419,9 +486,9 @@ function withEntry(
   entry: ActivityGuardEntry,
 ): ActivityGuardState {
   return {
+    ...state,
     version: 5,
     activities: { ...state.activities, [activity]: entry },
-    risk: state.risk,
   };
 }
 
@@ -562,6 +629,9 @@ export function recordActivityCompletion(
       behaviorSignals:
         previous.behaviorSignals + (behavior.signal ? 1 : 0),
     })[1],
+    activeActivityWatch(state, now)
+      ? ACTIVITY_WATCH_CHECKPOINT_RANGE[1]
+      : Number.POSITIVE_INFINITY,
   );
   const checkpointDue =
     completedSinceVerification >= checkpointTarget ||
@@ -742,9 +812,14 @@ export function clearActivityVerification(
     strongSignals: 0,
     earlyAttemptWindowStartedAt: null,
     earlyAttempts: 0,
-    checkpointTarget: activityCheckpointTarget(risk.score, Math.random, {
-      dailyCompleted: risk.dailyCompleted,
-    }),
+    checkpointTarget: Math.min(
+      activityCheckpointTarget(risk.score, Math.random, {
+        dailyCompleted: risk.dailyCompleted,
+      }),
+      activeActivityWatch(state, now)
+        ? watchCheckpointTarget()
+        : Number.POSITIVE_INFINITY,
+    ),
     intervalSamples: 0,
     intervalMeanMs: 0,
     intervalM2Ms: 0,

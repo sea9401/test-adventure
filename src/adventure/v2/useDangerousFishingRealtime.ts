@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { acceptManualInput } from "@/lib/inputTrust";
 import {
   DANGEROUS_REALTIME_TICK_MS,
   dangerousRealtimeView,
@@ -64,6 +65,8 @@ export type DangerousRealtimeJsonReader = (
 
 type PointerInputEvent = {
   pointerId: number;
+  isTrusted?: boolean;
+  nativeEvent?: { isTrusted?: boolean } | null;
   preventDefault?: () => void;
   currentTarget?: {
     setPointerCapture?: (pointerId: number) => void;
@@ -76,6 +79,7 @@ type KeyboardInputEvent = {
   code?: string;
   key?: string;
   repeat?: boolean;
+  isTrusted?: boolean;
   preventDefault: () => void;
 };
 
@@ -802,6 +806,7 @@ export function useDangerousFishingRealtime({
   const onPointerDown = useCallback(
     (event: PointerInputEvent) => {
       event.preventDefault?.();
+      if (!acceptManualInput("dangerous_fishing", event)) return;
       if (timelineNow() < encounter.startedAt) return;
       try {
         event.currentTarget?.setPointerCapture?.(event.pointerId);
@@ -837,6 +842,7 @@ export function useDangerousFishingRealtime({
     (event: KeyboardInputEvent) => {
       if (!isReelKeyboardInput(event)) return;
       event.preventDefault();
+      if (!acceptManualInput("dangerous_fishing", event)) return;
       if (timelineNow() < encounter.startedAt) return;
       if (event.repeat || inputSourcesRef.current.keyboard) return;
       inputSourcesRef.current.keyboard = true;

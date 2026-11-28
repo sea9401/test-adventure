@@ -95,7 +95,7 @@ export function RareMapEntryButton({
     >
       <GameIcon name="Sparkle" size={18} className="shrink-0" />
       {remaining && (
-        <span className="text-[10px] font-bold leading-none tabular-nums">
+        <span className="text-xs font-bold leading-none tabular-nums">
           {remaining}
         </span>
       )}

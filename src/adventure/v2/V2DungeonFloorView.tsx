@@ -8,6 +8,7 @@ import { Gear, MapTrifold } from "@phosphor-icons/react";
 import { Card } from "@/components/ui/Card";
 import { AdventurerMasteryNotice } from "@/adventure/v2/AdventurerMasteryNotice";
 import { HuntNextStepCard } from "@/adventure/v2/HuntNextStepCard";
+import { useFixedBarHeightVar } from "@/adventure/v2/useFixedBarHeightVar";
 import { HuntResultCard } from "@/adventure/v2/HuntResultCard";
 import { LowStaminaPotionPrompt } from "@/adventure/v2/LowStaminaPotionPrompt";
 import { applyHpRegen, canHuntWithHp } from "@/adventure/v2/hpRegen";
@@ -775,6 +776,8 @@ export function V2DungeonFloorView({
   };
 
   const { state: storyFlags, set: setStoryFlag } = useStoryFlags();
+  // 희귀 지도 바로가기가 붙어 버튼 줄이 높아지면 떠 있는 채팅 버튼도 그만큼 올린다. 설정을 펼친 동안에는 줄이 채팅 버튼을 덮는다.
+  useFixedBarHeightVar("[data-hunt-action-bar]", !settingsOpen);
 
   const showLevelupModal =
     !!lastResult &&
@@ -1475,6 +1478,7 @@ export function V2DungeonFloorView({
           같은 자리에 있게 한다. 설정을 펼쳐 길어지면 카드 안에서 스크롤한다. */}
       <Card
         padding="sm"
+        data-hunt-action-bar
         // 설정을 펼친 동안에는 떠 있는 채팅 버튼(z-44)이 설정 칸을 가리지 않게 그 위로 올린다.
         // max-sm:m-0 — 부모의 space-y 여백이 남으면 고정된 줄이 그만큼 떠서 하단 바와의 사이로 뒤 내용이 비친다.
         className={`max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(env(safe-area-inset-bottom)+var(--game-bottom-nav,0px))] max-sm:m-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:shadow-[0_-4px_12px_rgba(0,0,0,0.08)] ${

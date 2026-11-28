@@ -8,6 +8,7 @@ import { Gear, MapTrifold } from "@phosphor-icons/react";
 import { Card } from "@/components/ui/Card";
 import { AdventurerMasteryNotice } from "@/adventure/v2/AdventurerMasteryNotice";
 import { HuntNextStepCard } from "@/adventure/v2/HuntNextStepCard";
+import { shouldShowLevelUpGuide } from "@/adventure/v2/levelUpGuide";
 import { HuntResultCard } from "@/adventure/v2/HuntResultCard";
 import { LowStaminaPotionPrompt } from "@/adventure/v2/LowStaminaPotionPrompt";
 import { applyHpRegen, canHuntWithHp } from "@/adventure/v2/hpRegen";
@@ -776,11 +777,12 @@ export function V2DungeonFloorView({
 
   const { state: storyFlags, set: setStoryFlag } = useStoryFlags();
 
-  const showLevelupModal =
-    !!lastResult &&
-    lastResult.levelsGained > 0 &&
-    storyFlags.flags.includes(TUTORIAL_ENABLED_FLAG) &&
-    !storyFlags.flags.includes(TUTORIAL_V2_FIRST_LEVELUP);
+  const showLevelupModal = !!lastResult && shouldShowLevelUpGuide({
+    levelsGained: lastResult.levelsGained,
+    levelAfter: currentLevel,
+    tutorialEnabled: storyFlags.flags.includes(TUTORIAL_ENABLED_FLAG),
+    alreadySeen: storyFlags.flags.includes(TUTORIAL_V2_FIRST_LEVELUP),
+  });
 
   // 일괄 사냥 — 서버가 count 회를 한 트랜잭션으로 처리(한 왕복, 딸깍). 합산 결과만 받아 표시 +
   //   최종 HP/깊이/레벨을 한 번만 반영(옛 클라 50회 루프·드르륵 카운터 폐기).
@@ -1857,16 +1859,8 @@ export function V2DungeonFloorView({
           title={<LevelUpTutorialTitle />}
           body={
             <>
-              <p>새로운 레벨에 도달했습니다. 캐릭터가 더 강해졌어요.</p>
-              <p>
-                레벨이 오르면 능력치가 한계치까지 무작위로 성장합니다. 그
-                한계치를 더 끌어올리려면 사냥으로 모은 숙달 포인트를{" "}
-                <strong>성장의 신전</strong>
-                에서 수행에 쓰면 돼요.
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                계속 사냥해 다음 구역 입장 레벨까지 도달해보세요.
-              </p>
+              <p>레벨이 오르면 능력치도 함께 오릅니다.</p>
+              <p>계속 사냥하면 더 깊은 구역이 열립니다.</p>
             </>
           }
           dismissLabel="계속 사냥"

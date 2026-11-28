@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { Card } from "@/components/ui/Card";
 import { MARKETPLACE_AUCTION_DURATIONS } from "./auctionDuration";
 import {
@@ -29,25 +30,45 @@ export function MarketplaceAuctionSettings({
   extensionWindowMinutes: number;
   extensionMinutes: number;
 }) {
+  // 설명 글은 접어 둔다. 휴대폰에서 이 카드가 길어 팔 물건이 첫 화면에 보이지 않았다.
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpId = useId();
   return (
           <Card padding="sm">
-            <label className="flex items-center gap-3 text-sm font-semibold">
-              경매 등록 시간
-              <select aria-label="경매 등록 시간" value={durationHours} disabled={busy} onChange={(event) => onDurationChange(Number(event.target.value))} className="rounded border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
-                {MARKETPLACE_AUCTION_DURATIONS.map(hours => <option key={hours} value={hours}>{hours}시간</option>)}
-              </select>
-            </label>
-            <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-300">
-              기본 {defaultHours}시간이며, 모든 품목은 등록 즉시 경매가 시작됩니다. 마감 {extensionWindowMinutes}분 미만에 새 입찰이 들어오면 기존 마감에서 {extensionMinutes}분씩 연장됩니다.
-            </p>
-            <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-              스택 아이템은 등록한 묶음 전체가 한 번에 낙찰됩니다. 나누어 팔려면 수량을 나눠 여러 번 등록해 주세요.
-            </p>
+            <div className="flex items-center gap-3">
+              <label className="flex items-center gap-3 text-sm font-semibold">
+                경매 등록 시간
+                <select aria-label="경매 등록 시간" value={durationHours} disabled={busy} onChange={(event) => onDurationChange(Number(event.target.value))} className="rounded border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+                  {MARKETPLACE_AUCTION_DURATIONS.map(hours => <option key={hours} value={hours}>{hours}시간</option>)}
+                </select>
+              </label>
+              <button
+                type="button"
+                aria-expanded={helpOpen}
+                aria-controls={helpId}
+                onClick={() => setHelpOpen((open) => !open)}
+                className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                설명
+                {helpOpen ? <CaretUp size={12} aria-hidden /> : <CaretDown size={12} aria-hidden />}
+              </button>
+            </div>
+            {helpOpen && (
+              <div id={helpId}>
+                <p className="mt-1.5 text-[11px] text-zinc-600 dark:text-zinc-300">
+                  기본 {defaultHours}시간이며, 모든 품목은 등록 즉시 경매가 시작됩니다. 마감 {extensionWindowMinutes}분 미만에 새 입찰이 들어오면 기존 마감에서 {extensionMinutes}분씩 연장됩니다.
+                </p>
+                <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  스택 아이템은 등록한 묶음 전체가 한 번에 낙찰됩니다. 나누어 팔려면 수량을 나눠 여러 번 등록해 주세요.
+                </p>
+              </div>
+            )}
             {onAutoRelistChange && (
               <AutoRelistSetting
                 enabled={autoRelist}
                 cutPct={autoRelistCutPct}
                 busy={busy}
+                helpOpen={helpOpen}
                 onEnabledChange={onAutoRelistChange}
                 onCutPctChange={onAutoRelistCutPctChange}
               />
@@ -63,12 +84,15 @@ export function AutoRelistSetting({
   enabled,
   cutPct,
   busy,
+  helpOpen = true,
   onEnabledChange,
   onCutPctChange,
 }: {
   enabled: boolean;
   cutPct: number;
   busy: boolean;
+  /** 긴 설명 문단을 보일지. 판매 화면은 "설명"을 눌렀을 때만 보인다. */
+  helpOpen?: boolean;
   onEnabledChange: (value: boolean) => void;
   onCutPctChange?: (value: number) => void;
 }) {
@@ -76,7 +100,7 @@ export function AutoRelistSetting({
   const [text, setText] = useState(String(cutPct));
   const examplePrice = marketplaceAutoRelistPrice(EXAMPLE_PRICE, cutPct);
   return (
-    <div className="mt-3 space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+    <div className="mt-2.5 space-y-2">
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input
           type="checkbox"
@@ -88,7 +112,7 @@ export function AutoRelistSetting({
         유찰되면 가격을 낮춰 한 번 더 올리기
       </label>
       {enabled && onCutPctChange && (
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           인하 폭
           <input
             type="number"
@@ -105,26 +129,28 @@ export function AutoRelistSetting({
               if (isMarketplaceAutoRelistCutPct(value)) onCutPctChange(value);
             }}
             onBlur={() => setText(String(cutPct))}
-            className="w-20 rounded border border-zinc-300 bg-white px-2 py-1.5 text-right tabular-nums dark:border-zinc-700 dark:bg-zinc-900"
+            className="w-16 rounded border border-zinc-300 bg-white px-2 py-1 text-right font-semibold tabular-nums dark:border-zinc-700 dark:bg-zinc-900"
           />
           %
           <span className="text-xs text-zinc-500 dark:text-zinc-400">
             ({MARKETPLACE_AUTO_RELIST_MIN_CUT_PCT}~{MARKETPLACE_AUTO_RELIST_MAX_CUT_PCT})
+            {examplePrice !== null && (
+              <>
+                {" "}
+                · 예: {EXAMPLE_PRICE.toLocaleString("ko-KR")}골드 →{" "}
+                {examplePrice.toLocaleString("ko-KR")}골드
+              </>
+            )}
           </span>
         </label>
       )}
-      <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-        입찰 없이 끝나면 물품을 돌려받지 않고, 시작 입찰가를 정한 만큼 낮춰 같은 등록 시간으로
-        자동 등록합니다. 그때도 입찰이 없으면 물품이 돌아옵니다. 지금부터 등록하는 매물에
-        적용됩니다.
-        {enabled && examplePrice !== null && (
-          <>
-            {" "}
-            예: {EXAMPLE_PRICE.toLocaleString("ko-KR")}골드에 올린 매물은{" "}
-            {examplePrice.toLocaleString("ko-KR")}골드로 다시 올라갑니다.
-          </>
-        )}
-      </p>
+      {helpOpen && (
+        <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+          입찰 없이 끝나면 물품을 돌려받지 않고, 시작 입찰가를 정한 만큼 낮춰 같은 등록 시간으로
+          자동 등록합니다. 그때도 입찰이 없으면 물품이 돌아옵니다. 지금부터 등록하는 매물에
+          적용됩니다.
+        </p>
+      )}
     </div>
   );
 }

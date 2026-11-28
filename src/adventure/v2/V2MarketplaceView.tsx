@@ -1206,6 +1206,8 @@ export function V2MarketplaceView({
                     ariaLabel="거래소 목록 분류"
                     size="sm"
                     scrollable
+                    // 휴대폰에서 여덟 칸이 한 줄에 다 보이게 한다(재료·소모품이 화면 밖으로 밀리지 않게).
+                    fit
                     desktopColumns={4}
                   />
                 </div>
@@ -1777,6 +1779,7 @@ export function V2MarketplaceView({
                 ariaLabel="판매 슬롯"
                 size="sm"
                 scrollable
+                fit
               />
             </div>
           </Card>

@@ -100,6 +100,7 @@ export function EquipmentCardGrid({
   selectedIid,
   saleSelection,
   recentlyAcquiredIid,
+  newIids,
   frontierDepth,
   emptyState,
 }: {
@@ -117,6 +118,8 @@ export function EquipmentCardGrid({
   saleSelection?: EquipmentSaleCardSelection;
   // 획득순에서 첫 카드가 최신임을 즉시 알아볼 수 있도록 표시한다.
   recentlyAcquiredIid?: string;
+  // 인벤토리에서만 전달. 마지막으로 이 분류를 본 뒤에 얻은 장비에 "새 장비"를 붙인다.
+  newIids?: ReadonlySet<string>;
   // 인벤토리에서만 전달. 진행도 미달 장비는 보유·거래 가능하되 착용 잠금 배지를 표시한다.
   frontierDepth?: number;
   emptyState?: { title: string; message: string };
@@ -169,6 +172,7 @@ export function EquipmentCardGrid({
           : selectable
             ? isSelected
             : isEquipped;
+        const isNew = !isEquipped && newIids?.has(inst.iid) === true;
         const progressionLock =
           frontierDepth == null
             ? null
@@ -183,6 +187,8 @@ export function EquipmentCardGrid({
                 ? "is-active border-rose-400 bg-rose-50 ring-1 ring-rose-200 dark:border-rose-500 dark:bg-zinc-900 dark:ring-rose-900/70"
                 : highlighted
                 ? "is-active border-emerald-400 bg-emerald-50 ring-1 ring-emerald-200 dark:border-emerald-500 dark:bg-zinc-900 dark:ring-emerald-900/70"
+                : isNew
+                ? "border-rose-300 bg-zinc-50 hover:bg-zinc-100 dark:border-rose-700 dark:bg-zinc-900 dark:hover:bg-zinc-900"
                 : "border-zinc-300 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-900"
             }`}
           >
@@ -241,6 +247,13 @@ export function EquipmentCardGrid({
                     className="rounded-full bg-emerald-600 px-1.5 py-px text-[10px] font-semibold text-white dark:bg-emerald-500 dark:text-zinc-950"
                   >
                     장착 중
+                  </span>
+                ) : isNew ? (
+                  <span
+                    aria-label="새로 얻은 장비"
+                    className="rounded-md bg-rose-600 px-1.5 py-px text-xs font-bold leading-4 text-white dark:bg-rose-500"
+                  >
+                    새 장비
                   </span>
                 ) : null}
               </span>

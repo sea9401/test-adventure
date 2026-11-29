@@ -35,11 +35,14 @@ import type {
 } from "./useDangerousFishing";
 import type { DangerousRealtimeJsonReader } from "./useDangerousFishingRealtime";
 
+const TRAP_BLOCK_TEXT = "통발이 놓여 있는 동안에는 위험 해역 낚시를 할 수 없습니다.";
+
 export function dangerousFishingErrorMessage(error: string): string {
   const messages: Record<string, string> = {
     network: "연결이 불안정합니다. 잠시 뒤 다시 시도해 주세요.",
     out_of_bait: "선택한 특수 미끼가 없습니다. 기본 미끼를 쓰거나 상점에서 보충하세요.",
     auto_active: "자동 채집이 진행 중입니다. 작업을 정산한 뒤 출항하세요.",
+    trap_active: `${TRAP_BLOCK_TEXT} 낚시터에서 통발을 걷은 뒤 다시 시도해 주세요.`,
     fishing_level_locked: "기존 낚시에서 15레벨을 달성하면 위험 해역이 열립니다.",
     zone_level_locked: "이 해역은 낚시 레벨이 더 필요합니다.",
     stale: "다른 요청에서 조우가 먼저 진행되었습니다. 최신 상태를 불러왔습니다.",
@@ -150,6 +153,13 @@ export function DangerousFishingView({
     preparedEncounter.baitId === baitId,
   );
   const activeFeedback = feedback?.scope === activeTab ? feedback : null;
+  // 통발이 놓여 있으면 새로 시작할 수 없다. 이미 시작한 조우와 거대어 시도는 마저 할 수 있어 그때는 알리지 않는다.
+  const showTrapNotice =
+    model?.trapPlaced === true &&
+    model.heritage.unlocked &&
+    !encounter &&
+    !boss?.attempt &&
+    !boss?.realtimeAttempt;
   const showPurpose =
     model?.heritage.unlocked === true &&
     !encounter &&
@@ -318,6 +328,22 @@ export function DangerousFishingView({
           {dangerousFishingErrorMessage(error)}
         </div>
       ) : null}
+      {showTrapNotice ? (
+        <div
+          role="status"
+          className={`${SURFACE_INSET} flex flex-wrap items-center justify-between gap-2 border-amber-300 p-3 text-sm text-amber-800 dark:border-amber-700 dark:text-amber-200`}
+        >
+          <span className="min-w-0 flex-1 basis-56">
+            {TRAP_BLOCK_TEXT}
+            {model?.state.voyage ? " 귀환과 화물 확정은 할 수 있습니다." : null}
+          </span>
+          {onOpenFishing ? (
+            <Button size="xs" variant="secondary" onClick={onOpenFishing}>
+              낚시터에서 통발 걷기
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {activeFeedback && !encounter && activeTab === "voyage" ? (
         <DangerousFishingFeedbackCard feedback={activeFeedback} />
       ) : null}
@@ -340,7 +366,9 @@ export function DangerousFishingView({
             startBlockedReason={
               model.state.voyage
                 ? "진행 중인 항해를 마치고 귀환한 뒤 개인 시도를 시작할 수 있습니다."
-                : null
+                : model.trapPlaced
+                  ? "통발을 걷은 뒤 개인 시도를 시작할 수 있습니다."
+                  : null
             }
             onStart={startPreparedBossAttempt}
             onAction={onBossAction}

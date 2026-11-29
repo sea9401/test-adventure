@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
+import { fishingTrapActiveResponse } from "@/lib/server/fishing/trapBlock";
 import {
   applyBossActionInTx,
   claimBossRewardInTx,
@@ -79,6 +80,11 @@ export async function POST(req: Request) {
     windowMs: 60_000,
   });
   if (limited) return limited;
+  // 통발이 놓여 있는 동안에는 거대어 개인 시도를 시작할 수 없다. 시도 마무리와 보상 수령은 막지 않는다.
+  if (isStart || isRealtimeStart) {
+    const trapActive = await fishingTrapActiveResponse(userId);
+    if (trapActive) return trapActive;
+  }
 
   const now = new Date(Date.now());
   const result = await db.transaction(async (tx) => {

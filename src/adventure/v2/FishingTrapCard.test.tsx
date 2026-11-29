@@ -67,7 +67,7 @@ describe("FishingTrapCard", () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>호수/);
     expect(html).toContain("안개 호수에 통발 놓기");
     expect(html).toContain("8시간 동안 90마리");
-    expect(html).toContain("통발이 놓여 있는 동안에는 손낚시를 할 수 없습니다");
+    expect(html).toContain("통발이 놓여 있는 동안에는 손낚시와 위험 해역 낚시를 할 수 없습니다");
     expect(html).not.toContain("따로");
   });
 

@@ -112,6 +112,7 @@ import { TwoPane } from "@/components/ui/TwoPane";
 import { timeAgoKo as timeAgo } from "@/lib/timeFormat";
 import { usePagination } from "@/lib/usePagination";
 import { useSingleFlightGuard } from "@/lib/useSingleFlight";
+import { afterStackListing } from "./marketplace/sellDraft";
 import {
   Gavel,
   ListPlus,
@@ -724,6 +725,7 @@ export function V2MarketplaceView({
       loadInventory,
     );
   };
+  const afterStack = (key: string, have: number, qty: number) => afterStackListing(key, have, qty, [setPrices, setQtys], loadInventory);
   const listMaterial = (matId: string) => {
     const price = parseAmount(prices[matId]);
     const qty = Number(qtys[matId] ?? "1");
@@ -749,7 +751,7 @@ export function V2MarketplaceView({
         price,
       },
       `✓ ${marketplaceMaterialName(matId) ?? matId} ${qty}개 묶음 경매 등록`,
-      loadInventory,
+      afterStack(matId, materials[matId] ?? 0, qty),
     );
   };
 
@@ -798,7 +800,7 @@ export function V2MarketplaceView({
         price,
       },
       `✓ ${MUSEUN_CASH_ITEMS[itemId].name} ${quantity}개 등록`,
-      loadInventory,
+      afterStack(itemId, cashItems[itemId] ?? 0, quantity),
     );
   };
 
@@ -828,7 +830,7 @@ export function V2MarketplaceView({
         price,
       },
       `✓ ${name} ${quantity}개 등록`,
-      loadInventory,
+      afterStack(itemId, cookingFoods[itemId] ?? 0, quantity),
     );
   };
 
@@ -858,7 +860,7 @@ export function V2MarketplaceView({
         price,
       },
       `✓ ${FISH[fishId].name} 표본 ${quantity}개 등록`,
-      loadInventory,
+      afterStack(itemId, fishSpecimens[fishId] ?? 0, quantity),
     );
   };
 
@@ -1141,7 +1143,7 @@ export function V2MarketplaceView({
                 key={key}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setTab(key)}
+                onClick={() => { setMsg(null); setTab(key); }}
                 className={`flex min-w-0 flex-col items-center justify-center rounded-md px-1.5 py-2 text-center transition sm:flex-row sm:gap-2 ${
                   active
                     ? "bg-sky-700 text-white shadow-sm"

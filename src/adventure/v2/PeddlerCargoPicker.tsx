@@ -12,6 +12,8 @@ import {
   peddlerCargoPayload,
   peddlerMaxLoadable,
   peddlerSelectionTotals,
+  readPeddlerDispatchHours,
+  writePeddlerDispatchHours,
   type PeddlerCargoView,
   type PeddlerRouteView,
 } from "./peddlerClient";
@@ -51,7 +53,12 @@ export function PeddlerCargoPicker({
   onDispatch: (hours: PeddlerDispatchHours, cargo: Record<string, number>) => void;
   onClose: () => void;
 }) {
-  const [hours, setHours] = useState<PeddlerDispatchHours>(8);
+  // 마지막으로 고른 시간으로 시작한다. 짐 싣기를 누른 뒤에만 그려지므로 처음 값에서 바로 읽는다.
+  const [hours, setHours] = useState<PeddlerDispatchHours>(readPeddlerDispatchHours);
+  const chooseHours = (next: PeddlerDispatchHours) => {
+    setHours(next);
+    writePeddlerDispatchHours(next);
+  };
   const [selection, setSelection] = useState<Record<string, number>>({});
   const [group, setGroup] = useState<PeddlerCargoGroup | "all">("all");
   const [quality, setQuality] = useState<CookingQuality | "all">("all");
@@ -81,7 +88,7 @@ export function PeddlerCargoPicker({
         ariaLabel="파견 시간"
         options={HOUR_OPTIONS}
         value={String(hours)}
-        onChange={(key) => setHours(Number(key) as PeddlerDispatchHours)}
+        onChange={(key) => chooseHours(Number(key) as PeddlerDispatchHours)}
       />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

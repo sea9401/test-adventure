@@ -253,6 +253,156 @@
       "source": "operator-cleared-game-art"
     },
     {
+      "path": "public/images/event/bingo-banner.webp",
+      "sha256": "15f8243e5bd787b7ab39b165a2507d50f3ced3d538dcd25f7e9aa08706523e1e",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-card.webp",
+      "sha256": "3e095127d39ebeecc497833785606b2aac75d93c6756660d7595faa233bcbfd4",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-coin.webp",
+      "sha256": "01a43501b14143fbd87d97ecda50e59d696c7501e8dd24962aa366e5ee198123",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-ring.webp",
+      "sha256": "c10d1f3ea7305e781eda9b21fd8ca39569560ecf52032f00f491467eb3403fc9",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-stroke.webp",
+      "sha256": "0545dc8e7b8d506720e54a58e7243b32ee6b3190b57ceeb0d3bcb4303c232cad",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-advent.webp",
+      "sha256": "970212d43659fcb8a09c4b5ae667af63f9044c96cd2901ec32827864fb429f29",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-arena.webp",
+      "sha256": "f9059aebf311823830da1a4748bbecb5b2113f82185dea8ac719573ff191222e",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-big_hunt.webp",
+      "sha256": "db4c917ba6a68fe516ec3933b89605136723d1dcfe2ef1bb7b79f69cc4d01084",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-coin_purse.webp",
+      "sha256": "c1bdb3b6c9307fcf9d538a2695d85280fdcc17004651948b646ccbe3b87bd644",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-cooking.webp",
+      "sha256": "8cf3d3828c94be9489aaf869941090e79bb225235617aa8ff9c321d2f05735dc",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-coop.webp",
+      "sha256": "f7c704a03ccbdc4402eb05a7f231da7d519bb41e5992b9a38477f74c9f2e4422",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-crafting.webp",
+      "sha256": "acec39759229ff39359ea6ee3aa2fb23c92657b69f9b914ef41e31328b046c6c",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-daily_quest.webp",
+      "sha256": "b7e9a261edcc50a687536f73c4826c352b24c42442b72723832136d7eed91855",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-enhance.webp",
+      "sha256": "0e2a2b1213b8730c61966b4691ef8d24a1bfd902cb984eac4e067e86a64e1595",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-farm.webp",
+      "sha256": "e4a32c3d078deb06f6736242ab8c743ef2778fad7c54fb8352a69eeb3f7820cf",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-feast.webp",
+      "sha256": "99f13eb7335975f3d026c68e4bc1ee81316858d5e3dfe609d768afd891756402",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-fish_trap.webp",
+      "sha256": "b7f82f345f9f45940001fdfe4910a1b089dbf3725d828abfd421c87b18e10d0d",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-fishing.webp",
+      "sha256": "ffbe80847a6b9815aa6914237ccf3249c63e928e75068b3f83578210cb68b0bf",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-free.webp",
+      "sha256": "0fab1c6079965c5bceb701bb1c75de1c72deaa11d73a070d3032eda608442f4c",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-hunt.webp",
+      "sha256": "8c7b720e82fac4c4ac25301674855c06c5361e6d58fd59626679f3ea1ffa4212",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-life_request.webp",
+      "sha256": "fa289e7618a21d29d106647850d19a269c4460a9f52cc52bd114b82c8a6f564d",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-log_pile.webp",
+      "sha256": "a47c305116fdd36d69adc862da6dbfe8d930a02528abd8a9c9c5413650fe90ff",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-market_bid.webp",
+      "sha256": "b3f3fa2b0ebcba5eb45c968529d25f34d9d72e18416d72e9d9e53f9cfeea6ebf",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-market_list.webp",
+      "sha256": "d357557519128bb9a8093be83253e0ff1de7d25110e6182e0a744d53f5330c5d",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-market_win.webp",
+      "sha256": "ed06cdb39bb9b8dcad9c1507510bebbd0ab6e54c5e155d27a364895351ae8482",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-mining.webp",
+      "sha256": "2ebcf024e69c010b24e0f0f88ed611e12f739563086e4183ca5cacf379ab6771",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-ore_cart.webp",
+      "sha256": "eaf8c7be561ef1993b94c41401f1ceb132c0c66fd562d635939c273c66b69995",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-tower.webp",
+      "sha256": "1d97e0e1e28b9fe66f5c2a53d7449ae502fefd9ae8f386bf4f8673ff907647e4",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-trophy.webp",
+      "sha256": "f3697b001720e8dafe81f558ba03dcae7a4150235203286216a5dcf3c56f86b2",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/event/bingo-tile-woodcutting.webp",
+      "sha256": "6e918d6d15eb2a7edd4160a6ea66417e1b18aa0e291f83d7ae69581ad6c8646a",
+      "source": "operator-cleared-game-art"
+    },
+    {
       "path": "public/images/event/winter-banner.webp",
       "sha256": "ae34ee025499c47b2f927505b59621660a4f7c866fc1cd443cc663f91fe04f0b",
       "source": "operator-cleared-game-art"

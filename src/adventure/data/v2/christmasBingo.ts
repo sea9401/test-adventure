@@ -126,7 +126,7 @@ export const BINGO_TASKS = {
   cooking: { label: "요리", task: "요리 30회", metric: "cooking", goal: 30, unit: "회", go: KITCHEN },
   feast: { label: "큰 요리", task: "요리 100회", metric: "cooking", goal: 100, unit: "회", go: KITCHEN },
   arena: { label: "아레나", task: "아레나에서 20판 도전", metric: "arenaMatches", goal: 20, unit: "판", go: ARENA },
-  trophy: { label: "아레나 승리", task: "아레나에서 도전해 10번 이기기", metric: "arenaWins", goal: 10, unit: "승", go: ARENA },
+  trophy: { label: "아레나 승", task: "아레나에서 도전해 10번 이기기", metric: "arenaWins", goal: 10, unit: "승", go: ARENA },
   coop: { label: "협동 보스", task: "협동 보스 보상 30회 받기", metric: "coop", goal: 30, unit: "회", go: { label: "협동 보스로 가기", href: "/battle/coop" } },
   tower: { label: "숙련의 탑", task: "숙련의 탑 보상 12일 받기", metric: "towerDays", goal: 12, unit: "일", go: { label: "숙련의 탑으로 가기", href: "/battle/mastery-tower" } },
   market_list: { label: "매물 등록", task: "거래소에 15건 올리기", metric: "marketList", goal: 15, unit: "건", go: MARKET },
@@ -134,7 +134,7 @@ export const BINGO_TASKS = {
   coin_purse: { label: "거래 성사", task: "거래소에서 10건 팔기", metric: "marketSold", goal: 10, unit: "건", go: MARKET },
   market_win: { label: "낙찰", task: "거래소에서 5번 낙찰받기", metric: "marketBought", goal: 5, unit: "번", go: MARKET },
   life_request: { label: "생활 의뢰", task: "생활 의뢰 15건 납품", metric: "lifeRequests", goal: 15, unit: "건", go: { label: "생활 공방으로 가기", href: "/town/life-workshop" } },
-  daily_quest: { label: "일일 퀘스트", task: "일일 퀘스트 묶음 보상 15일 받기", metric: "questDays", goal: 15, unit: "일", go: { label: "퀘스트로 가기", href: "/quests" } },
+  daily_quest: { label: "퀘스트", task: "일일 퀘스트 묶음 보상 15일 받기", metric: "questDays", goal: 15, unit: "일", go: { label: "퀘스트로 가기", href: "/quests" } },
   advent: { label: "출석", task: "15일 접속하기", metric: "loginDays", goal: 15, unit: "일", go: null },
 } as const satisfies Record<string, BingoTask>;
 

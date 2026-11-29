@@ -164,12 +164,19 @@ describe("통발 걷기", () => {
     expect((await response.json()).error).toBe("no_trap");
   });
 
-  it("아직 한 마리도 없으면 거부하고 통발을 그대로 둔다", async () => {
+  it("아직 한 마리도 없어도 걷을 수 있고, 받는 것 없이 통발만 사라진다", async () => {
+    // Break caught: 잘못 놓은 통발을 첫 물고기가 담길 때까지(5분 20초) 치울 수 없고 손낚시도 막힌다.
     placeTrapAgo(FISHING_TRAP_MS_PER_FISH - 1);
     const response = await post({ action: "collect" });
-    expect(response.status).toBe(409);
-    expect((await response.json()).error).toBe("empty");
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json).toEqual({ ok: true, serverNow: NOW, trap: null, result: null });
+    expect(saves.get(FISHING_TRAP_KEY)).toEqual({ trap: null });
+    // 어획물·진행도·어보·지갑은 건드리지 않고 기록도 남기지 않는다.
     expect(upsertSaves).not.toHaveBeenCalled();
+    expect(saves.has(FISHING_WALLET_KEY)).toBe(false);
+    expect(mocks.economy).not.toHaveBeenCalled();
+    expect(mocks.mastery).not.toHaveBeenCalled();
   });
 
   it("중간에 걷으면 담긴 만큼 받고 통발이 사라진다", async () => {
@@ -197,14 +204,21 @@ describe("통발 걷기", () => {
     expect(saves.has(FISHING_CODEX_KEY)).toBe(true);
   });
 
-  it("가득 찬 통발은 90마리를 주고, 다시 놓기를 고르면 같은 낚시터에 지금 시각으로 놓는다", async () => {
+  it("가득 찬 통발은 90마리를 주고 통발이 사라진다", async () => {
     placeTrapAgo(FISHING_TRAP_DURATION_MS * 2, "reed_wetlands");
-    const json = await (await post({ action: "collect", replace: true })).json();
+    const json = await (await post({ action: "collect" })).json();
     expect(json.result.fishCount).toBe(90);
-    expect(json.trap).toMatchObject({ spotId: "reed_wetlands", placedAt: NOW, caught: 0 });
-    expect(saves.get(FISHING_TRAP_KEY)).toEqual({
-      trap: { spotId: "reed_wetlands", placedAt: NOW },
-    });
+    expect(json.trap).toBeNull();
+    expect(saves.get(FISHING_TRAP_KEY)).toEqual({ trap: null });
+  });
+
+  it("걷으면서 다시 놓는 요청은 더 받지 않고 걷기만 한다", async () => {
+    // Break caught: 배포 전에 열어 둔 화면이 보낸 다시 놓기 요청으로 통발이 몰래 다시 놓인다.
+    placeTrapAgo(3 * FISHING_TRAP_MS_PER_FISH, "reed_wetlands");
+    const json = await (await post({ action: "collect", replace: true })).json();
+    expect(json.result.fishCount).toBe(3);
+    expect(json.trap).toBeNull();
+    expect(saves.get(FISHING_TRAP_KEY)).toEqual({ trap: null });
   });
 
   it("코인 한도에 닿은 날은 남은 만큼만 준다", async () => {

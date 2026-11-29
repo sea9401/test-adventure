@@ -7,6 +7,7 @@ import {
   parseActivityGuardState,
 } from "@/lib/server/activityGuard";
 import { activityVerificationGateResponse } from "@/lib/server/activityGuardServer";
+import { fishingTrapActiveResponse } from "@/lib/server/fishing/trapBlock";
 import {
   returnVoyageInTx,
   startVoyageInTx,
@@ -36,6 +37,11 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) {
     return Response.json({ ok: false, error: "bad_request" }, { status: 400 });
+  }
+  // 통발이 놓여 있는 동안에는 출항할 수 없다. 귀환은 막지 않는다.
+  if (body.action === "start") {
+    const trapActive = await fishingTrapActiveResponse(userId);
+    if (trapActive) return trapActive;
   }
   const result = await withDangerousFishingTransaction((tx) =>
     body.action === "start"

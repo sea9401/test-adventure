@@ -87,6 +87,7 @@ function model(overrides: Partial<DangerousFishingViewModel> = {}): DangerousFis
     },
     fishingCoins: 150_000,
     activeAutoActivity: null,
+    trapPlaced: false,
     catalogs: {
       zones: DANGEROUS_ZONES,
       depths: DANGEROUS_DEPTHS,

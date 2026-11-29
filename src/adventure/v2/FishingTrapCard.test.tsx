@@ -67,7 +67,7 @@ describe("FishingTrapCard", () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>호수/);
     expect(html).toContain("안개 호수에 통발 놓기");
     expect(html).toContain("8시간 동안 90마리");
-    expect(html).toContain("통발이 놓여 있는 동안에는 손낚시를 할 수 없습니다");
+    expect(html).toContain("통발이 놓여 있는 동안에는 손낚시와 위험 해역 낚시를 할 수 없습니다");
     expect(html).not.toContain("따로");
   });
 
@@ -76,22 +76,26 @@ describe("FishingTrapCard", () => {
     expect(html).toContain("마을 선착장");
     expect(html).toContain("남은 시간 5:20:00");
     expect(html).toContain("지금까지 담긴 물고기 30마리 · 다 차면 90마리");
-    expect(html).toContain("지금 걷고 다시 놓기");
-    expect(html).toContain("걷기만");
+    expect(html).toContain("통발 걷기");
+    expect(html).not.toContain("다시 놓기");
+    expect(html).not.toContain("걷기만");
     expect(html).not.toContain('disabled=""');
   });
 
-  it("아직 한 마리도 없으면 걷는 버튼이 꺼져 있다", () => {
+  it("아직 한 마리도 없어도 걷는 버튼이 켜져 있다", () => {
+    // Break caught: 잘못 놓은 통발을 첫 물고기가 담길 때까지 치울 수 없다.
     const html = render({ trap: trapPlacedAgo(10_000) });
     expect(html).toContain("지금까지 담긴 물고기 0마리 · 다 차면 90마리");
-    expect(html.match(/disabled=""/g)).toHaveLength(2);
+    expect(html).toContain("통발 걷기");
+    expect(html).not.toContain('disabled=""');
   });
 
   it("가득 차면 알리고 걷기를 권한다", () => {
     const html = render({ trap: trapPlacedAgo(FISHING_TRAP_DURATION_MS + 60_000) });
     expect(html).toContain("통발이 가득 찼습니다");
     expect(html).toContain("물고기 90마리");
-    expect(html).toContain("걷고 다시 놓기");
+    expect(html).toContain("통발 걷기");
+    expect(html).not.toContain("다시 놓기");
     expect(html).not.toContain("남은 시간");
   });
 

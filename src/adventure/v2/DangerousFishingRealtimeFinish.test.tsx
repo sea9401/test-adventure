@@ -112,6 +112,7 @@ function statusModel(
     },
     fishingCoins: 0,
     activeAutoActivity: null,
+    trapPlaced: false,
     catalogs: {
       zones: DANGEROUS_ZONES,
       depths: DANGEROUS_DEPTHS,

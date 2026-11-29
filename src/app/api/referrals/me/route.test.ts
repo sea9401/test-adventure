@@ -8,6 +8,15 @@ const mocks = vi.hoisted(() => ({
   currentProgressRows: [] as Array<Record<string, unknown>>,
   referralRows: [] as Array<Record<string, unknown>>,
   selectCall: 0,
+  identityClaimed: false,
+  identityClaimLookups: 0,
+}));
+
+vi.mock("@/lib/server/referralIdentity", () => ({
+  hasReferralIdentityClaim: vi.fn(async () => {
+    mocks.identityClaimLookups += 1;
+    return mocks.identityClaimed;
+  }),
 }));
 
 vi.mock("@/lib/server/ensureUser", () => ({
@@ -66,6 +75,49 @@ describe("GET /api/referrals/me", () => {
     mocks.codeRows = [{ code: "abcdef0123456789", disabledAt: null }];
     mocks.currentProgressRows = [];
     mocks.referralRows = [];
+    mocks.identityClaimed = false;
+    mocks.identityClaimLookups = 0;
+  });
+
+  it("추천 기록은 없지만 이미 선점된 계정은 추천인 등록이 닫혔다고 알린다", async () => {
+    mocks.identityClaimed = true;
+
+    const response = await GET(new Request("http://test/api/referrals/me"));
+    const json = await response.json();
+
+    expect(json).toMatchObject({
+      hasReferrer: false,
+      referrerRegistrationClosed: true,
+    });
+  });
+
+  it("선점 기록이 없는 계정은 추천인 등록이 열려 있다", async () => {
+    const response = await GET(new Request("http://test/api/referrals/me"));
+    const json = await response.json();
+
+    expect(json).toMatchObject({
+      hasReferrer: false,
+      referrerRegistrationClosed: false,
+    });
+  });
+
+  it("추천 기록이 있는 계정은 원장을 다시 조회하지 않는다", async () => {
+    mocks.identityClaimed = true;
+    mocks.currentProgressRows = [
+      {
+        referrerSignupRewardedAt: new Date("2026-08-01T00:00:00.000Z"),
+        completedTutorialTaskIds: [],
+      },
+    ];
+
+    const response = await GET(new Request("http://test/api/referrals/me"));
+    const json = await response.json();
+
+    expect(json).toMatchObject({
+      hasReferrer: true,
+      referrerRegistrationClosed: false,
+    });
+    expect(mocks.identityClaimLookups).toBe(0);
   });
 
   it("탈퇴한 참여자도 익명 이름과 지급 진척도로 계속 집계한다", async () => {

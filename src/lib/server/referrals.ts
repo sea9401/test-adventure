@@ -236,22 +236,26 @@ export async function rewardReferralTutorialTasks(
       message: `홍보 이벤트 과제(${taskNames})를 완료했습니다. 스태미나 회복약 ${staminaPotions}개를 받아 주세요.`,
     }),
   );
-  await tx.insert(marketplaceInbox).values(
-    inboxValues({
-      userId: conversion.referrerUserId,
-      payload: {
-        kind: "admin_gift",
-        gold: 0,
-        materials: [],
-        items: [],
-        staminaPotions,
-        museunCoins: 0,
-        cashItems: [],
-        adventureSupportDays: 0,
-      },
-      message: `${displayName}님이 홍보 이벤트 과제(${taskNames})를 완료했습니다. 스태미나 회복약 ${staminaPotions}개를 받아 주세요.`,
-    }),
-  );
+  // 추천인이 탈퇴하면 referrerUserId 가 NULL 로 남는다. 신규 모험가 몫은 계속 지급하고
+  // 받을 사람이 없는 추천인 몫만 건너뛴다.
+  if (conversion.referrerUserId !== null) {
+    await tx.insert(marketplaceInbox).values(
+      inboxValues({
+        userId: conversion.referrerUserId,
+        payload: {
+          kind: "admin_gift",
+          gold: 0,
+          materials: [],
+          items: [],
+          staminaPotions,
+          museunCoins: 0,
+          cashItems: [],
+          adventureSupportDays: 0,
+        },
+        message: `${displayName}님이 홍보 이벤트 과제(${taskNames})를 완료했습니다. 스태미나 회복약 ${staminaPotions}개를 받아 주세요.`,
+      }),
+    );
+  }
 
   return { staminaPotions, newlyCompletedTaskIds, completedTaskIds };
 }

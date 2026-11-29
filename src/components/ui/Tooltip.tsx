@@ -74,8 +74,14 @@ export function Tooltip({
     <div
       ref={wrapRef}
       className={`relative ${className ?? ""} ${open ? "z-20" : ""}`}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      // 마우스만 올려서 연다. 터치는 누르는 순간 브라우저가 마우스 진입 이벤트를 먼저 흉내 내서,
+      // 그것으로 열면 이어지는 클릭 토글이 바로 닫아 버린다(휴대폰에서 첫 탭에 안 열림).
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setOpen(true);
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setOpen(false);
+      }}
     >
       <button
         type="button"

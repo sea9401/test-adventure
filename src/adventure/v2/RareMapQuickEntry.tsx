@@ -12,6 +12,7 @@ import {
   RARE_MAP_KINDS,
   type RareMapInstance,
 } from "@/adventure/data/v2/rareMaps";
+import type { RareMapEntryMode } from "@/adventure/v2/rareMapEntryMode";
 
 export function sortHuntRareMaps(
   maps: readonly RareMapInstance[],
@@ -41,13 +42,16 @@ function useClientNow(): number {
 }
 
 /**
- * 사냥 버튼 옆에 놓는 희귀 탐사 단추. 가장 먼저 만료되는 지도의 남은 시간과 지도 수만 보여 주고,
- * 누르면 버튼 줄 위로 지도 목록(`RareMapEntryList`)이 펼쳐진다. 사냥형 지도가 없으면 그리지 않는다.
+ * 사냥 버튼 옆에 놓는 희귀 탐사 단추. 가장 먼저 만료되는 지도의 남은 시간과 지도 수만 보여 준다.
+ * 바로 입장(`direct`)이면 누르는 즉시 그 지도로 들어가고, 목록에서 고르기(`list`)이면 버튼 줄 위로
+ * 지도 목록(`RareMapEntryList`)이 펼쳐진다. 사냥형 지도가 없으면 그리지 않는다.
  * 만료된 지도는 여기서 알아채 `onExpire`로 알린다.
  */
 export function RareMapEntryButton({
   maps,
   clockOffsetMs,
+  mode,
+  onEnter,
   open,
   onToggle,
   onExpire,
@@ -55,6 +59,10 @@ export function RareMapEntryButton({
   maps: readonly RareMapInstance[];
   /** 서버 시각 − 이 기기 시각. 아직 모르면 null(남은 시간을 그리지 않는다). */
   clockOffsetMs: number | null;
+  mode: RareMapEntryMode;
+  /** 바로 입장일 때 가장 먼저 만료되는 지도로 부른다. */
+  onEnter: (map: RareMapInstance) => void;
+  /** 목록에서 고르기일 때만 쓴다. */
   open: boolean;
   onToggle: () => void;
   onExpire?: (map: RareMapInstance) => void;
@@ -81,15 +89,18 @@ export function RareMapEntryButton({
       : formatRareMapRemainingShort(
           rareMapRemainingMs(primary.foundAt, clockOffsetMs, now),
         );
+  const direct = mode === "direct";
   const label =
-    `희귀 탐사 지도 ${huntMaps.length}개` +
+    (direct
+      ? `희귀 탐사 입장: ${RARE_MAP_KINDS[primary.kind].name}, 지도 ${huntMaps.length}개`
+      : `희귀 탐사 지도 ${huntMaps.length}개`) +
     (remaining ? `, 남은 시간 ${remaining}` : "");
   return (
     <button
       type="button"
-      onClick={onToggle}
+      onClick={direct ? () => onEnter(primary) : onToggle}
       aria-label={label}
-      aria-expanded={open}
+      aria-expanded={direct ? undefined : open}
       data-rare-map-entry
       className="ui-game-button relative flex size-[3.25rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-500 bg-amber-500 text-white hover:bg-amber-600 dark:border-amber-500 dark:bg-amber-600 dark:hover:bg-amber-500"
     >
@@ -170,5 +181,47 @@ export function RareMapEntryList({
         );
       })}
     </section>
+  );
+}
+
+const ENTRY_MODE_OPTIONS: readonly { mode: RareMapEntryMode; label: string }[] = [
+  { mode: "direct", label: "바로 입장" },
+  { mode: "list", label: "목록에서 고르기" },
+];
+
+/** 전투 설정 칸 — 희귀 탐사 단추를 눌렀을 때 바로 들어갈지, 목록에서 고를지 정한다. */
+export function RareMapEntryModeSetting({
+  mode,
+  onChange,
+}: {
+  mode: RareMapEntryMode;
+  onChange: (mode: RareMapEntryMode) => void;
+}) {
+  return (
+    <div className="space-y-2" data-rare-map-entry-mode>
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        희귀 탐사 단추: 바로 입장은 가장 먼저 끝나는 지도로 들어갑니다.
+      </p>
+      <div className="flex gap-2">
+        {ENTRY_MODE_OPTIONS.map((option) => {
+          const selected = mode === option.mode;
+          return (
+            <button
+              key={option.mode}
+              type="button"
+              onClick={() => onChange(option.mode)}
+              aria-pressed={selected}
+              className={`ui-game-button flex-1 rounded-md border px-3 py-2 text-sm transition-colors ${
+                selected
+                  ? "border-emerald-500 bg-emerald-100 font-medium text-emerald-900 dark:border-emerald-500 dark:bg-emerald-900 dark:text-emerald-100"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

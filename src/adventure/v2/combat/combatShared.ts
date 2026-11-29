@@ -1038,7 +1038,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       const forceDeathReadyProc =
         (input.berserker?.deathDamageReady ?? false) &&
         candidateDef.category === "attack";
-      const procChance = forceDeathReadyProc ? 100 : Math.max(
+      const naturalProcChance = Math.max(
         0,
         Math.min(
           100,
@@ -1048,7 +1048,10 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
             ritualFocusBonus,
         ),
       );
-      candidatePatternUsesProcGate = viaPattern && procChance < 100;
+      const procChance = forceDeathReadyProc ? 100 : naturalProcChance;
+      // 위력 감쇠 여부는 스킬의 평소 발동 확률로 정한다. 사망 준비의 확정 발동은 전투당 한 번뿐이라
+      // "매 턴 확정 발동" 전제의 감쇠 대상이 아니다(건의 #888: 강화 공격 피해가 절반으로 줄던 문제).
+      candidatePatternUsesProcGate = viaPattern && naturalProcChance < 100;
       const candidateProcRoll = procRollForSkill(candidateId);
       if (
         procChance < 100 &&

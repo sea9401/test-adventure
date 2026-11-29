@@ -69,6 +69,8 @@ export type DangerousFishingViewModel = {
   heritage: DangerousFishingHeritage;
   fishingCoins: number;
   activeAutoActivity: "woodcutting" | "mining" | null;
+  /** 통발이 놓여 있다. 그동안에는 출항, 낚시 시작, 거대어 시도를 할 수 없다. */
+  trapPlaced: boolean;
   catalogs: {
     zones: Record<DangerousZoneId, DangerousZone>;
     depths: Record<DangerousDepthId, DangerousDepth>;

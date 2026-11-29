@@ -7,6 +7,7 @@ import {
   parseActivityGuardState,
 } from "@/lib/server/activityGuard";
 import { activityVerificationGateResponse } from "@/lib/server/activityGuardServer";
+import { fishingTrapActiveResponse } from "@/lib/server/fishing/trapBlock";
 import {
   actOnEncounterInTx,
   startEncounterInTx,
@@ -53,6 +54,11 @@ export async function POST(req: Request) {
     windowMs: 60_000,
   });
   if (limited) return limited;
+  // 통발이 놓여 있는 동안에는 새 낚시를 시작할 수 없다. 이미 시작한 조우는 마저 마칠 수 있다.
+  if (isStart || isRealtimeStart) {
+    const trapActive = await fishingTrapActiveResponse(userId);
+    if (trapActive) return trapActive;
+  }
   const result = await withDangerousFishingTransaction((tx) => {
     if (isStart) {
       return startEncounterInTx(tx, userId, {

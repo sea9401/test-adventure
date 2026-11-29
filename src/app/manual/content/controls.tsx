@@ -6,6 +6,20 @@ import { MASTERY_TOWER_DAILY_ENTRY_STAMINA_COST } from "@/adventure/data/v2/mast
 import { MUSEUN_COSMETIC_ACCESS_DAYS } from "@/adventure/data/v2/museunCosmetics";
 import { EMBLEM_GRADE_PCT, EMBLEM_KINDS } from "@/adventure/data/v2/emblems";
 import {
+  BINGO_BOARD_COINS,
+  BINGO_BOARD_EMBLEM_BOXES,
+  BINGO_BOARDS,
+  BINGO_CELL_COINS,
+  BINGO_COIN_NAME,
+  BINGO_LINE_COINS,
+  BINGO_MILESTONES,
+  BINGO_NEWYEAR_STARTS_AT,
+  BINGO_SHOP_ENDS_AT,
+  BINGO_SHOP_ITEMS,
+  BINGO_TASKS,
+  BINGO_TASKS_END_AT,
+} from "@/adventure/data/v2/christmasBingo";
+import {
   WINTER_BATTLE_COIN_TIERS,
   WINTER_BATTLE_COINS_DAILY_MAX,
   WINTER_DAILY_DICE_MAX,
@@ -28,6 +42,14 @@ const winterDay = new Intl.DateTimeFormat("ko-KR", {
 // 종료 시각은 다음 날 0시라, 그 직전의 날짜가 마지막 날이다.
 const WINTER_ROLLING_LAST_DAY = winterDay.format(WINTER_ROLLING_ENDS_AT - 1);
 const WINTER_SHOP_LAST_DAY = winterDay.format(WINTER_SHOP_ENDS_AT - 1);
+const BINGO_CHRISTMAS_LAST_DAY = winterDay.format(BINGO_NEWYEAR_STARTS_AT - 1);
+const BINGO_NEWYEAR_FIRST_DAY = winterDay.format(BINGO_NEWYEAR_STARTS_AT);
+const BINGO_TASKS_LAST_DAY = winterDay.format(BINGO_TASKS_END_AT - 1);
+const BINGO_SHOP_LAST_DAY = winterDay.format(BINGO_SHOP_ENDS_AT - 1);
+// 크리스마스 판의 칸 순서대로 과제를 적는다(가운데 무료 칸 제외).
+const BINGO_TASK_ROWS = BINGO_BOARDS.christmas.flatMap((cell) =>
+  cell === "free" ? [] : [[BINGO_TASKS[cell].label, BINGO_TASKS[cell].task]],
+);
 
 export function ControlsContent() {
   return (
@@ -233,6 +255,55 @@ export function ControlsContent() {
         </li>
       </UL>
 
+      <H3>크리스마스 빙고</H3>
+      <P>
+        이벤트 화면의 <Em>크리스마스 빙고</Em> 탭에서 스물다섯 칸짜리 빙고판을 채웁니다.{" "}
+        {`크리스마스 판은 ${BINGO_CHRISTMAS_LAST_DAY}까지, 새해 판은 ${BINGO_NEWYEAR_FIRST_DAY}부터 ${BINGO_TASKS_LAST_DAY}까지이고, 받지 않은 보상과 교환소는 ${BINGO_SHOP_LAST_DAY}까지입니다.`}
+      </P>
+      <UL>
+        <li>
+          <Em>칸</Em>: 칸마다 과제가 하나씩 있고, 가운데는 접속하면 끝나는 무료 칸입니다.
+          과제를 끝내면 {`${BINGO_COIN_NAME} ${BINGO_CELL_COINS}개`}가 바로 들어오고, 끝낸 칸은
+          다시 풀리지 않습니다.
+        </li>
+        <li>
+          <Em>빙고</Em>: 가로, 세로, 대각선으로 다섯 칸이 이어지면 한 줄입니다.{" "}
+          {`한 줄마다 ${BINGO_COIN_NAME} ${BINGO_LINE_COINS}개, 판을 다 채우면 ${BINGO_BOARD_COINS.toLocaleString("ko-KR")}개와 문장 상자 ${BINGO_BOARD_EMBLEM_BOXES}개`}
+          를 받습니다. 줄 보상과 판 완성 보상은 받기를 눌러야 지급됩니다.
+        </li>
+        <li>
+          <Em>세는 때</Em>: 과제는 그 판에 처음 접속한 때부터 셉니다. 접속해 있으면 몇 분마다
+          자동으로 반영되고, 그전에 해 둔 것은 세지 않습니다. 통발, 협동 보스, 숙련의 탑,
+          일일 퀘스트 칸은 반영까지 조금 더 걸릴 수 있습니다.
+        </li>
+        <li>
+          <Em>새해 판</Em>: 같은 과제를 자리만 바꿔 처음부터 다시 셉니다. 크리스마스 판은
+          그 상태로 남고, 받지 않은 보상은 {BINGO_SHOP_LAST_DAY}까지 받을 수 있습니다.
+        </li>
+      </UL>
+      <Table
+        head={["칸", "과제"]}
+        rows={BINGO_TASK_ROWS}
+        caption="아레나 칸은 내가 도전한 판만 셉니다. 낙찰과 거래 성사는 거래가 끝난 때를 기준으로 셉니다."
+      />
+      <Table
+        head={["누적 빙고", "보상"]}
+        rows={BINGO_MILESTONES.map((milestone) => [
+          `${milestone.lines}줄`,
+          milestone.label,
+        ])}
+        caption="두 판에서 완성한 줄을 모두 더합니다. 회복약, 마법부여서, 문장 상자는 계정 귀속입니다."
+      />
+      <Table
+        head={["교환 품목", BINGO_COIN_NAME, "교환 한도"]}
+        rows={BINGO_SHOP_ITEMS.map((item) => [
+          item.name,
+          `${item.cost}개`,
+          item.limit === null ? "제한 없음" : `${item.limit}회`,
+        ])}
+        caption={`한도는 이벤트 전체 기간 기준입니다. 남은 ${BINGO_COIN_NAME}은 교환소가 닫히면 쓸 수 없습니다.`}
+      />
+
       <H3>겨울 이벤트</H3>
       <P>
         이벤트 화면의 <Em>겨울 이벤트</Em> 탭에서 주사위를 굴려 {WINTER_TILES.length}칸
@@ -289,7 +360,9 @@ export function ControlsContent() {
         탭에서 확인할 수 있습니다. 홍보 링크 없이 가입했더라도 가입 후에도 이
         탭에서 추천인의 홍보 링크나 코드를 등록할 수 있습니다. 추천인은 계정당 한
         번만 등록할 수 있고 이후 변경하거나 취소할 수 없으며, 이미 완료한 단계의
-        보상도 양쪽에 즉시 지급됩니다. 쿠폰 등록 탭에서는 쿠폰 코드를 입력해
+        보상도 양쪽에 즉시 지급됩니다. 추천인이 탈퇴해도 등록은 유지되어 남은
+        단계의 내 보상은 계속 받을 수 있고, 다른 추천인을 새로 등록할 수는
+        없습니다. 쿠폰 등록 탭에서는 쿠폰 코드를 입력해
         보상을 우편함으로 받을 수 있습니다.
       </P>
 

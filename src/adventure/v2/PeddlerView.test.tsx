@@ -2,7 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PeddlerView } from "./PeddlerView";
-import type { PeddlerPostResult, PeddlerViewData } from "./peddlerClient";
+import {
+  PEDDLER_DISPATCH_HOURS_STORAGE_KEY,
+  type PeddlerPostResult,
+  type PeddlerViewData,
+} from "./peddlerClient";
 
 vi.mock("@/components/ui/gameDialog", () => ({ confirmGameAction: vi.fn(async () => true) }));
 
@@ -98,6 +102,7 @@ describe("PeddlerView", () => {
   });
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -152,6 +157,40 @@ describe("PeddlerView", () => {
       cargo: { "material:v2_iron_ore": 500, "farm:milk": 20 },
     });
     expect(await screen.findByText(/강나루 장터 출발/)).toBeTruthy();
+  });
+
+  it("고른 파견 시간을 기억해 다음에 열 때 그대로 쓴다", async () => {
+    stubFetch(viewData());
+    render(<PeddlerView onBack={() => {}} />);
+    const river = await screen.findByRole("region", { name: "강나루 장터" });
+    fireEvent.click(within(river).getByRole("button", { name: "짐 싣기" }));
+    // 기억한 값이 없으면 8시간으로 시작한다.
+    expect(within(river).getByRole("button", { name: "8시간" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(within(river).getByRole("button", { name: "4시간" }));
+    fireEvent.click(within(river).getByRole("button", { name: "닫기" }));
+    fireEvent.click(within(river).getByRole("button", { name: "짐 싣기" }));
+    expect(within(river).getByRole("button", { name: "4시간" }).getAttribute("aria-pressed")).toBe("true");
+
+    // 화면을 나갔다 들어와도 남는다.
+    cleanup();
+    render(<PeddlerView onBack={() => {}} />);
+    const reopened = await screen.findByRole("region", { name: "강나루 장터" });
+    fireEvent.click(within(reopened).getByRole("button", { name: "짐 싣기" }));
+    expect(within(reopened).getByRole("button", { name: "4시간" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(within(reopened).getByLabelText("철광석 수량"), { target: { value: "500" } });
+    fireEvent.click(within(reopened).getByRole("button", { name: "출발" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ action: "dispatch", routeId: "river", hours: 4 });
+  });
+
+  it("기억한 파견 시간이 고를 수 없는 값이면 8시간으로 시작한다", async () => {
+    localStorage.setItem(PEDDLER_DISPATCH_HOURS_STORAGE_KEY, "6");
+    stubFetch(viewData());
+    render(<PeddlerView onBack={() => {}} />);
+    const river = await screen.findByRole("region", { name: "강나루 장터" });
+    fireEvent.click(within(river).getByRole("button", { name: "짐 싣기" }));
+    expect(within(river).getByRole("button", { name: "8시간" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("짐 목록을 이름과 요리 품질로 좁혀도 고른 수량은 남는다", async () => {

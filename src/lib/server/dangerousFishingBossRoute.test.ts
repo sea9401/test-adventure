@@ -150,6 +150,11 @@ vi.mock("@/lib/server/ensureUser", () => ({
 vi.mock("@/lib/server/userRateLimit", () => ({
   enforceUserAndIpRateLimit: vi.fn(() => null),
 }));
+// 통발 잠금은 세이브를 따로 읽는다. 여기서는 통발이 없는 계정으로 두고, 잠금 자체는
+// api/v2/dangerous-fishing/trapBlock.test.ts에서 확인한다.
+vi.mock("@/lib/server/fishing/trapBlock", () => ({
+  fishingTrapActiveResponse: vi.fn(async () => null),
+}));
 vi.mock("@/db", () => ({
   db: {
     transaction: vi.fn((callback: (tx: unknown) => unknown) => {

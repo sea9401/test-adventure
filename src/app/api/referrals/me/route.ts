@@ -12,6 +12,7 @@ import {
   REFERRAL_TUTORIAL_TASKS,
   normalizeReferralProgressTaskIds,
 } from "@/adventure/data/v2/referralTutorial";
+import { hasReferralIdentityClaim } from "@/lib/server/referralIdentity";
 import {
   createReferralCode,
   REFERRAL_NEW_USER_STAMINA_POTIONS,
@@ -100,6 +101,10 @@ async function referralSummary(userId: string) {
       )
     : [];
   const mySignupRewarded = currentProgress?.referrerSignupRewardedAt != null;
+  // 추천 기록은 없는데 로그인 주체 원장에는 남은 계정은 등록이 항상 거절된다. 폼 대신
+  // 안내를 보여 주도록 알린다.
+  const referrerRegistrationClosed =
+    currentProgress == null && (await hasReferralIdentityClaim(db, userId));
 
   return {
     code: codeRow[0]?.disabledAt ? null : (codeRow[0]?.code ?? null),
@@ -110,6 +115,7 @@ async function referralSummary(userId: string) {
       REFERRAL_TUTORIAL_STAMINA_POTIONS_PER_TASK,
     tutorialTasks: REFERRAL_TUTORIAL_TASKS,
     hasReferrer: currentProgress != null,
+    referrerRegistrationClosed,
     myReferralProgress: currentProgress
       ? {
           signupRewarded: mySignupRewarded,

@@ -103,6 +103,24 @@ export async function reserveReferralIdentityClaims(
   return false;
 }
 
+// 화면 안내용 조회. 추천 기록(referral_conversions)은 없는데 원장에는 남은 계정
+// (탈퇴 후 재가입, 또는 예전에 추천인 탈퇴로 기록이 함께 지워진 계정)은 등록이 항상
+// 거절되므로, 등록 폼 대신 안내를 보여 주기 위해 쓴다. 비밀키가 없는 개발 환경에서는
+// 원장을 대조할 수 없어 선점되지 않은 것으로 본다(실제 등록은 여전히 실패 폐쇄).
+export async function hasReferralIdentityClaim(
+  tx: DbExecutor,
+  userId: string,
+): Promise<boolean> {
+  if (!process.env.REFERRAL_IDENTITY_SECRET?.trim()) return false;
+  const identityHashes = await referralIdentityHashesForUser(tx, userId);
+  if (identityHashes.length === 0) return false;
+  const claimed = await tx
+    .select({ identityHash: referralRewardIdentities.identityHash })
+    .from(referralRewardIdentities)
+    .where(inArray(referralRewardIdentities.identityHash, identityHashes));
+  return claimed.length > 0;
+}
+
 export async function backfillReferralIdentityClaims(
   tx: DbExecutor,
   userId: string,

@@ -11,6 +11,7 @@ import {
   Plus,
   SpinnerGap,
   Sword,
+  Trophy,
   X,
 } from "@phosphor-icons/react";
 import { TITLES } from "@/adventure/data/titles";
@@ -30,6 +31,7 @@ import {
 } from "@/adventure/profile/profileShowcase";
 import { Button } from "@/components/ui/Button";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useModalA11y } from "@/lib/useModalA11y";
 import { TrophyArt } from "./TrophyArt";
@@ -221,6 +223,26 @@ export function ProfileBadgeRack({
     );
   }
 
+  if (!editable) {
+    // 다른 모험가가 보는 전시대 — 메달을 크게 그리고, 올리거나 누르면 무슨 트로피인지 알려 준다.
+    return (
+      <section
+        aria-label="대표 트로피"
+        className={`${SURFACE_INSET} flex min-h-16 items-center gap-2 px-3 py-2`}
+      >
+        <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+          <Trophy size={15} weight="fill" aria-hidden="true" />
+          대표 트로피
+        </span>
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          {contents.map((content, index) =>
+            content ? <PublicMedallion key={index} content={content} /> : null,
+          )}
+        </div>
+      </section>
+    );
+  }
+
   const openEditor = async (slotIndex: number) => {
     setEditingSlot(slotIndex);
     setLoadingOptions(true);
@@ -347,19 +369,17 @@ export function ProfileBadgeRack({
   );
 }
 
-function BadgeMedallion({
+function MedalFace({
   content,
-  onClick,
   compact = false,
   iconOnly = false,
 }: {
   content: BadgeContent;
-  onClick?: () => void;
   compact?: boolean;
   iconOnly?: boolean;
 }) {
   const tone = BADGE_TONE[content.tone];
-  const medal = (
+  return (
     <span
       className={`flex items-center justify-center rounded-full ${
         iconOnly ? "size-8 border-[3px] shadow-sm" : `border-4 shadow-md ${compact ? "size-11" : "size-14"}`
@@ -376,6 +396,47 @@ function BadgeMedallion({
         {content.icon}
       </span>
     </span>
+  );
+}
+
+/** 공개 프로필의 메달 — 마우스를 올리거나 누르면 이름·등급·설명이 뜬다. */
+function PublicMedallion({ content }: { content: BadgeContent }) {
+  return (
+    <Tooltip
+      align="end"
+      placement="bottom"
+      triggerClassName="flex rounded-full transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+      content={
+        <>
+          <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100">
+            {content.title}
+          </span>
+          <span className="block font-semibold text-amber-700 dark:text-amber-300">
+            {content.detail}
+          </span>
+          <span className="mt-0.5 block">{content.description}</span>
+        </>
+      }
+    >
+      <span className="sr-only">{`${content.title}, ${content.detail}`}</span>
+      <MedalFace content={content} compact />
+    </Tooltip>
+  );
+}
+
+function BadgeMedallion({
+  content,
+  onClick,
+  compact = false,
+  iconOnly = false,
+}: {
+  content: BadgeContent;
+  onClick?: () => void;
+  compact?: boolean;
+  iconOnly?: boolean;
+}) {
+  const medal = (
+    <MedalFace content={content} compact={compact} iconOnly={iconOnly} />
   );
 
   return (

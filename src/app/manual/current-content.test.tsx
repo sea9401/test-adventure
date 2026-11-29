@@ -644,8 +644,9 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("손낚시의 70%");
     expect(html).toContain("15%");
     expect(html).toContain("하루 한도는 손낚시와 같이 씁니다");
-    expect(html).toContain("통발이 놓여 있는 동안에는 손낚시를 할 수 없습니다");
-    expect(html).toContain("위험 해역 낚시는 통발과 관계없이 할 수 있습니다");
+    expect(html).toContain("통발이 놓여 있는 동안에는 손낚시와 위험 해역 낚시를 할 수 없습니다");
+    expect(html).not.toContain("통발과 관계없이");
+    expect(html).toContain("이미 나간 항해의 귀환");
     expect(html).toContain("주간 최대어 기록");
   });
 

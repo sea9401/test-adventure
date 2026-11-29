@@ -49,6 +49,7 @@ function shopModel(): DangerousFishingViewModel {
     },
     fishingCoins: 150_000,
     activeAutoActivity: null,
+    trapPlaced: false,
     catalogs: {
       zones: DANGEROUS_ZONES,
       depths: DANGEROUS_DEPTHS,

@@ -270,6 +270,45 @@ describe("referrals", () => {
     });
   });
 
+  it("추천인이 탈퇴해 비어 있어도 신규 모험가 몫은 계속 기록하고 지급한다", async () => {
+    const trace = makeTrace();
+    const tx = fakeExecutor({
+      ownerUserId: "unused",
+      conversionInserted: false,
+      lockedConversion: {
+        referredUserId: "new-user",
+        referrerUserId: null,
+        completedTutorialTaskIds: ["hunt_depth_24"],
+      },
+      trace,
+    });
+
+    await expect(
+      rewardReferralTutorialTasks(tx as never, "new-user", "새싹", [
+        "hunt_depth_24",
+        "join_guild",
+      ]),
+    ).resolves.toEqual({
+      staminaPotions: 2,
+      newlyCompletedTaskIds: ["join_guild"],
+      completedTaskIds: ["hunt_depth_24", "join_guild"],
+    });
+    expect(trace.updates).toEqual([
+      {
+        table: referralConversions,
+        values: { completedTutorialTaskIds: ["hunt_depth_24", "join_guild"] },
+      },
+    ]);
+    expect(trace.inserted).toHaveLength(1);
+    expect(trace.inserted[0]).toMatchObject({
+      table: marketplaceInbox,
+      values: {
+        userId: "new-user",
+        payload: { staminaPotions: 2 },
+      },
+    });
+  });
+
   it("이미 완료된 과제는 재호출과 승계 상태에서 다시 지급하지 않는다", async () => {
     const trace = makeTrace();
     const tx = fakeExecutor({
@@ -410,7 +449,7 @@ function fakeExecutor(args: {
   existingConversion?: boolean;
   lockedConversion?: {
     referredUserId: string | null;
-    referrerUserId: string;
+    referrerUserId: string | null;
     completedTutorialTaskIds: unknown;
   };
   trace: Trace;

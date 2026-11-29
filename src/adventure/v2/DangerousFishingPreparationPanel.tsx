@@ -94,7 +94,7 @@ export function DangerousFishingPreparationPanel({
             size="md"
             variant="info"
             className="min-h-14 text-base"
-            disabled={busy}
+            disabled={busy || model.trapPlaced}
             onClick={onStartEncounter}
           >
             낚시 시작
@@ -167,7 +167,7 @@ export function DangerousFishingPreparationPanel({
           <Button
             fullWidth
             variant="info"
-            disabled={busy || dailyCapReached}
+            disabled={busy || dailyCapReached || model.trapPlaced}
             onClick={onPrepareEncounter}
           >
             낚시 준비
@@ -291,12 +291,16 @@ export function DangerousFishingPreparationPanel({
       <Button
         fullWidth
         variant="danger"
-        disabled={busy || model.activeAutoActivity !== null || dailyCapReached}
+        disabled={
+          busy || model.activeAutoActivity !== null || model.trapPlaced || dailyCapReached
+        }
         onClick={onStartVoyage}
       >
         {model.activeAutoActivity
           ? "자동 채집 정산 필요"
-          : dailyCapReached
+          : model.trapPlaced
+            ? "통발을 걷으면 출항할 수 있습니다"
+            : dailyCapReached
             ? "오늘 어획 한도 도달"
             : "출항하기"}
       </Button>

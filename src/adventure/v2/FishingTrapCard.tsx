@@ -58,6 +58,7 @@ function remainingLabel(readyAt: number, now: number): string {
 }
 
 // 낚시터 화면의 통발 카드. 상태는 놓지 않음 · 담기는 중 · 가득 참 셋이고, 걷은 결과를 같은 카드에 보인다.
+// 걷는 버튼은 하나다. 걷으면 놓지 않음 상태로 돌아가 다시 놓을 수 있다.
 export function FishingTrapCard({
   trap,
   result,
@@ -71,7 +72,7 @@ export function FishingTrapCard({
   loading: boolean;
   defaultSpotId: FishingSpotId;
   onPlace: (spotId: FishingSpotId) => Promise<void>;
-  onCollect: (replace: boolean) => Promise<void>;
+  onCollect: () => Promise<void>;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [spotId, setSpotId] = useState<FishingSpotId>(defaultSpotId);
@@ -92,8 +93,11 @@ export function FishingTrapCard({
       setError(sharedNetworkLimitMessage(caughtError) ?? fallback);
     });
   };
-  const collect = (replace: boolean) =>
-    run(() => onCollect(replace), "통발을 걷지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+  const collect = () => {
+    // 걷고 나면 같은 자리에 바로 다시 놓을 수 있게, 놓을 곳을 통발이 있던 낚시터로 맞춰 둔다.
+    if (trap) setSpotId(trap.spotId);
+    run(() => onCollect(), "통발을 걷지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+  };
 
   const newSpecies = result?.species.filter((row) => row.isNewSpecies) ?? [];
 
@@ -173,25 +177,16 @@ export function FishingTrapCard({
                 : `지금까지 담긴 물고기 ${caught}마리 · 다 차면 ${FISHING_TRAP_CAPACITY}마리`}
             </div>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <Button
-              disabled={loading || caught <= 0}
-              onClick={() => collect(true)}
-              variant={full ? "primary" : "secondary"}
-              size="md"
-              fullWidth
-            >
-              {full ? "걷고 다시 놓기" : "지금 걷고 다시 놓기"}
-            </Button>
-            <Button
-              disabled={loading || caught <= 0}
-              onClick={() => collect(false)}
-              variant="ghost"
-              size="md"
-            >
-              걷기만
-            </Button>
-          </div>
+          {/* 한 마리도 없어도 걷을 수 있다. 걷으면 카드가 놓기 버튼으로 돌아간다. */}
+          <Button
+            disabled={loading}
+            onClick={collect}
+            variant={full ? "primary" : "secondary"}
+            size="md"
+            fullWidth
+          >
+            통발 걷기
+          </Button>
         </>
       )}
 

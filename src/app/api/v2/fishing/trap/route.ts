@@ -14,6 +14,7 @@ import { FISHING_STOCK_KEY, emptyFishingStock } from "@/adventure/v2/fishingStoc
 import {
   FISHING_TRAP_CAPACITY,
   FISHING_TRAP_KEY,
+  emptyFishingTrapState,
   fishingTrapCaughtCount,
   fishingTrapFullAt,
   parseFishingTrapState,
@@ -72,6 +73,8 @@ export async function GET() {
 // 걷기는 통발 세이브를 먼저 잠근 뒤 다시 읽어 담긴 수를 센다. 같은 통발을 두 번 걷는 요청이
 // 겹쳐도 뒤 요청은 비워졌거나 새로 놓인 통발을 보게 된다. 그 뒤의 잠금 순서(어획물·진행도 →
 // 어보 → 지갑)는 손낚시 챔질 라우트와 같다.
+// 아직 한 마리도 없는 통발도 걷을 수 있다. 받는 것 없이 통발만 치운다(잘못 놓았을 때 손낚시로
+// 바로 돌아갈 수 있게). 걷으면서 다시 놓는 동작은 없다. 걷은 뒤 화면에서 다시 놓는다.
 export async function POST(req: Request) {
   const userId = await ensureUser();
   if (!userId) return fail("unauthorized", 401);
@@ -87,7 +90,6 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
     action?: unknown;
     spotId?: unknown;
-    replace?: unknown;
   } | null;
   const now = Date.now();
 
@@ -108,7 +110,6 @@ export async function POST(req: Request) {
   }
 
   if (body?.action !== "collect") return fail("bad_request", 400);
-  const replace = body.replace === true;
   const dayKey = kstDailyKey(new Date(now));
 
   const outcome = await db.transaction(async (tx) => {
@@ -118,7 +119,10 @@ export async function POST(req: Request) {
     if (!current.trap) return { ok: false as const, error: "no_trap" };
     const spotId = current.trap.spotId;
     const caught = fishingTrapCaughtCount(current.trap.placedAt, now);
-    if (caught <= 0) return { ok: false as const, error: "empty" };
+    if (caught <= 0) {
+      await upsertSave(tx, userId, FISHING_TRAP_KEY, emptyFishingTrapState());
+      return { ok: true as const, settlement: null };
+    }
 
     const fishingSaves = await lockSavesForUpdate(tx, userId, {
       [FISHING_STOCK_KEY]: emptyFishingStock(),
@@ -137,11 +141,8 @@ export async function POST(req: Request) {
       now,
       rng: Math.random,
     });
-    const nextTrap: FishingTrapState = {
-      trap: replace ? { spotId, placedAt: now } : null,
-    };
     await upsertSaves(tx, userId, {
-      [FISHING_TRAP_KEY]: nextTrap,
+      [FISHING_TRAP_KEY]: emptyFishingTrapState(),
       [FISHING_STOCK_KEY]: settlement.stock,
       [FISHING_PROGRESS_KEY]: settlement.progress,
       [FISHING_CODEX_KEY]: settlement.codex,
@@ -163,11 +164,14 @@ export async function POST(req: Request) {
       new Date(now),
       masteryContext,
     );
-    return { ok: true as const, spotId, settlement, nextTrap: nextTrap.trap };
+    return { ok: true as const, spotId, settlement };
   });
 
   if (!outcome.ok) return fail(outcome.error, 409);
-  const { spotId, settlement, nextTrap } = outcome;
+  if (!outcome.settlement) {
+    return Response.json({ ok: true, serverNow: now, trap: null, result: null });
+  }
+  const { spotId, settlement } = outcome;
   const spotName = FISHING_SPOTS[spotId].name;
 
   recordEconomyEventSoon({
@@ -180,7 +184,6 @@ export async function POST(req: Request) {
       xpGained: settlement.xpGained,
       coinsGained: settlement.coinsGained,
       coinsLostToCap: settlement.coinsLostToCap,
-      replaced: replace,
     },
   });
   if (settlement.coinsGained > 0) {
@@ -217,7 +220,7 @@ export async function POST(req: Request) {
   return Response.json({
     ok: true,
     serverNow: now,
-    trap: trapView(nextTrap, now),
+    trap: null,
     result: {
       spotId,
       spotName,

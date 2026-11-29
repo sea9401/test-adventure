@@ -72,8 +72,10 @@ import {
   heldRareMapsAfterExpedition,
   RareMapEntryButton,
   RareMapEntryList,
+  RareMapEntryModeSetting,
   sortHuntRareMaps,
 } from "@/adventure/v2/RareMapQuickEntry";
+import { useRareMapEntryMode } from "@/adventure/v2/rareMapEntryMode";
 import {
   AUTO_HUNT_LEVEL_TARGET,
   getAutoHuntStopReason,
@@ -466,6 +468,7 @@ export function V2DungeonFloorView({
   // 서버 시각 − 이 기기 시각. 응답을 받은 순간에 재 두고, 나중에 얻은 지도의 남은 시간도 이 기준으로 센다.
   const [rareMapClockOffset, setRareMapClockOffset] = useState<number | null>(null);
   const [rareMapListOpen, setRareMapListOpen] = useState(false);
+  const [rareMapEntryMode, setRareMapEntryMode] = useRareMapEntryMode();
   const [rareMapRunsLeft, setRareMapRunsLeft] = useState<number | null>(null);
   const [rareMapSnapshot, setRareMapSnapshot] = useState<{
     map: RareMapInstance;
@@ -783,7 +786,10 @@ export function V2DungeonFloorView({
   // 희귀 지도 바로가기가 붙어 버튼 줄이 높아지면 떠 있는 채팅 버튼도 그만큼 올린다. 설정을 펼친 동안에는 줄이 채팅 버튼을 덮는다.
   const rareMapEntryShown = !isUnexplored && !rareMapIid && onEnterRareMap != null;
   const rareMapListShown =
-    rareMapEntryShown && rareMapListOpen && sortHuntRareMaps(heldRareMaps).length > 0;
+    rareMapEntryShown &&
+    rareMapEntryMode === "list" &&
+    rareMapListOpen &&
+    sortHuntRareMaps(heldRareMaps).length > 0;
   useFixedBarHeightVar("[data-hunt-action-bar]", !settingsOpen && !rareMapListShown);
 
   const showLevelupModal = !!lastResult && shouldShowLevelUpGuide({
@@ -1548,6 +1554,8 @@ export function V2DungeonFloorView({
               <RareMapEntryButton
                 maps={heldRareMaps}
                 clockOffsetMs={rareMapClockOffset}
+                mode={rareMapEntryMode}
+                onEnter={onEnterRareMap}
                 open={rareMapListShown}
                 onToggle={() => {
                   setSettingsOpen(false);
@@ -1607,6 +1615,15 @@ export function V2DungeonFloorView({
                   })}
                 </div>
               </div>
+            )}
+            {rareMapEntryEnabled && !isUnexplored && (
+              <RareMapEntryModeSetting
+                mode={rareMapEntryMode}
+                onChange={(mode) => {
+                  setRareMapListOpen(false);
+                  setRareMapEntryMode(mode);
+                }}
+              />
             )}
 
             <div className={`${SURFACE_INSET} space-y-2 p-3`}>

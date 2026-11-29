@@ -6,6 +6,7 @@ import {
   heldRareMapsAfterExpedition,
   RareMapEntryButton,
   RareMapEntryList,
+  RareMapEntryModeSetting,
   sortHuntRareMaps,
 } from "./RareMapQuickEntry";
 import type { RareMapInstance } from "@/adventure/data/v2/rareMaps";
@@ -48,7 +49,35 @@ describe("희귀 탐사 빠른 입장", () => {
     ]);
   });
 
-  it("단추는 가장 먼저 만료되는 지도의 남은 시간과 지도 수를 보여 준다", () => {
+  it("바로 입장이면 단추를 누르는 즉시 가장 먼저 만료되는 지도로 들어간다", () => {
+    // Break caught: 지도를 고를 필요가 없는데도 목록을 한 번 더 거친다.
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const onEnter = vi.fn();
+    const onToggle = vi.fn();
+    render(
+      <RareMapEntryButton
+        maps={maps}
+        clockOffsetMs={-9_000}
+        mode="direct"
+        onEnter={onEnter}
+        open={false}
+        onToggle={onToggle}
+      />,
+    );
+
+    const button = screen.getByRole("button", {
+      name: "희귀 탐사 입장: 낡은 탐사로, 지도 2개, 남은 시간 30분",
+    });
+    // 펼칠 목록이 없으므로 펼침 상태를 알리지 않는다.
+    expect(button.hasAttribute("aria-expanded")).toBe(false);
+    fireEvent.click(button);
+    expect(onEnter).toHaveBeenCalledTimes(1);
+    expect(onEnter).toHaveBeenCalledWith(maps[2]);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("목록에서 고르기이면 단추는 가장 먼저 만료되는 지도의 남은 시간과 지도 수를 보여 주고 목록을 여닫는다", () => {
     vi.useFakeTimers();
     vi.setSystemTime(10_000);
     const onToggle = vi.fn();
@@ -57,6 +86,8 @@ describe("희귀 탐사 빠른 입장", () => {
       <RareMapEntryButton
         maps={maps}
         clockOffsetMs={-9_000}
+        mode="list"
+        onEnter={vi.fn()}
         open={false}
         onToggle={onToggle}
       />,
@@ -72,6 +103,19 @@ describe("희귀 탐사 빠른 입장", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it("전투 설정에서 단추 동작을 고르면 고른 값을 알린다", () => {
+    // Break caught: 설정 칸이 지금 고른 동작을 보여 주지 않거나, 눌러도 바뀌지 않는다.
+    const onChange = vi.fn();
+    render(<RareMapEntryModeSetting mode="direct" onChange={onChange} />);
+
+    const direct = screen.getByRole("button", { name: "바로 입장" });
+    const list = screen.getByRole("button", { name: "목록에서 고르기" });
+    expect(direct.getAttribute("aria-pressed")).toBe("true");
+    expect(list.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(list);
+    expect(onChange).toHaveBeenCalledWith("list");
+  });
+
   it("지도가 한 장이면 수를 붙이지 않고, 사냥형 지도가 없으면 단추를 그리지 않는다", () => {
     vi.useFakeTimers();
     vi.setSystemTime(10_000);
@@ -79,6 +123,8 @@ describe("희귀 탐사 빠른 입장", () => {
       <RareMapEntryButton
         maps={[maps[2]]}
         clockOffsetMs={-9_000}
+        mode="list"
+        onEnter={vi.fn()}
         open={false}
         onToggle={vi.fn()}
       />,
@@ -92,6 +138,8 @@ describe("희귀 탐사 빠른 입장", () => {
       <RareMapEntryButton
         maps={[maps[1]]}
         clockOffsetMs={-9_000}
+        mode="list"
+        onEnter={vi.fn()}
         open={false}
         onToggle={vi.fn()}
       />,
@@ -108,6 +156,8 @@ describe("희귀 탐사 빠른 입장", () => {
       <RareMapEntryButton
         maps={maps}
         clockOffsetMs={-9_000}
+        mode="list"
+        onEnter={vi.fn()}
         open={false}
         onToggle={vi.fn()}
         onExpire={onExpire}
@@ -151,6 +201,8 @@ describe("희귀 탐사 빠른 입장", () => {
       <RareMapEntryButton
         maps={maps}
         clockOffsetMs={null}
+        mode="list"
+        onEnter={vi.fn()}
         open={false}
         onToggle={vi.fn()}
       />,

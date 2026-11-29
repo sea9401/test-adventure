@@ -348,6 +348,27 @@ export const TITLES: Record<TitleId, Title> = {
     condition: "2026 겨울 이벤트 말판 15바퀴 보상",
     category: "collection",
   },
+  xmas_waiting: {
+    id: "xmas_waiting",
+    name: "크리스마스를 기다리는 모험가",
+    description: "2026년 겨울, 빙고판 두 장을 모두 채운 모험가.",
+    condition: "2026 크리스마스 빙고에서 빙고 24줄 보상",
+    category: "collection",
+  },
+  xmas_tree_decorator: {
+    id: "xmas_tree_decorator",
+    name: "트리를 꾸미는 모험가",
+    description: "2026년 겨울, 마을 트리에 장식을 건 모험가.",
+    condition: "2026 크리스마스 빙고 교환소에서 트리 장식 300개로 교환",
+    category: "collection",
+  },
+  xmas_gift_wrapper: {
+    id: "xmas_gift_wrapper",
+    name: "선물을 포장하는 모험가",
+    description: "2026년 겨울, 선물 꾸러미를 가장 많이 묶은 모험가.",
+    condition: "2026 크리스마스 빙고 교환소에서 트리 장식 800개로 교환",
+    category: "collection",
+  },
   frail: {
     id: "frail",
     name: "약골",

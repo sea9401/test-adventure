@@ -12,11 +12,15 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: vi.fn() }),
 }));
 
-function summaryResponse(hasReferrer: boolean) {
+function summaryResponse(
+  hasReferrer: boolean,
+  referrerRegistrationClosed = false,
+) {
   return {
     ok: true,
     code: null,
     hasReferrer,
+    referrerRegistrationClosed,
     newUserStaminaPotions: 2,
     referrerSignupStaminaPotions: 2,
     tutorialTaskStaminaPotions: 2,
@@ -118,6 +122,26 @@ describe("추천인 등록 폼 노출", () => {
     render(createElement(V2ReferralView, { embedded: true }));
 
     await screen.findByText("아직 내 링크로 합류한 모험가가 없습니다.");
+    expect(
+      screen.queryByLabelText("추천인의 홍보 링크 또는 코드"),
+    ).toBeNull();
+  });
+
+  it("추천 기록이 사라졌어도 이미 등록을 마친 계정에는 폼 대신 안내를 보여준다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ ok: true }))
+        .mockResolvedValueOnce(Response.json(summaryResponse(false, true))),
+    );
+
+    const { V2ReferralView } = await import("./V2ReferralView");
+    render(createElement(V2ReferralView, { embedded: true }));
+
+    expect(
+      await screen.findByText(/이미 추천인 등록을 마친 계정/),
+    ).toBeTruthy();
     expect(
       screen.queryByLabelText("추천인의 홍보 링크 또는 코드"),
     ).toBeNull();

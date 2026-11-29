@@ -141,10 +141,7 @@ export function useFishingTrap() {
     (spotId: FishingSpotId) => run({ action: "place", spotId }),
     [run],
   );
-  const collect = useCallback(
-    (replace: boolean) => run({ action: "collect", replace }),
-    [run],
-  );
+  const collect = useCallback(() => run({ action: "collect" }), [run]);
 
   return { trap, result, loading, place, collect };
 }

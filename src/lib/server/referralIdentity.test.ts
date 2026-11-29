@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   backfillReferralIdentityClaims,
+  hasReferralIdentityClaim,
   hashReferralLoginIdentity,
   reserveReferralIdentityClaims,
 } from "./referralIdentity";
@@ -113,6 +114,55 @@ describe("referral reward identities", () => {
 
     expect(ledger).toEqual(new Set([existingHash, freshHash]));
   });
+
+  it("원장에 로그인 식별자가 남아 있으면 이미 선점된 계정으로 본다", async () => {
+    const claimedHash = hashReferralLoginIdentity({
+      kind: "oauth",
+      provider: "kakao",
+      providerAccountId: "claimed-account",
+    });
+    const tx = fakeIdentityExecutor({
+      ledger: new Set([claimedHash]),
+      oauthRows: [
+        { provider: "google", providerAccountId: "fresh-google-account" },
+        { provider: "kakao", providerAccountId: "claimed-account" },
+      ],
+    });
+
+    await expect(
+      hasReferralIdentityClaim(tx as never, "user-id"),
+    ).resolves.toBe(true);
+  });
+
+  it("다른 계정의 식별자만 있는 원장은 선점으로 보지 않는다", async () => {
+    const otherHash = hashReferralLoginIdentity({
+      kind: "oauth",
+      provider: "kakao",
+      providerAccountId: "someone-else",
+    });
+    const ledger = new Set([otherHash]);
+    const tx = fakeIdentityExecutor({
+      ledger,
+      oauthRows: [{ provider: "kakao", providerAccountId: "fresh-account" }],
+    });
+
+    await expect(
+      hasReferralIdentityClaim(tx as never, "user-id"),
+    ).resolves.toBe(false);
+    expect(ledger).toEqual(new Set([otherHash]));
+  });
+
+  it("HMAC 비밀키가 없는 환경에서는 조회 없이 선점되지 않은 것으로 본다", async () => {
+    delete process.env.REFERRAL_IDENTITY_SECRET;
+    const tx = fakeIdentityExecutor({
+      ledger: new Set(["anything"]),
+      oauthRows: [{ provider: "kakao", providerAccountId: "account" }],
+    });
+
+    await expect(
+      hasReferralIdentityClaim(tx as never, "user-id"),
+    ).resolves.toBe(false);
+  });
 });
 
 function fakeIdentityExecutor(args: {
@@ -124,9 +174,14 @@ function fakeIdentityExecutor(args: {
   return {
     select: () => ({
       from: (table: unknown) => ({
-        where: async () => {
+        where: async (condition: unknown) => {
           if (table === accounts) return args.oauthRows;
           if (table === passwordCredentials) return args.credentialRows ?? [];
+          if (table === referralRewardIdentities) {
+            return [...args.ledger]
+              .filter((identityHash) => queriedHashes(condition).has(identityHash))
+              .map((identityHash) => ({ identityHash }));
+          }
           return [];
         },
       }),
@@ -156,4 +211,24 @@ function fakeIdentityExecutor(args: {
       },
     }),
   };
+}
+
+// inArray 조건에 실린 64자 hex 해시만 골라낸다(가짜 실행기가 조건을 흉내 내기 위함).
+function queriedHashes(condition: unknown): Set<string> {
+  const found = new Set<string>();
+  const seen = new Set<unknown>();
+  const visit = (node: unknown) => {
+    if (typeof node === "string") {
+      if (/^[a-f0-9]{64}$/.test(node)) found.add(node);
+      return;
+    }
+    if (!node || typeof node !== "object" || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) return node.forEach(visit);
+    const record = node as Record<string, unknown>;
+    if ("queryChunks" in record) visit(record.queryChunks);
+    if ("value" in record) visit(record.value);
+  };
+  visit(condition);
+  return found;
 }

@@ -167,7 +167,9 @@ describe("V2CharacterCard profile theme", () => {
 
     expect(html).toContain("백전");
     expect(html).not.toContain("clip-path");
-    expect(html).toContain("size-8");
+    // 다른 모험가에게는 내 화면의 작은 메달(size-8)보다 큰 메달로 보인다.
+    expect(html).toContain("size-11");
+    expect(html).not.toContain("size-8");
     expect(html).not.toContain("잠김");
     expect(html).not.toContain("대표 배지 편집");
   });

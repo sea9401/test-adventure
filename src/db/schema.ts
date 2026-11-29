@@ -208,6 +208,8 @@ export const referralCodes = pgTable(
 // 현재 회복약 보상은 referrerSignupRewardedAt과 completedTutorialTaskIds로 지급 여부를
 // 기록한다. rewardedStaminaDepth는 과거 깊이 보상 감사값으로만 보존한다.
 // 가입 보상은 귀속 트랜잭션에서 함께 지급하며, 과거 귀속은 NULL로 남긴다.
+// 추천인이 탈퇴하면 referrerUserId·referralCode만 NULL로 분리한다. 행을 지우면 추천받은
+// 계정은 로그인 주체 원장에만 남아 진행 현황도 못 보고 재등록도 거절된다(건의 #889).
 export const referralConversions = pgTable(
   "referral_conversions",
   {
@@ -215,12 +217,12 @@ export const referralConversions = pgTable(
     referredUserId: text("referred_user_id")
       .unique()
       .references(() => users.id, { onDelete: "set null" }),
-    referrerUserId: text("referrer_user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    referralCode: text("referral_code")
-      .notNull()
-      .references(() => referralCodes.code, { onDelete: "cascade" }),
+    referrerUserId: text("referrer_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    referralCode: text("referral_code").references(() => referralCodes.code, {
+      onDelete: "set null",
+    }),
     referredName: text("referred_name").notNull(),
     referredDeletedAt: timestamp("referred_deleted_at"),
     rewardGold: integer("reward_gold").default(0).notNull(),

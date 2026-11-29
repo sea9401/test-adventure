@@ -15,11 +15,10 @@ import { MarketplaceRelistButton } from "./marketplace/MarketplaceRelist";
 import { ItemSearchInput } from "./ItemSearchInput";
 import { filterItemCounts, matchesItemSearch } from "./itemSearch";
 
-import { FISH, type FishId } from "@/adventure/data/v2/fish";
+import { FISH } from "@/adventure/data/v2/fish";
 import {
   MUSEUN_CASH_ITEMS,
   type MuseunCashItemCounts,
-  type MuseunCashItemId,
 } from "@/adventure/data/v2/museunCashItems";
 import { RARE_MAP_KINDS, type RareMapInstance } from "@/adventure/data/v2/rareMaps";
 import type { V2EnhanceState } from "@/adventure/data/v2/v2Enhance";
@@ -34,10 +33,9 @@ import {
 } from "@/adventure/data/v2/v2Equipment";
 import {
   type CookingFoodDefinitionMap,
-  type CookingFoodId,
   type CookingFoodInventory,
 } from "@/adventure/v2/cooking/foodShared";
-import { fishSpecimenItemId, type FishSpecimenInventory } from "./fishSpecimens";
+import type { FishSpecimenInventory } from "./fishSpecimens";
 import { GameIcon } from "./GameIcon";
 import { useEquipmentCodexContext, useGameState } from "./GameStateProvider";
 import {
@@ -100,10 +98,6 @@ import {
 } from "./v2ItemListShared";
 import { Card } from "@/components/ui/Card";
 import { parseAmount } from "@/components/ui/NumberInput";
-import {
-  MARKETPLACE_V2_PRICE_MAX,
-  MARKETPLACE_V2_PRICE_MAX_LABEL,
-} from "@/adventure/v2/marketplace/priceLimit";
 import { Pagination } from "@/components/ui/Pagination";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
@@ -112,7 +106,7 @@ import { TwoPane } from "@/components/ui/TwoPane";
 import { timeAgoKo as timeAgo } from "@/lib/timeFormat";
 import { usePagination } from "@/lib/usePagination";
 import { useSingleFlightGuard } from "@/lib/useSingleFlight";
-import { afterStackListing } from "./marketplace/sellDraft";
+import { createMarketplaceSellActions } from "./marketplace/sellActions";
 import {
   Gavel,
   ListPlus,
@@ -707,162 +701,12 @@ export function V2MarketplaceView({
     }
   };
 
-  const listEquip = (inst: V2EquipInstance) => {
-    const price = parseAmount(prices[inst.iid]);
-    if (!Number.isInteger(price) || price < 1) {
-      setError("가격은 1 이상 정수로 입력하세요.");
-      return;
-    }
-    return act(
-      "/api/v2/marketplace/list",
-      {
-        durationHours, autoRelist, autoRelistCutPct,
-        kind: "equip",
-        iid: inst.iid,
-        price,
-      },
-      `✓ ${V2_EQUIPMENT[inst.id]?.name ?? inst.id} 등록`,
-      loadInventory,
-    );
-  };
-  const afterStack = (key: string, have: number, qty: number) => afterStackListing(key, have, qty, [setPrices, setQtys], loadInventory);
-  const listMaterial = (matId: string) => {
-    const price = parseAmount(prices[matId]);
-    const qty = Number(qtys[matId] ?? "1");
-    if (!Number.isInteger(price) || price < 1) {
-      setError("묶음 전체 시작 입찰가는 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isInteger(qty) || qty < 1) {
-      setError("수량은 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isSafeInteger(price) || price > MARKETPLACE_V2_PRICE_MAX) {
-      setError(`시작 입찰가는 ${MARKETPLACE_V2_PRICE_MAX_LABEL}골드를 넘을 수 없어요.`);
-      return;
-    }
-    return act(
-      "/api/v2/marketplace/list",
-      {
-        durationHours, autoRelist, autoRelistCutPct,
-        kind: "material",
-        itemId: matId,
-        quantity: qty,
-        price,
-      },
-      `✓ ${marketplaceMaterialName(matId) ?? matId} ${qty}개 묶음 경매 등록`,
-      afterStack(matId, materials[matId] ?? 0, qty),
-    );
-  };
-
-  // 레어맵 등록 — 개체 단위(가격만 입력).
-  const listConsumable = (iid: string) => {
-    const price = parseAmount(prices[iid]);
-    if (!Number.isInteger(price) || price < 1) {
-      setError("가격은 1 이상 정수로 입력하세요.");
-      return;
-    }
-    return act(
-      "/api/v2/marketplace/list",
-      {
-        durationHours, autoRelist, autoRelistCutPct,
-        kind: "consumable",
-        iid,
-        price,
-      },
-      "✓ 레어맵 등록",
-      loadInventory,
-    );
-  };
-
-  const listCashItem = (itemId: MuseunCashItemId) => {
-    const price = parseAmount(prices[itemId]);
-    const quantity = parseAmount(qtys[itemId] ?? "1");
-    if (!Number.isInteger(price) || price < 1) {
-      setError("묶음 전체 시작 입찰가는 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      setError("수량은 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isSafeInteger(price) || price > MARKETPLACE_V2_PRICE_MAX) {
-      setError(`시작 입찰가는 ${MARKETPLACE_V2_PRICE_MAX_LABEL}골드를 넘을 수 없어요.`);
-      return;
-    }
-    return act(
-      "/api/v2/marketplace/list",
-      {
-        durationHours, autoRelist, autoRelistCutPct,
-        kind: "consumable",
-        itemId,
-        quantity,
-        price,
-      },
-      `✓ ${MUSEUN_CASH_ITEMS[itemId].name} ${quantity}개 등록`,
-      afterStack(itemId, cashItems[itemId] ?? 0, quantity),
-    );
-  };
-
-  const listCookingFood = (itemId: CookingFoodId) => {
-    const price = parseAmount(prices[itemId]);
-    const quantity = parseAmount(qtys[itemId] ?? "1");
-    if (!Number.isInteger(price) || price < 1) {
-      setError("묶음 전체 시작 입찰가는 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      setError("수량은 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isSafeInteger(price) || price > MARKETPLACE_V2_PRICE_MAX) {
-      setError(`시작 입찰가는 ${MARKETPLACE_V2_PRICE_MAX_LABEL}골드를 넘을 수 없어요.`);
-      return;
-    }
-    const name = cookingFoodDefinitions[itemId]?.name ?? "음식";
-    return act(
-      "/api/v2/marketplace/list",
-      {
-        durationHours, autoRelist, autoRelistCutPct,
-        kind: "consumable",
-        itemId,
-        quantity,
-        price,
-      },
-      `✓ ${name} ${quantity}개 등록`,
-      afterStack(itemId, cookingFoods[itemId] ?? 0, quantity),
-    );
-  };
-
-  const listFishSpecimen = (fishId: FishId) => {
-    const itemId = fishSpecimenItemId(fishId);
-    const price = parseAmount(prices[itemId]);
-    const quantity = parseAmount(qtys[itemId] ?? "1");
-    if (!Number.isInteger(price) || price < 1) {
-      setError("묶음 전체 시작 입찰가는 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      setError("수량은 1 이상 정수로 입력하세요.");
-      return;
-    }
-    if (!Number.isSafeInteger(price) || price > MARKETPLACE_V2_PRICE_MAX) {
-      setError(`시작 입찰가는 ${MARKETPLACE_V2_PRICE_MAX_LABEL}골드를 넘을 수 없어요.`);
-      return;
-    }
-    return act(
-      "/api/v2/marketplace/list",
-      {
-        durationHours, autoRelist, autoRelistCutPct,
-        kind: "consumable",
-        itemId,
-        quantity,
-        price,
-      },
-      `✓ ${FISH[fishId].name} 표본 ${quantity}개 등록`,
-      afterStack(itemId, fishSpecimens[fishId] ?? 0, quantity),
-    );
-  };
+  const { listEquip, listMaterial, listConsumable, listCashItem, listCookingFood, listFishSpecimen } =
+    createMarketplaceSellActions({
+      prices, qtys, setPrices, setQtys, setError, act, loadInventory, cookingFoodDefinitions,
+      auction: { durationHours, autoRelist, autoRelistCutPct },
+      have: { materials, cashItems, cookingFoods, fishSpecimens },
+    });
 
   const equippedIids = new Set(Object.values(equipped));
   const sellableEquip = owned.filter(

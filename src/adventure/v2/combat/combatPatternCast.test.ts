@@ -183,6 +183,35 @@ describe("resolveV2SkillCast — 전투 패턴 경로", () => {
     expect(deathReady.berserkerTransition.consumeDeathDamage).toBe(true);
   });
 
+  it("사망 준비로 확정 발동한 확률 발동 스킬은 평소 발동했을 때와 같은 피해를 준다 (건의 #888)", () => {
+    // 천룡난무(발동 확률 35%). 운영처럼 패턴이 발동 확률을 굴리는 경로에서, 사망 극복 뒤의
+    // 확정 발동이 "매 턴 확정 발동 스킬"용 위력 감쇠까지 받아 피해가 절반으로 줄던 문제.
+    const skillId = "v2c_celestialdragon_combo";
+    const pattern: V2CombatPattern = {
+      blocks: [{ condition: { kind: "always" }, action: { kind: "skill", skillId } }],
+    };
+    const cast = (procRoll: number, deathDamageReady: boolean) =>
+      berserkerCast(skillId, 400, {
+        procRoll,
+        combatPattern: pattern,
+        applyProcInPattern: true,
+        berserker: {
+          madnessRank: 4,
+          finisherReady: false,
+          deathDamageReady,
+          annihilationUsesRemaining: 1,
+        },
+      });
+
+    const natural = cast(0, false);
+    const forced = cast(99, true);
+    expect(natural.castSkillId).toBe(skillId);
+    expect(forced.castSkillId).toBe(skillId);
+    expect(forced.berserkerTransition.consumeDeathDamage).toBe(true);
+    expect(forced.enemyDamage).toBe(natural.enemyDamage);
+    expect(forced.hitDamages).toEqual(natural.hitDamages);
+  });
+
   it("혈전 시전은 필살 준비를 부여하고 멸왕일도 사용 횟수 0은 커스텀 패턴도 우회하지 못한다", () => {
     const bloodbath = berserkerCast("v2c_warlord_bloodbath", 700, {
       berserker: {

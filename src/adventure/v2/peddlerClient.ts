@@ -4,6 +4,7 @@ import { COOKING_QUALITY_RANK, parseCookingFoodIdFormat, type CookingQuality } f
 import {
   PEDDLER_DISH_CARGO_PREFIX,
   PEDDLER_ROUTES,
+  isPeddlerDispatchHours,
   type PeddlerCargoGroup,
   type PeddlerDispatchHours,
   type PeddlerRouteId,
@@ -203,4 +204,26 @@ export function peddlerCargoPayload(
       return quantity > 0 ? [[item.id, quantity]] : [];
     }),
   );
+}
+
+// ── 파견 시간 기억 ──
+
+/** 마지막으로 고른 파견 시간을 기기에 남기는 키. 교역로 구분 없이 하나만 둔다. */
+export const PEDDLER_DISPATCH_HOURS_STORAGE_KEY = "peddler-dispatch-hours.v1";
+export const PEDDLER_DEFAULT_DISPATCH_HOURS: PeddlerDispatchHours = 8;
+
+/** 기억한 파견 시간. 없거나 고를 수 없는 값이면 처음 값을 돌려준다. */
+export function readPeddlerDispatchHours(): PeddlerDispatchHours {
+  try {
+    const stored = Number(localStorage.getItem(PEDDLER_DISPATCH_HOURS_STORAGE_KEY));
+    return isPeddlerDispatchHours(stored) ? stored : PEDDLER_DEFAULT_DISPATCH_HOURS;
+  } catch {
+    return PEDDLER_DEFAULT_DISPATCH_HOURS;
+  }
+}
+
+export function writePeddlerDispatchHours(hours: PeddlerDispatchHours): void {
+  try {
+    localStorage.setItem(PEDDLER_DISPATCH_HOURS_STORAGE_KEY, String(hours));
+  } catch {}
 }

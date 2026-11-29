@@ -36,6 +36,7 @@ type ReferralSummary = {
   ok: true;
   code: string | null;
   hasReferrer: boolean;
+  referrerRegistrationClosed?: boolean;
   newUserStaminaPotions: number;
   referrerSignupStaminaPotions: number;
   tutorialTaskStaminaPotions: number;
@@ -273,9 +274,21 @@ export function V2ReferralView({ embedded = false }: { embedded?: boolean }) {
         </p>
       </Card>
 
-      {!loading && summary && !summary.hasReferrer && (
-        <ReferralRegistrationForm onRegistered={load} />
-      )}
+      {!loading &&
+        summary &&
+        !summary.hasReferrer &&
+        (summary.referrerRegistrationClosed ? (
+          <Card padding="md" className="space-y-1">
+            <h2 className="text-sm font-bold">추천인 등록</h2>
+            <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              이미 추천인 등록을 마친 계정입니다. 추천인은 계정당 한 번만 등록할
+              수 있어 새로 등록할 수 없습니다. 추천인이 탈퇴했거나 탈퇴한 뒤 다시
+              가입한 계정은 진행 현황이 표시되지 않습니다.
+            </p>
+          </Card>
+        ) : (
+          <ReferralRegistrationForm onRegistered={load} />
+        ))}
 
       <Card padding="md" className="space-y-3">
         <div>

@@ -271,6 +271,11 @@ function rewardLinesOf(it: InboxItem): string[] {
       pushReward(lines, "월간 모험 지원권", asCount(p.adventureSupportDays));
       pushTitleRewards(lines, p.titleIds);
       break;
+    case "shop_gift": {
+      const id = asId(p.item_id);
+      if (id) pushReward(lines, cashItemName(id), asCount(p.quantity));
+      break;
+    }
     case "user_message":
     case "guild_message":
     case "price_alert":
@@ -298,6 +303,7 @@ const KIND_LABEL: Record<InboxItem["kind"], string> = {
   guild_quest_reward: "길드 의뢰 보상",
   season_reward: "순위 보상",
   admin_gift: "운영자 우편",
+  shop_gift: "선물",
 };
 
 function inboxKindLabel(item: InboxItem): string {

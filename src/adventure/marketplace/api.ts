@@ -25,7 +25,8 @@ export type InboxItem = {
     | "guild_invite"
     | "guild_quest_reward"
     | "season_reward"
-    | "admin_gift";
+    | "admin_gift"
+    | "shop_gift";
   payload: Record<string, unknown>;
   message: string | null;
   listingId: number | null;

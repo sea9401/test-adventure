@@ -145,7 +145,7 @@ describe("GameChrome 결합형 게임 헤더", () => {
 
     const main = container.querySelector("main");
     expect(main?.parentElement?.className).toContain(
-      "pb-[calc(env(safe-area-inset-bottom)+9rem+var(--game-bottom-nav,0px))]",
+      "pb-[calc(var(--safe-area-bottom)+9rem+var(--game-bottom-nav,0px))]",
     );
     expect(main?.parentElement?.className).toContain(
       "sm:pb-[var(--game-bottom-nav,0px)]",

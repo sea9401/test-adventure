@@ -249,7 +249,7 @@ export function SkillRitualResetConfirmDialog({
         aria-modal="true"
         aria-labelledby="skill-ritual-reset-confirm-title"
         aria-describedby="skill-ritual-reset-confirm-description"
-        className={`${SURFACE_CARD} ui-modal-panel w-full max-w-md p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl`}
+        className={`${SURFACE_CARD} ui-modal-panel w-full max-w-md p-5 pb-[max(1.25rem,var(--safe-area-bottom))] shadow-2xl`}
       >
         <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
           스킬 강화 초기화 확인

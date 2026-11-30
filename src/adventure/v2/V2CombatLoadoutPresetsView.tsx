@@ -5,10 +5,12 @@ import {
   CheckCircle,
   FloppyDisk,
   Lightning,
+  Lock,
   PencilSimple,
   Trash,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { ADVENTURE_SUPPORT_PASS } from "@/adventure/data/v2/adventureSupport";
 import type {
   CombatLoadoutPreset,
   CombatLoadoutPresetSlots as CombatLoadoutPresetSlotData,
@@ -25,8 +27,11 @@ import {
   confirmPresetOverwrite,
 } from "./presetConfirmation";
 
+// 쓸 수 있는 칸 수는 서버가 알려 준다(기본 칸 + 지원권 이용 중 추가 칸). 응답이 오기 전에만 쓰는 값으로,
 // 화면 번들에 장비 데이터 모듈을 끌어오지 않도록 combatLoadoutPresets.ts 의 COMBAT_LOADOUT_PRESET_SLOTS 와 같은 값을 둔다.
-const PRESET_SLOT_COUNT = 10;
+const BASE_PRESET_SLOT_COUNT = 10;
+const SUPPORT_SLOT_BONUS = ADVENTURE_SUPPORT_PASS.combatPresetSlotBonus;
+const SUPPORT_SLOT_HINT = `모험 지원권 이용 중에는 ${SUPPORT_SLOT_BONUS}칸이 더 열립니다.`;
 
 type ExcludedPresetItems = {
   skillIds: string[];
@@ -42,10 +47,14 @@ export type CombatLoadoutSpSummary = {
 type PresetResponse = {
   ok: true;
   presets: CombatLoadoutPresetSlotData;
+  slotLimit?: number;
+  baseSlots?: number;
   activeSlot: number | null;
   sp?: CombatLoadoutSpSummary;
   excluded?: ExcludedPresetItems;
 };
+
+type PresetErrorResponse = { ok: false; error?: string };
 
 function formatSp(value: number): string {
   return value.toLocaleString("ko-KR");
@@ -83,8 +92,9 @@ export function applyResultMessage(
 
 export function firstEmptyPresetSlot(
   presets: CombatLoadoutPresetSlotData,
+  slotLimit: number = BASE_PRESET_SLOT_COUNT,
 ): number | null {
-  for (let slot = 0; slot < PRESET_SLOT_COUNT; slot += 1) {
+  for (let slot = 0; slot < slotLimit; slot += 1) {
     if (!presets[slot]) return slot;
   }
   return null;
@@ -92,8 +102,11 @@ export function firstEmptyPresetSlot(
 
 // 저장 카드 하나 + 저장된 프리셋 행. 빈 칸은 카드로 늘어놓지 않고 개수로만 알린다.
 // 이름 변경은 한 번에 한 행만 입력칸으로 연다.
+// slotLimit 번째부터는 지원권이 끝나 잠긴 칸이라, 저장해 둔 프리셋을 보여 주되 삭제만 받는다.
 export function CombatLoadoutPresetList({
   presets,
+  slotLimit = BASE_PRESET_SLOT_COUNT,
+  baseSlots = BASE_PRESET_SLOT_COUNT,
   activeSlot,
   sp,
   busySlot,
@@ -106,6 +119,8 @@ export function CombatLoadoutPresetList({
   onRename,
 }: {
   presets: CombatLoadoutPresetSlotData;
+  slotLimit?: number;
+  baseSlots?: number;
   activeSlot: number | null;
   sp: CombatLoadoutSpSummary | null;
   busySlot: number | null;
@@ -120,15 +135,17 @@ export function CombatLoadoutPresetList({
   const [renamingSlot, setRenamingSlot] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const disabled = busySlot !== null;
-  const emptySlot = firstEmptyPresetSlot(presets);
-  const saved = Array.from({ length: PRESET_SLOT_COUNT }, (_, slot) => ({
-    slot,
-    preset: presets[slot] ?? null,
-  })).filter(
+  const emptySlot = firstEmptyPresetSlot(presets, slotLimit);
+  const supportActive = slotLimit > baseSlots;
+  const saved = Array.from(
+    { length: Math.max(slotLimit, presets.length) },
+    (_, slot) => ({ slot, preset: presets[slot] ?? null }),
+  ).filter(
     (entry): entry is { slot: number; preset: CombatLoadoutPreset } =>
       entry.preset !== null,
   );
-  const emptyCount = PRESET_SLOT_COUNT - saved.length;
+  const emptyCount =
+    slotLimit - saved.filter((entry) => entry.slot < slotLimit).length;
 
   return (
     <div className="space-y-4">
@@ -166,6 +183,7 @@ export function CombatLoadoutPresetList({
         {emptySlot === null ? (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             빈 칸이 없습니다. 아래 프리셋을 덮어쓰거나 삭제하세요.
+            {supportActive ? null : ` ${SUPPORT_SLOT_HINT}`}
           </p>
         ) : null}
       </section>
@@ -174,7 +192,7 @@ export function CombatLoadoutPresetList({
         <EmptyState
           icon={<FloppyDisk size={32} aria-hidden />}
           title="저장한 프리셋이 없습니다"
-          message={`보스용·사냥용처럼 세팅을 ${PRESET_SLOT_COUNT}개까지 저장해 두고 한 번에 바꿀 수 있습니다.`}
+          message={`보스용·사냥용처럼 세팅을 ${slotLimit}개까지 저장해 두고 한 번에 바꿀 수 있습니다.`}
         />
       ) : (
         <section
@@ -182,6 +200,7 @@ export function CombatLoadoutPresetList({
           aria-label="저장한 프리셋"
         >
           {saved.map(({ slot, preset }) => {
+            const locked = slot >= slotLimit;
             const equipmentCount = Object.values(preset.equipment).filter(Boolean).length;
             const spUsed = sp?.presetUsed[slot] ?? null;
             const spOver = sp && spUsed !== null ? spUsed - sp.budget : 0;
@@ -258,43 +277,57 @@ export function CombatLoadoutPresetList({
                       {formatSavedAt(preset.savedAt)} 저장
                     </p>
                   </div>
-                  {activeSlot === slot ? (
+                  {locked ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                      <Lock size={14} weight="fill" aria-hidden /> 잠김
+                    </span>
+                  ) : activeSlot === slot ? (
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                       <CheckCircle size={14} weight="fill" aria-hidden /> 적용 중
                     </span>
                   ) : null}
                 </div>
+                {locked ? (
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    모험 지원권 이용 중에만 쓸 수 있는 칸입니다. 지원권을 다시 쓰면 그대로
+                    돌아옵니다.
+                  </p>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={disabled}
-                    onClick={() => onApply(slot)}
-                    aria-label={`${preset.name} 프리셋 적용`}
-                  >
-                    <Lightning size={14} aria-hidden /> 적용
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={disabled}
-                    onClick={() => onOverwrite(slot)}
-                    aria-label={`${preset.name} 프리셋을 현재 세팅으로 덮어쓰기`}
-                  >
-                    덮어쓰기
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={disabled}
-                    onClick={() => {
-                      setRenameDraft(preset.name);
-                      setRenamingSlot(slot);
-                    }}
-                    aria-label={`${preset.name} 프리셋 이름 변경`}
-                  >
-                    <PencilSimple size={14} aria-hidden /> 이름 변경
-                  </Button>
+                  {locked ? null : (
+                    <>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={disabled}
+                        onClick={() => onApply(slot)}
+                        aria-label={`${preset.name} 프리셋 적용`}
+                      >
+                        <Lightning size={14} aria-hidden /> 적용
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={disabled}
+                        onClick={() => onOverwrite(slot)}
+                        aria-label={`${preset.name} 프리셋을 현재 세팅으로 덮어쓰기`}
+                      >
+                        덮어쓰기
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={disabled}
+                        onClick={() => {
+                          setRenameDraft(preset.name);
+                          setRenamingSlot(slot);
+                        }}
+                        aria-label={`${preset.name} 프리셋 이름 변경`}
+                      >
+                        <PencilSimple size={14} aria-hidden /> 이름 변경
+                      </Button>
+                    </>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
@@ -326,6 +359,10 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
     null,
     null,
   ]);
+  const [slots, setSlots] = useState({
+    limit: BASE_PRESET_SLOT_COUNT,
+    base: BASE_PRESET_SLOT_COUNT,
+  });
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
   const [sp, setSp] = useState<CombatLoadoutSpSummary | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -337,6 +374,10 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
 
   const acceptResponse = useCallback((response: PresetResponse) => {
     setPresets(response.presets);
+    setSlots({
+      limit: response.slotLimit ?? BASE_PRESET_SLOT_COUNT,
+      base: response.baseSlots ?? BASE_PRESET_SLOT_COUNT,
+    });
     setActiveSlot(response.activeSlot);
     setSp(response.sp ?? null);
   }, []);
@@ -376,7 +417,16 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action, slot, name }),
         });
-        const json = (await response.json().catch(() => null)) as PresetResponse | null;
+        const json = (await response.json().catch(() => null)) as
+          | PresetResponse
+          | PresetErrorResponse
+          | null;
+        if (json && !json.ok && json.error === "slot_locked") {
+          // 화면을 열어 둔 사이 지원권이 끝난 경우. 잠긴 칸이 보이도록 목록을 다시 받는다.
+          setMessage("✗ 모험 지원권 이용 중에만 쓸 수 있는 칸이에요.");
+          void load();
+          return null;
+        }
         if (!response.ok || !json?.ok) throw new Error("mutation failed");
         acceptResponse(json);
         return json;
@@ -387,18 +437,18 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         setBusySlot(null);
       }
     },
-    [acceptResponse, busySlot, setMessage],
+    [acceptResponse, busySlot, load, setMessage],
   );
 
   const save = useCallback(async () => {
-    const slot = firstEmptyPresetSlot(presets);
+    const slot = firstEmptyPresetSlot(presets, slots.limit);
     if (slot === null) return;
     const result = await mutate(slot, "save", draftName);
     if (!result) return;
     const name = result.presets[slot]?.name ?? `프리셋 ${slot + 1}`;
     setDraftName("");
     setMessage(`✓ '${name}' 프리셋에 현재 세팅을 저장했어요.`);
-  }, [draftName, mutate, presets, setMessage]);
+  }, [draftName, mutate, presets, setMessage, slots.limit]);
 
   const overwrite = useCallback(
     async (slot: number) => {
@@ -463,7 +513,8 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         help={
           <p>
             현재 장착한 스킬, 전투패턴, 장비를 한 칸에 함께 저장하고 한 번에 바꿀 수 있습니다.
-            스킬 전용 프리셋과 아레나 전투 템플릿은 별도로 유지됩니다.
+            스킬 전용 프리셋과 아레나 전투 템플릿은 별도로 유지됩니다. 기본 {slots.base}칸이며{" "}
+            {SUPPORT_SLOT_HINT}
           </p>
         }
       />
@@ -487,6 +538,8 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
       ) : (
         <CombatLoadoutPresetList
           presets={presets}
+          slotLimit={slots.limit}
+          baseSlots={slots.base}
           activeSlot={activeSlot}
           sp={sp}
           busySlot={busySlot}

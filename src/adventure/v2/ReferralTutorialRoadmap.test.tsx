@@ -37,6 +37,22 @@ describe("ReferralTutorialRoadmap", () => {
     expect(html).toContain("dark:bg-zinc-950");
   });
 
+  it("진행 현황을 알 수 없는 계정에는 완료 수를 표시하지 않는다", () => {
+    const html = renderToStaticMarkup(
+      <ReferralTutorialRoadmap
+        tasks={REFERRAL_TUTORIAL_TASKS}
+        signupRewarded={false}
+        completedTaskIds={[]}
+        showProgress={false}
+      />,
+    );
+
+    expect(html).not.toContain("0/6 완료");
+    expect(html).not.toMatch(/\d+\/\d+ 완료/);
+    expect(html).toContain("모험 시작");
+    expect(html).toContain("양쪽 회복약 2개");
+  });
+
   it("과거 지급 방식을 별도 표시하지 않는다", () => {
     const html = renderToStaticMarkup(
       <ReferralTutorialRoadmap

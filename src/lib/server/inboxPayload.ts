@@ -17,8 +17,11 @@ import {
 } from "@/adventure/inventory/equipmentInstances";
 import {
   isMuseunAdminGiftItemId,
+  isMuseunShopItemId,
   type MuseunAdminGiftItemId,
+  type MuseunShopItemId,
 } from "@/adventure/data/v2/museunCashItems";
+import { parseMuseunShopGiftQuantity } from "@/adventure/data/v2/museunShopGift";
 import { TITLES } from "@/adventure/data/titles";
 import {
   isCookingStoredIngredientId,
@@ -134,7 +137,9 @@ export type InboxPayload =
       adventureSupportDays: number;
       /** 능력치 없는 영구 칭호. 누락은 기존 운영자 우편 호환을 위해 빈 배열로 취급. */
       titleIds?: string[];
-    };
+    }
+  // 무슨 코인 상점 선물 — 보낸 사람(from_user_id·from_name)과 한마디(message)는 컬럼에 있다.
+  | { kind: "shop_gift"; item_id: MuseunShopItemId; quantity: number };
 
 export type InboxPayloadKind = InboxPayload["kind"];
 
@@ -155,6 +160,7 @@ const KINDS = new Set<string>([
   "guild_quest_reward",
   "season_reward",
   "admin_gift",
+  "shop_gift",
 ]);
 
 export function isInboxPayloadKind(k: string): k is InboxPayloadKind {
@@ -329,6 +335,12 @@ export function parseInboxPayload(
         ...(titleIds.length > 0 ? { titleIds } : {}),
       };
     }
+    case "shop_gift": {
+      if (!isMuseunShopItemId(p.item_id)) return null;
+      const quantity = parseMuseunShopGiftQuantity(p.item_id, p.quantity);
+      if (quantity === null) return null;
+      return { kind, item_id: p.item_id, quantity };
+    }
   }
 }
 
@@ -383,6 +395,8 @@ export function inboxClaimState(
         (parsed.titleIds?.length ?? 0) > 0
         ? "claimable"
         : "none";
+    case "shop_gift":
+      return "claimable";
   }
 }
 

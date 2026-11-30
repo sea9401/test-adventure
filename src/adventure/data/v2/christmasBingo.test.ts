@@ -259,6 +259,18 @@ describe("집계", () => {
     expect(again.boards.christmas.progress.arenaMatches).toBe(2);
   });
 
+  it("큰 아레나 칸은 한 번도 못 이겨도 도전한 판수로 끝난다", () => {
+    const goal = BINGO_TASKS.trophy.goal;
+    const losses = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ at: START + 1 + i, win: false }));
+    const cell = BINGO_BOARDS.christmas.indexOf("trophy");
+    const short = sync(started(), { arena: losses(goal - 1) }).state;
+    expect(short.boards.christmas.done).not.toContain(cell);
+    const reached = sync(started(), { arena: losses(goal) }).state;
+    expect(reached.boards.christmas.progress.arenaWins).toBe(0);
+    expect(reached.boards.christmas.done).toContain(cell);
+  });
+
   it("접속한 날짜를 하루에 한 번 센다", () => {
     const state = started();
     const same = sync(state, {}).state;

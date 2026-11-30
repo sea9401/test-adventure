@@ -1,10 +1,11 @@
-import { and, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { marketplaceInbox, savesKv, users } from "@/db/schema";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { requireActiveDeviceSession } from "@/lib/server/checkSession";
 import { inboxValues } from "@/lib/server/inboxPayload";
 import { upsertSave } from "@/lib/server/savesKv";
+import { findUserByGameName } from "@/lib/server/findUserByGameName";
 import { PROFILE_STORAGE_KEY } from "@/lib/storage-keys";
 import {
   USER_MESSAGE_DAILY_CAP,
@@ -73,29 +74,6 @@ async function resolveSenderName(
   return { name: null, probe };
 }
 
-async function findRecipientByName(
-  name: string,
-): Promise<{ id: string; name: string } | null> {
-  const [u] = await db
-    .select({ id: users.id, name: users.gameName })
-    .from(users)
-    .where(sql`lower(${users.gameName}) = lower(${name})`)
-    .limit(1);
-  if (u?.name) return { id: u.id, name: u.name };
-  const [legacy] = await db
-    .select({ userId: savesKv.userId, value: savesKv.value })
-    .from(savesKv)
-    .where(
-      sql`${savesKv.key} = ${PROFILE_STORAGE_KEY} and lower(${savesKv.value}->>'name') = lower(${name})`,
-    )
-    .limit(1);
-  const legacyName = (legacy?.value as { name?: unknown } | undefined)?.name;
-  if (legacy && typeof legacyName === "string" && legacyName.length > 0) {
-    return { id: legacy.userId, name: legacyName };
-  }
-  return null;
-}
-
 // POST /api/inbox/send — 유저 간 쪽지 1통 발송.
 //   body: { recipientName: string, text: string, attachedRecipeId?: string }
 // 검증: 본인 차단, 길이, rate limit (마지막 발송 + 24h 누적), 수신자 존재.
@@ -154,7 +132,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const recipient = await findRecipientByName(recipientNameRaw);
+  const recipient = await findUserByGameName(recipientNameRaw);
   if (!recipient) {
     return new Response("recipient_not_found", { status: 404 });
   }

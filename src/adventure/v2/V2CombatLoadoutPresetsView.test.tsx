@@ -47,10 +47,13 @@ function renderList(
   presets: Array<CombatLoadoutPreset | null>,
   activeSlot: number | null = null,
   sp: CombatLoadoutSpSummary | null = null,
+  slotLimit = 10,
 ) {
   return renderToStaticMarkup(
     <CombatLoadoutPresetList
       presets={presets}
+      slotLimit={slotLimit}
+      baseSlots={10}
       activeSlot={activeSlot}
       sp={sp}
       busySlot={null}
@@ -129,7 +132,41 @@ describe("통합 전투 프리셋 화면", () => {
 
     expect(saveButton?.disabled).toBe(true);
     expect(html).toContain("빈 칸이 없습니다. 아래 프리셋을 덮어쓰거나 삭제하세요.");
+    expect(html).toContain("모험 지원권 이용 중에는 10칸이 더 열립니다.");
     expect(html).toContain('aria-label="보스 사냥 프리셋을 현재 세팅으로 덮어쓰기"');
+  });
+
+  it("지원권 이용 중에는 스무 칸 기준으로 빈 칸을 세고 열한 번째 칸에 저장할 수 있다", () => {
+    const presets = Array.from({ length: 20 }, (_, slot) => (slot < 10 ? saved : null));
+    const html = renderList(presets, null, null, 20);
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    const saveButton = Array.from(container.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("현재 세팅 저장"),
+    );
+
+    expect(firstEmptyPresetSlot(presets, 20)).toBe(10);
+    expect(saveButton?.disabled).toBe(false);
+    expect(html).toContain("빈 칸 10개");
+    expect(html).not.toContain("모험 지원권 이용 중에는");
+    expect(html).not.toContain("잠김");
+  });
+
+  it("지원권이 끝난 추가 칸의 프리셋은 잠김으로 보이고 삭제만 남는다", () => {
+    const presets: Array<CombatLoadoutPreset | null> = Array.from({ length: 20 }, () => null);
+    presets[0] = saved;
+    presets[12] = { ...saved, name: "잠긴 세팅" };
+    const html = renderList(presets);
+
+    expect(html).toContain("잠김");
+    expect(html).toContain("모험 지원권 이용 중에만 쓸 수 있는 칸입니다.");
+    expect(html).toContain('aria-label="잠긴 세팅 프리셋 삭제"');
+    expect(html).not.toContain('aria-label="잠긴 세팅 프리셋 적용"');
+    expect(html).not.toContain('aria-label="잠긴 세팅 프리셋을 현재 세팅으로 덮어쓰기"');
+    expect(html).not.toContain('aria-label="잠긴 세팅 프리셋 이름 변경"');
+    expect(html).toContain('aria-label="보스 사냥 프리셋 적용"');
+    // 잠긴 칸은 빈 칸 계산에 넣지 않는다(기본 열 칸 중 하나만 씀).
+    expect(html).toContain("빈 칸 9개");
   });
 
   it("카드와 중첩 요약에 공용 불투명 surface를 사용한다", () => {

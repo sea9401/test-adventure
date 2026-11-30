@@ -222,12 +222,12 @@ describe("위험 해역 실시간 조우 HUD", () => {
     const control = button.parentElement;
     expect(control?.className.split(" ")).toContain("sticky");
     expect(control?.className.split(" ")).toContain(
-      "bottom-[calc(env(safe-area-inset-bottom)+0.5rem+var(--game-bottom-nav,0px))]",
+      "bottom-[calc(var(--safe-area-bottom)+0.5rem+var(--game-bottom-nav,0px))]",
     );
     expect(control?.className.split(" ")).toContain("z-20");
     expect(control?.className.split(" ")).not.toContain("sm:sticky");
     expect(control?.className).toContain(
-      "pb-[max(0.5rem,env(safe-area-inset-bottom))]",
+      "pb-[max(0.5rem,var(--safe-area-bottom))]",
     );
     expect(button.className).toContain("min-h-16");
   });

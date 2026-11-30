@@ -402,7 +402,7 @@ export function CultivationJobPickerDialog({
           })}
         </div>
 
-        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-zinc-200 bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-zinc-200 bg-white px-4 pt-3 pb-[max(1rem,var(--safe-area-bottom))] dark:border-zinc-700 dark:bg-zinc-900">
           <Button size="md" disabled={busy} onClick={closeIfIdle}>
             취소
           </Button>

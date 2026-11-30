@@ -9,6 +9,7 @@ import {
   inboxClaimErrorLabel,
   InboxMailCard,
   MailDetailModal,
+  shopGiftClaimNotes,
 } from "./V2InboxView";
 
 function inboxItem(overrides: Partial<InboxItem> = {}): InboxItem {
@@ -111,6 +112,85 @@ describe("MailDetailModal 장문 가독성", () => {
     expect(html).toContain("길드 쪽지 · 새벽별");
     expect(html).toContain("오늘 밤 토벌전 모여요");
     expect(html).toContain("길마 신고 및 차단 메뉴");
+  });
+
+  it("상점 선물은 보낸 사람의 한마디와 상품, 신고 메뉴를 함께 표시한다", () => {
+    const item = inboxItem({
+      kind: "shop_gift",
+      payload: { item_id: "rename_permit", quantity: 2 },
+      message: "잘 쓰세요",
+      fromName: "보내는이",
+      hasReward: true,
+      claimState: "claimable",
+    });
+
+    const html = renderToStaticMarkup(
+      createElement(MailDetailModal, {
+        item,
+        busy: false,
+        onClose: vi.fn(),
+        onClaim: vi.fn(),
+        onRespondInvite: vi.fn(),
+        onBlocked: vi.fn(),
+        onDelete: vi.fn(),
+      }),
+    );
+
+    expect(html).toContain("잘 쓰세요");
+    expect(html).toContain("개명 허가증 x2");
+    expect(html).toContain("보내는이 신고 및 차단 메뉴");
+  });
+
+  it("한마디가 없는 상점 선물은 누가 보냈는지 알리고 신고 메뉴를 두지 않는다", () => {
+    const item = inboxItem({
+      kind: "shop_gift",
+      payload: { item_id: "growth_leap_package", quantity: 1 },
+      message: null,
+      fromName: "보내는이",
+      hasReward: true,
+      claimState: "claimable",
+    });
+
+    const html = renderToStaticMarkup(
+      createElement(MailDetailModal, {
+        item,
+        busy: false,
+        onClose: vi.fn(),
+        onClaim: vi.fn(),
+        onRespondInvite: vi.fn(),
+        onBlocked: vi.fn(),
+        onDelete: vi.fn(),
+      }),
+    );
+
+    expect(html).toContain("보내는이 님이 선물을 보냈습니다.");
+    expect(html).toContain("성장 도약 패키지 x1");
+    expect(html).not.toContain("신고 및 차단 메뉴");
+  });
+
+  it("내가 보낸 상점 선물은 받는 사람을 알려 준다", () => {
+    const item = inboxItem({
+      kind: "shop_gift",
+      payload: { item_id: "rename_permit", quantity: 1 },
+      message: null,
+      fromName: "나",
+      recipientName: "또바기",
+      direction: "sent",
+    });
+
+    const html = renderToStaticMarkup(
+      createElement(MailDetailModal, {
+        item,
+        busy: false,
+        onClose: vi.fn(),
+        onClaim: vi.fn(),
+        onRespondInvite: vi.fn(),
+        onBlocked: vi.fn(),
+        onDelete: vi.fn(),
+      }),
+    );
+
+    expect(html).toContain("또바기 님에게 선물을 보냈습니다.");
   });
 
   it("읽음 처리 실패를 상세 모달 안에서 안내한다", () => {
@@ -325,5 +405,28 @@ describe("InboxMailCard 상태 표시", () => {
 
     expect(pending).not.toContain("우편 삭제");
     expect(sent).not.toContain("우편 삭제");
+  });
+});
+
+describe("상점 선물 수령 안내", () => {
+  it("가방에 들어가지 않는 선물은 따로 알린다", () => {
+    expect(
+      shopGiftClaimNotes({ growthLeapActivated: true, badgeStandGranted: true }),
+    ).toEqual({
+      parts: ["+성장 도약 패키지 성장 의뢰 시작", "+대표 배지 전시대"],
+      skippedNotice: null,
+    });
+  });
+
+  it("이미 가진 선물이 남았으면 우편함에 남겼다고 알린다", () => {
+    expect(shopGiftClaimNotes({ skippedIds: [3] })).toEqual({
+      parts: [],
+      skippedNotice:
+        "이미 가지고 있는 상품의 선물은 우편함에 남겨 두었습니다. 문의로 알려 주세요.",
+    });
+  });
+
+  it("상점 선물이 없는 수령에는 아무것도 더하지 않는다", () => {
+    expect(shopGiftClaimNotes({})).toEqual({ parts: [], skippedNotice: null });
   });
 });

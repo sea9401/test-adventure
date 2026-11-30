@@ -39,6 +39,19 @@ import { sortHuntRareMaps } from "@/adventure/v2/RareMapQuickEntry";
 // N회 일괄 사냥의 합산 결과. EXP/골드/드랍/전적.
 
 const VISIBLE_REPLAY_COUNT = 10;
+// 접힌 상태에서도 덧붙여 보이는, 열 번째 뒤에서 진 전투의 최대 수(건의 #892).
+const VISIBLE_LATER_LOSS_COUNT = 10;
+
+/** 접힌 전투 기록: 앞의 열 개 + 그 뒤에서 진 전투(많으면 마지막 열 개). */
+function collapsedReplays(replays: BatchReplayEntry[]): BatchReplayEntry[] {
+  const laterLosses = replays
+    .slice(VISIBLE_REPLAY_COUNT)
+    .filter((entry) => !entry.won);
+  return [
+    ...replays.slice(0, VISIBLE_REPLAY_COUNT),
+    ...laterLosses.slice(-VISIBLE_LATER_LOSS_COUNT),
+  ];
+}
 
 export type BatchReplayEntry = {
   index: number;
@@ -104,6 +117,8 @@ export function BatchSummaryCard({
 }) {
   // 50회·100회 사냥에서 기록 버튼이 화면을 길게 차지하지 않게 앞의 몇 개만 먼저 보인다.
   const [replaysExpanded, setReplaysExpanded] = useState(false);
+  const allReplays = summary.replays ?? [];
+  const shownReplays = replaysExpanded ? allReplays : collapsedReplays(allReplays);
   const dropEntries = Object.entries(summary.drops).filter(
     ([, n]) => (n ?? 0) > 0,
   ) as Array<[V2MaterialId, number]>;
@@ -369,20 +384,18 @@ export function BatchSummaryCard({
           {summary.completed}/{summary.attempted}회)
         </p>
       )}
-      {(summary.replays?.length ?? 0) > 0 && onSelectReplay && (
+      {allReplays.length > 0 && onSelectReplay && (
         <div className="mt-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <div className="mb-2 text-center text-xs font-semibold text-zinc-600 dark:text-zinc-300">
             전투 기록
           </div>
           <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
-            {(replaysExpanded
-              ? summary.replays!
-              : summary.replays!.slice(0, VISIBLE_REPLAY_COUNT)
-            ).map((entry) => (
+            {shownReplays.map((entry) => (
               <button
                 key={entry.index}
                 type="button"
                 onClick={() => onSelectReplay(entry)}
+                aria-label={entry.won ? undefined : `${entry.index}회 패배`}
                 className={`ui-game-button rounded-md border px-2 py-1.5 text-xs font-medium tabular-nums transition ${
                   entry.won
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950"
@@ -394,7 +407,9 @@ export function BatchSummaryCard({
               </button>
             ))}
           </div>
-          {summary.replays!.length > VISIBLE_REPLAY_COUNT && (
+          {(replaysExpanded
+            ? allReplays.length > VISIBLE_REPLAY_COUNT
+            : allReplays.length > shownReplays.length) && (
             <button
               type="button"
               aria-expanded={replaysExpanded}
@@ -403,7 +418,7 @@ export function BatchSummaryCard({
             >
               {replaysExpanded
                 ? "기록 접기"
-                : `나머지 ${summary.replays!.length - VISIBLE_REPLAY_COUNT}개 보기`}
+                : `나머지 ${allReplays.length - shownReplays.length}개 보기`}
             </button>
           )}
         </div>

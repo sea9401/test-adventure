@@ -333,7 +333,7 @@ export function ChatButton({
           data-testid={floating ? "floating-chat-toggle" : undefined}
           className={
             floating
-              ? `fixed bottom-[calc(env(safe-area-inset-bottom)+max(4.75rem,var(--game-fixed-bar,0px)_+_0.5rem)+var(--game-bottom-nav,0px))] right-4 ${CHAT_FLOATING_CLOSED_LAYER_CLASS} inline-flex h-12 w-12 items-center justify-center rounded-full border border-primary-border bg-primary text-on-primary shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 active:translate-y-0 sm:bottom-[calc(1.5rem+var(--game-bottom-nav,0px))] sm:right-6 dark:focus-visible:ring-offset-zinc-950 motion-reduce:transform-none motion-reduce:transition-none ${
+              ? `fixed bottom-[calc(var(--safe-area-bottom)+max(4.75rem,var(--game-fixed-bar,0px)_+_0.5rem)+var(--game-bottom-nav,0px))] right-4 ${CHAT_FLOATING_CLOSED_LAYER_CLASS} inline-flex h-12 w-12 items-center justify-center rounded-full border border-primary-border bg-primary text-on-primary shadow-[0_10px_28px_rgba(0,0,0,0.22)] transition hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 active:translate-y-0 sm:bottom-[calc(1.5rem+var(--game-bottom-nav,0px))] sm:right-6 dark:focus-visible:ring-offset-zinc-950 motion-reduce:transform-none motion-reduce:transition-none ${
                   hiddenWhileScrolling
                     ? "pointer-events-none translate-y-24 opacity-0 focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100"
                     : ""

@@ -17,7 +17,7 @@ describe("GameDialogHost", () => {
 
     expect(dialog.className).toContain("bg-white");
     expect(dialog.className).toContain(
-      "pb-[max(1rem,env(safe-area-inset-bottom))]",
+      "pb-[max(1rem,var(--safe-area-bottom))]",
     );
     expect(message.className).toContain("bg-zinc-50");
 

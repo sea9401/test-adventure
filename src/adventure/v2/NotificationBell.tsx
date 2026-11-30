@@ -60,6 +60,7 @@ const MAIL_KIND_LABEL: Record<InboxItem["kind"], string> = {
   guild_quest_reward: "길드 의뢰 보상",
   season_reward: "순위 보상",
   admin_gift: "운영자 우편",
+  shop_gift: "선물",
 };
 
 function previewText(notification: V2NotificationEntry): string {

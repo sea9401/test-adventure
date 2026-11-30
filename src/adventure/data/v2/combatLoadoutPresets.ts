@@ -8,8 +8,35 @@ import {
   parseCombatPattern,
   type V2CombatPattern,
 } from "@/adventure/v2/combat/combatPattern";
+import {
+  ADVENTURE_SUPPORT_PASS,
+  PREMIUM_ADVENTURE_SUPPORT_PASS,
+  adventureSupportBenefits,
+  type AdventureSupportTier,
+} from "./adventureSupport";
 
+/** 누구나 쓰는 기본 칸 수. */
 export const COMBAT_LOADOUT_PRESET_SLOTS = 10;
+/**
+ * 저장값이 담는 칸 수 = 기본 칸 + 지원권으로 열리는 칸.
+ * 지원권이 끝나도 추가 칸에 저장해 둔 프리셋은 지우지 않으므로, 읽고 쓸 때는 늘 이 길이를 쓴다.
+ */
+export const COMBAT_LOADOUT_PRESET_STORED_SLOTS =
+  COMBAT_LOADOUT_PRESET_SLOTS +
+  Math.max(
+    ADVENTURE_SUPPORT_PASS.combatPresetSlotBonus,
+    PREMIUM_ADVENTURE_SUPPORT_PASS.combatPresetSlotBonus,
+  );
+
+/** 지금 쓸 수 있는 칸 수. 이 번호 이상의 칸은 지원권 이용 중에만 열린다. */
+export function combatLoadoutPresetSlotLimit(
+  tier: AdventureSupportTier,
+): number {
+  return (
+    COMBAT_LOADOUT_PRESET_SLOTS +
+    adventureSupportBenefits(tier).combatPresetSlotBonus
+  );
+}
 export const COMBAT_LOADOUT_PRESET_NAME_MAX = 24;
 
 export const COMBAT_LOADOUT_EQUIPMENT_SLOTS: readonly V2EquipSlot[] = [
@@ -74,8 +101,9 @@ export function parseCombatLoadoutPresets(
   value: unknown,
 ): CombatLoadoutPresetSlots {
   const rawSlots = Array.isArray(value) ? value : [];
-  return Array.from({ length: COMBAT_LOADOUT_PRESET_SLOTS }, (_, slotIndex) =>
-    parseOne(rawSlots[slotIndex], slotIndex),
+  return Array.from(
+    { length: COMBAT_LOADOUT_PRESET_STORED_SLOTS },
+    (_, slotIndex) => parseOne(rawSlots[slotIndex], slotIndex),
   );
 }
 

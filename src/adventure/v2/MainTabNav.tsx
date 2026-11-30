@@ -474,7 +474,7 @@ export function MainTabNav({
         data-game-bottom-nav
         aria-label="메인 메뉴"
         // 닫혀 있을 때는 아래에서 올라오는 창과 채팅 버튼보다 아래, 펼쳐진 동안에는 그 위에 놓는다.
-        className={`fixed inset-x-0 bottom-0 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-zinc-700 dark:bg-zinc-900 ${
+        className={`fixed inset-x-0 bottom-0 border-t border-zinc-200 bg-white pb-[var(--safe-area-bottom)] md:hidden dark:border-zinc-700 dark:bg-zinc-900 ${
           openTab ? "z-[65]" : "z-30"
         }`}
       >

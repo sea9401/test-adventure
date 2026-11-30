@@ -676,7 +676,7 @@ function SkillPatternDialog({
             onSelect={onSelect}
           />
         </div>
-        <footer className="shrink-0 border-t border-zinc-200 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-[11px] text-zinc-500 dark:border-zinc-700 dark:text-zinc-400 sm:pb-3">
+        <footer className="shrink-0 border-t border-zinc-200 px-4 pb-[max(0.75rem,var(--safe-area-bottom))] pt-3 text-[11px] text-zinc-500 dark:border-zinc-700 dark:text-zinc-400 sm:pb-3">
           선택하면 이 패턴 블록에 즉시 반영되고 자동 저장됩니다.
         </footer>
       </div>

@@ -612,7 +612,7 @@ function CashItemPurchaseConfirmDialog({
   return createPortal(
     <div
       className={CASH_ITEM_PURCHASE_CONFIRM_OVERLAY_CLASS}
-      style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+      style={{ paddingBottom: "max(1rem, var(--safe-area-bottom))" }}
       onMouseDown={(event) => {
         if (event.currentTarget === event.target) closeIfIdle();
       }}
@@ -939,7 +939,7 @@ function CashItemDetailDialog({
       className={CASH_ITEM_DETAIL_OVERLAY_CLASS}
       style={{
         paddingTop: "max(1rem, env(safe-area-inset-top))",
-        paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+        paddingBottom: "max(1rem, var(--safe-area-bottom))",
       }}
       onMouseDown={onClose}
     >

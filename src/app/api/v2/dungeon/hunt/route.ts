@@ -1,5 +1,6 @@
 import { handleHunt } from "./huntRequest";
 import { ensureUser } from "@/lib/server/ensureUser";
+import { observeRequestShapeSoon } from "@/lib/server/requestShapeObserver";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 export { runOneHunt, type RunOneHuntCtx } from "./huntExecution";
 
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
     windowMs: 60_000,
   });
   if (limited) return limited;
+  observeRequestShapeSoon(req, userId, "dungeon-hunt");
 
   if (huntInFlightUsers.has(userId)) return huntInFlightResponse();
   huntInFlightUsers.add(userId);

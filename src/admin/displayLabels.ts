@@ -66,6 +66,7 @@ export const ABUSE_ACTION_LABELS: Record<string, string> = {
   spam: "반복 요청",
   "v2:coop:attack": "협동 보스 공격",
   "v2:dungeon:hunt": "던전 사냥",
+  "v2:request-profile": "요청 모양 관찰",
   "v2:fishing:cast": "낚시 던지기",
   "v2:fishing:reel": "낚시 감아올리기",
   "v2:fishing:activity-guard": "낚시 자동화 방어",
@@ -114,6 +115,8 @@ export const ABUSE_REASON_LABELS: Record<string, string> = {
   multi_account_ip_fanout: "동일 IP 다계정 활동",
   persistent_same_ip_accounts: "동일 IP 장시간 다계정 접속",
   strong_activity_signal: "반복 자동화 강신호",
+  unexpected_origin: "화면 밖에서 온 요청 반복",
+  rejected_claim_repeat: "받을 것 없는 수령 요청 반복",
 };
 
 const LOG_LABELS: Record<string, string> = {

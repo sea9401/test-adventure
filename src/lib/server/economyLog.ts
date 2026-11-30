@@ -12,6 +12,7 @@ import { V2_EQUIPMENT } from "@/adventure/data/v2/v2Equipment";
 import { V2_MATERIALS } from "@/adventure/data/v2/dungeonDrops";
 import { createBestEffortBatcher } from "@/lib/server/bestEffortBatcher";
 import { runOutsideRequestProfile } from "@/lib/server/runtimeProfiler/requestContext";
+import { noteRejectedClaimSoon } from "@/lib/server/requestShapeObserver";
 
 export type EconomyEventInput = {
   userId?: string | null;
@@ -367,6 +368,13 @@ export function recordRewardFailureSoon(entry: {
   detail?: Record<string, unknown> | null;
 }) {
   if (isExpectedRewardRejection(entry.error)) return;
+  if (entry.userId && isPreconditionRewardRejection(entry.error)) {
+    noteRejectedClaimSoon({
+      userId: entry.userId,
+      source: entry.source,
+      error: entry.error,
+    });
+  }
   recordEconomyEventSoon({
     userId: entry.userId ?? null,
     eventType: `reward.failure.${entry.source}`.slice(0, 160),
@@ -381,24 +389,42 @@ export function isExpectedRewardRejection(error: string): boolean {
   return error === "weekly_source_conflict";
 }
 
+// 서버가 조건을 다시 따져 거절한 수령 요청. 지급이 실패한 것이 아니라 받을 것이 없는
+// 요청이므로 기록은 남기되 보상 실패 알림은 울리지 않는다.
+const PRECONDITION_REWARD_REJECTIONS: ReadonlySet<string> = new Set([
+  "not_complete",
+  "already_claimed",
+  "no_reward",
+  "nothing_to_claim",
+]);
+
+export function isPreconditionRewardRejection(error: string): boolean {
+  return PRECONDITION_REWARD_REJECTIONS.has(error);
+}
+
+export function buildRewardFailureSignal(entry: EconomyEventInput) {
+  if (!entry.eventType.startsWith("reward.failure.")) return null;
+  if (isPreconditionRewardRejection(entry.itemId ?? "")) return null;
+  return {
+    key: `reward-failure:${entry.eventType}`,
+    alertType: "reward.claim_failure",
+    label: `reward claim failures: ${entry.eventType}`,
+    threshold: 5,
+    windowMs: 10 * 60_000,
+    detail: {
+      eventType: entry.eventType,
+      userId: entry.userId ?? null,
+      error: entry.itemId ?? null,
+    },
+  };
+}
+
 function recordEconomyOpsSignal(entry: EconomyEventInput) {
   const largeGoldSignal = buildLargeGoldMovementSignal(entry);
   if (largeGoldSignal) recordOpsSignal(largeGoldSignal);
 
-  if (entry.eventType.startsWith("reward.failure.")) {
-    recordOpsSignal({
-      key: `reward-failure:${entry.eventType}`,
-      alertType: "reward.claim_failure",
-      label: `reward claim failures: ${entry.eventType}`,
-      threshold: 5,
-      windowMs: 10 * 60_000,
-      detail: {
-        eventType: entry.eventType,
-        userId: entry.userId ?? null,
-        error: entry.itemId ?? null,
-      },
-    });
-  }
+  const rewardFailureSignal = buildRewardFailureSignal(entry);
+  if (rewardFailureSignal) recordOpsSignal(rewardFailureSignal);
 }
 
 function detailText(detail: unknown, key: string): string | null {

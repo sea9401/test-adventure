@@ -126,7 +126,7 @@ export const BINGO_TASKS = {
   cooking: { label: "요리", task: "요리 30회", metric: "cooking", goal: 30, unit: "회", go: KITCHEN },
   feast: { label: "큰 요리", task: "요리 100회", metric: "cooking", goal: 100, unit: "회", go: KITCHEN },
   arena: { label: "아레나", task: "아레나에서 20판 도전", metric: "arenaMatches", goal: 20, unit: "판", go: ARENA },
-  trophy: { label: "아레나 승", task: "아레나에서 도전해 10번 이기기", metric: "arenaWins", goal: 10, unit: "승", go: ARENA },
+  trophy: { label: "큰 아레나", task: "아레나에서 40판 도전", metric: "arenaMatches", goal: 40, unit: "판", go: ARENA },
   coop: { label: "협동 보스", task: "협동 보스 보상 30회 받기", metric: "coop", goal: 30, unit: "회", go: { label: "협동 보스로 가기", href: "/battle/coop" } },
   tower: { label: "숙련의 탑", task: "숙련의 탑 보상 12일 받기", metric: "towerDays", goal: 12, unit: "일", go: { label: "숙련의 탑으로 가기", href: "/battle/mastery-tower" } },
   market_list: { label: "매물 등록", task: "거래소에 15건 올리기", metric: "marketList", goal: 15, unit: "건", go: MARKET },
@@ -142,7 +142,7 @@ export type BingoTaskId = keyof typeof BINGO_TASKS;
 export type BingoCellId = BingoTaskId | "free";
 
 // 가로 줄 순서(위에서 아래로, 왼쪽에서 오른쪽으로). 오래 걸리는 과제(큰 사냥, 큰 벌목, 큰 채광,
-// 큰 요리, 아레나 승리)는 줄마다 하나씩만 놓고, 같은 일을 두 번 세는 짝은 한 줄에 같이 두지 않는다.
+// 큰 요리, 큰 아레나)는 줄마다 하나씩만 놓고, 같은 일을 두 번 세는 짝은 한 줄에 같이 두지 않는다.
 export const BINGO_BOARDS: Record<BingoBoardId, readonly BingoCellId[]> = {
   christmas: [
     "daily_quest", "log_pile", "market_list", "enhance", "cooking",

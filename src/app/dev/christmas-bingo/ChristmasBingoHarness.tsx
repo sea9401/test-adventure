@@ -59,7 +59,7 @@ function boardWith(
 const FULL: Record<BingoMetric, number> = {
   battles: 100_000, fish: 2_000, enhance: 30, farm: 600, woodcutting: 3_000, mining: 3_000,
   craft: 20, cooking: 100, lifeRequests: 15, marketList: 15, marketBid: 15, marketSold: 10,
-  marketBought: 5, trap: 20, coop: 30, towerDays: 12, questDays: 15, arenaMatches: 20,
+  marketBought: 5, trap: 20, coop: 30, towerDays: 12, questDays: 15, arenaMatches: 40,
   arenaWins: 10, loginDays: 15,
 };
 

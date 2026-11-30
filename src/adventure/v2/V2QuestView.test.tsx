@@ -119,6 +119,38 @@ describe("성장 도약 의뢰", () => {
     expect(expired).toContain("수령 기간 만료");
     expect(expired).not.toContain(">받기</");
   });
+
+  it("다섯 단계를 모두 받은 의뢰는 남은 기간이나 만료 대신 완료로 표시한다", () => {
+    const allClaimed = activeGrowthLeap.milestones.map((milestone) => ({
+      ...milestone,
+      claimed: true,
+      claimable: false,
+    }));
+    for (const [status, now] of [
+      ["active", 5_000],
+      ["claim_only", 15_000],
+      ["expired", 25_000],
+    ] as const) {
+      const html = renderToStaticMarkup(
+        <GrowthLeapMissionPanel
+          mission={{
+            ...activeGrowthLeap,
+            status,
+            staminaSpent: 50_000,
+            milestones: allClaimed,
+          }}
+          now={now}
+          busyId={null}
+          onClaim={vi.fn()}
+        />,
+      );
+      expect(html).toContain("완료 · 보상을 모두 받았습니다");
+      expect(html).not.toContain("진행 중");
+      expect(html).not.toContain("진행 종료");
+      expect(html).not.toContain("수령 기간 만료");
+      expect(html).not.toContain("남음");
+    }
+  });
 });
 
 describe("퀘스트 탭 전환 경계", () => {

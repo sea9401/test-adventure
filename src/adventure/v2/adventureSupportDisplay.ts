@@ -92,6 +92,10 @@ export function autoGatheringReservationBenefitLabel(count: number): string {
   return `자동 채집 다음 작업 예약 ${count}건`;
 }
 
+export function combatPresetSlotBenefitLabel(count: number): string {
+  return `전투 프리셋 ${count}칸 추가`;
+}
+
 export const MASTERY_TOWER_ENTRY_FREE_LABEL = `숙련의 탑 입장 스태미나 ${MASTERY_TOWER_DAILY_ENTRY_STAMINA_COST} 면제 (하루 한 번 내는 비용)`;
 
 // 캐릭터 카드의 "혜택 적용 중" 목록. 등급별 수치를 그대로 읽어 온다.
@@ -108,6 +112,9 @@ export function adventureSupportBenefitLines(
       : []),
     `거래소 등록 ${benefits.marketplaceSlotBonus}개 추가`,
     `거래소 수수료 ${benefits.marketplaceTaxRate * 100}%로 감소`,
+    ...(benefits.combatPresetSlotBonus > 0
+      ? [combatPresetSlotBenefitLabel(benefits.combatPresetSlotBonus)]
+      : []),
     ...(benefits.masteryTowerEntryFree ? [MASTERY_TOWER_ENTRY_FREE_LABEL] : []),
   ];
 }

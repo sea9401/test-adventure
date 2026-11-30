@@ -9,6 +9,7 @@ import {
   CastleTurret,
   CheckCircle,
   CoinVertical,
+  FloppyDisk,
   FrameCorners,
   Gauge,
   IdentificationCard,
@@ -69,6 +70,7 @@ import {
 import {
   MASTERY_TOWER_ENTRY_FREE_LABEL,
   autoGatheringReservationBenefitLabel,
+  combatPresetSlotBenefitLabel,
 } from "./adventureSupportDisplay";
 import { useSystemToast } from "./RewardToastProvider";
 import { PROFILE_BADGE_STAND_ITEM_ID } from "@/adventure/profile/profileShowcase";
@@ -290,6 +292,10 @@ export function supportBenefitsForItem(
     {
       Icon: Queue,
       label: autoGatheringReservationBenefitLabel(pass.autoGatheringReservations),
+    },
+    {
+      Icon: FloppyDisk,
+      label: combatPresetSlotBenefitLabel(pass.combatPresetSlotBonus),
     },
     ...(premium
       ? [

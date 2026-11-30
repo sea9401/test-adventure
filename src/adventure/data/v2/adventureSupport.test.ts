@@ -188,6 +188,12 @@ describe("월간 모험 지원권", () => {
     expect(adventureSupportBenefits("none").autoGatheringReservations).toBe(0);
   });
 
+  it("전투 프리셋 추가 칸은 일반·프리미엄 모두 10개다", () => {
+    expect(adventureSupportBenefits("premium").combatPresetSlotBonus).toBe(10);
+    expect(adventureSupportBenefits("standard").combatPresetSlotBonus).toBe(10);
+    expect(adventureSupportBenefits("none").combatPresetSlotBonus).toBe(0);
+  });
+
   it("숙련의 탑 입장 비용 면제는 프리미엄에만 있다", () => {
     expect(adventureSupportBenefits("premium").masteryTowerEntryFree).toBe(true);
     expect(adventureSupportBenefits("standard").masteryTowerEntryFree).toBe(false);

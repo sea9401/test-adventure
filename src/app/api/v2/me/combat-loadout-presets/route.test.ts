@@ -186,7 +186,8 @@ describe("통합 전투 프리셋 API", () => {
   });
 
   it("잘못된 슬롯과 빈 슬롯 적용을 거부한다", async () => {
-    expect((await POST(request({ action: "save", slot: 10 }))).status).toBe(400);
+    expect((await POST(request({ action: "save", slot: 20 }))).status).toBe(400);
+    expect((await POST(request({ action: "save", slot: -1 }))).status).toBe(400);
     expect((await POST(request({ action: "save", slot: 9 }))).status).toBe(200);
 
     const empty = await POST(request({ action: "apply", slot: 0 }));
@@ -197,6 +198,138 @@ describe("통합 전투 프리셋 API", () => {
     });
   });
 
+  describe("지원권 추가 칸", () => {
+    const DAY_MS = 24 * 60 * 60 * 1_000;
+    const extraPreset = {
+      name: "추가 칸",
+      savedAt: "2026-11-30T00:00:00.000Z",
+      skills: [STRIKE],
+      pattern: null,
+      equipment: { weapon: weapon.iid },
+    };
+
+    function setSupport(state: Record<string, number> | null) {
+      const character = mocks.saves.get("character.v2") as Record<string, unknown>;
+      mocks.saves.set("character.v2", {
+        ...character,
+        ...(state ? { adventureSupport: state } : {}),
+      });
+    }
+    function seedExtraPreset() {
+      const slots: unknown[] = Array.from({ length: 20 }, () => null);
+      // 기본 칸은 현재 구성과 다르게 둬서, 적용 중 표시가 추가 칸을 가리키는지 볼 수 있게 한다.
+      slots[0] = { ...extraPreset, name: "기본 칸", equipment: {} };
+      slots[14] = extraPreset;
+      mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, slots);
+    }
+
+    it("지원권이 없으면 열 칸, 일반·프리미엄 이용 중에는 스무 칸을 알려 준다", async () => {
+      expect(await (await GET()).json()).toMatchObject({
+        slotLimit: 10,
+        baseSlots: 10,
+      });
+
+      setSupport({ activatedAt: 1, activeUntil: Date.now() + DAY_MS });
+      expect(await (await GET()).json()).toMatchObject({
+        slotLimit: 20,
+        baseSlots: 10,
+      });
+
+      setSupport({
+        activatedAt: 1,
+        activeUntil: Date.now() + DAY_MS,
+        premiumUntil: Date.now() + DAY_MS,
+      });
+      expect((await (await GET()).json()).slotLimit).toBe(20);
+
+      setSupport({ activatedAt: 1, activeUntil: Date.now() - 1 });
+      expect((await (await GET()).json()).slotLimit).toBe(10);
+    });
+
+    it("지원권이 없으면 열한 번째 칸부터 저장을 거부한다", async () => {
+      const response = await POST(request({ action: "save", slot: 10 }));
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ ok: false, error: "slot_locked" });
+      expect(mocks.saves.has(COMBAT_LOADOUT_PRESETS_KEY)).toBe(false);
+    });
+
+    it("지원권 이용 중에는 스무 번째 칸까지 저장하고 적용한다", async () => {
+      setSupport({ activatedAt: 1, activeUntil: Date.now() + DAY_MS });
+
+      const savedResponse = await POST(
+        request({ action: "save", slot: 19, name: "스무 번째" }),
+      );
+      const savedJson = await savedResponse.json();
+      expect(savedResponse.status).toBe(200);
+      expect(savedJson.presets).toHaveLength(20);
+      expect(savedJson.presets[19]).toMatchObject({ name: "스무 번째" });
+      expect(savedJson.activeSlot).toBe(19);
+
+      const applied = await POST(request({ action: "apply", slot: 19 }));
+      expect(applied.status).toBe(200);
+    });
+
+    it("지원권이 끝나도 추가 칸의 프리셋은 남고, 기본 칸을 고쳐도 지워지지 않는다", async () => {
+      seedExtraPreset();
+
+      const listed = await (await GET()).json();
+      expect(listed.slotLimit).toBe(10);
+      expect(listed.presets[14]).toEqual(extraPreset);
+
+      const overwritten = await POST(
+        request({ action: "save", slot: 0, name: "기본 칸" }),
+      );
+      expect(overwritten.status).toBe(200);
+      const renamed = await POST(
+        request({ action: "rename", slot: 0, name: "새 이름" }),
+      );
+      expect(renamed.status).toBe(200);
+      const removed = await POST(request({ action: "delete", slot: 0 }));
+      expect(removed.status).toBe(200);
+
+      expect(
+        (mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY) as unknown[])[14],
+      ).toEqual(extraPreset);
+    });
+
+    it("지원권이 끝난 추가 칸은 적용·덮어쓰기·이름 변경을 거부하고 삭제만 받는다", async () => {
+      seedExtraPreset();
+      const before = structuredClone(mocks.saves.get("skills.v2"));
+
+      for (const action of ["apply", "save", "rename"] as const) {
+        const response = await POST(
+          request({ action, slot: 14, name: "바꾼 이름" }),
+        );
+        expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({
+          ok: false,
+          error: "slot_locked",
+        });
+      }
+      expect(
+        (mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY) as unknown[])[14],
+      ).toEqual(extraPreset);
+      expect(mocks.saves.get("skills.v2")).toEqual(before);
+
+      const removed = await POST(request({ action: "delete", slot: 14 }));
+      expect(removed.status).toBe(200);
+      expect(
+        (mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY) as unknown[])[14],
+      ).toBeNull();
+    });
+
+    it("지원권을 다시 쓰면 잠겼던 추가 칸을 그대로 적용한다", async () => {
+      seedExtraPreset();
+      setSupport({ activatedAt: 1, activeUntil: Date.now() + DAY_MS });
+
+      const response = await POST(request({ action: "apply", slot: 14 }));
+
+      expect(response.status).toBe(200);
+      expect((await response.json()).activeSlot).toBe(14);
+    });
+  });
+
   it("현재 스킬·패턴·장비를 지정 슬롯 하나에 함께 저장하고 활성 슬롯을 찾는다", async () => {
     const response = await POST(
       request({ action: "save", slot: 2, name: " 사냥 " }),
@@ -204,7 +337,7 @@ describe("통합 전투 프리셋 API", () => {
     const json = await response.json();
 
     expect(response.status).toBe(200);
-    expect(json.presets).toHaveLength(10);
+    expect(json.presets).toHaveLength(20);
     expect(json.presets[2]).toMatchObject({
       name: "사냥",
       skills: [STRIKE],
@@ -249,7 +382,7 @@ describe("통합 전투 프리셋 API", () => {
     expect(json.sp.budget).toBe(expectedBudget);
     expect(json.sp.budget).toBeGreaterThan(0);
     expect(json.sp.currentUsed).toBe(spCostOf(V2_SKILLS[STRIKE]));
-    expect(json.sp.presetUsed).toHaveLength(10);
+    expect(json.sp.presetUsed).toHaveLength(20);
     expect(json.sp.presetUsed[0]).toBeNull();
     expect(json.sp.presetUsed[1]).toBe(
       spCostOf(V2_SKILLS[STRIKE]) + spCostOf(V2_SKILLS[MIGHT]),
@@ -261,7 +394,7 @@ describe("통합 전투 프리셋 API", () => {
     expect(saved.sp.presetUsed[0]).toBe(spCostOf(V2_SKILLS[STRIKE]));
   });
 
-  it("덮어쓰기와 삭제는 지정 슬롯만 바꾸고 열 슬롯 위치를 보존한다", async () => {
+  it("덮어쓰기와 삭제는 지정 슬롯만 바꾸고 슬롯 위치를 보존한다", async () => {
     await POST(request({ action: "save", slot: 0, name: "첫째" }));
     await POST(request({ action: "save", slot: 2, name: "셋째" }));
 
@@ -276,7 +409,7 @@ describe("통합 전투 프리셋 API", () => {
 
     const deleted = await POST(request({ action: "delete", slot: 2 }));
     const deletedJson = await deleted.json();
-    expect(deletedJson.presets).toHaveLength(10);
+    expect(deletedJson.presets).toHaveLength(20);
     expect(deletedJson.presets[0]?.name).toBe("첫째");
     expect(deletedJson.presets[2]).toBeNull();
   });

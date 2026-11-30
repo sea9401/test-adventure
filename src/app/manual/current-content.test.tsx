@@ -848,7 +848,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("1순위가 확률 판정에 실패하면 2순위");
     expect(html).toContain("서로 다른 스킬은 각각 독립적으로 발동 확률을 판정");
     expect(html).toContain("독립된 재도전 횟수가 늘어나지 않습니다");
-    expect(html).toContain("최대 10개 슬롯");
+    expect(html).toContain("기본 10개 슬롯");
+    expect(html).toContain("월간 모험 지원권 적용 중에는 슬롯이 10개 더");
     expect(html).toContain("장착 스킬·전투 패턴·장비");
     expect(html).toContain("교대 사용");
     expect(html).toContain("A → B → A → B");

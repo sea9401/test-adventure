@@ -187,7 +187,7 @@ export function CoinShopGiftDialog({
   return createPortal(
     <div
       className={OVERLAY_CLASS}
-      style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+      style={{ paddingBottom: "max(1rem, var(--safe-area-bottom))" }}
       onMouseDown={(event) => {
         if (event.currentTarget === event.target) closeIfIdle();
       }}

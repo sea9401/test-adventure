@@ -237,7 +237,7 @@ export function GameChrome({ children }: { children: React.ReactNode }) {
         {/* 모바일에서는 우하단 고정 채팅 버튼 뒤로 마지막 컨트롤이 가려지지 않도록
             버튼 높이·위치와 기기 하단 안전 영역, 하단 메뉴 바 높이만큼 스크롤 여유를 둔다. */}
         <GameContentTransition>
-          <div className="pb-[calc(env(safe-area-inset-bottom)+9rem+var(--game-bottom-nav,0px))] sm:pb-[var(--game-bottom-nav,0px)]">
+          <div className="pb-[calc(var(--safe-area-bottom)+9rem+var(--game-bottom-nav,0px))] sm:pb-[var(--game-bottom-nav,0px)]">
             {children}
           </div>
         </GameContentTransition>

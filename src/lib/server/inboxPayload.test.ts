@@ -643,3 +643,30 @@ describe("parseInboxPayload — 인스턴스 매물(instance)", () => {
     expect((r as { instance?: unknown }).instance).toBeUndefined();
   });
 });
+
+describe("shop_gift — 상점 선물 우편", () => {
+  it("shop_gift 우편을 읽고 수령 가능으로 본다", () => {
+    expect(
+      parseInboxPayload("shop_gift", { item_id: "rename_permit", quantity: 2 }),
+    ).toEqual({ kind: "shop_gift", item_id: "rename_permit", quantity: 2 });
+    expect(
+      parseInboxPayload("shop_gift", { item_id: "no_such_item", quantity: 1 }),
+    ).toBeNull();
+    expect(
+      parseInboxPayload("shop_gift", { item_id: "rename_permit", quantity: 0 }),
+    ).toBeNull();
+    expect(
+      inboxClaimState("shop_gift", { item_id: "rename_permit", quantity: 2 }),
+    ).toBe("claimable");
+    expect(isInboxPayloadKind("shop_gift")).toBe(true);
+  });
+
+  it("수량 상한을 넘는 선물 우편은 읽지 않는다", () => {
+    expect(
+      parseInboxPayload("shop_gift", {
+        item_id: "growth_leap_package",
+        quantity: 2,
+      }),
+    ).toBeNull();
+  });
+});

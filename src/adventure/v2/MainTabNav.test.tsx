@@ -297,7 +297,7 @@ describe("휴대폰 하단 메뉴 바", () => {
     expect(nav.className).toContain("fixed");
     expect(nav.className).toContain("bottom-0");
     expect(nav.className).toContain("md:hidden");
-    expect(nav.className).toContain("pb-[env(safe-area-inset-bottom)]");
+    expect(nav.className).toContain("pb-[var(--safe-area-bottom)]");
     // 배경 그림이 비치지 않게 불투명한 면을 쓴다.
     expect(nav.className).toContain("bg-white");
     expect(nav.className).toContain("dark:bg-zinc-900");

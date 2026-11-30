@@ -324,8 +324,11 @@ export function GrowthLeapMissionPanel({
     100,
     (mission.staminaSpent / Math.max(1, mission.maxStamina)) * 100,
   );
-  const statusText =
-    mission.status === "active"
+  // 다 받은 의뢰에는 남은 기간이나 만료가 뜻이 없다(건의 #896).
+  const allClaimed = mission.milestones.every((milestone) => milestone.claimed);
+  const statusText = allClaimed
+    ? "완료 · 보상을 모두 받았습니다"
+    : mission.status === "active"
       ? `진행 중 · ${growthLeapTimeLabel(mission.progressUntil, now)}`
       : mission.status === "claim_only"
         ? `진행 종료 · 보상 수령만 가능 · ${growthLeapTimeLabel(mission.claimUntil, now)}`

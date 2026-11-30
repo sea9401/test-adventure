@@ -65,7 +65,7 @@ function OpenGameDialog({
         aria-modal="true"
         aria-labelledby="game-dialog-title"
         aria-describedby="game-dialog-message"
-        className={`${SURFACE_CARD} ui-modal-panel w-full max-w-md px-5 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-5`}
+        className={`${SURFACE_CARD} ui-modal-panel w-full max-w-md px-5 pt-5 pb-[max(1rem,var(--safe-area-bottom))] shadow-2xl sm:p-5`}
       >
         <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
           {dialog.kind === "alert" ? "알림" : "작업 확인"}

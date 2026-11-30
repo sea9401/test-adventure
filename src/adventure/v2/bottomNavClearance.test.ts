@@ -40,14 +40,14 @@ describe("하단 메뉴 바와 겹치지 않기", () => {
     const source = readFileSync("src/adventure/v2/RewardToastProvider.tsx", "utf8");
     expect(source).toContain("top-[calc(var(--game-header-height,4rem)+0.5rem)]");
     expect(source).toContain("md:top-auto md:bottom-5");
-    expect(source).not.toContain("bottom-[calc(env(safe-area-inset-bottom)");
+    expect(source).not.toContain("bottom-[calc(var(--safe-area-bottom)");
   });
 
   it("바 높이를 더하지 않은 옛 아래 고정 값이 남아 있지 않다", () => {
     for (const [, file] of BOTTOM_ANCHORED) {
       const source = readFileSync(file, "utf8");
       expect(source, file).not.toMatch(
-        /bottom-\[calc\(env\(safe-area-inset-bottom\)\+[0-9.]+rem\)\]/,
+        /bottom-\[calc\(var\(--safe-area-bottom\)\+[0-9.]+rem\)\]/,
       );
       expect(source, file).not.toMatch(/fixed inset-x-0 bottom-0/);
       expect(source, file).not.toMatch(/sticky bottom-[0-9]/);

@@ -60,6 +60,18 @@
   --ui-selected-line: var(--color-emerald-700);
   --ui-selected-hover: var(--color-emerald-700);
   --ui-focus: var(--color-emerald-600);
+  /* 기기 하단 안전 영역(아이폰 홈 막대 자리). 화면 아래에 붙는 요소는 기기 값을 직접 읽지 않고 이 값을 쓴다. */
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Firefox for Android(150~)는 주소창이 위에 있을 때 시스템 버튼 줄 높이를 하단 안전 영역으로 알려 준다
+   (Mozilla 버그 2057232). 화면은 그 줄 위에서 끝나므로 같은 높이가 두 번 비워지고, 값이 누르는 도중에도
+   바뀌어 하단 메뉴가 밀려 올라갔다. Firefox 엔진에서는 0으로 둔다. iOS의 Firefox는 Safari 엔진이라
+   해당하지 않는다. */
+@supports (-moz-appearance: none) {
+  :root {
+    --safe-area-bottom: 0px;
+  }
 }
 
 .dark {

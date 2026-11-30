@@ -76,6 +76,14 @@ describe("공개 정책 페이지", () => {
     expect(terms).toContain("구매일로부터 5년");
   });
 
+  it("코인으로 산 상품의 선물은 허용하되 코인 자체의 양도 금지는 그대로 둔다", () => {
+    const terms = renderToStaticMarkup(<TermsPage />);
+    expect(terms).toContain(
+      "회원은 무슨 코인으로 구매하는 상품을 다른 회원에게 선물할 수 있습니다. 선물에 사용한 코인은 사용한 것으로 보며, 보낸 선물은 취소하거나 회수할 수 없습니다. 코인 자체는 선물할 수 없습니다.",
+    );
+    expect(terms).toContain("유료 코인은 회원 간 양도하거나 다른 계정으로 이전할 수 없습니다");
+  });
+
   it("12세이용가와 별도로 만 14세 이상 서비스 기준을 안내한다", () => {
     const terms = renderToStaticMarkup(<TermsPage />);
     const privacy = renderToStaticMarkup(<PrivacyPage />);

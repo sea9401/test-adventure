@@ -297,9 +297,14 @@ export async function resolveUgcSource(
       .from(marketplaceInbox)
       .where(eq(marketplaceInbox.id, validNumericSourceId))
       .limit(1);
+    // 사람이 쓴 글이 있는 우편만 신고 대상이다 — 쪽지·길드 쪽지, 그리고 한마디를 적은 상점 선물.
+    const reportable =
+      row?.kind === "user_message" ||
+      row?.kind === "guild_message" ||
+      (row?.kind === "shop_gift" && Boolean(row.message?.trim()));
     if (
       !row ||
-      (row.kind !== "user_message" && row.kind !== "guild_message") ||
+      !reportable ||
       row.recipientUserId !== viewerUserId ||
       !row.senderUserId ||
       !row.senderName

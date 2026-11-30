@@ -9,7 +9,9 @@ import {
 import {
   COMBAT_LOADOUT_PRESET_NAME_MAX,
   combatLoadoutPresetMatches,
+  combatLoadoutPresetSlotLimit,
   COMBAT_LOADOUT_PRESET_SLOTS,
+  COMBAT_LOADOUT_PRESET_STORED_SLOTS,
   eligiblePresetEquipment,
   eligiblePresetSkills,
   parseCombatLoadoutPresets,
@@ -30,6 +32,7 @@ import {
   type V2ProficiencyState,
 } from "@/adventure/data/v2/proficiency";
 import { validateLoadout } from "@/adventure/data/v2/v2Loadout";
+import { adventureSupportTier } from "@/adventure/data/v2/adventureSupport";
 import {
   currentJobSpBudget,
   sanitizeCombatLoadout,
@@ -78,11 +81,25 @@ async function readSpBudget(executor: DbExecutor, userId: string) {
   );
 }
 
+// 지금 쓸 수 있는 칸 수. 기본 칸에 지원권(일반·프리미엄) 이용 중에만 열리는 칸을 더한다.
+function slotLimitOf(character: unknown): number {
+  const support =
+    character && typeof character === "object"
+      ? (character as Record<string, unknown>).adventureSupport
+      : null;
+  return combatLoadoutPresetSlotLimit(adventureSupportTier(support));
+}
+
+async function readSlotLimit(executor: DbExecutor, userId: string) {
+  return slotLimitOf(await readSave(executor, userId, "character.v2", {}));
+}
+
 function stateResponse(
   presets: CombatLoadoutPresetSlots,
   skillsRaw: unknown,
   equipmentRaw: unknown,
   spBudget: number,
+  slotLimit: number,
 ) {
   const skills = parseV2SkillsState(skillsRaw);
   const { equipped } = parseEquipmentSave(equipmentRaw);
@@ -97,6 +114,9 @@ function stateResponse(
   return {
     ok: true as const,
     presets,
+    // slotLimit 번째부터는 지원권이 끝나 잠긴 칸이다. 저장해 둔 프리셋은 남기되 삭제만 받는다.
+    slotLimit,
+    baseSlots: COMBAT_LOADOUT_PRESET_SLOTS,
     activeSlot: activeIndex >= 0 ? activeIndex : null,
     current,
     sp: spSummary(presets, skills, spBudget),
@@ -116,10 +136,11 @@ export async function GET() {
   if (!userId) {
     return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
-  const [presetsRaw, current, spBudget] = await Promise.all([
+  const [presetsRaw, current, spBudget, slotLimit] = await Promise.all([
     readSave(db, userId, COMBAT_LOADOUT_PRESETS_KEY, []),
     readCurrent(db, userId),
     readSpBudget(db, userId),
+    readSlotLimit(db, userId),
   ]);
   return Response.json(
     stateResponse(
@@ -127,6 +148,7 @@ export async function GET() {
       current.skillsRaw,
       current.equipmentRaw,
       spBudget,
+      slotLimit,
     ),
   );
 }
@@ -138,7 +160,11 @@ type MutationBody = {
 };
 
 function validSlot(value: unknown): value is number {
-  return Number.isInteger(value) && Number(value) >= 0 && Number(value) < COMBAT_LOADOUT_PRESET_SLOTS;
+  return (
+    Number.isInteger(value) &&
+    Number(value) >= 0 &&
+    Number(value) < COMBAT_LOADOUT_PRESET_STORED_SLOTS
+  );
 }
 
 function presetName(
@@ -189,6 +215,14 @@ export async function POST(req: Request) {
         [],
       ),
     );
+    const slotLimit = await readSlotLimit(tx, userId);
+    // 지원권이 끝나 잠긴 칸은 비우는 것만 받는다. 저장·적용·이름 변경은 지원권을 다시 써야 열린다.
+    if (slot >= slotLimit && body.action !== "delete") {
+      return {
+        status: 403,
+        body: { ok: false as const, error: "slot_locked" as const },
+      };
+    }
 
     if (body.action === "save") {
       const equipmentRaw = await lockSaveForUpdate<EquipmentSave>(
@@ -222,6 +256,7 @@ export async function POST(req: Request) {
           skills,
           equipmentRaw,
           await readSpBudget(tx, userId),
+          slotLimit,
         ),
       };
     }
@@ -238,6 +273,7 @@ export async function POST(req: Request) {
           current.skillsRaw,
           current.equipmentRaw,
           await readSpBudget(tx, userId),
+          slotLimit,
         ),
       };
     }
@@ -263,6 +299,7 @@ export async function POST(req: Request) {
           current.skillsRaw,
           current.equipmentRaw,
           await readSpBudget(tx, userId),
+          slotLimit,
         ),
       };
     }
@@ -357,6 +394,7 @@ export async function POST(req: Request) {
             codexSpBonus,
             jobUnlockCtx,
           ),
+          slotLimit,
         ),
         excluded: {
           skillIds: [...new Set(excludedSkillIds)],

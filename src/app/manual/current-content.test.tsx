@@ -34,6 +34,18 @@ import { OverviewContent } from "./content/overview";
 import { MANUAL_CONTENT } from "./content";
 
 describe("최신 게임 안내서 내용", () => {
+  it("무슨 코인 상점 선물의 방법과 상품별 규칙을 안내한다", () => {
+    const html = renderToStaticMarkup(<EconomyContent />);
+
+    expect(html).toContain("무슨 코인 상점 선물");
+    expect(html).toContain("우편함에서 수령해야 적용되며");
+    expect(html).toContain("보낸 선물은 취소하거나 되돌릴 수 없습니다");
+    expect(html).toContain("코인 자체는 선물할 수 없습니다");
+    expect(html).toContain("받는 모험가의 이번 달 3회에서 1회가 빠집니다");
+    expect(html).toContain("이미 구매한 모험가에게는 보낼 수 없습니다");
+    expect(html).toContain("이미 가진 모험가에게는 보낼 수 없습니다");
+  });
+
   it("월간 회복약 세트와 성장 도약 패키지의 제한·보상을 정확히 안내한다", () => {
     const html = renderToStaticMarkup(<EconomyContent />);
 
@@ -848,7 +860,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("1순위가 확률 판정에 실패하면 2순위");
     expect(html).toContain("서로 다른 스킬은 각각 독립적으로 발동 확률을 판정");
     expect(html).toContain("독립된 재도전 횟수가 늘어나지 않습니다");
-    expect(html).toContain("최대 10개 슬롯");
+    expect(html).toContain("기본 10개 슬롯");
+    expect(html).toContain("월간 모험 지원권 적용 중에는 슬롯이 10개 더");
     expect(html).toContain("장착 스킬·전투 패턴·장비");
     expect(html).toContain("교대 사용");
     expect(html).toContain("A → B → A → B");

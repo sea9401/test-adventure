@@ -54,6 +54,8 @@ export const ADVENTURE_SUPPORT_PASS = {
   activeMaxHuntBatch: 50,
   // 2026-11-23 오너 결정: 자동 채집 다음 작업 예약을 지원권 혜택으로 둔다.
   autoGatheringReservations: 1,
+  // 2026-11-30 오너 결정(건의 #893): 일반·프리미엄 모두 전투 프리셋 칸을 10개 더 연다.
+  combatPresetSlotBonus: 10,
 } as const;
 
 export const PREMIUM_ADVENTURE_SUPPORT_PASS = {
@@ -70,6 +72,7 @@ export const PREMIUM_ADVENTURE_SUPPORT_PASS = {
   marketplaceTaxRate: 0.05,
   activeMaxHuntBatch: 100,
   autoGatheringReservations: 1,
+  combatPresetSlotBonus: 10,
   cosmeticExtensionGrant: 2,
   masteryTowerEntryFree: true,
 } as const;
@@ -98,6 +101,8 @@ export type AdventureSupportBenefits = {
   masteryTowerEntryFree: boolean;
   /** 자동 채집이 끝난 뒤 이어서 시작하도록 걸어 둘 수 있는 다음 작업 수. */
   autoGatheringReservations: number;
+  /** 기본 칸에 더해 열리는 전투 프리셋 칸 수. */
+  combatPresetSlotBonus: number;
 };
 
 export type AdventureSupportGrant = {
@@ -168,6 +173,8 @@ export function adventureSupportBenefits(
         PREMIUM_ADVENTURE_SUPPORT_PASS.masteryTowerEntryFree,
       autoGatheringReservations:
         PREMIUM_ADVENTURE_SUPPORT_PASS.autoGatheringReservations,
+      combatPresetSlotBonus:
+        PREMIUM_ADVENTURE_SUPPORT_PASS.combatPresetSlotBonus,
     };
   }
   if (tier === "standard") {
@@ -181,6 +188,7 @@ export function adventureSupportBenefits(
       masteryTowerEntryFree: false,
       autoGatheringReservations:
         ADVENTURE_SUPPORT_PASS.autoGatheringReservations,
+      combatPresetSlotBonus: ADVENTURE_SUPPORT_PASS.combatPresetSlotBonus,
     };
   }
   return {
@@ -192,6 +200,7 @@ export function adventureSupportBenefits(
     maxHuntBatch: ADVENTURE_SUPPORT_PASS.freeMaxHuntBatch,
     masteryTowerEntryFree: false,
     autoGatheringReservations: 0,
+    combatPresetSlotBonus: 0,
   };
 }
 

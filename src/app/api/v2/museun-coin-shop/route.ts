@@ -20,6 +20,8 @@ import {
   spendMuseunCoins,
 } from "@/lib/server/museunCoinAccount";
 import { parseMuseunCosmetics } from "@/adventure/data/v2/museunCosmetics";
+import { isOneTimeGiftItemId } from "@/adventure/data/v2/museunShopGift";
+import { findPendingShopGiftItemIds } from "@/lib/server/museunShopGiftStore";
 import {
   PROFILE_BADGE_STAND_ITEM_ID,
   ownsProfileBadgeStand,
@@ -62,17 +64,21 @@ export async function GET() {
   }
   if (!(await canAccessMuseunCoinShop(userId))) return unavailable();
 
-  const [balance, character, growthLeap] = await Promise.all([
-    getMuseunCoinBalance(db, userId),
-    readSave<CharacterSave>(db, userId, "character.v2", {}),
-    readSave(db, userId, GROWTH_LEAP_SAVE_KEY, {}),
-  ]);
+  const [balance, character, growthLeap, pendingGiftItemIds] =
+    await Promise.all([
+      getMuseunCoinBalance(db, userId),
+      readSave<CharacterSave>(db, userId, "character.v2", {}),
+      readSave(db, userId, GROWTH_LEAP_SAVE_KEY, {}),
+      findPendingShopGiftItemIds(db, userId),
+    ]);
   return Response.json({
     ok: true,
     coins: balance.coins,
     cashItems: parseMuseunCashItems(character.cashItems),
     cosmetics: parseMuseunCosmetics(character.museunCosmetics),
     profileBadgeStandOwned: ownsProfileBadgeStand(character),
+    // 우편함에 미수령 선물로 와 있는 한 번짜리 상품 — 수령 전까지 본인 구매가 잠긴다.
+    pendingGiftItemIds,
     ...growthLeapShopView(growthLeap, Date.now()),
   });
 }
@@ -138,6 +144,17 @@ export async function POST(req: Request) {
       return {
         status: 400,
         body: { ok: false as const, error: "already_owned" },
+      };
+    }
+    // 같은 상품이 선물로 와서 미수령이면 사지 못한다. 선물 보내기도 이 캐릭터 행을 먼저
+    // 잠그고 같은 검사를 하므로 구매와 선물이 엇갈려 둘 다 통과하는 일이 없다.
+    if (
+      isOneTimeGiftItemId(itemId) &&
+      (await findPendingShopGiftItemIds(tx, userId)).includes(itemId)
+    ) {
+      return {
+        status: 409,
+        body: { ok: false as const, error: "gift_pending" },
       };
     }
     if (item.delivery === "bundle") {

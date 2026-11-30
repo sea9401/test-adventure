@@ -49,6 +49,7 @@ const SAFE_WEBHOOK_STRING_KEYS = new Set([
 ]);
 const SAFE_WEBHOOK_NUMBER_KEYS = new Set([
   "count",
+  "observedCount",
   "threshold",
   "windowMs",
   "accountCount",
@@ -252,6 +253,12 @@ const ALERT_COPY: Record<string, AlertCopy> = {
     nextStep: "관리자 > 운영 현황 > 이상 행동에서 다른 위험 신호와 함께 확인하세요.",
     color: 0xf97316,
   },
+  "abuse.request_profile": {
+    title: "🚨 자동화 의심 요청이 감지됐습니다",
+    description: "한 계정에서 정식 화면으로는 나오기 어려운 요청이 하루 기준 횟수를 넘었습니다. 이 알림은 기록용이며 이용자에게는 아무 제한도 걸리지 않았습니다.",
+    nextStep: "관리자 > 운영 현황 > 이상 행동에서 해당 계정의 요청 기록을 확인한 뒤 조치 여부를 정하세요.",
+    color: 0xef4444,
+  },
   "economy.large_gold_movement": {
     title: "💰 큰 규모의 골드 이동이 반복됐습니다",
     description: `짧은 시간에 ${LARGE_GOLD_MOVEMENT_LABEL} 골드 이상의 이동이 여러 번 기록됐습니다. 정상 거래나 관리자 지급일 수도 있습니다.`,
@@ -345,6 +352,7 @@ const DETAIL_LABELS: Record<string, string> = {
   activity: "생활 활동",
   riskLevel: "위험 단계",
   count: "감지 횟수",
+  observedCount: "쌓인 요청 수",
   threshold: "알림 기준",
   windowMs: "집계 시간",
   accountCount: "관련 계정 수",
@@ -420,6 +428,8 @@ const FULL_WIDTH_DETAIL_KEYS = new Set([
   "relatedTransactions",
 ]);
 const VALUE_LABELS: Record<string, string> = {
+  unexpected_origin: "화면 밖에서 온 요청 반복",
+  rejected_claim_repeat: "받을 것 없는 수령 요청 반복",
   fishing: "낚시",
   woodcutting: "벌목",
   mining: "채광",

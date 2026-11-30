@@ -1,13 +1,17 @@
 // Run the real route, combat, drops and save aggregation over an in-memory I/O boundary.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodexMasteryGameplayEvent } from "@/lib/server/codexMasteryGameplay";
-const { store, codexEvents } = vi.hoisted(() => ({
+const { store, codexEvents, observedShape } = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
   codexEvents: [] as CodexMasteryGameplayEvent[],
+  observedShape: vi.fn(),
 }));
 
 vi.mock("@/lib/server/ensureUser", () => ({ ensureUser: async () => "u-specialty" }));
 vi.mock("@/lib/server/v2EnsureSoloGuild", () => ({ getGuildId: async () => null }));
+vi.mock("@/lib/server/requestShapeObserver", () => ({
+  observeRequestShapeSoon: observedShape, noteRejectedClaimSoon: () => {},
+}));
 vi.mock("@/lib/server/serverFeed", () => ({
   insertFeedEntry: async () => {}, resolveUserDisplayName: async () => "모험가",
 }));
@@ -141,6 +145,15 @@ describe("미개척지 특화 장비 지급 (#702)", () => {
     const copies = after.owned.filter(item => item.id === "v2_unexplored_iron_line_armor");
     expect(copies).toHaveLength(2);
     expect(new Set(copies.map(item => item.iid)).size).toBe(2);
+  });
+});
+
+describe("요청 모양 관찰", () => {
+  it("사냥 요청을 계정과 함께 관찰 기록에 넘긴다", async () => {
+    observedShape.mockClear();
+    await hunt({ floor: 80 });
+    expect(observedShape).toHaveBeenCalledTimes(1);
+    expect(observedShape).toHaveBeenCalledWith(expect.any(Request), "u-specialty", "dungeon-hunt");
   });
 });
 

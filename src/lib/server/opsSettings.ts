@@ -8,6 +8,10 @@ import {
   parseFishingInputProfileRules,
   type FishingInputProfileRules,
 } from "@/adventure/v2/fishingInputProfile";
+import {
+  parseRequestShapeRules,
+  type RequestShapeRules,
+} from "@/lib/requestShapeProfile";
 
 export const HOT_TIME_KEY = "hot-time.v1";
 export const HOT_TIME_SCHEDULES_KEY = "hot-time-schedules.v1";
@@ -19,6 +23,7 @@ export const OPS_NOTE_TEMPLATES_KEY = "ops-note-templates.v1";
 export const LIFE_FIELD_FEATURES_KEY = "life-field-features.v1";
 export const CODEX_MASTERY_FEATURES_KEY = "codex-mastery-features.v1";
 export const FISHING_INPUT_PROFILE_KEY = "fishing-input-profile.v1";
+export const REQUEST_SHAPE_PROFILE_KEY = "request-shape-profile.v1";
 
 const OPS_SETTINGS_CACHE_TTL_MS = 1_000;
 const ACTIVE_HOT_TIME_INPUTS_CACHE_KEY = "active-hot-time-inputs";
@@ -379,6 +384,15 @@ export async function readFishingInputProfileRules(): Promise<FishingInputProfil
     return parseFishingInputProfileRules(row?.value);
   } catch {
     return parseFishingInputProfileRules(null);
+  }
+}
+
+export async function readRequestShapeRules(): Promise<RequestShapeRules> {
+  try {
+    const row = await readSettingRow(REQUEST_SHAPE_PROFILE_KEY);
+    return parseRequestShapeRules(row?.value);
+  } catch {
+    return parseRequestShapeRules(null);
   }
 }
 

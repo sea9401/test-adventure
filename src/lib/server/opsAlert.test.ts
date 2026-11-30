@@ -195,6 +195,50 @@ describe("운영 웹훅 식별 정보", () => {
     expect(JSON.stringify(payload)).not.toContain(USER_ID);
   });
 
+  it("요청 모양 알림은 신호 이름을 한국어로 바꿔 이상 행동 채널로 보낸다", async () => {
+    vi.stubEnv(
+      "OPS_ALERT_ABUSE_WEBHOOK_URL",
+      "https://discord.com/api/webhooks/123/secret-token",
+    );
+
+    recordOpsSignal({
+      key: `abuse:request-profile:${USER_ID}`,
+      alertType: "abuse.request_profile",
+      label: "request profile signal",
+      threshold: 1,
+      windowMs: 24 * 60 * 60_000,
+      detail: {
+        action: "v2:request-profile",
+        userId: USER_ID,
+        signal: "rejected_claim_repeat",
+        observedCount: 30,
+      },
+    });
+    await vi.waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1));
+
+    const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const payload = JSON.parse(String(init.body)) as {
+      content: string;
+      embeds: Array<{
+        description: string;
+        fields: Array<{ name: string; value: string }>;
+      }>;
+    };
+
+    expect(url).toContain("discord.com/api/webhooks/123");
+    expect(payload.content).toBe("🚨 자동화 의심 요청이 감지됐습니다");
+    expect(payload.embeds[0].description).toContain(
+      "관리자 > 운영 현황 > 이상 행동",
+    );
+    expect(payload.embeds[0].fields).toEqual(
+      expect.arrayContaining([
+        { name: "감지 신호", value: "받을 것 없는 수령 요청 반복", inline: true },
+        { name: "쌓인 요청 수", value: "30", inline: true },
+      ]),
+    );
+    expect(JSON.stringify(payload)).not.toContain(USER_ID);
+  });
+
   it("Discord 경제 알림에 발생 계정·상대 계정·거래 내용을 같이 보여준다", async () => {
     vi.stubEnv(
       "OPS_ALERT_ECONOMY_WEBHOOK_URL",

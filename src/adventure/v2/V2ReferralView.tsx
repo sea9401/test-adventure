@@ -303,6 +303,7 @@ export function V2ReferralView({ embedded = false }: { embedded?: boolean }) {
           signupRewarded={summary?.myReferralProgress?.signupRewarded ?? false}
           completedTaskIds={summary?.myReferralProgress?.completedTaskIds ?? []}
           showActions={summary?.myReferralProgress != null}
+          showProgress={!summary?.referrerRegistrationClosed}
         />
       </Card>
 

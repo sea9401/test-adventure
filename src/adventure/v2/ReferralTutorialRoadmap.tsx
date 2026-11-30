@@ -11,6 +11,8 @@ type ReferralTutorialRoadmapProps = {
   signupRewarded: boolean;
   completedTaskIds: readonly ReferralTutorialProgressTaskId[];
   showActions?: boolean;
+  // 추천 기록이 지워져 진행 현황을 알 수 없는 계정은 완료 수를 0으로 보여 주지 않는다.
+  showProgress?: boolean;
 };
 
 export function ReferralTutorialRoadmap({
@@ -18,6 +20,7 @@ export function ReferralTutorialRoadmap({
   signupRewarded,
   completedTaskIds,
   showActions = false,
+  showProgress = true,
 }: ReferralTutorialRoadmapProps) {
   const completedIds = new Set<string>(completedTaskIds);
   const completedCount = tasks.filter((task) =>
@@ -28,9 +31,11 @@ export function ReferralTutorialRoadmap({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-bold">튜토리얼 로드맵</p>
-        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-          {completedCount}/{tasks.length} 완료
-        </p>
+        {showProgress ? (
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {completedCount}/{tasks.length} 완료
+          </p>
+        ) : null}
       </div>
       <ol className="space-y-2">
         {tasks.map((task, index) => {

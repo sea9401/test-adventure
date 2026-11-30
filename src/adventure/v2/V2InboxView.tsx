@@ -94,7 +94,53 @@ function bodyOf(it: InboxItem): string {
       ? `${g} 길드에서 초대했어요.`
       : (it.message ?? inboxKindLabel(it));
   }
+  if (it.kind === "shop_gift") {
+    // 한마디를 적었으면 그 글을, 아니면 누가 누구에게 보냈는지를 보여 준다.
+    if (it.message && it.message.trim().length > 0) return it.message;
+    if (it.direction === "sent") {
+      return it.recipientName
+        ? `${it.recipientName} 님에게 선물을 보냈습니다.`
+        : "선물을 보냈습니다.";
+    }
+    return it.fromName
+      ? `${it.fromName} 님이 선물을 보냈습니다.`
+      : "선물이 도착했습니다.";
+  }
   return it.message ?? inboxKindLabel(it);
+}
+
+/**
+ * 수령 응답에서 상점 선물 몫의 안내를 뽑는다. 가방 상품과 회복약은 다른 보상과 같은 줄로
+ * 나가므로 여기서는 가방에 들어가지 않는 것(성장 도약 의뢰·전시대)과 남겨 둔 우편만 다룬다.
+ */
+export function shopGiftClaimNotes(response: {
+  growthLeapActivated?: boolean;
+  badgeStandGranted?: boolean;
+  skippedIds?: number[];
+}): { parts: string[]; skippedNotice: string | null } {
+  const parts: string[] = [];
+  if (response.growthLeapActivated) {
+    parts.push("+성장 도약 패키지 성장 의뢰 시작");
+  }
+  if (response.badgeStandGranted) parts.push("+대표 배지 전시대");
+  return {
+    parts,
+    skippedNotice:
+      (response.skippedIds?.length ?? 0) > 0
+        ? "이미 가지고 있는 상품의 선물은 우편함에 남겨 두었습니다. 문의로 알려 주세요."
+        : null,
+  };
+}
+
+/** 사람이 쓴 글이 담긴 우편 — 쪽지·길드 쪽지, 그리고 한마디를 적은 상점 선물. 신고·차단 메뉴를 붙인다. */
+function hasPersonWrittenText(it: InboxItem): boolean {
+  return (
+    it.kind === "user_message" ||
+    it.kind === "guild_message" ||
+    (it.kind === "shop_gift" &&
+      typeof it.message === "string" &&
+      it.message.trim().length > 0)
+  );
 }
 
 function asCount(v: unknown): number {
@@ -460,6 +506,9 @@ export function V2InboxView({
           museunCoinsAdded?: number;
           museunCoins?: number | null;
           cashItemsAdded?: { itemId: string; count: number }[];
+          growthLeapActivated?: boolean;
+          badgeStandGranted?: boolean;
+          skippedIds?: number[];
           cookingIngredientsAdded?: { ingredientId: string; count: number }[];
           staminaPotionsAdded?: number;
           staminaPotions?: number | null;
@@ -558,8 +607,15 @@ export function V2InboxView({
         const totalItems =
           itemQty + equipV2Qty + materialsV2Qty + (j.instancesAdded?.length ?? 0);
         if (totalItems > 0) parts.push(`+아이템 ${totalItems}개`);
+        const giftNotes = shopGiftClaimNotes(j);
+        parts.push(...giftNotes.parts);
+        // 성장 의뢰·전시대는 다른 화면이 전역 상태에서 읽는다.
+        if (giftNotes.parts.length > 0) await refreshGameState();
         const text = parts.join(" · ");
-        setMsg(parts.length > 0 ? `✓ 수령 완료: ${text}` : "✓ 수령 완료");
+        const done = parts.length > 0 ? `✓ 수령 완료: ${text}` : "✓ 수령 완료";
+        setMsg(
+          giftNotes.skippedNotice ? `${done} · ${giftNotes.skippedNotice}` : done,
+        );
         notifyReward("우편 수령 완료", text);
         setSelected(null);
         // 완료 우편도 같은 받은 우편 목록에 남으므로 통합 목록을 다시 불러온다.
@@ -1080,9 +1136,7 @@ export function MailDetailModal({
             {bodyOf(item)}
           </div>
 
-          {!sent &&
-            (item.kind === "user_message" || item.kind === "guild_message") &&
-            item.fromName && (
+          {!sent && hasPersonWrittenText(item) && item.fromName && (
             <ContentSafetyActions
               sourceType="inbox_message"
               sourceId={item.id}

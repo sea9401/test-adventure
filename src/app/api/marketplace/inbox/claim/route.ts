@@ -432,6 +432,7 @@ export async function POST(req: Request) {
       // (상점 구매·선물 보내기와 같은 잠금 순서). 이미 가진 한 번짜리 선물은 수령 처리하지 않고
       // 우편함에 남긴다. 보낼 때의 잠금 규칙상 생기지 않아야 하는 경우라 기록을 남긴다.
       let grantBadgeStand = false;
+      let growthLeapActivated = false;
       const shopGiftSkippedIds: number[] = [];
       if (shopGifts.length > 0) {
         const giftCharacter = await lockSaveForUpdate<Record<string, unknown>>(
@@ -466,6 +467,7 @@ export async function POST(req: Request) {
           const activated = activateGrowthLeap(growthLeapRaw, Date.now());
           if (activated.ok) {
             await upsertSave(tx, userId, GROWTH_LEAP_SAVE_KEY, activated.state);
+            growthLeapActivated = true;
           }
         }
         grantBadgeStand = plan.grantBadgeStand;
@@ -987,6 +989,9 @@ export async function POST(req: Request) {
         claimed: idsToMark,
         // 이미 가진 한 번짜리 선물이라 수령 처리하지 않고 남긴 우편.
         skippedIds: shopGiftSkippedIds,
+        // 가방에 들어가지 않는 상점 선물 — 화면이 따로 알리고 상태를 다시 읽는다.
+        growthLeapActivated,
+        badgeStandGranted: grantBadgeStand,
         goldAdded: 0,
         bankedGoldAdded: bankedGoldTotal,
         itemsAdded: itemsToAdd,

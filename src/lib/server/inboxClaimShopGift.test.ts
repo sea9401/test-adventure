@@ -164,6 +164,8 @@ describe("inbox claim — 상점 선물", () => {
     const json = await (await POST(req([1]))).json();
 
     expect(json.claimed).toEqual([1]);
+    expect(json.growthLeapActivated).toBe(true);
+    expect(json.badgeStandGranted).toBe(false);
     expect(json.staminaPotionsAdded).toBe(30);
     const growthLeap = savesStore.get("u1::growth-leap.v1") as {
       mission?: { purchasedAt: number };
@@ -180,6 +182,8 @@ describe("inbox claim — 상점 선물", () => {
     const json = await (await POST(req([1]))).json();
 
     expect(json.claimed).toEqual([1]);
+    expect(json.badgeStandGranted).toBe(true);
+    expect(json.growthLeapActivated).toBe(false);
     expect(savesStore.get("u1::character.v2")).toMatchObject({
       profileBadgeStandOwned: true,
     });

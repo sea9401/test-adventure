@@ -61,7 +61,16 @@ import {
   addMuseunCashItem,
   isMuseunShopItemId,
   type MuseunCashItemId,
+  type MuseunShopItemId,
 } from "@/adventure/data/v2/museunCashItems";
+import {
+  GROWTH_LEAP_PACKAGE_ITEM_ID,
+  GROWTH_LEAP_SAVE_KEY,
+  activateGrowthLeap,
+  parseGrowthLeapSave,
+} from "@/adventure/data/v2/growthLeap";
+import { ownsProfileBadgeStand } from "@/adventure/profile/profileShowcase";
+import { planShopGiftClaims } from "./shopGiftClaim";
 import { grantFreeMuseunCoins } from "@/lib/server/museunCoinAccount";
 import {
   addCookingFood,
@@ -178,10 +187,10 @@ export async function POST(req: Request) {
       }
 
       const restriction = participantStatuses.get(userId) ?? null;
-      const blockedPlayerGift = rows.some(
-        (row) =>
-          parseInboxPayload(row.kind, row.payload)?.kind === "recipe_gift",
-      );
+      const blockedPlayerGift = rows.some((row) => {
+        const kind = parseInboxPayload(row.kind, row.payload)?.kind;
+        return kind === "recipe_gift" || kind === "shop_gift";
+      });
       if (restriction && blockedPlayerGift) {
         throw new TradeSuspendedError(restriction);
       }
@@ -221,6 +230,12 @@ export async function POST(req: Request) {
       const fishSpecimenTotals = new Map<FishId, number>();
       let adventureSupportDaysTotal = 0;
       const titleIdsToGrant = new Set<string>();
+      // 상점 선물 — 한 번짜리 상품의 보유 여부를 저장을 잠근 뒤에 봐야 해서 루프 뒤에 처리한다.
+      const shopGifts: {
+        inboxId: number;
+        itemId: MuseunShopItemId;
+        quantity: number;
+      }[] = [];
       // 장비 보상 라우팅 — id 가 V2 장비면 equipment.v2 개체로, 그 외(레거시 v1 매물 등)는
       // 기존대로 inventory.v2 스택으로. base 등급 가정(등급 사본 보상 없음).
       const pushEquip = (itemId: string, count: number) => {
@@ -360,6 +375,13 @@ export async function POST(req: Request) {
           case "season_reward":
             if (parsed.coins > 0) coinsBySeason[parsed.season] += parsed.coins;
             break;
+          case "shop_gift":
+            shopGifts.push({
+              inboxId: row.id,
+              itemId: parsed.item_id,
+              quantity: parsed.quantity,
+            });
+            break;
           case "admin_gift": {
             // 운영자 대량 우편 — 골드 + 재료/장비/스태미나 회복약 지급(메시지는 message 컬럼).
             // 장비는 길드 의뢰 보상과 동일하게 항상 base 등급.
@@ -406,6 +428,57 @@ export async function POST(req: Request) {
         }
       }
 
+      // 상점 선물 — 캐릭터 → 성장 도약 순으로 잠근 뒤 보유 여부를 보고 효과를 합산한다
+      // (상점 구매·선물 보내기와 같은 잠금 순서). 이미 가진 한 번짜리 선물은 수령 처리하지 않고
+      // 우편함에 남긴다. 보낼 때의 잠금 규칙상 생기지 않아야 하는 경우라 기록을 남긴다.
+      let grantBadgeStand = false;
+      const shopGiftSkippedIds: number[] = [];
+      if (shopGifts.length > 0) {
+        const giftCharacter = await lockSaveForUpdate<Record<string, unknown>>(
+          tx,
+          userId,
+          SAVES_CHARACTER,
+          {},
+        );
+        const hasGrowthLeapGift = shopGifts.some(
+          (gift) => gift.itemId === GROWTH_LEAP_PACKAGE_ITEM_ID,
+        );
+        const growthLeapRaw = hasGrowthLeapGift
+          ? await lockSaveForUpdate(tx, userId, GROWTH_LEAP_SAVE_KEY, {})
+          : null;
+        const plan = planShopGiftClaims({
+          gifts: shopGifts,
+          ownsBadgeStand: ownsProfileBadgeStand(giftCharacter),
+          growthLeapOwned:
+            parseGrowthLeapSave(growthLeapRaw).mission !== undefined,
+        });
+        for (const effects of plan.apply) {
+          for (const item of effects.cashItems) {
+            museunCashItemTotals.set(
+              item.itemId,
+              (museunCashItemTotals.get(item.itemId) ?? 0) + item.count,
+            );
+          }
+          staminaPotionsTotal += effects.boundStaminaPotions;
+          boundStaminaPotionsTotal += effects.boundStaminaPotions;
+        }
+        if (plan.activateGrowthLeap) {
+          const activated = activateGrowthLeap(growthLeapRaw, Date.now());
+          if (activated.ok) {
+            await upsertSave(tx, userId, GROWTH_LEAP_SAVE_KEY, activated.state);
+          }
+        }
+        grantBadgeStand = plan.grantBadgeStand;
+        if (plan.skippedInboxIds.length > 0) {
+          shopGiftSkippedIds.push(...plan.skippedInboxIds);
+          parseFailedRowIds.push(...plan.skippedInboxIds);
+          console.error("[marketplace.inbox.claim] shop_gift_already_owned", {
+            userId,
+            inboxIds: plan.skippedInboxIds,
+          });
+        }
+      }
+
       // 캐릭터 갱신 — 은행 골드 + V2 재료(둘 다 character.v2 가 SSOT). 한 번만 잠그고 합쳐 upsert.
       const newGold: number | null = null;
       let newBankedGold: number | null = null;
@@ -419,7 +492,8 @@ export async function POST(req: Request) {
         bankedGoldTotal > 0 ||
         v2MaterialsToAdd.length > 0 ||
         museunCashItemTotals.size > 0 ||
-        adventureSupportDaysTotal > 0
+        adventureSupportDaysTotal > 0 ||
+        grantBadgeStand
       ) {
         const charRows = await tx
           .select()
@@ -458,6 +532,9 @@ export async function POST(req: Request) {
             cashItems = addMuseunCashItem(cashItems, itemId, count);
           }
           nextChar = { ...nextChar, cashItems };
+        }
+        if (grantBadgeStand) {
+          nextChar = { ...nextChar, profileBadgeStandOwned: true };
         }
         if (adventureSupportDaysTotal > 0) {
           const nowMs = Date.now();
@@ -908,6 +985,8 @@ export async function POST(req: Request) {
       return {
         ok: true as const,
         claimed: idsToMark,
+        // 이미 가진 한 번짜리 선물이라 수령 처리하지 않고 남긴 우편.
+        skippedIds: shopGiftSkippedIds,
         goldAdded: 0,
         bankedGoldAdded: bankedGoldTotal,
         itemsAdded: itemsToAdd,

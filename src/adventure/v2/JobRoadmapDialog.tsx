@@ -204,7 +204,7 @@ export function JobRoadmapDialog({
             ) : null}
           </div>
 
-          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-200 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pb-3 dark:border-zinc-700">
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-200 px-4 pb-[max(0.75rem,var(--safe-area-bottom))] pt-3 sm:px-5 sm:pb-3 dark:border-zinc-700">
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
               복합 직업은 여러 선행 직업의 숙련도가 필요합니다.
             </p>

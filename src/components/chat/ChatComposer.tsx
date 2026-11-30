@@ -28,7 +28,7 @@ export function ChatComposer({
   return (
     <form
       onSubmit={onSubmit}
-      className="border-t border-zinc-200 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-zinc-800"
+      className="border-t border-zinc-200 px-4 pt-3 pb-[max(0.75rem,var(--safe-area-bottom))] dark:border-zinc-800"
     >
       {itemLink ? (
         <div className={`${SURFACE_INSET} mb-2 flex items-center gap-2 px-2.5 py-2`}>

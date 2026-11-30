@@ -28,6 +28,7 @@ import {
   PREMIUM_ADVENTURE_SUPPORT_PASS,
 } from "@/adventure/data/v2/adventureSupport";
 import { MuseunCoinCheckout } from "./MuseunCoinCheckout";
+import { CoinShopGiftDialog } from "./CoinShopGiftDialog";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageShell } from "@/components/ui/PageShell";
@@ -43,9 +44,11 @@ import {
   MUSEUN_CASH_ITEMS,
   MUSEUN_COIN_SHOP_MAX_PURCHASE_QUANTITY,
   MUSEUN_COSMETIC_BOX_ITEM_IDS,
+  isMuseunShopItemId,
   maxMuseunCoinShopPurchaseQuantity,
   type MuseunCashItemCounts,
   type MuseunCashItemId,
+  type MuseunShopItemId,
 } from "@/adventure/data/v2/museunCashItems";
 import {
   CHROMA_NAME_RARITIES,
@@ -343,6 +346,9 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
   const [limitedBundles, setLimitedBundles] =
     useState<LimitedBundleShopState>(INITIAL_LIMITED_BUNDLE_STATE);
   const [buying, setBuying] = useState<MuseunCashItemId | null>(null);
+  const [giftItemId, setGiftItemId] = useState<MuseunShopItemId | null>(null);
+  // 우편함에 미수령 선물로 와 있는 한 번짜리 상품 — 수령 전까지 본인 구매가 잠긴다.
+  const [pendingGiftItemIds, setPendingGiftItemIds] = useState<string[]>([]);
   const [groupId, setGroupId] = useState<ShopItemGroupId>(
     SHOP_ITEM_GROUPS[0].id,
   );
@@ -361,6 +367,7 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
           cashItems?: MuseunCashItemCounts;
           cosmetics?: MuseunCosmeticsState;
           profileBadgeStandOwned?: boolean;
+          pendingGiftItemIds?: string[];
           monthlyStaminaBundle?: LimitedBundleShopState["monthlyStaminaBundle"];
           growthLeapPackage?: LimitedBundleShopState["growthLeapPackage"];
         } | null) => {
@@ -369,6 +376,9 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
           setCashItems(data.cashItems ?? {});
           setCosmetics(parseMuseunCosmetics(data.cosmetics));
           setProfileBadgeStandOwned(data.profileBadgeStandOwned === true);
+          setPendingGiftItemIds(
+            Array.isArray(data.pendingGiftItemIds) ? data.pendingGiftItemIds : [],
+          );
           setLimitedBundles({
             monthlyStaminaBundle:
               data.monthlyStaminaBundle ??
@@ -417,7 +427,14 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
                 : "이미 해금한 꾸미기 상품입니다."
               : data?.error === "monthly_limit"
                 ? "이번 달 구매 한도를 모두 사용했습니다."
+              : data?.error === "gift_pending"
+                ? "우편함에 선물이 도착해 있습니다."
               : "상품을 구매하지 못했습니다.";
+        if (data?.error === "gift_pending") {
+          setPendingGiftItemIds((ids) =>
+            ids.includes(itemId) ? ids : [...ids, itemId],
+          );
+        }
         notifySystem(`✗ ${errorMessage}`);
         return;
       }
@@ -526,7 +543,7 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
       {chargeOpen && (
         <MuseunCoinChargeDialog onClose={() => setChargeOpen(false)} />
       )}
-      {detailItemId && !confirmItemId && (
+      {detailItemId && !confirmItemId && !giftItemId && (
         <CashItemDetailDialog
           itemId={detailItemId}
           coins={coins}
@@ -541,8 +558,27 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
           buying={buying === detailItemId}
           purchaseBlocked={buying !== null}
           limitedState={limitedBundles}
+          giftPending={pendingGiftItemIds.includes(detailItemId)}
           onPurchase={() => setConfirmItemId(detailItemId)}
+          onGift={
+            isMuseunShopItemId(detailItemId)
+              ? () => setGiftItemId(detailItemId)
+              : undefined
+          }
           onClose={() => setDetailItemId(null)}
+        />
+      )}
+      {giftItemId && (
+        <CoinShopGiftDialog
+          itemId={giftItemId}
+          coins={coins}
+          onSent={(nextCoins, message) => {
+            setCoins(nextCoins);
+            notifySystem(message);
+            setGiftItemId(null);
+            setDetailItemId(null);
+          }}
+          onClose={() => setGiftItemId(null)}
         />
       )}
       {confirmItemId && (
@@ -913,7 +949,9 @@ function CashItemDetailDialog({
   buying,
   purchaseBlocked,
   limitedState,
+  giftPending,
   onPurchase,
+  onGift,
   onClose,
 }: {
   itemId: MuseunCashItemId;
@@ -924,7 +962,11 @@ function CashItemDetailDialog({
   buying: boolean;
   purchaseBlocked: boolean;
   limitedState: LimitedBundleShopState;
+  /** 같은 상품이 선물로 와서 우편함에 미수령으로 있다 — 수령 전까지 살 수 없다. */
+  giftPending: boolean;
   onPurchase: () => void;
+  /** 상점에서 파는 상품만 선물할 수 있다. 없으면 선물 단추를 그리지 않는다. */
+  onGift?: () => void;
   onClose: () => void;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -1126,6 +1168,7 @@ function CashItemDetailDialog({
               purchaseBlocked ||
               insufficient ||
               permanentOwned ||
+              giftPending ||
               limited?.blocked === true
             }
             className="ui-game-button mt-3 w-full rounded-md border border-amber-500 bg-amber-500 px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-300 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-700"
@@ -1136,10 +1179,22 @@ function CashItemDetailDialog({
                 ? "구매 완료"
               : permanentOwned
                 ? "보유 중"
+                : giftPending
+                  ? "우편함에 선물이 도착해 있습니다"
                 : insufficient
                   ? "코인 부족"
                   : "구매"}
           </button>
+          {onGift ? (
+            <button
+              type="button"
+              onClick={onGift}
+              disabled={purchaseBlocked || insufficient}
+              className="ui-game-button mt-2 w-full rounded-md border border-amber-500 px-4 py-2.5 text-sm font-bold text-amber-700 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:text-zinc-400 dark:text-amber-300 dark:disabled:border-zinc-700 dark:disabled:text-zinc-500"
+            >
+              선물
+            </button>
+          ) : null}
         </div>
       </div>
     </div>,

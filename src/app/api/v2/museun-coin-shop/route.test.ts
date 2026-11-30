@@ -10,6 +10,7 @@ import {
 const coinMocks = vi.hoisted(() => ({
   getBalance: vi.fn(),
   spend: vi.fn(),
+  pendingGifts: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({
@@ -31,6 +32,9 @@ vi.mock("@/lib/server/userRateLimit", () => ({
 vi.mock("@/lib/server/museunCoinAccount", () => ({
   getMuseunCoinBalance: coinMocks.getBalance,
   spendMuseunCoins: coinMocks.spend,
+}));
+vi.mock("@/lib/server/museunShopGiftStore", () => ({
+  findPendingShopGiftItemIds: coinMocks.pendingGifts,
 }));
 vi.mock("@/lib/server/savesKv", () => ({
   lockSaveForUpdate: vi.fn(),
@@ -66,6 +70,7 @@ beforeEach(() => {
   saves.set("character.v2", { cashItems: { chroma_name_box: 2 } });
   saves.set(GROWTH_LEAP_SAVE_KEY, {});
   saves.set(STAMINA_POTIONS_KEY, { count: 0, boundCount: 0 });
+  coinMocks.pendingGifts.mockResolvedValue([]);
   coinMocks.getBalance.mockImplementation(async () => {
     const raw = saves.get(MUSEUN_COIN_WALLET_KEY) as { coins?: number };
     const coins = raw?.coins ?? 0;
@@ -347,5 +352,54 @@ describe("무슨 코인 상점 일괄 구매", () => {
       monthlyStaminaBundle: { purchases: 2, remaining: 1, limit: 3 },
       growthLeapPackage: { owned: true },
     });
+  });
+});
+
+describe("미수령 선물이 있는 한 번짜리 상품", () => {
+  it("성장 도약 선물이 우편함에 있으면 본인 구매를 막고 코인을 차감하지 않는다", async () => {
+    coinMocks.pendingGifts.mockResolvedValue(["growth_leap_package"]);
+
+    const response = await POST(request({ itemId: "growth_leap_package" }));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ ok: false, error: "gift_pending" });
+    expect(coinMocks.spend).not.toHaveBeenCalled();
+    expect(upsertSave).not.toHaveBeenCalled();
+  });
+
+  it("전시대 선물이 우편함에 있으면 본인 구매를 막는다", async () => {
+    coinMocks.pendingGifts.mockResolvedValue([PROFILE_BADGE_STAND_ITEM_ID]);
+
+    const response = await POST(
+      request({ itemId: PROFILE_BADGE_STAND_ITEM_ID }),
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ ok: false, error: "gift_pending" });
+    expect(coinMocks.spend).not.toHaveBeenCalled();
+  });
+
+  it("다른 상품 구매는 미수령 선물과 상관없이 된다", async () => {
+    coinMocks.pendingGifts.mockResolvedValue([
+      "growth_leap_package",
+      PROFILE_BADGE_STAND_ITEM_ID,
+    ]);
+
+    expect(
+      (await POST(request({ itemId: "monthly_stamina_potion_bundle" }))).status,
+    ).toBe(200);
+    expect((await POST(request({ itemId: "rename_permit" }))).status).toBe(200);
+  });
+
+  it("상점 조회가 미수령 선물이 있는 상품을 알려 준다", async () => {
+    coinMocks.pendingGifts.mockResolvedValue(["growth_leap_package"]);
+
+    const json = await (await GET()).json();
+
+    expect(json.pendingGiftItemIds).toEqual(["growth_leap_package"]);
+    expect(coinMocks.pendingGifts).toHaveBeenCalledWith(
+      expect.anything(),
+      "u-buyer",
+    );
   });
 });

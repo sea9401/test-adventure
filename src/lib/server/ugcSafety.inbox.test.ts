@@ -65,4 +65,26 @@ describe("우편함 쪽지 신고 대상 해석", () => {
 
     expect(await resolveUgcSource("u-viewer", "inbox_message", "13")).toBeNull();
   });
+  it("상점 선물에 적은 한마디는 신고할 수 있다", async () => {
+    mocks.rows = [
+      {
+        ...inboxRow("shop_gift", { item_id: "rename_permit", quantity: 1 }),
+        message: "받아라",
+      },
+    ];
+
+    const source = await resolveUgcSource("u-viewer", "inbox_message", "14");
+
+    expect(source).toMatchObject({
+      targetUserId: "u-sender",
+      targetName: "길마",
+      contentSnapshot: "받아라",
+    });
+  });
+
+  it("한마디가 없는 상점 선물은 신고할 글이 없어 대상이 아니다", async () => {
+    mocks.rows = [inboxRow("shop_gift", { item_id: "rename_permit", quantity: 1 })];
+
+    expect(await resolveUgcSource("u-viewer", "inbox_message", "15")).toBeNull();
+  });
 });

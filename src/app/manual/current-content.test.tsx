@@ -34,6 +34,18 @@ import { OverviewContent } from "./content/overview";
 import { MANUAL_CONTENT } from "./content";
 
 describe("최신 게임 안내서 내용", () => {
+  it("무슨 코인 상점 선물의 방법과 상품별 규칙을 안내한다", () => {
+    const html = renderToStaticMarkup(<EconomyContent />);
+
+    expect(html).toContain("무슨 코인 상점 선물");
+    expect(html).toContain("우편함에서 수령해야 적용되며");
+    expect(html).toContain("보낸 선물은 취소하거나 되돌릴 수 없습니다");
+    expect(html).toContain("코인 자체는 선물할 수 없습니다");
+    expect(html).toContain("받는 모험가의 이번 달 3회에서 1회가 빠집니다");
+    expect(html).toContain("이미 구매한 모험가에게는 보낼 수 없습니다");
+    expect(html).toContain("이미 가진 모험가에게는 보낼 수 없습니다");
+  });
+
   it("월간 회복약 세트와 성장 도약 패키지의 제한·보상을 정확히 안내한다", () => {
     const html = renderToStaticMarkup(<EconomyContent />);
 

@@ -146,4 +146,36 @@ describe("추천인 등록 폼 노출", () => {
       screen.queryByLabelText("추천인의 홍보 링크 또는 코드"),
     ).toBeNull();
   });
+
+  it("추천 기록이 사라진 계정에는 진행도 완료 수를 0으로 보여주지 않는다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ ok: true }))
+        .mockResolvedValueOnce(Response.json(summaryResponse(false, true))),
+    );
+
+    const { V2ReferralView } = await import("./V2ReferralView");
+    render(createElement(V2ReferralView, { embedded: true }));
+
+    await screen.findByText(/이미 추천인 등록을 마친 계정/);
+    expect(screen.queryByText(/^\d+\/\d+ 완료$/)).toBeNull();
+  });
+
+  it("추천인을 아직 등록하지 않은 계정에는 진행도 완료 수를 그대로 보여준다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ ok: true }))
+        .mockResolvedValueOnce(Response.json(summaryResponse(false))),
+    );
+
+    const { V2ReferralView } = await import("./V2ReferralView");
+    render(createElement(V2ReferralView, { embedded: true }));
+
+    await screen.findByLabelText("추천인의 홍보 링크 또는 코드");
+    expect(screen.queryByText(/^\d+\/\d+ 완료$/)).toBeTruthy();
+  });
 });

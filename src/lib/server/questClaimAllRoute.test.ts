@@ -22,6 +22,15 @@ vi.mock("@/lib/server/savesKv", () => ({
   readSave: vi.fn(async (_tx, _uid, key: string, fallback: unknown) =>
     store.has(key) ? store.get(key) : fallback,
   ),
+  readSavesByName: vi.fn(
+    async (_tx, _uid, keyByName: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(keyByName).map(([name, key]) => [
+          name,
+          store.get(key) ?? {},
+        ]),
+      ),
+  ),
   upsertSave: vi.fn(async (_tx, _uid, key: string, value: unknown) => {
     store.set(key, value);
   }),

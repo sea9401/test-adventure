@@ -78,6 +78,9 @@ export const MODULE_BUDGETS = [
   { path: "src/app/api/rankings/route.ts", maxLines: 200 },
   // 2026-12 납품 게시판·밭 카드·상점을 별도 파일로 나눈 뒤의 크기. 새 구역은 파일로 더한다.
   { path: "src/adventure/v2/AdventurerFarmPanel.tsx", maxLines: 1_050 },
+  // 2026-12 모드별 화면 구역(강화·폭풍 개량·재련·조합·장비 선택)을 Smithy*Panel 로 나눈 뒤의
+  // 크기. 본체에는 상태와 처리 함수만 남긴다. 새 구역은 파일로 더한다.
+  { path: "src/adventure/v2/V2EnhanceView.tsx", maxLines: 1_350 },
 ];
 
 /**

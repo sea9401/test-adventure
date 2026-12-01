@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   lockSavesForUpdate,
   readSaves,
+  readSavesByName,
   upsertSaves,
   type DbExecutor,
 } from "./savesKv";
@@ -107,5 +108,48 @@ describe("savesKv multi-key helpers", () => {
     ]);
     expect(rows[0].updatedAt).toBe(rows[1].updatedAt);
     expect(onConflictDoUpdate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("readSavesByName", () => {
+  it("여러 키를 한 번의 조회로 읽어 호출부가 붙인 이름으로 돌려준다", async () => {
+    const { executor, select } = selectExecutor([
+      { key: "farm.v1", value: { stats: { harvests: 3 } } },
+      { key: "adventure-log.v2", value: { battleLosses: 1 } },
+    ]);
+
+    const result = await readSavesByName(executor, "u-1", {
+      advLogRaw: "adventure-log.v2",
+      farmRaw: "farm.v1",
+    });
+
+    expect(result).toEqual({
+      advLogRaw: { battleLosses: 1 },
+      farmRaw: { stats: { harvests: 3 } },
+    });
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+
+  it("행이 없거나 값이 null 인 키는 readSave 처럼 빈 객체로 돌려준다", async () => {
+    const { executor } = selectExecutor([{ key: "farm.v1", value: null }]);
+
+    const result = await readSavesByName(executor, "u-1", {
+      advLogRaw: "adventure-log.v2",
+      farmRaw: "farm.v1",
+    });
+
+    expect(result).toEqual({ advLogRaw: {}, farmRaw: {} });
+  });
+
+  it("요청하지 않은 키의 행은 결과에 섞지 않는다", async () => {
+    const { executor } = selectExecutor([
+      { key: "character.v2", value: { gold: 9 } },
+    ]);
+
+    const result = await readSavesByName(executor, "u-1", {
+      farmRaw: "farm.v1",
+    });
+
+    expect(result).toEqual({ farmRaw: {} });
   });
 });

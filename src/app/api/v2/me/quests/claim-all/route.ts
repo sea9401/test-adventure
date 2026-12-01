@@ -4,7 +4,7 @@ import {
   recordEconomyEventSoon,
   recordRewardFailureSoon,
 } from "@/lib/server/economyLog";
-import { lockSaveForUpdate, readSave, upsertSave } from "@/lib/server/savesKv";
+import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
 import {
   buildQuestCtx,
   assembleQuestExtras,
@@ -13,6 +13,7 @@ import {
   parseTrackedQuestId,
   GUIDE_QUESTS_KEY,
 } from "@/lib/server/v2QuestContext";
+import { readQuestJudgeSaves } from "@/lib/server/v2QuestSaves";
 import {
   V2_QUESTS,
   claimedUniqueEquipmentAcquisitionFloor,
@@ -32,16 +33,6 @@ import {
 } from "@/adventure/data/v2/v2Equipment";
 import { mintEquipInstance } from "@/adventure/data/v2/v2EquipMint";
 import { grantTitleIfMissingInTx } from "@/lib/server/grantTitle";
-import { FARM_SAVE_KEY } from "@/adventure/v2/farm";
-import { WOODCUTTING_LOG_KEY } from "@/adventure/v2/woodcuttingSession";
-import { MINING_LOG_KEY } from "@/adventure/v2/miningSession";
-import { FISHING_PROGRESS_KEY } from "@/adventure/v2/fishingProgression";
-import { EQUIPMENT_CODEX_KEY } from "@/adventure/data/v2/equipmentCodex";
-import { MASTERY_TOWER_SAVE_KEY } from "@/adventure/data/v2/masteryTower";
-import { COOKING_SAVE_KEY } from "@/adventure/v2/cooking/state";
-import { LIFE_WORKSHOP_SAVE_KEY } from "@/adventure/v2/lifeWorkshop";
-import { LIFE_REQUESTS_SAVE_KEY } from "@/adventure/v2/lifeRequests";
-import { LIFE_FIELD_RECORDS_KEY } from "@/adventure/v2/lifeFieldRecords";
 import { readLifeFieldFeatureSettings } from "@/lib/server/opsSettings";
 
 type ClaimAllScope = "tutorial" | "achievement";
@@ -97,35 +88,7 @@ export async function POST(req: Request) {
       GUIDE_QUESTS_KEY,
       {},
     );
-    const proficiencyRaw = await readSave(tx, userId, "proficiency.v2", {});
-    const advLogRaw = await readSave(tx, userId, "adventure-log.v2", {});
-    const skillsRaw = await readSave(tx, userId, "skills.v2", {});
-    const craftingRaw = await readSave(tx, userId, "crafting.v2", {});
-    const farmRaw = await readSave(tx, userId, FARM_SAVE_KEY, {});
-    const woodcuttingRaw = await readSave(tx, userId, WOODCUTTING_LOG_KEY, {});
-    const miningRaw = await readSave(tx, userId, MINING_LOG_KEY, {});
-    const fishingProgressRaw = await readSave(
-      tx,
-      userId,
-      FISHING_PROGRESS_KEY,
-      {},
-    );
-    const equipmentCodexRaw = await readSave(
-      tx,
-      userId,
-      EQUIPMENT_CODEX_KEY,
-      {},
-    );
-    const masteryTowerRaw = await readSave(
-      tx,
-      userId,
-      MASTERY_TOWER_SAVE_KEY,
-      {},
-    );
-    const cookingRaw = await readSave(tx, userId, COOKING_SAVE_KEY, {});
-    const lifeWorkshopRaw = await readSave(tx, userId, LIFE_WORKSHOP_SAVE_KEY, {});
-    const lifeRequestsRaw = await readSave(tx, userId, LIFE_REQUESTS_SAVE_KEY, {});
-    const lifeFieldRecordsRaw = await readSave(tx, userId, LIFE_FIELD_RECORDS_KEY, {});
+    const judgeSaves = await readQuestJudgeSaves(tx, userId);
     const lifeFieldFeatures = await readLifeFieldFeatureSettings(tx);
     const extras = await assembleQuestExtras(tx, userId);
     const claimed = parseClaimed(guideSave);
@@ -133,21 +96,8 @@ export async function POST(req: Request) {
 
     const ctx = buildQuestCtx({
       charRaw: charSave,
-      proficiencyRaw,
-      advLogRaw,
       equipmentRaw: equipSave,
-      skillsRaw,
-      craftingRaw,
-      farmRaw,
-      woodcuttingRaw,
-      miningRaw,
-      fishingProgressRaw,
-      equipmentCodexRaw,
-      masteryTowerRaw,
-      cookingRaw,
-      lifeWorkshopRaw,
-      lifeRequestsRaw,
-      lifeFieldRecordsRaw,
+      ...judgeSaves,
       lifeFieldMilestonesEnabled: lifeFieldFeatures.milestonesEnabled,
       uniqueAcquiredFloor,
       extras,

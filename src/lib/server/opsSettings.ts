@@ -12,6 +12,10 @@ import {
   parseRequestShapeRules,
   type RequestShapeRules,
 } from "@/lib/requestShapeProfile";
+import {
+  parseActivityAutoWatchRules,
+  type ActivityAutoWatchRules,
+} from "@/lib/activityAutoWatch";
 
 export const HOT_TIME_KEY = "hot-time.v1";
 export const HOT_TIME_SCHEDULES_KEY = "hot-time-schedules.v1";
@@ -24,6 +28,7 @@ export const LIFE_FIELD_FEATURES_KEY = "life-field-features.v1";
 export const CODEX_MASTERY_FEATURES_KEY = "codex-mastery-features.v1";
 export const FISHING_INPUT_PROFILE_KEY = "fishing-input-profile.v1";
 export const REQUEST_SHAPE_PROFILE_KEY = "request-shape-profile.v1";
+export const ACTIVITY_AUTO_WATCH_KEY = "activity-auto-watch.v1";
 
 const OPS_SETTINGS_CACHE_TTL_MS = 1_000;
 const ACTIVE_HOT_TIME_INPUTS_CACHE_KEY = "active-hot-time-inputs";
@@ -393,6 +398,16 @@ export async function readRequestShapeRules(): Promise<RequestShapeRules> {
     return parseRequestShapeRules(row?.value);
   } catch {
     return parseRequestShapeRules(null);
+  }
+}
+
+// 자동 집중 확인 규칙. 행이 없거나 읽지 못하면 아무 계정에도 걸지 않는다.
+export async function readActivityAutoWatchRules(): Promise<ActivityAutoWatchRules | null> {
+  try {
+    const row = await readSettingRow(ACTIVITY_AUTO_WATCH_KEY);
+    return parseActivityAutoWatchRules(row?.value);
+  } catch {
+    return null;
   }
 }
 

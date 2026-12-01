@@ -259,6 +259,12 @@ const ALERT_COPY: Record<string, AlertCopy> = {
     nextStep: "관리자 > 운영 현황 > 이상 행동에서 해당 계정의 요청 기록을 확인한 뒤 조치 여부를 정하세요.",
     color: 0xef4444,
   },
+  "abuse.auto_watch": {
+    title: "🔒 사람 확인 집중 적용이 자동으로 걸렸습니다",
+    description: "자동 조작으로 볼 기록이 기준 횟수만큼 쌓인 계정에 사람 확인 집중 적용이 걸렸습니다. 생활 활동의 사람 확인이 더 자주 뜰 뿐 다른 제한은 없습니다.",
+    nextStep: "관리자 > 유저 화면의 사람 확인 집중 적용에서 기간을 확인하고, 잘못 걸렸으면 해제하세요.",
+    color: 0xf97316,
+  },
   "economy.large_gold_movement": {
     title: "💰 큰 규모의 골드 이동이 반복됐습니다",
     description: `짧은 시간에 ${LARGE_GOLD_MOVEMENT_LABEL} 골드 이상의 이동이 여러 번 기록됐습니다. 정상 거래나 관리자 지급일 수도 있습니다.`,

@@ -2,6 +2,7 @@ import { and, eq, gte } from "drizzle-orm";
 import { isIP } from "node:net";
 import { db } from "@/db";
 import { abuseEvents } from "@/db/schema";
+import { applyAutoWatchIfDue } from "@/lib/server/activityAutoWatch";
 import { recordOpsSignal } from "@/lib/server/opsAlert";
 
 type AbuseEventInput = {
@@ -45,6 +46,8 @@ export async function recordAbuseEvent(entry: AbuseEventInput): Promise<void> {
       detail: entry.detail ?? null,
     });
     recordAbuseOpsSignal(entry);
+    // 방금 남긴 기록까지 세어, 운영 설정의 기준에 닿은 계정에 집중 확인을 건다.
+    void applyAutoWatchIfDue(entry);
   } catch (e) {
     console.error("[abuseLog] 기록 실패", entry.action, entry.reason, e);
   }

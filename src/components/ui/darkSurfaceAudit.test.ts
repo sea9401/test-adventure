@@ -215,6 +215,7 @@ describe("dark gameplay surface audit", () => {
       "src/adventure/v2/farmPanelShared.tsx",
       "src/adventure/v2/LifeRequestBoard.tsx",
       "src/adventure/v2/FishingView.tsx",
+      "src/adventure/v2/FishingViewParts.tsx",
       "src/adventure/v2/LifeFieldPanels.tsx",
       "src/adventure/v2/WoodcuttingView.tsx",
       "src/adventure/v2/MiningView.tsx",
@@ -249,6 +250,7 @@ describe("dark gameplay surface audit", () => {
         "src/adventure/character/GrowthShrineView.tsx",
         "src/adventure/v2/FishingDailyChallengeView.tsx",
         "src/adventure/v2/FishingView.tsx",
+        "src/adventure/v2/FishingViewParts.tsx",
         "src/adventure/rankings/RankingsView.tsx",
       ]),
     ).toEqual([]);

@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { COOKING_PUBLIC_RECIPES } from "./catalog";
+import { cookingFoodDefinition } from "./food";
 import type { CookingResponse } from "./clientTypes";
 import { CookingSignaturePanel } from "./CookingSignaturePanel";
 
@@ -21,9 +22,9 @@ function fixture(products: { crop: number; catch: number }): CookingResponse {
   return {
     cookingFoods: { [landId]: 2, [seaId]: 1, [carefulId]: 4 },
     cookingFoodDefinitions: {
-      [landId]: { recipe: land, name: `${land.name} (걸작)`, quality: "masterpiece" },
-      [seaId]: { recipe: sea, name: `${sea.name} (걸작)`, quality: "masterpiece" },
-      [carefulId]: { recipe: land, name: `${land.name} (정성작)`, quality: "careful" },
+      [landId]: cookingFoodDefinition(landId),
+      [seaId]: cookingFoodDefinition(seaId),
+      [carefulId]: cookingFoodDefinition(carefulId),
     },
     signature: { unlocked: true, role: "major", stage: 3, requiredStage: 3, products },
   } as unknown as CookingResponse;
@@ -39,6 +40,37 @@ describe("명장 요리 패널", () => {
     const seaRow = screen.getByTestId(`signature-${seaId}`);
     expect(within(seaRow).getByText(/명장 어획 1개 필요 · 보유 0/)).toBeTruthy();
     expect((within(seaRow).getByRole("button", { name: "명장 요리로" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // 건의 #899 — 명장 작물을 쓰기 전에 얼마나 오르는지 볼 수 없었다.
+  it("걸작일 때와 명장으로 만든 뒤의 효과·지속 시간을 나란히 보여 준다", () => {
+    // 말랑 우유 푸딩(사냥 골드 10%·LUK 6), 전문 +5%: 걸작 125% → 명장 140%.
+    const puddingId = "food2:branch_baking_steamed_1:masterpiece:o0:s5";
+    const data = {
+      ...fixture({ crop: 1, catch: 0 }),
+      cookingFoods: { [puddingId]: 5 },
+      cookingFoodDefinitions: { [puddingId]: cookingFoodDefinition(puddingId) },
+    } as unknown as CookingResponse;
+    render(<CookingSignaturePanel data={data} busy={false} mutate={vi.fn()} />);
+    const row = screen.getByTestId(`signature-${puddingId}`);
+    expect(within(row).getByTestId("signature-before").textContent).toBe("지금 LUK +8 · 사냥 골드 +12.5% · 12시간");
+    expect(within(row).getByTestId("signature-after").textContent).toBe("명장 LUK +8 · 사냥 골드 +14% · 24시간");
+    expect(within(row).queryByText(/지속 시간만 늘어납니다/)).toBeNull();
+  });
+
+  it("수치가 상한에 걸려 오르지 않는 요리는 지속 시간만 늘어난다고 알린다", () => {
+    // 대제빵사의 축복빵(사냥 골드 15%)은 일반 품질부터 상한 15%다.
+    const loafId = "food2:grand_bakers_loaf:masterpiece:o0:s0";
+    const data = {
+      ...fixture({ crop: 1, catch: 0 }),
+      cookingFoods: { [loafId]: 1 },
+      cookingFoodDefinitions: { [loafId]: cookingFoodDefinition(loafId) },
+    } as unknown as CookingResponse;
+    render(<CookingSignaturePanel data={data} busy={false} mutate={vi.fn()} />);
+    const row = screen.getByTestId(`signature-${loafId}`);
+    expect(within(row).getByTestId("signature-before").textContent).toBe("지금 사냥 골드 +15% · 12시간");
+    expect(within(row).getByTestId("signature-after").textContent).toBe("명장 사냥 골드 +15% · 24시간");
+    expect(within(row).getByText("효과 수치는 같고 지속 시간만 늘어납니다.")).toBeTruthy();
   });
 
   it("버튼을 누르면 명장 요리 만들기를 요청한다", () => {

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   updatePreferences: vi.fn(async () => undefined),
   refreshGameState: vi.fn(async () => undefined),
+  refreshDashboard: vi.fn(async () => undefined),
+  widgetOrder: ["stamina"] as string[],
+  lifeRenown: 0,
 }));
 
 vi.mock("./AdventureDashboardProvider", () => ({
@@ -14,7 +17,7 @@ vi.mock("./AdventureDashboardProvider", () => ({
       serverNow: 1,
       preferences: {
         version: 1,
-        widgetOrder: ["stamina"],
+        widgetOrder: mocks.widgetOrder,
         hiddenWidgetIds: [],
         characterExpanded: false,
         activityEnabled: {},
@@ -23,10 +26,11 @@ vi.mock("./AdventureDashboardProvider", () => ({
       activities: [],
       summary: { completed: 0, total: 0, actionableCount: 0 },
       notifications: { tabs: {}, paths: {} },
+      lifeRenown: mocks.lifeRenown,
     },
     loading: false,
     error: null,
-    refresh: vi.fn(async () => undefined),
+    refresh: mocks.refreshDashboard,
     updatePreferences: mocks.updatePreferences,
   }),
 }));
@@ -51,6 +55,12 @@ vi.mock("./fetchGameState", () => ({
   ),
 }));
 
+vi.mock("./lifeCollectAll", () => ({
+  runLifeCollectAll: vi.fn(async () => [
+    { area: "gathering", tone: "ok", text: "자동 채광: 철광석 +430. 철 광맥에서 다시 시작했습니다." },
+  ]),
+}));
+
 vi.mock("./AdventureActivityChecklist", () => ({
   AdventureActivityChecklist: () => <div>활동</div>,
 }));
@@ -62,8 +72,13 @@ vi.mock("./AdventureRankingPreview", () => ({ AdventureRankingPreview: () => <di
 import { V2AdventureHome } from "./V2AdventureHome";
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   mocks.updatePreferences.mockClear();
+  mocks.refreshGameState.mockClear();
+  mocks.refreshDashboard.mockClear();
+  mocks.widgetOrder = ["stamina"];
+  mocks.lifeRenown = 0;
 });
 
 describe("V2AdventureHome 스태미나 위젯", () => {
@@ -78,5 +93,23 @@ describe("V2AdventureHome 스태미나 위젯", () => {
     expect(screen.getByText("홈 스태미나 바")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "홈 편집" })).toBeNull();
     expect(screen.queryByRole("button", { name: "스태미나 숨기기" })).toBeNull();
+  });
+});
+
+describe("V2AdventureHome 생활 한 번에 정산", () => {
+  it("정산이 끝나면 상단 자동 채집 표시가 보는 게임 상태도 다시 불러온다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ ok: true }))),
+    );
+    mocks.widgetOrder = ["life_collect"];
+    mocks.lifeRenown = 30;
+
+    render(<V2AdventureHome />);
+    fireEvent.click(screen.getByRole("button", { name: "한 번에 정산" }));
+
+    await screen.findByRole("list", { name: "정산 결과" });
+    await waitFor(() => expect(mocks.refreshDashboard).toHaveBeenCalledTimes(1));
+    expect(mocks.refreshGameState).toHaveBeenCalledTimes(1);
   });
 });

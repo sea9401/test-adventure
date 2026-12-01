@@ -39,6 +39,7 @@ import {
 import {
   STAMINA_POTIONS_KEY,
   grantStaminaPotions,
+  staminaPotionCount,
 } from "@/adventure/v2/staminaPotions";
 
 type CharacterSave = {
@@ -222,6 +223,7 @@ export async function POST(req: Request) {
             profileBadgeStandOwned: ownsProfileBadgeStand(character),
             delivery: item.delivery,
             duplicate: true as const,
+            staminaPotions: staminaPotionCount(currentPotions),
             ...growthLeapShopView(growthLeap, now),
           },
         };
@@ -250,6 +252,8 @@ export async function POST(req: Request) {
           cosmetics: parseMuseunCosmetics(character.museunCosmetics),
           profileBadgeStandOwned: ownsProfileBadgeStand(character),
           delivery: item.delivery,
+          // 화면이 가진 회복약 보유 수를 새로고침 없이 고치도록 지급 뒤 총수량을 돌려준다.
+          staminaPotions: potions.count,
           ...growthLeapShopView(purchase.state, now),
         },
       };

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowRight,
@@ -27,6 +27,7 @@ import {
   ADVENTURE_SUPPORT_PASS,
   PREMIUM_ADVENTURE_SUPPORT_PASS,
 } from "@/adventure/data/v2/adventureSupport";
+import { GameResourceContext } from "./GameResourceContext";
 import { MuseunCoinCheckout } from "./MuseunCoinCheckout";
 import { CoinShopGiftDialog } from "./CoinShopGiftDialog";
 import { Card } from "@/components/ui/Card";
@@ -356,6 +357,9 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
     SHOP_ITEM_GROUPS.find((group) => group.id === groupId) ??
     SHOP_ITEM_GROUPS[0];
   const { notifySystem } = useSystemToast();
+  // 회복약 묶음을 사면 스태미나 바와 사용 창이 보는 보유 수도 같이 고친다.
+  const applyResourcePatch =
+    useContext(GameResourceContext)?.applyResourcePatch;
 
   useEffect(() => {
     let alive = true;
@@ -416,6 +420,7 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
         monthlyStaminaBundle?: LimitedBundleShopState["monthlyStaminaBundle"];
         growthLeapPackage?: LimitedBundleShopState["growthLeapPackage"];
         delivery?: "inventory" | "entitlement" | "permanent" | "bundle";
+        staminaPotions?: number;
       } | null;
       if (!res.ok || !data?.ok) {
         const errorMessage =
@@ -442,6 +447,9 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
       setCashItems(data.cashItems ?? {});
       setCosmetics(parseMuseunCosmetics(data.cosmetics));
       setProfileBadgeStandOwned(data.profileBadgeStandOwned === true);
+      if (typeof data.staminaPotions === "number") {
+        applyResourcePatch?.({ staminaPotions: data.staminaPotions });
+      }
       if (data.monthlyStaminaBundle && data.growthLeapPackage) {
         setLimitedBundles({
           monthlyStaminaBundle: data.monthlyStaminaBundle,

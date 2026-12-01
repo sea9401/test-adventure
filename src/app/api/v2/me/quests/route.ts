@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { ensureUser } from "@/lib/server/ensureUser";
-import { readSave, upsertSave } from "@/lib/server/savesKv";
+import { readSavesByName, upsertSave } from "@/lib/server/savesKv";
 import {
   buildQuestCtx,
   buildRepeatSignals,
@@ -10,6 +10,7 @@ import {
   GUIDE_QUESTS_KEY,
   REPEAT_QUESTS_KEY,
 } from "@/lib/server/v2QuestContext";
+import { readQuestJudgeSaves } from "@/lib/server/v2QuestSaves";
 import {
   deriveQuestViews,
   currentGuideQuest,
@@ -32,17 +33,7 @@ import {
 import {
   FARM_DAILY_QUEST_SEED_POUCH_NAME,
   FARM_DAILY_QUEST_SEED_REWARD,
-  FARM_SAVE_KEY,
 } from "@/adventure/v2/farm";
-import { WOODCUTTING_LOG_KEY } from "@/adventure/v2/woodcuttingSession";
-import { MINING_LOG_KEY } from "@/adventure/v2/miningSession";
-import { FISHING_PROGRESS_KEY } from "@/adventure/v2/fishingProgression";
-import { EQUIPMENT_CODEX_KEY } from "@/adventure/data/v2/equipmentCodex";
-import { MASTERY_TOWER_SAVE_KEY } from "@/adventure/data/v2/masteryTower";
-import { COOKING_SAVE_KEY } from "@/adventure/v2/cooking/state";
-import { LIFE_WORKSHOP_SAVE_KEY } from "@/adventure/v2/lifeWorkshop";
-import { LIFE_REQUESTS_SAVE_KEY } from "@/adventure/v2/lifeRequests";
-import { LIFE_FIELD_RECORDS_KEY } from "@/adventure/v2/lifeFieldRecords";
 import { readLifeFieldFeatureSettings } from "@/lib/server/opsSettings";
 import { deriveMonsterHuntCodex } from "@/adventure/data/v2/monsterHuntCodex";
 import {
@@ -64,15 +55,26 @@ export async function GET() {
     return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
 
-  const [
-    charRaw,
+  // 세이브는 두 번의 조회로 읽는다: 이 화면만 쓰는 다섯 키, 그리고 수령 라우트와 같이 쓰는
+  // 판정 재료 묶음.
+  const [ownSaves, judgeSaves, lifeFieldFeatures, extras] = await Promise.all([
+    readSavesByName(db, userId, {
+      charRaw: "character.v2",
+      equipmentRaw: "equipment.v2",
+      guideRaw: GUIDE_QUESTS_KEY,
+      repeatRaw: REPEAT_QUESTS_KEY,
+      growthLeapRaw: GROWTH_LEAP_SAVE_KEY,
+    }),
+    readQuestJudgeSaves(db, userId),
+    readLifeFieldFeatureSettings(),
+    assembleQuestExtras(db, userId),
+  ]);
+  const { charRaw, equipmentRaw, guideRaw, repeatRaw, growthLeapRaw } = ownSaves;
+  const {
     proficiencyRaw,
     advLogRaw,
-    equipmentRaw,
     skillsRaw,
     craftingRaw,
-    guideRaw,
-    repeatRaw,
     farmRaw,
     woodcuttingRaw,
     miningRaw,
@@ -83,32 +85,7 @@ export async function GET() {
     lifeWorkshopRaw,
     lifeRequestsRaw,
     lifeFieldRecordsRaw,
-    growthLeapRaw,
-    lifeFieldFeatures,
-    extras,
-  ] = await Promise.all([
-    readSave(db, userId, "character.v2", {}),
-    readSave(db, userId, "proficiency.v2", {}),
-    readSave(db, userId, "adventure-log.v2", {}),
-    readSave(db, userId, "equipment.v2", {}),
-    readSave(db, userId, "skills.v2", {}),
-    readSave(db, userId, "crafting.v2", {}),
-    readSave(db, userId, GUIDE_QUESTS_KEY, {}),
-    readSave(db, userId, REPEAT_QUESTS_KEY, {}),
-    readSave(db, userId, FARM_SAVE_KEY, {}),
-    readSave(db, userId, WOODCUTTING_LOG_KEY, {}),
-    readSave(db, userId, MINING_LOG_KEY, {}),
-    readSave(db, userId, FISHING_PROGRESS_KEY, {}),
-    readSave(db, userId, EQUIPMENT_CODEX_KEY, {}),
-    readSave(db, userId, MASTERY_TOWER_SAVE_KEY, {}),
-    readSave(db, userId, COOKING_SAVE_KEY, {}),
-    readSave(db, userId, LIFE_WORKSHOP_SAVE_KEY, {}),
-    readSave(db, userId, LIFE_REQUESTS_SAVE_KEY, {}),
-    readSave(db, userId, LIFE_FIELD_RECORDS_KEY, {}),
-    readSave(db, userId, GROWTH_LEAP_SAVE_KEY, {}),
-    readLifeFieldFeatureSettings(),
-    assembleQuestExtras(db, userId),
-  ]);
+  } = judgeSaves;
 
   const claimed = parseClaimed(guideRaw);
   const uniqueAcquiredFloor = claimedUniqueEquipmentAcquisitionFloor(claimed);

@@ -10,9 +10,6 @@ import {
   deriveRepeatBundle,
   parseRepeatSave,
 } from "@/adventure/data/v2/v2RepeatQuests";
-import { FARM_SAVE_KEY } from "@/adventure/v2/farm";
-import { MINING_LOG_KEY } from "@/adventure/v2/miningSession";
-import { WOODCUTTING_LOG_KEY } from "@/adventure/v2/woodcuttingSession";
 import { readSave } from "@/lib/server/savesKv";
 import {
   assembleQuestExtras,
@@ -20,6 +17,7 @@ import {
   REPEAT_QUESTS_KEY,
   rolloverRepeatQuestsBeforeProgress,
 } from "@/lib/server/v2QuestContext";
+import { readRepeatSignalSaves } from "@/lib/server/v2QuestSaves";
 
 export async function readWinterDailyProgress(
   userId: string,
@@ -28,18 +26,12 @@ export async function readWinterDailyProgress(
   return db.transaction(async (tx) => {
     await rolloverRepeatQuestsBeforeProgress(tx, userId, now);
     const repeatRaw = await readSave<unknown>(tx, userId, REPEAT_QUESTS_KEY, {});
-    const advLogRaw = await readSave(tx, userId, "adventure-log.v2", {});
-    const farmRaw = await readSave(tx, userId, FARM_SAVE_KEY, {});
-    const woodcuttingRaw = await readSave(tx, userId, WOODCUTTING_LOG_KEY, {});
-    const miningRaw = await readSave(tx, userId, MINING_LOG_KEY, {});
-    const craftingRaw = await readSave(tx, userId, "crafting.v2", {});
+    const { advLogRaw, ...signalSaves } = await readRepeatSignalSaves(
+      tx,
+      userId,
+    );
     const extras = await assembleQuestExtras(tx, userId);
-    const signals = buildRepeatSignals(advLogRaw, extras, {
-      farmRaw,
-      woodcuttingRaw,
-      miningRaw,
-      craftingRaw,
-    });
+    const signals = buildRepeatSignals(advLogRaw, extras, signalSaves);
     const save = parseRepeatSave(repeatRaw);
     return {
       completedDailyQuests: deriveRepeatBundle(save, signals, "daily").completed,

@@ -73,6 +73,9 @@ export const MODULE_BUDGETS = [
   { path: "src/adventure/v2/V2CodexView.tsx", maxLines: 1_619 },
   { path: "src/components/ChatPanel.tsx", maxLines: 1_294 },
   { path: "src/app/api/v2/me/state/route.ts", maxLines: 762 },
+  // 2026-12 지표별 조회를 src/lib/server/rankings/ 로 나눈 뒤의 크기. 새 지표의 조회는
+  // 그 폴더에 파일로 더하고, 이 라우트에는 분기 한 줄만 둔다.
+  { path: "src/app/api/rankings/route.ts", maxLines: 200 },
 ];
 
 /**

@@ -73,6 +73,9 @@ export const MODULE_BUDGETS = [
   { path: "src/adventure/v2/V2CodexView.tsx", maxLines: 1_619 },
   { path: "src/components/ChatPanel.tsx", maxLines: 1_294 },
   { path: "src/app/api/v2/me/state/route.ts", maxLines: 762 },
+  // 2026-12 모드별 화면 구역(강화·폭풍 개량·재련·조합·장비 선택)을 Smithy*Panel 로 나눈 뒤의
+  // 크기. 본체에는 상태와 처리 함수만 남긴다. 새 구역은 파일로 더한다.
+  { path: "src/adventure/v2/V2EnhanceView.tsx", maxLines: 1_350 },
 ];
 
 /**

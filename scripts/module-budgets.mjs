@@ -76,6 +76,8 @@ export const MODULE_BUDGETS = [
   // 2026-12 지표별 조회를 src/lib/server/rankings/ 로 나눈 뒤의 크기. 새 지표의 조회는
   // 그 폴더에 파일로 더하고, 이 라우트에는 분기 한 줄만 둔다.
   { path: "src/app/api/rankings/route.ts", maxLines: 200 },
+  // 2026-12 납품 게시판·밭 카드·상점을 별도 파일로 나눈 뒤의 크기. 새 구역은 파일로 더한다.
+  { path: "src/adventure/v2/AdventurerFarmPanel.tsx", maxLines: 1_050 },
 ];
 
 /**

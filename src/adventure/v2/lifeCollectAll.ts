@@ -176,7 +176,9 @@ async function collectFarm(request: Request): Promise<LifeCollectLine> {
 
 async function collectRanch(request: Request): Promise<LifeCollectLine> {
   const collected = (await call(request, "/api/v2/farm/ranch/collect", {})).ok;
-  const fed = (await call(request, "/api/v2/farm/ranch/feed", { slotId: "all", amount: 0 })).ok;
+  // 모두 채우기는 채울 칸이 없어도 성공으로 답한다. 실제로 쓴 사료가 있을 때만 채웠다고 알린다.
+  const feed = await call(request, "/api/v2/farm/ranch/feed", { slotId: "all", amount: 0 });
+  const fed = feed.ok && Number((feed.json.ranchFeedResult as Json | undefined)?.amount) > 0;
   const text = collected
     ? fed
       ? "목장: 산물을 수거하고 사료를 채웠습니다."

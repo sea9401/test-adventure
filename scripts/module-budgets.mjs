@@ -24,7 +24,8 @@ export const MODULE_BUDGETS = [
   { path: "src/adventure/v2/combat/engine-pvp.ts", maxLines: 360 },
   { path: "src/adventure/v2/combat/engine.pveOperations.ts", maxLines: 1_180 },
   { path: "src/adventure/v2/combat/engine.playerSkills.ts", maxLines: 1_730 },
-  { path: "src/adventure/v2/combat/engine.enemySkills.ts", maxLines: 911 },
+  { path: "src/adventure/v2/combat/engine.enemySkills.ts", maxLines: 500 },
+  { path: "src/adventure/v2/combat/engine.enemySkillDefense.ts", maxLines: 530 },
   { path: "src/adventure/v2/combat/engine.pvpOperations.ts", maxLines: 1_820 },
   { path: "src/adventure/v2/combat/engine.pvpSkills.ts", maxLines: 2_280 },
   { path: "src/adventure/v2/combat/engine.pvpSkillInput.ts", maxLines: 195 },
@@ -49,7 +50,7 @@ export const MODULE_BUDGETS = [
   { path: "src/app/api/v2/dungeon/hunt/huntExecution.ts", maxLines: 1_280 },
   { path: "src/app/api/v2/dungeon/hunt/huntRequest.ts", maxLines: 400 },
   { path: "src/lib/server/derivePlayerCombatV2.ts", maxLines: 100 },
-  { path: "src/lib/server/derivePlayerCombatV2Pure.ts", maxLines: 980 },
+  { path: "src/lib/server/derivePlayerCombatV2Pure.ts", maxLines: 830 },
   { path: "src/app/api/v2/dungeon/hunt/huntLocations.ts", maxLines: 30 },
   { path: "src/admin/tabs/OpsDashboardTab.tsx", maxLines: 435 },
   { path: "src/admin/tabs/OpsDashboardHotTime.tsx", maxLines: 505 },
@@ -58,7 +59,7 @@ export const MODULE_BUDGETS = [
   { path: "src/admin/tabs/OpsDashboardSettings.tsx", maxLines: 340 },
   { path: "src/admin/tabs/OpsDashboardSummary.tsx", maxLines: 105 },
   { path: "src/admin/tabs/OpsDashboardUi.tsx", maxLines: 295 },
-  { path: "src/adventure/v2/FishingView.tsx", maxLines: 950 },
+  { path: "src/adventure/v2/FishingView.tsx", maxLines: 660 },
   { path: "src/adventure/v2/FishingCanvas.tsx", maxLines: 245 },
   { path: "src/adventure/v2/fishingCanvasDrawing.ts", maxLines: 895 },
   { path: "src/app/api/v2/grid-dungeon/route.ts", maxLines: 560 },
@@ -73,6 +74,14 @@ export const MODULE_BUDGETS = [
   { path: "src/adventure/v2/V2CodexView.tsx", maxLines: 1_619 },
   { path: "src/components/ChatPanel.tsx", maxLines: 1_294 },
   { path: "src/app/api/v2/me/state/route.ts", maxLines: 762 },
+  // 2026-12 지표별 조회를 src/lib/server/rankings/ 로 나눈 뒤의 크기. 새 지표의 조회는
+  // 그 폴더에 파일로 더하고, 이 라우트에는 분기 한 줄만 둔다.
+  { path: "src/app/api/rankings/route.ts", maxLines: 200 },
+  // 2026-12 납품 게시판·밭 카드·상점을 별도 파일로 나눈 뒤의 크기. 새 구역은 파일로 더한다.
+  { path: "src/adventure/v2/AdventurerFarmPanel.tsx", maxLines: 1_050 },
+  // 2026-12 모드별 화면 구역(강화·폭풍 개량·재련·조합·장비 선택)을 Smithy*Panel 로 나눈 뒤의
+  // 크기. 본체에는 상태와 처리 함수만 남긴다. 새 구역은 파일로 더한다.
+  { path: "src/adventure/v2/V2EnhanceView.tsx", maxLines: 1_350 },
 ];
 
 /**

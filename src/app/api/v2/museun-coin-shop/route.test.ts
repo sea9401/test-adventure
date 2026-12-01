@@ -271,6 +271,7 @@ describe("무슨 코인 상점 일괄 구매", () => {
       coins: 2_700,
       delivery: "bundle",
       monthlyStaminaBundle: { purchases: 1, remaining: 2, limit: 3 },
+      staminaPotions: 20,
     });
     expect(saves.get(STAMINA_POTIONS_KEY)).toEqual({
       count: 20,
@@ -313,6 +314,7 @@ describe("무슨 코인 상점 일괄 구매", () => {
       delivery: "bundle",
       growthLeapPackage: { owned: true },
       cashItems: { chroma_name_box: 3, profile_border_box: 1 },
+      staminaPotions: 30,
     });
     expect(saves.get(STAMINA_POTIONS_KEY)).toEqual({
       count: 30,

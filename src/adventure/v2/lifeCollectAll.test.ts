@@ -53,7 +53,7 @@ describe("runLifeCollectAll", () => {
       "POST /api/v2/farm/harvest": () => ({ json: { ok: true, result: { farmingXpGained: 20, seedReturned: 0 } } }),
       "POST /api/v2/farm/plant": () => ({ json: { ok: true, result: { planted: 1, stoppedError: null } } }),
       "POST /api/v2/farm/ranch/collect": () => ({ json: { ok: true } }),
-      "POST /api/v2/farm/ranch/feed": () => ({ json: { ok: true } }),
+      "POST /api/v2/farm/ranch/feed": () => ({ json: { ok: true, ranchFeedResult: { slotId: "all", amount: 3, feedRemaining: 10 } } }),
     });
 
     const lines = await runLifeCollectAll(request);
@@ -74,6 +74,30 @@ describe("runLifeCollectAll", () => {
       { area: "farm", tone: "ok", text: "밭: 1칸을 수확하고 1칸에 다시 심었습니다. 농사 XP +20." },
       { area: "ranch", tone: "ok", text: "목장: 산물을 수거하고 사료를 채웠습니다." },
     ]);
+  });
+
+  it("사료를 채울 칸이 없으면 서버가 0개로 답해도 채웠다고 하지 않는다", async () => {
+    const idle = {
+      "GET /api/v2/mining/status": () => ({ json: { ok: true, serverNow: NOW, activeAutoActivity: null, autoSession: null } }),
+      "GET /api/v2/farm": () => ({ json: idleFarm }),
+      // 모두 채우기는 채울 칸이 없어도 성공으로 답하고 쓴 사료 수만 0으로 준다.
+      "POST /api/v2/farm/ranch/feed": () => ({ json: { ok: true, ranchFeedResult: { slotId: "all", amount: 0, feedRemaining: 25 } } }),
+    };
+    const nothing = await runLifeCollectAll(
+      fakeRequest({
+        ...idle,
+        "POST /api/v2/farm/ranch/collect": () => ({ status: 409, json: { ok: false, error: "nothing_to_collect" } }),
+      }).request,
+    );
+    expect(nothing[2]).toEqual({ area: "ranch", tone: "info", text: "목장: 수거하거나 채울 것이 없습니다." });
+
+    const collectedOnly = await runLifeCollectAll(
+      fakeRequest({
+        ...idle,
+        "POST /api/v2/farm/ranch/collect": () => ({ json: { ok: true } }),
+      }).request,
+    );
+    expect(collectedOnly[2]).toEqual({ area: "ranch", tone: "ok", text: "목장: 산물을 수거했습니다." });
   });
 
   it("자동 벌목이 돌고 있으면 벌목 상태를 읽고, 아직 진행 중이면 건드리지 않는다", async () => {

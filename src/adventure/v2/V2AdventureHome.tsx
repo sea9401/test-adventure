@@ -229,7 +229,13 @@ export function V2AdventureHome() {
       />
     ),
     life_collect: lifePerkUnlocked(snapshot?.lifeRenown ?? 0, "collect_all") ? (
-      <LifeCollectAllCard onDone={() => void refreshDashboard()} />
+      <LifeCollectAllCard
+        onDone={() => {
+          void refreshDashboard();
+          // 화면 위 자동 채집 표시는 게임 상태를 보므로, 정산·재시작한 결과를 다시 불러온다.
+          void refreshGameState();
+        }}
+      />
     ) : null,
     quest_rewards: <GuideQuestBanner />,
     hot_time: state?.hotTime ? <HotTimeBanner hotTime={state.hotTime} /> : null,

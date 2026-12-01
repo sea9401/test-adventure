@@ -6,10 +6,33 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { LIFE_MAJOR_PRODUCTS } from "../lifeMajorProducts";
 import { LIFE_MAJOR_CHANGE_COOLDOWN_MS, LIFE_RECORD_PATH } from "../lifeMajorRules";
-import type { CookingFoodId } from "./foodShared";
+import {
+  COOKING_BUFF_DURATION_MS,
+  COOKING_SIGNATURE_DURATION_MULTIPLIER,
+  cookingEffectText,
+  scaleCookingEffect,
+  type CookingFoodDefinition,
+  type CookingFoodId,
+} from "./foodShared";
 import type { CookingMutation, CookingResponse } from "./clientTypes";
 
 const COOLDOWN_DAYS = LIFE_MAJOR_CHANGE_COOLDOWN_MS / 86_400_000;
+const HOUR_MS = 3_600_000;
+const SIGNATURE_HOURS = (COOKING_BUFF_DURATION_MS * COOKING_SIGNATURE_DURATION_MULTIPLIER) / HOUR_MS;
+
+// 명장으로 만들기 전후의 효과. 명장 산물은 귀한데 얼마나 오르는지 미리 볼 수 없었다(건의 #899).
+// 상한에 걸린 요리는 수치가 그대로라 그 점도 알린다.
+function signaturePreview(food: CookingFoodDefinition) {
+  const before = cookingEffectText(food.effect);
+  const after = cookingEffectText(
+    scaleCookingEffect(food.recipe.effect, {
+      quality: "signature",
+      originator: food.originator,
+      specialtyBonusPct: food.specialtyBonusPct,
+    }),
+  );
+  return { before, after, beforeHours: food.durationMs / HOUR_MS, unchanged: before === after };
+}
 
 // 잠겨 있을 때 지금 상태와 여는 방법. 부전공은 단계가 충분해도 만들 수 없다.
 function lockedMessage({ role, stage }: CookingResponse["signature"]): string {
@@ -44,7 +67,7 @@ export function CookingSignaturePanel({ data, busy, mutate }: {
           명장 요리
         </h2>
         <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
-          걸작 요리 1개와 명장 산물 1개로 효과가 더 크고 24시간 지속되는 명장 요리를 만듭니다.
+          걸작 요리 1개와 명장 산물 1개로 효과가 더 크고 {SIGNATURE_HOURS}시간 지속되는 명장 요리를 만듭니다.
         </p>
       </div>
       {!data.signature.unlocked ? (
@@ -65,6 +88,7 @@ export function CookingSignaturePanel({ data, busy, mutate }: {
             const seafood = food.recipe.field === "seafood";
             const product = seafood ? LIFE_MAJOR_PRODUCTS.fishing : LIFE_MAJOR_PRODUCTS.farming;
             const heldProduct = seafood ? data.signature.products.catch : data.signature.products.crop;
+            const preview = signaturePreview(food);
             return (
               <li key={id} data-testid={`signature-${id}`} className={`${SURFACE_INSET} flex items-center gap-3 p-3`}>
                 <div className="min-w-0 flex-1">
@@ -72,6 +96,17 @@ export function CookingSignaturePanel({ data, busy, mutate }: {
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     보유 {count}개 · {product.name} 1개 필요 · 보유 {heldProduct}
                   </p>
+                  <p data-testid="signature-before" className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+                    <span className="font-semibold">지금</span> {preview.before} · {preview.beforeHours}시간
+                  </p>
+                  <p data-testid="signature-after" className="text-xs text-amber-700 dark:text-amber-300">
+                    <span className="font-semibold">명장</span> {preview.after} · {SIGNATURE_HOURS}시간
+                  </p>
+                  {preview.unchanged && (
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      효과 수치는 같고 지속 시간만 늘어납니다.
+                    </p>
+                  )}
                 </div>
                 <Button
                   size="sm"

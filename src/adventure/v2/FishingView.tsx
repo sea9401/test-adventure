@@ -1,52 +1,58 @@
 "use client";
 
-import { FISH_TIERS, FISH_TOTAL, formatFishSize, type FishTier } from "@/adventure/data/v2/fish";
-import { FISHING_SPOT_DIFFICULTY_LABEL, type FishingSpot } from "@/adventure/data/v2/fishingSpots";
-import { MULTTAE_BY_ID, multtaeAt, type MulttaeConditionId } from "@/adventure/data/v2/multtae";
+import {
+  FISH_TIERS,
+  FISH_TOTAL,
+  formatFishSize,
+} from "@/adventure/data/v2/fish";
+import {
+  MULTTAE_BY_ID,
+  multtaeAt,
+  type MulttaeConditionId,
+} from "@/adventure/data/v2/multtae";
 import { ActivityVerificationGate } from "./ActivityVerificationGate";
-import type { AutoGatheringActivity } from "./autoGathering";
 import { FishIcon } from "./FishIcon";
 import { FishingResultScene, FishingSceneCanvas } from "./FishingCanvas";
-import { FishingCatchItemIcon } from "./FishingCatchItemIcon";
-import type { FishingProgressNotice } from "./fishingChallengeProgress";
 import { FishingDailyCatchChecklist } from "./FishingDailyCatchChecklist";
 import { triggerFishingBiteHaptic } from "./fishingHaptics";
-import {
-  FISHING_LURES,
-  FISHING_RODS,
-  fishingSizeBonusLabels,
-  formatFishingBonusPercent,
-  type FishingProgressionView,
-} from "./fishingProgression";
-import { fishingRewardSummaryLabels } from "./fishingRewardSummary";
-import type { DiningXpBonus } from "./diningXpBonus";
-import type { MasterProductGain } from "./masterProductGain";
+import { FISHING_LURES, FISHING_RODS } from "./fishingProgression";
 import { REACTION_WINDOW_MS } from "./fishingSession";
-import {
-  fishingCatchItemChancePct,
-  isFishingCatchItemId,
-  type FishingCatchItemDailyProgress,
-} from "./fishingStock";
 import { FishingSubTabs } from "./FishingSubTabs";
 import { GameIcon } from "./GameIcon";
 import { LifeFieldEnvironmentCard } from "./LifeFieldPanels";
 import { LifeLevelMilestoneNotice } from "./LifeLevelMilestoneNotice";
-import { MulttaeBadge } from "./MulttaeBadge";
 import { ProductionJobAdvanceNotice } from "./ProductionJobAdvanceNotice";
 import {
   ActivityVerificationRequiredError,
   useActivityCooldown,
-  type ActivityVerificationChallenge,
-  type ActivityVerificationSubmission,
 } from "./useActivityVerification";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
-import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
+import { SURFACE_CARD } from "@/components/ui/surfaces";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acceptManualInput } from "@/lib/inputTrust";
 import { LifeFestivalBadge } from "./LifeFestivalBadge";
 import { LifeMajorBadge } from "./LifeMajorBadge";
 import { sharedNetworkLimitMessage } from "./sharedNetworkLimit";
-import { fishingCastBlockLabel, fishingCastErrorMessage } from "./fishingCastBlock";
+import {
+  fishingCastBlockLabel,
+  fishingCastErrorMessage,
+} from "./fishingCastBlock";
+import {
+  type ReelOutcome,
+  type FishingHandlers,
+  type FishingPhase,
+  isFishingActivePhase,
+  fishingTapAction,
+} from "./fishingViewTypes";
+import {
+  FishingStatusStrip,
+  reactionGrade,
+  TIER_REVEAL,
+  levelBonusLabels,
+  CatchRewardSummary,
+  ChallengeProgressSummary,
+  missMessage,
+} from "./FishingViewParts";
 
 // 완전 수동·반응형 낚시 미니게임 UI.
 //
@@ -54,134 +60,16 @@ import { fishingCastBlockLabel, fishingCastErrorMessage } from "./fishingCastBlo
 // 표현/상호작용만 담당하고 서버 권위 판정은 주입된 cast/reel 콜백이 한다 —
 // 실게임(useFishing)은 API 를, /dev 하니스는 로컬 mock 을 주입한다(로그인·DB 없이 QA).
 
-export type FishingDailyCatchCoins = {
-  earned: number;
-  cap: number;
-};
-
-
-export type CastOutcome = {
-  castId: string;
-  biteDelayMs: number;
-  dailyCatchCoins?: FishingDailyCatchCoins;
-};
-
-
-export type ReelOutcome =
-  | {
-      caught: true;
-      fishId: string;
-      name: string;
-      tier: FishTier;
-      size: number;
-      isNewSpecies: boolean;
-      isPersonalBest: boolean;
-      prevBest: number;
-      codexCount: number;
-      /** 이번 챔질로 받은 낚시 코인(티어 소량·일일 상한 도달 시 0). */
-      coinsGained?: number;
-      /** 어종과 별도로 공동 식재료 보관함에 적립된 티어별 어획물. */
-      catchItem?: {
-        id: string;
-        name: string;
-        icon: string;
-        quantity: number;
-        balance: number;
-        dailyAwarded: number;
-        dailyCap: number;
-      };
-      catchItemStatus?: "awarded" | "roll_miss" | "daily_cap";
-      catchItemDaily?: FishingCatchItemDailyProgress;
-      /** 오늘 챔질로 획득한 낚시 코인 진행도. */
-      dailyCatchCoins?: FishingDailyCatchCoins;
-      /** 낚시 레벨 상승으로 받은 별도 낚시 코인 보상. */
-      levelRewardCoins?: number;
-      /** 성공한 챔질로 얻은 낚시 콘텐츠 진행 경험치. */
-      fishingXpGained?: number;
-      fishingLevel?: number;
-      fishingLevelUp?: boolean;
-      fishingCatches?: number;
-      /** 이번 챔질로 오른 실제 낚시 직업 숙련도와 증가 후 누적값. */
-      masteryGained?: number;
-      masteryAfter?: number | null;
-      /** 낚시 전공으로 이번 챔질에 얻은 명장 어획. */
-      masterProduct?: MasterProductGain | null;
-      diningXpBonus?: DiningXpBonus | null;
-      /** 물때 한정 특별 손님이면 그 물때 정보(없으면 일반 어종). */
-      special?: { id: string; label: string; emoji: string } | null;
-      /** 서버 권위 연속 성공 기록과 현재 버프. */
-      streak?: {
-        current: number;
-        best: number;
-        buffTier: number;
-        coinBonus: number;
-      };
-      hotTime?: {
-        title: string;
-        fishingCoinPct: number;
-        catchBonus: number;
-        levelBonus: number;
-      } | null;
-      /** 낚시 성공 중 낮은 확률로 소환된 협동 보스. */
-      coopBoss?: {
-        sessionId: string;
-        kind: string;
-        name: string;
-        expiresAt: number;
-      } | null;
-      /** 이번 어획으로 오른 오늘의 의뢰/일일 과제/누적 목표. */
-      challengeProgress?: FishingProgressNotice[];
-      nextActionAt?: number | null;
-    }
-  | { caught: false; reason: string; nextActionAt?: number | null };
-
-
-type CaughtReelOutcome = Extract<ReelOutcome, { caught: true }>;
-
-
-export type FishingHandlers = {
-  cast: () => Promise<CastOutcome>;
-  reel: (castId: string, reactionMs: number) => Promise<ReelOutcome>;
-  dailyCatchCoins?: FishingDailyCatchCoins | null;
-  dailyCatchItems?: FishingCatchItemDailyProgress[] | null;
-  progression?: FishingProgressionView | null;
-  progressionLoading?: boolean;
-  challengeBadgeCount?: number;
-  fishingSpot?: FishingSpot;
-  activeAutoActivity?: AutoGatheringActivity | null;
-  trapPlaced?: boolean;
-  verification?: ActivityVerificationChallenge | null;
-  verifyHuman?: (submission: ActivityVerificationSubmission) => Promise<boolean>;
-};
-
-
-export type FishingPhase =
-  | "idle"
-  | "casting"
-  | "waiting"
-  | "biting"
-  | "resolving"
-  | "result";
-
-
-export function isFishingActivePhase(phase: FishingPhase): boolean {
-  return (
-    phase === "casting" ||
-    phase === "waiting" ||
-    phase === "biting" ||
-    phase === "resolving"
-  );
-}
-
-
-export function fishingTapAction(
-  phase: FishingPhase,
-): "cast" | "reel" | null {
-  if (phase === "idle" || phase === "result") return "cast";
-  if (phase === "waiting" || phase === "biting") return "reel";
-  return null;
-}
-
+// 이 모듈에서 가져다 쓰던 곳을 위해 그대로 내보낸다.
+export {
+  type FishingDailyCatchCoins,
+  type CastOutcome,
+  type ReelOutcome,
+  type FishingHandlers,
+  type FishingPhase,
+  isFishingActivePhase,
+  fishingTapAction,
+} from "./fishingViewTypes";
 
 function isTextEntryTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -196,213 +84,6 @@ function isTextEntryTarget(target: EventTarget | null): boolean {
   );
 }
 
-
-const MISS_MESSAGE: Record<string, string> = {
-  too_early: "너무 일찍 챘다. 물고기가 달아났다.",
-  missed_window: "입질을 놓쳤다. 한 발 늦었다.",
-  expired: "타이밍을 놓쳐 줄을 놓쳤다.",
-  no_session: "낚싯줄이 풀렸다. 다시 던져 보자.",
-  stale: "다른 캐스팅이 진행 중이었다. 다시 던져 보자.",
-};
-
-
-function missMessage(reason: string): string {
-  return MISS_MESSAGE[reason] ?? "물고기를 놓쳤다.";
-}
-
-
-function FishingStatusStrip({
-  dailyCatchCoins,
-  dailyCoinPct,
-  dailyCoinRemaining,
-  sessionCount,
-  sessionBest,
-  streak,
-  fishingSpot,
-}: {
-  dailyCatchCoins?: FishingDailyCatchCoins | null;
-  dailyCoinPct: number;
-  dailyCoinRemaining: number | null;
-  sessionCount: number;
-  sessionBest: number;
-  streak: number;
-  fishingSpot?: FishingSpot;
-}) {
-  return (
-    <details className={`${SURFACE_INSET} group text-xs text-zinc-700 dark:text-zinc-200`}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-2 [&::-webkit-details-marker]:hidden">
-        <span className="font-semibold">낚시 정보</span>
-        <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
-          <span className="group-open:hidden">펼치기</span>
-          <span className="hidden group-open:inline">접기</span>
-        </span>
-      </summary>
-      <div className="border-t border-zinc-200 px-2.5 py-2 dark:border-zinc-700">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-            <MulttaeBadge compact />
-          </div>
-          {fishingSpot && (
-            <span className="shrink-0 rounded border border-sky-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-900 dark:text-sky-200">
-              {FISHING_SPOT_DIFFICULTY_LABEL[fishingSpot.difficulty]}
-            </span>
-          )}
-          {dailyCatchCoins && (
-            <span className="shrink-0 font-medium tabular-nums text-amber-700 dark:text-amber-300">
-              코인 {dailyCatchCoins.earned.toLocaleString()}/
-              {dailyCatchCoins.cap.toLocaleString()}
-            </span>
-          )}
-          {sessionCount > 0 && (
-            <span className="shrink-0 text-[11px] text-zinc-500 dark:text-zinc-400">
-              이번 판{" "}
-              <b className="text-zinc-700 dark:text-zinc-200">{sessionCount}</b>
-              마리
-              {sessionBest > 0 && (
-                <>
-                  {" "}
-                  · 최대{" "}
-                  <b className="text-zinc-700 dark:text-zinc-200">
-                    {formatFishSize(sessionBest)}
-                  </b>
-                </>
-              )}
-              {streak > 1 && (
-                <b className="ml-1 text-amber-600 dark:text-amber-400">
-                  연속 {streak}
-                </b>
-              )}
-            </span>
-          )}
-        </div>
-        {fishingSpot && (
-          <div className="mt-0.5 truncate text-[10px] text-sky-700 dark:text-sky-300">
-            {fishingSpot.description}
-          </div>
-        )}
-        {dailyCatchCoins && (
-          <>
-            <div className="mt-1 flex items-center justify-between gap-3 text-[10px] text-amber-800/80 dark:text-amber-100/80">
-              <span>
-                {dailyCoinRemaining === 0
-                  ? "일일 획득 제한 도달"
-                  : dailyCoinRemaining == null
-                    ? "일일 획득 제한 확인 중"
-                    : `남은 ${dailyCoinRemaining.toLocaleString()} 코인`}
-              </span>
-              <span className="hidden sm:inline">제한 초과분 미지급</span>
-            </div>
-            <div className="mt-1 h-1 overflow-hidden rounded-full bg-amber-200/60 dark:bg-amber-950">
-              <div
-                className="h-full rounded-full bg-amber-500 transition-[width]"
-                style={{ width: `${dailyCoinPct}%` }}
-              />
-            </div>
-          </>
-        )}
-      </div>
-    </details>
-  );
-}
-
-
-// 반응속도 → 등급 라벨. 연출용일 뿐 보상·판정엔 영향 없음(공정성 유지).
-function reactionGrade(ms: number): { label: string; cls: string } {
-  if (ms < 250)
-    return { label: "완벽!", cls: "text-emerald-600 dark:text-emerald-400" };
-  if (ms < 450)
-    return { label: "좋음", cls: "text-sky-600 dark:text-sky-400" };
-  if (ms < 700)
-    return { label: "무난", cls: "text-zinc-500 dark:text-zinc-400" };
-  return { label: "아슬아슬", cls: "text-amber-600 dark:text-amber-400" };
-}
-
-
-// 티어별 "잡는 순간" 강조 — 희귀·대물일수록 크게 등장 + 발광.
-const TIER_REVEAL: Record<FishTier, { iconCls: string; glow: boolean }> = {
-  common: { iconCls: "h-14 w-14", glow: false },
-  uncommon: { iconCls: "h-16 w-16", glow: false },
-  rare: { iconCls: "h-[4.5rem] w-[4.5rem]", glow: true },
-  epic: { iconCls: "h-20 w-20", glow: true },
-  legendary: { iconCls: "h-24 w-24", glow: true },
-};
-
-
-function levelBonusLabels(progression: FishingProgressionView): string[] {
-  const bonuses = progression.levelBonuses;
-  const labels = fishingSizeBonusLabels(bonuses);
-  labels.push(
-    `특별 손님 +${formatFishingBonusPercent(bonuses.specialWeightPct)}%`,
-    `어획물 획득 ${fishingCatchItemChancePct(progression.level)}%`,
-  );
-  return labels;
-}
-
-
-function challengeProgressSummary(
-  items: readonly FishingProgressNotice[] | undefined,
-): string | null {
-  if (!items || items.length === 0) return null;
-  const completed = items.filter((item) => item.justCompleted).length;
-  const claimable = items.filter((item) => item.claimable).length;
-  return [
-    `의뢰/목표 ${items.length}개 진행`,
-    completed > 0 ? `${completed}개 완료` : null,
-    claimable > 0 ? `${claimable}개 수령 가능` : null,
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(" · ");
-}
-
-
-function CatchRewardSummary({ result }: { result: CaughtReelOutcome }) {
-  const labels = fishingRewardSummaryLabels(result);
-  const catchItem =
-    result.catchItem &&
-    result.catchItem.quantity > 0 &&
-    isFishingCatchItemId(result.catchItem.id)
-      ? result.catchItem
-      : null;
-  const catchItemId =
-    catchItem && isFishingCatchItemId(catchItem.id) ? catchItem.id : null;
-  if (!catchItem && labels.length === 0) return null;
-  return (
-    <div className="flex flex-wrap justify-center gap-1.5 pt-1">
-      {catchItem && catchItemId && (
-        <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-          <FishingCatchItemIcon itemId={catchItemId} size={14} />
-          {catchItem.name} +{catchItem.quantity} · 보유 {catchItem.balance} · 오늘{" "}
-          {catchItem.dailyAwarded}/{catchItem.dailyCap}
-        </span>
-      )}
-      {labels.map((label) => (
-        <span
-          key={label}
-          className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
-        >
-          {label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-
-function ChallengeProgressSummary({
-  items,
-}: {
-  items: readonly FishingProgressNotice[] | undefined;
-}) {
-  const summary = challengeProgressSummary(items);
-  if (!summary) return null;
-  return (
-    <div className="mx-auto mt-2 max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-center text-[11px] font-medium text-amber-800 dark:border-amber-900/60 dark:bg-zinc-950 dark:text-amber-200">
-      {summary}
-    </div>
-  );
-}
-
-
 function useCurrentMulttaeConditionId(): MulttaeConditionId {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -411,7 +92,6 @@ function useCurrentMulttaeConditionId(): MulttaeConditionId {
   }, []);
   return multtaeAt(now).condition.id;
 }
-
 
 export function FishingView({
   cast,

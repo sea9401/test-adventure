@@ -38,6 +38,7 @@ import {
   upsertSave,
   type DbExecutor,
 } from "@/lib/server/savesKv";
+import { readRepeatSignalSaves } from "@/lib/server/v2QuestSaves";
 import {
   guildActivityRollups,
   guildMembers,
@@ -53,20 +54,10 @@ import { parseArenaHistory } from "@/lib/server/arena";
 import { parseFishCodex } from "@/adventure/v2/fishingCodex";
 import { artisanLevel, parseArtisanState } from "@/adventure/data/v2/artisan";
 import { parseGuildWorkshopStats } from "@/adventure/data/v2/guildWorkshop";
-import {
-  FARM_SAVE_KEY,
-  farmingLevelForState,
-  parseFarmState,
-} from "@/adventure/v2/farm";
-import {
-  WOODCUTTING_LOG_KEY,
-  parseWoodcuttingLog,
-} from "@/adventure/v2/woodcuttingSession";
+import { farmingLevelForState, parseFarmState } from "@/adventure/v2/farm";
+import { parseWoodcuttingLog } from "@/adventure/v2/woodcuttingSession";
 import { woodcuttingProgressionView } from "@/adventure/v2/woodcuttingProgression";
-import {
-  MINING_LOG_KEY,
-  parseMiningLog,
-} from "@/adventure/v2/miningSession";
+import { parseMiningLog } from "@/adventure/v2/miningSession";
 import { miningProgressionView } from "@/adventure/v2/miningProgression";
 import {
   fishingLevelForXp,
@@ -628,23 +619,9 @@ export async function rolloverRepeatQuestsBeforeProgress(
   );
   if (!repeatSaveNeedsRollover(locked, now)) return false;
 
-  const advLogRaw = await readSave(ex, userId, "adventure-log.v2", {});
-  const farmRaw = await readSave(ex, userId, FARM_SAVE_KEY, {});
-  const woodcuttingRaw = await readSave(
-    ex,
-    userId,
-    WOODCUTTING_LOG_KEY,
-    {},
-  );
-  const miningRaw = await readSave(ex, userId, MINING_LOG_KEY, {});
-  const craftingRaw = await readSave(ex, userId, "crafting.v2", {});
+  const { advLogRaw, ...signalSaves } = await readRepeatSignalSaves(ex, userId);
   const extras = await assembleQuestExtras(ex, userId);
-  const signals = buildRepeatSignals(advLogRaw, extras, {
-    farmRaw,
-    woodcuttingRaw,
-    miningRaw,
-    craftingRaw,
-  });
+  const signals = buildRepeatSignals(advLogRaw, extras, signalSaves);
   const rolled = rolloverRepeatSave(locked, now, signals);
   if (rolled.changed) {
     await upsertSave(ex, userId, REPEAT_QUESTS_KEY, rolled.save);

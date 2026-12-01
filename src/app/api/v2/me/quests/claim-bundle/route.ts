@@ -4,12 +4,13 @@ import {
   recordEconomyEventSoon,
   recordRewardFailureSoon,
 } from "@/lib/server/economyLog";
-import { lockSaveForUpdate, readSave, upsertSave } from "@/lib/server/savesKv";
+import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
 import {
   assembleQuestExtras,
   buildRepeatSignals,
   REPEAT_QUESTS_KEY,
 } from "@/lib/server/v2QuestContext";
+import { readRepeatSignalSaves } from "@/lib/server/v2QuestSaves";
 import {
   deriveRepeatBundle,
   parseRepeatSave,
@@ -28,8 +29,6 @@ import {
   normalizeFarmForDay,
   parseFarmState,
 } from "@/adventure/v2/farm";
-import { WOODCUTTING_LOG_KEY } from "@/adventure/v2/woodcuttingSession";
-import { MINING_LOG_KEY } from "@/adventure/v2/miningSession";
 
 // POST /api/v2/me/quests/claim-bundle { scope: "daily"|"weekly" } — 마일스톤 번들 보상 수령.
 //   일일 4개 / 주간 5개 "완료"(진행도≥목표) 달성 시 번들 지급. 주기당 1회(bundleClaimed).
@@ -59,20 +58,14 @@ export async function POST(req: Request) {
       REPEAT_QUESTS_KEY,
       {},
     );
-    const advLogRaw = await readSave(tx, userId, "adventure-log.v2", {});
-    const farmSignalRaw = await readSave(tx, userId, FARM_SAVE_KEY, {});
-    const woodcuttingRaw = await readSave(tx, userId, WOODCUTTING_LOG_KEY, {});
-    const miningRaw = await readSave(tx, userId, MINING_LOG_KEY, {});
-    const craftingRaw = await readSave(tx, userId, "crafting.v2", {});
+    const { advLogRaw, ...signalSaves } = await readRepeatSignalSaves(
+      tx,
+      userId,
+    );
     const extras = await assembleQuestExtras(tx, userId);
     const now = new Date();
     const nowMs = now.getTime();
-    const signals = buildRepeatSignals(advLogRaw, extras, {
-      farmRaw: farmSignalRaw,
-      woodcuttingRaw,
-      miningRaw,
-      craftingRaw,
-    });
+    const signals = buildRepeatSignals(advLogRaw, extras, signalSaves);
     const rolled = rolloverRepeatSave(parseRepeatSave(repeatRaw), now, signals);
     const bundle = deriveRepeatBundle(rolled.save, signals, scope);
     if (bundle.claimed) {

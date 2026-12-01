@@ -49,6 +49,23 @@ export async function readSaves<T extends SaveFallbacks>(
   return savesWithFallbacks(fallbacks, rows);
 }
 
+// 여러 save 키를 한 SELECT 로 읽어 호출부가 붙인 이름으로 돌려준다. readSave 를 키마다
+// 부르던 자리를 대신하며, 규칙도 readSave 와 같다: 행이 없거나 값이 null 이면 빈 객체.
+export async function readSavesByName<M extends Record<string, string>>(
+  executor: DbExecutor,
+  userId: string,
+  keyByName: M,
+): Promise<{ [N in keyof M]: Record<string, unknown> }> {
+  const fallbacks: SaveFallbacks = {};
+  for (const key of Object.values(keyByName)) fallbacks[key] = null;
+  const saves = await readSaves(executor, userId, fallbacks);
+  const result = {} as { [N in keyof M]: Record<string, unknown> };
+  for (const name of Object.keys(keyByName) as Array<keyof M>) {
+    result[name] = (saves[keyByName[name]] ?? {}) as Record<string, unknown>;
+  }
+  return result;
+}
+
 // 호출부가 먼저 사용자 행을 잠근 뒤, 여러 save 키를 정렬된 순서로 한 번에 잠글 때
 // 사용한다. 정렬은 서로 다른 라우트의 동일 사용자 동시 요청에서도 잠금 획득 순서를
 // 안정적으로 유지한다.

@@ -40,7 +40,7 @@ const GeneralShopPanel = dynamic(
 );
 const FarmShopPanel = dynamic(
   () =>
-    import("./AdventurerFarmPanel").then(
+    import("./FarmShopPanels").then(
       (module) => module.FarmExchangeShopPanel,
     ),
   { loading: ShopLoading },

@@ -18,6 +18,15 @@ vi.mock("@/lib/server/savesKv", () => ({
     async (_db: object, _userId: string, key: string, fallback: unknown) =>
       mocks.saves.get(key) ?? fallback,
   ),
+  readSavesByName: vi.fn(
+    async (_db: object, _userId: string, keyByName: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(keyByName).map(([name, key]) => [
+          name,
+          mocks.saves.get(key) ?? {},
+        ]),
+      ),
+  ),
   upsertSave: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/server/v2QuestContext", () => ({

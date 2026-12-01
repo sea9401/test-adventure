@@ -25,7 +25,7 @@ import { MINING_LOG_KEY } from "@/adventure/v2/miningSession";
 import { WOODCUTTING_LOG_KEY } from "@/adventure/v2/woodcuttingSession";
 import { kstDayKey } from "@/lib/kst";
 import { parseArenaHistory } from "@/lib/server/arena";
-import { readSave } from "@/lib/server/savesKv";
+import { readSave, readSavesByName } from "@/lib/server/savesKv";
 import { buildRepeatSignals } from "@/lib/server/v2QuestContext";
 import { ARENA_HISTORY_KEY } from "@/lib/storage-keys";
 
@@ -156,14 +156,25 @@ export type BingoSignalPlan = {
 export type BingoSignals = Omit<BingoSyncInput, "nowMs" | "dayKey">;
 
 async function readTotals(userId: string, now: Date): Promise<Record<BingoTotalMetric, number>> {
-  const advLogRaw = await readSave<unknown>(db, userId, "adventure-log.v2", {});
-  const farmRaw = await readSave<unknown>(db, userId, FARM_SAVE_KEY, {});
-  const woodcuttingRaw = await readSave<unknown>(db, userId, WOODCUTTING_LOG_KEY, {});
-  const miningRaw = await readSave<unknown>(db, userId, MINING_LOG_KEY, {});
-  const fishRaw = await readSave<unknown>(db, userId, "fishing-codex.v1", {});
-  const cookingRaw = await readSave<unknown>(db, userId, COOKING_SAVE_KEY, {});
-  const workshopRaw = await readSave<unknown>(db, userId, LIFE_WORKSHOP_SAVE_KEY, {});
-  const requestsRaw = await readSave<unknown>(db, userId, LIFE_REQUESTS_SAVE_KEY, {});
+  const {
+    advLogRaw,
+    farmRaw,
+    woodcuttingRaw,
+    miningRaw,
+    fishRaw,
+    cookingRaw,
+    workshopRaw,
+    requestsRaw,
+  } = await readSavesByName(db, userId, {
+    advLogRaw: "adventure-log.v2",
+    farmRaw: FARM_SAVE_KEY,
+    woodcuttingRaw: WOODCUTTING_LOG_KEY,
+    miningRaw: MINING_LOG_KEY,
+    fishRaw: "fishing-codex.v1",
+    cookingRaw: COOKING_SAVE_KEY,
+    workshopRaw: LIFE_WORKSHOP_SAVE_KEY,
+    requestsRaw: LIFE_REQUESTS_SAVE_KEY,
+  });
 
   const fishCaught = Object.values(parseFishCodex(fishRaw).fish).reduce(
     (sum, entry) => sum + Math.max(0, entry.totalCaught ?? 0),

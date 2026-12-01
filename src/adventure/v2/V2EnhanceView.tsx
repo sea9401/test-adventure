@@ -8,20 +8,15 @@
 
 import { CUT_GEMS, CUT_GEM_GRADES } from "@/adventure/v2/gemCutting";
 import { TEMPERING_CATALYST } from "@/adventure/v2/lifeMajorProducts";
-import { EnhanceCatalystToggle } from "./EnhanceCatalystToggle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fetchGameState } from "./fetchGameState";
 import { Hammer } from "@phosphor-icons/react";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
-import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { ChoiceButton } from "@/components/ui/ChoiceButton";
-import { StatusBanner } from "@/components/ui/StatusBanner";
 import { TabBar } from "@/components/ui/TabBar";
 import { useGameState } from "@/adventure/v2/GameStateProvider";
 import { GameIcon } from "@/adventure/v2/GameIcon";
-import { Pagination } from "@/components/ui/Pagination";
-import { SURFACE_ACCENT, SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
+import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { usePagination } from "@/lib/usePagination";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useModalA11y } from "@/lib/useModalA11y";
@@ -52,24 +47,17 @@ import {
   STAMINA_SHARD_COMBINE_COST,
   STAMINA_SHARD_MATERIAL_ID,
 } from "@/adventure/data/v2/staminaPotionCrafting";
-import { maxForgeCombinationQuantity } from "@/adventure/data/v2/forgeCombination";
 import {
-  ENHANCE_EMBER_BLUE_COST,
   ENHANCE_EMBER_MATERIAL_ID,
-  ENHANCE_EMBER_RED_COST,
-  TORN_MAP_FRAGMENT_COMBINE_COST,
   TORN_MAP_FRAGMENT_MATERIAL_ID,
   craftedRareMapDepthOptions,
   defaultCraftedRareMapDepth,
   type ScavengedCraftRecipeId,
 } from "@/adventure/data/v2/scavengedCrafting";
-import { huntStageName } from "@/adventure/data/v2/dungeon";
-import { RARE_MAP_CAP } from "@/adventure/data/v2/rareMaps";
 import {
   ENHANCE_STONE_MATERIAL_ID,
   ENHANCE_STONE_REQUIRED_FROM,
   ENHANCE_UNIQUE_COST_MULT,
-  SUPERIOR_ENHANCE_STONE_COMBINE_COST,
   SUPERIOR_ENHANCE_STONE_FROM,
   SUPERIOR_ENHANCE_STONE_MATERIAL_ID,
   SUPERIOR_ENHANCE_STONES,
@@ -96,50 +84,32 @@ import {
   STORM_HEART_FRAGMENT_MATERIAL_ID,
 } from "@/adventure/data/v2/stormExpeditionRewards";
 import {
-  EquipmentCardGrid,
-  type EquipmentCard,
-} from "@/adventure/v2/V2InventoryView";
-import {
-  QualityPctText,
-  CraftQualityStars,
-  powerNameClass,
-} from "@/adventure/v2/V2ItemCard";
-import {
   enhanceTierOptions,
   filterEnhanceCandidates,
   sortEnhanceCandidates,
   type EnhanceCandidateFilter,
 } from "@/adventure/v2/v2EnhanceList";
-import { EnhanceCandidateFilters } from "./EnhanceCandidateFilters";
-import { EnhancePowerPreview } from "@/adventure/v2/EnhancePowerPreview";
 import { useSystemToast } from "./RewardToastProvider";
 import { V2_EQUIPMENT_LIBERATION } from "@/adventure/data/v2/coreLoopConfig";
-import { EquipmentLiberationPanel } from "@/adventure/v2/liberation/EquipmentLiberationPanel";
+import {
+  EquipmentLiberationPanel,
+} from "@/adventure/v2/liberation/EquipmentLiberationPanel";
 import { ENCHANT_SCROLL_ITEM_ID } from "@/adventure/data/v2/museunCashItems";
+import {
+  type CombineRecipeKey,
+  type EnhanceStoneCounts,
+  SLOT_TABS,
+} from "./smithyForgeShared";
+import { SmithyCombinePanel } from "./SmithyCombinePanel";
+import { SmithyEquipmentPicker } from "./SmithyEquipmentPicker";
+import { SmithyReforgePanel } from "./SmithyReforgePanel";
+import { SmithyStormRefinePanel } from "./SmithyStormRefinePanel";
+import { SmithyEnhancePanel } from "./SmithyEnhancePanel";
 
-const SLOT_TABS: { key: V2EquipSlot; label: string }[] = [
-  { key: "weapon", label: "무기" },
-  { key: "armor", label: "갑옷" },
-  { key: "gloves", label: "장갑" },
-  { key: "boots", label: "신발" },
-  { key: "ring", label: "반지" },
-  { key: "necklace", label: "목걸이" },
-];
-
-function statusToneOf(
-  kind: "success" | "fail" | "error",
-): "success" | "error" | "warning" {
-  return kind === "success" ? "success" : kind === "fail" ? "error" : "warning";
-}
-
-type EnhanceStoneCounts = Record<Exclude<EnhanceChoice, "none">, number>;
-
-/** 강화 단계에 따라 고를 수 있는 강화 방식. 상급 강화석이 열리면 골드만은 이미 쓸 수 없어 뺀다. */
-export function enhanceChoiceOptions(level: number): EnhanceChoice[] {
-  return level >= SUPERIOR_ENHANCE_STONE_FROM
-    ? ["blue", "red", "superior_blue", "superior_red"]
-    : ["none", "blue", "red"];
-}
+// 다른 파일이 이 모듈에서 가져다 쓰던 이름은 그대로 내보낸다.
+export {
+  enhanceChoiceOptions,
+} from "./smithyForgeShared";
 
 /**
  * 고른 강화 방식을 지금 단계에서 쓸 수 있는 것으로 맞춘다. 상급 강화석을 고른 채
@@ -346,14 +316,6 @@ export function resolveSmithyForgeMode(
     ? requested
     : "enhance";
 }
-type CombineRecipeKey =
-  | "reforge-stone"
-  | "stamina-potion"
-  | "blue-enhance-stone"
-  | "red-enhance-stone"
-  | "superior-blue-enhance-stone"
-  | "superior-red-enhance-stone"
-  | "rare-map";
 
 export function V2EnhanceView({
   onBack,
@@ -1155,864 +1117,126 @@ export function V2EnhanceView({
 
       {/* 강화 패널 — 장비 선택 시 */}
       {mode === "enhance" && selected && item && (
-        <Card padding="sm" className="ui-forge-panel">
-          <div className="space-y-2">
-            <div className={`${SURFACE_ACCENT} px-3 py-2`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                    강화 작업대 · {selectedSlotLabel}
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold">
-                    {level > 0 && (
-                      <span className="text-amber-600 dark:text-amber-300">
-                        +{level}
-                      </span>
-                    )}
-                    <CraftQualityStars
-                      craftQuality={selected.craftQuality}
-                      className="shrink-0"
-                    />
-                    <span
-                      className={`truncate ${powerNameClass(item, selected.roll, selected.enhance, selected.craftQuality)}`}
-                    >
-                      {item.name}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedIid(null);
-                    setMsg(null);
-                    setFeedIid(null);
-                  }}
-                  className="shrink-0 text-xs text-zinc-500 hover:underline dark:text-zinc-400"
-                >
-                  선택 해제
-                </button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px] tabular-nums">
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">현재 위력</div>
-                  <div className="font-semibold">{curPower}</div>
-                </div>
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">다음 위력</div>
-                  <div className="font-semibold text-emerald-600 dark:text-emerald-400">
-                    {nextPower}
-                  </div>
-                </div>
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">성공률</div>
-                  <div className="font-semibold">{successPct}%</div>
-                </div>
-              </div>
-            </div>
-            <>
-                <div className="text-sm tabular-nums">
-                  위력 {curPower} →{" "}
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                    {nextPower}
-                  </span>{" "}
-                  <span className="text-xs text-zinc-500">
-                    (성공 시 +{level + 1})
-                  </span>
-                </div>
-                <EnhancePowerPreview
-                  key={selected.iid}
-                  basePower={basePower}
-                  craftQuality={selected.craftQuality}
-                  currentLevel={level}
-                />
-                {/* 강화 방식 — 골드(+7까지) / 강화석. 돌 효과: 붉은=성공↑(도박)·푸른=파괴 완화 */}
-                <div
-                  className={
-                    level >= SUPERIOR_ENHANCE_STONE_FROM
-                      ? "grid grid-cols-2 gap-2"
-                      : "flex gap-2"
-                  }
-                >
-                  {enhanceChoiceOptions(level).map((s) => {
-                    const disabled = s === "none" && stoneRequired;
-                    const row = enhanceOutcomeRow(level, s);
-                    const redTone = s === "red" || s === "superior_red";
-                    return (
-                      <ChoiceButton
-                        key={s}
-                        disabled={disabled}
-                        onClick={() => {
-                          setStone(s);
-                          if (s === "none" || isSuperiorEnhanceChoice(s)) setFeedIid(null);
-                        }}
-                        selected={stone === s}
-                        tone={s === "none" ? "warning" : redTone ? "danger" : "info"}
-                        className="ui-forge-choice flex-1"
-                      >
-                        <div className="inline-flex items-center gap-1 font-medium">
-                          {s === "none" ? (
-                            <GameIcon name="Coins" size={15} />
-                          ) : (
-                            <GameIcon
-                              name="Circle"
-                              size={12}
-                              weight="fill"
-                              className={redTone ? "text-rose-500" : "text-sky-500"}
-                            />
-                          )}
-                          {s === "none"
-                            ? disabled
-                              ? "골드 (+7까지)"
-                              : "골드"
-                            : enhanceChoiceName(s)}
-                        </div>
-                        <div className="mt-0.5 tabular-nums text-zinc-500 dark:text-zinc-400">
-                          성공 {row[0]}%
-                          {row[3] > 0 ? ` · 파괴 ${row[3]}%` : ""}
-                        </div>
-                        {isSuperiorEnhanceChoice(s) ? (
-                          <div className="mt-0.5 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                            보유 {stones[s].toLocaleString()}
-                          </div>
-                        ) : null}
-                      </ChoiceButton>
-                    );
-                  })}
-                </div>
-                <EnhanceCatalystToggle
-                  level={level}
-                  stone={stone}
-                  held={catalysts}
-                  checked={useCatalyst}
-                  onChange={setUseCatalyst}
-                />
-                {/* 결과 확률 — 누적 막대: 파트별 색 꽉 찬 칸 + 칸 내 중앙 라벨.
-                    좁은 칸은 %만(7%↑) 또는 생략(7% 미만 — 색으로만 표시). */}
-                <div className="ui-forge-outcome flex h-6 overflow-hidden rounded-md text-[10px] font-semibold tabular-nums text-white">
-                  {[
-                    { label: "성공", pct: outcomeRow[0], cls: "bg-emerald-500" },
-                    {
-                      label: "유지",
-                      pct: outcomeRow[1],
-                      cls: "bg-zinc-400 dark:bg-zinc-600",
-                    },
-                    { label: "하락", pct: outcomeRow[2], cls: "bg-amber-500" },
-                    { label: "파괴", pct: outcomeRow[3], cls: "bg-rose-600" },
-                  ].map(({ label, pct, cls }) =>
-                    pct > 0 ? (
-                      <div
-                        key={label}
-                        style={{ width: `${pct}%` }}
-                        title={`${label} ${pct}%`}
-                        className={`flex items-center justify-center overflow-hidden whitespace-nowrap ${cls}`}
-                      >
-                        {pct >= 14
-                          ? `${label} ${pct}%`
-                          : pct >= 7
-                            ? `${pct}%`
-                            : ""}
-                      </div>
-                    ) : null,
-                  )}
-                </div>
-                {/* 먹이 — 동일 장비 소모로 강화석 면제 */}
-                {feedAllowed && feedCandidates.length > 0 && (
-                  <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
-                    <input
-                      type="checkbox"
-                      checked={!!feedIid}
-                      onChange={(e) =>
-                        setFeedIid(
-                          e.target.checked ? feedCandidates[0].iid : null,
-                        )
-                      }
-                    />
-                    같은 장비 1개를 재료로 (보유 {feedCandidates.length}개,
-                    강화석 면제)
-                  </label>
-                )}
-                <div className="flex items-baseline justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                  <span className="tabular-nums">
-                    비용: {enhanceCostLabel}
-                    {uniqueMult > 1 && " (유니크 ×2)"}
-                  </span>
-                  {outcomeRow[3] > 0 && stone !== "blue" && stone !== "superior_blue" && (
-                    <span className="ui-quest-card is-claimable inline-flex items-center gap-1 font-semibold text-rose-500">
-                      <GameIcon name="Warning" size={14} weight="fill" />
-                      파괴 위험
-                    </span>
-                  )}
-                  {outcomeRow[3] > 0 && (stone === "blue" || stone === "superior_blue") && (
-                    <span className="ui-quest-card is-claimable inline-flex items-center gap-1 font-semibold text-rose-500">
-                      <GameIcon name="Warning" size={14} weight="fill" />
-                      푸른 돌: 파괴 완화
-                    </span>
-                  )}
-                </div>
-                <Button
-                  onClick={() => void doEnhance()}
-                  disabled={enhanceActionDisabled}
-                  variant="warning"
-                  size="md"
-                  fullWidth
-                >
-                  {enhanceActionLabel}
-                </Button>
-            </>
-            {msg && (
-              <StatusBanner tone={statusToneOf(msg.kind)}>
-                {msg.text}
-              </StatusBanner>
-            )}
-          </div>
-        </Card>
+        <SmithyEnhancePanel
+          selectedSlotLabel={selectedSlotLabel}
+          level={level}
+          selected={selected}
+          item={item}
+          setSelectedIid={setSelectedIid}
+          setMsg={setMsg}
+          setFeedIid={setFeedIid}
+          curPower={curPower}
+          nextPower={nextPower}
+          successPct={successPct}
+          basePower={basePower}
+          stoneRequired={stoneRequired}
+          setStone={setStone}
+          stone={stone}
+          stones={stones}
+          catalysts={catalysts}
+          useCatalyst={useCatalyst}
+          setUseCatalyst={setUseCatalyst}
+          outcomeRow={outcomeRow}
+          feedAllowed={feedAllowed}
+          feedCandidates={feedCandidates}
+          feedIid={feedIid}
+          enhanceCostLabel={enhanceCostLabel}
+          uniqueMult={uniqueMult}
+          doEnhance={doEnhance}
+          enhanceActionDisabled={enhanceActionDisabled}
+          enhanceActionLabel={enhanceActionLabel}
+          msg={msg}
+        />
       )}
 
       {/* 폭풍 개량 — 세트가 없는 특화 유니크를 6T 조합용 단품으로 보존한다. */}
       {mode === "refine" && selected && item && refinePreview && (
-        <Card padding="sm" className="ui-forge-panel">
-          <div className="space-y-3">
-            <div className={`${SURFACE_ACCENT} px-3 py-2`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-                    폭풍 개량 작업대 · {selectedSlotLabel}
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold">
-                    {level > 0 && (
-                      <span className="text-amber-600 dark:text-amber-300">
-                        +{level}
-                      </span>
-                    )}
-                    <CraftQualityStars
-                      craftQuality={selected.craftQuality}
-                      className="shrink-0"
-                    />
-                    <span className="truncate">{item.name}</span>
-                    {selected.stormRefined && (
-                      <span className="rounded bg-violet-600 px-1.5 py-px text-[10px] font-semibold text-white">
-                        개량 완료
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedIid(null);
-                    setMsg(null);
-                    setStormRefineConfirmOpen(false);
-                  }}
-                  className="shrink-0 text-xs text-zinc-500 hover:underline dark:text-zinc-400"
-                >
-                  선택 해제
-                </button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px] tabular-nums">
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">현재 위력</div>
-                  <div className="font-semibold">{refineCurrentPower}</div>
-                </div>
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">개량 위력</div>
-                  <div className="font-semibold text-violet-600 dark:text-violet-400">
-                    {refinedPower}
-                  </div>
-                </div>
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">결과</div>
-                  <div className="font-semibold">확정</div>
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-              이 장비의 고유 효과와 옵션 굴림, 강화 단계, 제작 품질은 그대로
-              유지하고 위력만 같은 부위의 6T 기준으로 올립니다. 세트 태그는 붙지
-              않아 4세트와 함께 쓰는 특화 단품으로 남습니다.
-            </p>
-
-            <div className={`${SURFACE_INSET} grid grid-cols-2 gap-2 px-3 py-2 text-xs tabular-nums sm:grid-cols-4`}>
-              {[
-                ["부유 합금핵", stormMats.wreckage, STORM_REFINEMENT_ROUTE_MATERIAL_COST],
-                ["칼바람 정수", stormMats.gale, STORM_REFINEMENT_ROUTE_MATERIAL_COST],
-                ["뇌운 결정", stormMats.thunder, STORM_REFINEMENT_ROUTE_MATERIAL_COST],
-                ["폭풍 심장 조각", stormMats.heart, STORM_REFINEMENT_HEART_COST],
-              ].map(([label, have, need]) => {
-                const enough = Number(have) >= Number(need);
-                return (
-                  <div
-                    key={String(label)}
-                    className={
-                      enough
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
-                    }
-                  >
-                    <div className="font-medium">{label}</div>
-                    <div>
-                      {have}/{need}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">
-              개량비: {STORM_REFINEMENT_GOLD_COST.toLocaleString()} G · 실패 및
-              파괴 없음
-            </div>
-            <Button
-              onClick={() => setStormRefineConfirmOpen(true)}
-              disabled={refineActionDisabled}
-              variant="primary"
-              size="md"
-              fullWidth
-            >
-              {selected.stormRefined
-                ? "폭풍 개량 완료"
-                : !refineable
-                  ? "이미 6T 기준 위력"
-                : stormMaterialShort
-                  ? "개량 재료 부족"
-                  : spendable < STORM_REFINEMENT_GOLD_COST
-                    ? "골드 부족"
-                    : busy
-                      ? "개량 중…"
-                      : "폭풍 개량"}
-            </Button>
-            {msg && (
-              <StatusBanner tone={statusToneOf(msg.kind)}>
-                {msg.text}
-              </StatusBanner>
-            )}
-          </div>
-        </Card>
+        <SmithyStormRefinePanel
+          selectedSlotLabel={selectedSlotLabel}
+          level={level}
+          selected={selected}
+          item={item}
+          setSelectedIid={setSelectedIid}
+          setMsg={setMsg}
+          setStormRefineConfirmOpen={setStormRefineConfirmOpen}
+          refineCurrentPower={refineCurrentPower}
+          refinedPower={refinedPower}
+          stormMats={stormMats}
+          refineActionDisabled={refineActionDisabled}
+          refineable={refineable}
+          stormMaterialShort={stormMaterialShort}
+          spendable={spendable}
+          busy={busy}
+          msg={msg}
+        />
       )}
 
       {/* 재련 패널 — 장비 선택 시 */}
       {mode === "reforge" && selected && item && (
-        <Card padding="sm" className="ui-forge-panel">
-          <div className="space-y-2">
-            <div className={`${SURFACE_INSET} px-3 py-2`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
-                    재련 작업대 · {selectedSlotLabel}
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold">
-                    {level > 0 && (
-                      <span className="text-amber-600 dark:text-amber-300">
-                        +{level}
-                      </span>
-                    )}
-                    <CraftQualityStars
-                      craftQuality={selected.craftQuality}
-                      className="shrink-0"
-                    />
-                    <span
-                      className={`truncate ${powerNameClass(item, selected.roll, selected.enhance, selected.craftQuality)}`}
-                    >
-                      {item.name}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedIid(null);
-                    setMsg(null);
-                  }}
-                  className="shrink-0 text-xs text-zinc-500 hover:underline dark:text-zinc-400"
-                >
-                  선택 해제
-                </button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-1.5 text-center text-[11px] tabular-nums">
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">현재 위력</div>
-                  <div className="font-semibold">{curRollPower}</div>
-                </div>
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">품질</div>
-                  <div className="font-semibold">
-                    {curQuality != null ? (
-                      <QualityPctText pct={curQuality} />
-                    ) : (
-                      <span className="text-zinc-500 dark:text-zinc-400">—%</span>
-                    )}
-                  </div>
-                </div>
-                <div className={`${SURFACE_CARD} rounded-md px-2 py-1`}>
-                  <div className="text-zinc-500 dark:text-zinc-400">강화 단계</div>
-                  <div className="font-semibold">+{level}</div>
-                </div>
-              </div>
-            </div>
-            {!reforgeable ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                이 장비는 재련할 수 없습니다 (굴림 편차가 없는 장비).
-              </p>
-            ) : (
-              <>
-                <div className="text-sm tabular-nums">
-                  위력 {curRollPower} · 품질{" "}
-                  {curQuality != null ? (
-                    <span className="inline-flex items-center gap-1">
-                      <QualityPctText pct={curQuality} className="font-semibold" />
-                    </span>
-                  ) : (
-                    <span className="font-semibold text-zinc-500 dark:text-zinc-400">
-                      —%
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  골드와 재련석으로 옵션 굴림을 다시 돌립니다. 결과는 무조건
-                  적용되며 되돌릴 수 없습니다(도박). 강화 단계는 유지됩니다.
-                </p>
-                {/* 재련석 선택 — 일반(현 굴림) / 상급(고품질 확률↑) */}
-                <div className="flex gap-2">
-                  {(["basic", "high"] as const).map((s) => (
-                    <ChoiceButton
-                      key={s}
-                      onClick={() => setReforgeStone(s)}
-                      selected={reforgeStone === s}
-                      tone={s === "high" ? "primary" : "neutral"}
-                      className="ui-forge-choice flex-1"
-                    >
-                      <div className="inline-flex items-center gap-1 font-medium">
-                        <GameIcon
-                          name={s === "high" ? "Sparkle" : "Wrench"}
-                          size={14}
-                        />
-                        {s === "high" ? "상급 재련석" : "재련석"}
-                      </div>
-                      <div className="mt-0.5 tabular-nums text-zinc-500 dark:text-zinc-400">
-                        {s === "high" ? "고품질 확률↑" : "기본"} · 보유{" "}
-                        {reforgeStones[s]}
-                      </div>
-                    </ChoiceButton>
-                  ))}
-                </div>
-                <div className="flex items-baseline justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                  <span className="tabular-nums">
-                    비용: {reforgeCostLabel}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-amber-500">
-                    <GameIcon name="Warning" size={14} weight="fill" />
-                    더 나빠질 수 있음
-                  </span>
-                </div>
-                <Button
-                  onClick={() => void doReforge()}
-                  disabled={reforgeActionDisabled}
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                >
-                  {reforgeActionLabel}
-                </Button>
-              </>
-            )}
-            {msg && (
-              <StatusBanner tone={statusToneOf(msg.kind)}>
-                {msg.text}
-              </StatusBanner>
-            )}
-          </div>
-        </Card>
+        <SmithyReforgePanel
+          selectedSlotLabel={selectedSlotLabel}
+          level={level}
+          selected={selected}
+          item={item}
+          setSelectedIid={setSelectedIid}
+          setMsg={setMsg}
+          curRollPower={curRollPower}
+          curQuality={curQuality}
+          reforgeable={reforgeable}
+          setReforgeStone={setReforgeStone}
+          reforgeStone={reforgeStone}
+          reforgeStones={reforgeStones}
+          reforgeCostLabel={reforgeCostLabel}
+          doReforge={doReforge}
+          reforgeActionDisabled={reforgeActionDisabled}
+          reforgeActionLabel={reforgeActionLabel}
+          msg={msg}
+        />
       )}
 
       {/* 조합 — 수집형 재료를 포함한 레시피 목록. 카드마다 산출물·조합비·재료 충족(✓/✗) + 조합 버튼. */}
       {mode === "combine" && (
-        <section className="space-y-2">
-          {[
-            ...(V2_REFORGE_ENABLED
-              ? [
-                  {
-                    key: "reforge-stone" as CombineRecipeKey,
-                    icon: <GameIcon name="Sparkle" size={24} />,
-                    output: "상급 재련석",
-                    cost: COMBINE_GOLD_COST,
-                    mats: [
-                      {
-                        label: "재련석",
-                        iconName: "Wrench" as const,
-                        have: reforgeStones.basic,
-                        need: REFORGE_COMBINE_COST,
-                      },
-                    ],
-                    onCombine: doCombine,
-                  },
-                ]
-              : []),
-            {
-              key: "stamina-potion" as CombineRecipeKey,
-              icon: <GameIcon name="Flask" size={24} />,
-              output: "스태미나 회복약",
-              cost: COMBINE_GOLD_COST,
-              mats: [
-                {
-                  label: "활력의 파편",
-                  iconName: "Flask" as const,
-                  have: staminaShards,
-                  need: STAMINA_SHARD_COMBINE_COST,
-                },
-              ],
-              onCombine: doCombineStaminaPotion,
-            },
-            {
-              key: "blue-enhance-stone" as CombineRecipeKey,
-              icon: <GameIcon name="Diamond" size={24} className="text-blue-500" />,
-              output: "푸른 강화석",
-              cost: COMBINE_GOLD_COST,
-              mats: [
-                {
-                  label: "강화의 불씨",
-                  iconName: "Sparkle" as const,
-                  have: scavengedMats.enhanceEmbers,
-                  need: ENHANCE_EMBER_BLUE_COST,
-                },
-              ],
-              onCombine: (quantity: number) =>
-                doCombineScavenged(
-                  "blue_enhance_stone",
-                  "강화의 불씨",
-                  ENHANCE_EMBER_BLUE_COST,
-                  "푸른 강화석 1개",
-                  quantity,
-                ),
-            },
-            {
-              key: "red-enhance-stone" as CombineRecipeKey,
-              icon: <GameIcon name="Diamond" size={24} className="text-red-500" />,
-              output: "붉은 강화석",
-              cost: COMBINE_GOLD_COST,
-              mats: [
-                {
-                  label: "강화의 불씨",
-                  iconName: "Sparkle" as const,
-                  have: scavengedMats.enhanceEmbers,
-                  need: ENHANCE_EMBER_RED_COST,
-                },
-              ],
-              onCombine: (quantity: number) =>
-                doCombineScavenged(
-                  "red_enhance_stone",
-                  "강화의 불씨",
-                  ENHANCE_EMBER_RED_COST,
-                  "붉은 강화석 1개",
-                  quantity,
-                ),
-            },
-            {
-              key: "superior-blue-enhance-stone" as CombineRecipeKey,
-              icon: <GameIcon name="Diamond" size={24} className="text-blue-500" />,
-              output: SUPERIOR_ENHANCE_STONES.superior_blue.name,
-              cost: COMBINE_GOLD_COST,
-              mats: [
-                {
-                  label: "푸른 강화석",
-                  iconName: "Diamond" as const,
-                  have: stones.blue,
-                  need: SUPERIOR_ENHANCE_STONE_COMBINE_COST,
-                },
-              ],
-              onCombine: (quantity: number) =>
-                doCombineScavenged(
-                  "superior_blue_enhance_stone",
-                  "푸른 강화석",
-                  SUPERIOR_ENHANCE_STONE_COMBINE_COST,
-                  `${SUPERIOR_ENHANCE_STONES.superior_blue.name} 1개`,
-                  quantity,
-                ),
-              extra: (
-                <p className="mt-2 border-t border-zinc-200 pt-2 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-                  +{SUPERIOR_ENHANCE_STONE_FROM + 1} 도전부터 씁니다. +{SUPERIOR_ENHANCE_STONE_FROM + 1} 도전은 파괴되지 않고, 그 뒤로는 푸른 강화석보다 파괴 확률을 더 낮춥니다.
-                </p>
-              ),
-            },
-            {
-              key: "superior-red-enhance-stone" as CombineRecipeKey,
-              icon: <GameIcon name="Diamond" size={24} className="text-red-500" />,
-              output: SUPERIOR_ENHANCE_STONES.superior_red.name,
-              cost: COMBINE_GOLD_COST,
-              mats: [
-                {
-                  label: "붉은 강화석",
-                  iconName: "Diamond" as const,
-                  have: stones.red,
-                  need: SUPERIOR_ENHANCE_STONE_COMBINE_COST,
-                },
-              ],
-              onCombine: (quantity: number) =>
-                doCombineScavenged(
-                  "superior_red_enhance_stone",
-                  "붉은 강화석",
-                  SUPERIOR_ENHANCE_STONE_COMBINE_COST,
-                  `${SUPERIOR_ENHANCE_STONES.superior_red.name} 1개`,
-                  quantity,
-                ),
-              extra: (
-                <p className="mt-2 border-t border-zinc-200 pt-2 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-                  +{SUPERIOR_ENHANCE_STONE_FROM + 1} 도전부터 씁니다. 성공 확률을 붉은 강화석보다 크게 올리고 파괴 확률은 늘리지 않습니다.
-                </p>
-              ),
-            },
-            {
-              key: "rare-map" as CombineRecipeKey,
-              icon: <GameIcon name="MapTrifold" size={24} />,
-              output: "랜덤 희귀 지도",
-              cost: COMBINE_GOLD_COST,
-              mats: [
-                {
-                  label: "찢어진 지도 조각",
-                  iconName: "MapTrifold" as const,
-                  have: scavengedMats.tornMapFragments,
-                  need: TORN_MAP_FRAGMENT_COMBINE_COST,
-                },
-              ],
-              onCombine: (quantity: number) =>
-                doCombineScavenged(
-                  "rare_map",
-                  "찢어진 지도 조각",
-                  TORN_MAP_FRAGMENT_COMBINE_COST,
-                  "랜덤 희귀 지도 1장",
-                  quantity,
-                  rareMapDepth,
-                ),
-              capacity: Math.max(0, RARE_MAP_CAP - rareMapCount),
-              extra: (
-                <label className="mt-2 block border-t border-zinc-200 pt-2 text-xs dark:border-zinc-700">
-                  <span className="mb-1 block font-medium text-zinc-700 dark:text-zinc-200">
-                    지도 단계
-                  </span>
-                  <select
-                    value={rareMapDepth}
-                    disabled={busy}
-                    onChange={(event) =>
-                      setChosenRareMapDepth(Number(event.target.value))
-                    }
-                    className="min-h-9 w-full rounded-md border border-zinc-300 bg-white px-2 text-sm text-zinc-900 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                  >
-                    {[...rareMapDepthOptions].reverse().map((depth) => (
-                      <option key={depth} value={depth}>
-                        {huntStageName(depth)}
-                        {depth === recommendedRareMapDepth
-                          ? " · 자동 선택"
-                          : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="mt-1 block text-zinc-500 dark:text-zinc-400">
-                    정복한 단계만 선택할 수 있으며, 지도는 선택한 단계로 복원됩니다.
-                  </span>
-                </label>
-              ),
-            },
-          ].map((r) => {
-            const firstMaterial = r.mats[0];
-            const maxQuantity = maxForgeCombinationQuantity({
-              materialHave: firstMaterial.have,
-              materialCost: firstMaterial.need,
-              spendableGold: spendable,
-              goldCost: r.cost,
-              ...("capacity" in r ? { capacity: r.capacity } : {}),
-            });
-            const quantity =
-              maxQuantity > 0
-                ? Math.min(combineQuantities[r.key], maxQuantity)
-                : 1;
-            const totalGoldCost = r.cost * quantity;
-            return (
-              <Card key={r.key} padding="sm" className="ui-lift-card">
-                <div className="flex flex-wrap items-start gap-3">
-                  <div className="shrink-0 text-2xl" aria-hidden>
-                    {r.icon}
-                  </div>
-                  <div className="min-w-0 shrink-0">
-                    <div className="text-base font-semibold leading-snug">{r.output}</div>
-                    <div
-                      className={`mt-0.5 text-sm ${
-                        spendable >= totalGoldCost
-                          ? "text-zinc-500 dark:text-zinc-400"
-                          : "text-red-600 dark:text-red-400"
-                      }`}
-                    >
-                      조합비 {totalGoldCost.toLocaleString()} G
-                    </div>
-                  </div>
-                  <div className="w-full space-y-1 border-t border-zinc-200 pt-2 text-sm leading-relaxed tabular-nums dark:border-zinc-700 sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">
-                    {r.mats.map((m) => {
-                      const totalNeed = m.need * quantity;
-                      const ok = m.have >= totalNeed;
-                      return (
-                        <div
-                          key={m.label}
-                          className={
-                            ok
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-zinc-400 dark:text-zinc-500"
-                          }
-                        >
-                          <span className="inline-flex items-center gap-1">
-                            {ok ? "✓" : "✗"}
-                            <GameIcon name={m.iconName} size={13} />
-                            {m.label} {m.have}/{totalNeed}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                {"extra" in r ? r.extra : null}
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-700">
-                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                    수량
-                  </span>
-                  <div className={`${SURFACE_INSET} inline-flex min-h-10 items-stretch overflow-hidden p-0`}>
-                    <button
-                      type="button"
-                      aria-label={`${r.output} 조합 수량 줄이기`}
-                      disabled={busy || quantity <= 1 || maxQuantity < 1}
-                      onClick={() =>
-                        setCombineQuantity(r.key, quantity - 1, maxQuantity)
-                      }
-                      className="min-w-10 px-3 text-lg font-semibold text-zinc-700 disabled:text-zinc-300 dark:text-zinc-200 dark:disabled:text-zinc-600"
-                    >
-                      −
-                    </button>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={Math.max(1, maxQuantity)}
-                      value={quantity}
-                      disabled={busy || maxQuantity < 1}
-                      aria-label={`${r.output} 조합 수량`}
-                      onFocus={(event) => event.currentTarget.select()}
-                      onChange={(event) =>
-                        setCombineQuantity(
-                          r.key,
-                          Number(event.currentTarget.value),
-                          maxQuantity,
-                        )
-                      }
-                      className="w-16 border-x border-zinc-200 bg-transparent px-1 text-center text-sm font-semibold tabular-nums outline-none disabled:text-zinc-400 dark:border-zinc-700"
-                    />
-                    <button
-                      type="button"
-                      aria-label={`${r.output} 조합 수량 늘리기`}
-                      disabled={
-                        busy || maxQuantity < 1 || quantity >= maxQuantity
-                      }
-                      onClick={() =>
-                        setCombineQuantity(r.key, quantity + 1, maxQuantity)
-                      }
-                      className="min-w-10 px-3 text-lg font-semibold text-zinc-700 disabled:text-zinc-300 dark:text-zinc-200 dark:disabled:text-zinc-600"
-                    >
-                      +
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={
-                      busy || maxQuantity < 1 || quantity === maxQuantity
-                    }
-                    onClick={() =>
-                      setCombineQuantity(r.key, maxQuantity, maxQuantity)
-                    }
-                    className="min-h-10 rounded-lg border border-zinc-300 bg-white px-3 text-xs font-semibold text-zinc-700 disabled:text-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:disabled:text-zinc-600"
-                  >
-                    최대 {maxQuantity.toLocaleString()}
-                  </button>
-                  <Button
-                    onClick={() => {
-                      setCombineMessageKey(r.key);
-                      void r.onCombine(quantity);
-                    }}
-                    disabled={busy || maxQuantity < 1}
-                    variant="primary"
-                    size="md"
-                    className="ml-auto shrink-0"
-                  >
-                    {busy ? "…" : `${quantity.toLocaleString()}개 조합 →`}
-                  </Button>
-                </div>
-                {msg && combineMessageKey === r.key && (
-                  <StatusBanner tone={statusToneOf(msg.kind)} className="mt-3" role="status">
-                    {msg.text}
-                  </StatusBanner>
-                )}
-              </Card>
-            );
-          })}
-        </section>
+        <SmithyCombinePanel
+          reforgeStones={reforgeStones}
+          doCombine={doCombine}
+          staminaShards={staminaShards}
+          doCombineStaminaPotion={doCombineStaminaPotion}
+          scavengedMats={scavengedMats}
+          doCombineScavenged={doCombineScavenged}
+          stones={stones}
+          rareMapDepth={rareMapDepth}
+          rareMapCount={rareMapCount}
+          busy={busy}
+          setChosenRareMapDepth={setChosenRareMapDepth}
+          rareMapDepthOptions={rareMapDepthOptions}
+          recommendedRareMapDepth={recommendedRareMapDepth}
+          spendable={spendable}
+          combineQuantities={combineQuantities}
+          setCombineQuantity={setCombineQuantity}
+          setCombineMessageKey={setCombineMessageKey}
+          msg={msg}
+          combineMessageKey={combineMessageKey}
+        />
       )}
 
       {/* 장비 선택 — 슬롯 탭 + 그리드(착용 우선, 이후 강화 높은 순). 조합 모드는 장비 선택이 불필요해 숨긴다. */}
       {mode !== "combine" && mode !== "liberation" && (
-        <Card as="section" padding="sm">
-          <TabBar
-            tabs={SLOT_TABS}
-            active={tab}
-            onChange={(t) => {
-              setTab(t);
-              // 티어 구성은 부위마다 달라 부위를 바꾸면 티어만 처음으로 돌린다.
-              setCandidateFilter((f) => ({ ...f, tier: "all" }));
-              setSelectedIid(null);
-              setMsg(null);
-              setFeedIid(null);
-              setStormRefineConfirmOpen(false);
-            }}
-            ariaLabel="강화 슬롯"
-            size="sm"
-            variant="highlight"
-            scrollable
-          />
-          {tabInstances.length > 0 && (
-            <div className="mt-2">
-              <EnhanceCandidateFilters
-                filter={activeFilter}
-                onChange={setCandidateFilter}
-                tierOptions={tierOptions}
-                totalCount={tabInstances.length}
-                lockedCount={lockedCount}
-              />
-            </div>
-          )}
-          <div className="mt-2">
-            <EquipmentCardGrid
-              selectedIid={selectedIid}
-              emptyState={
-                tabInstances.length > 0
-                  ? {
-                      title: "조건에 맞는 장비가 없습니다",
-                      message: "검색어를 지우거나 티어·잠금 보기를 바꿔 주세요.",
-                    }
-                  : undefined
-              }
-              cards={pager.pageItems.map(
-                (inst: V2EquipInstance): EquipmentCard => ({
-                  inst,
-                  isEquipped: (equipped[tab] ?? null) === inst.iid,
-                }),
-              )}
-              onOpenCard={(inst) => {
-                setSelectedIid(inst.iid);
-                setMsg(null);
-                setFeedIid(null);
-                setStormRefineConfirmOpen(false);
-              }}
-            />
-            <Pagination
-              page={pager.page}
-              pageCount={pager.pageCount}
-              setPage={pager.setPage}
-            />
-          </div>
-        </Card>
+        <SmithyEquipmentPicker
+          tab={tab}
+          setTab={setTab}
+          setCandidateFilter={setCandidateFilter}
+          setSelectedIid={setSelectedIid}
+          setMsg={setMsg}
+          setFeedIid={setFeedIid}
+          setStormRefineConfirmOpen={setStormRefineConfirmOpen}
+          tabInstances={tabInstances}
+          activeFilter={activeFilter}
+          tierOptions={tierOptions}
+          lockedCount={lockedCount}
+          selectedIid={selectedIid}
+          pager={pager}
+          equipped={equipped}
+        />
       )}
       {mobileAction ? (
         <div className="fixed inset-x-0 bottom-[calc(var(--safe-area-bottom)+var(--game-bottom-nav,0px))] z-40 border-t border-zinc-200 bg-white/95 px-3 py-2 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur sm:hidden dark:border-zinc-700 dark:bg-zinc-900/95">

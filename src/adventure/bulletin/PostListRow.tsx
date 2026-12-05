@@ -1,7 +1,13 @@
 "use client";
 
 import { memo } from "react";
-import { ChatCircle, Eye, Heart, UsersThree } from "@phosphor-icons/react";
+import {
+  ChatCircle,
+  Eye,
+  Heart,
+  Sword,
+  UsersThree,
+} from "@phosphor-icons/react";
 import { formatDate } from "@/lib/notifications";
 import { BULLETIN_CATEGORY_LABELS } from "@/lib/bulletin-config";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
@@ -79,6 +85,12 @@ function PostListRowImpl({ post, onOpen }: Props) {
             <BulletinActivityBadge activity={post.authorActivity} />
           )}
           <span className="shrink-0">{formatDate(post.createdAt)}</span>
+          {post.build && (
+            <span className="inline-flex min-w-0 items-center gap-0.5 text-xs font-medium text-violet-700 dark:text-violet-300">
+              <Sword size={12} weight="bold" className="shrink-0" />
+              <span className="truncate">세팅 · {post.build.jobName}</span>
+            </span>
+          )}
           <span
             className="ml-auto inline-flex shrink-0 items-center gap-0.5"
             aria-label={`조회 ${post.viewCount}회`}

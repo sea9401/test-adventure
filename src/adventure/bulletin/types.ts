@@ -2,6 +2,7 @@ import type { BulletinCategory } from "@/lib/bulletin-config";
 import type { Avatar } from "@/adventure/profile/avatars";
 import type { ProfileBorderId } from "@/adventure/data/v2/museunCosmetics";
 import type { BulletinActivitySummary } from "@/lib/bulletinActivity";
+import type { BulletinBuildView } from "@/lib/bulletinBuildShare";
 
 // 게시판 글 — 서버 응답 + 클라 표시용 공용 모델.
 // likeCount/commentCount/likedByMe/viewedByMe 는 GET /api/bulletin 의 묶음 쿼리로 함께 옴.
@@ -27,6 +28,8 @@ export type BulletinPost = {
   likedByMe: boolean;
   viewedByMe: boolean;
   authorActivity: BulletinActivitySummary | null;
+  /** 글에 붙인 세팅(올린 시점의 스킬·전투 패턴·장비). 없으면 null. */
+  build: BulletinBuildView | null;
 };
 
 export type BulletinFeed = {

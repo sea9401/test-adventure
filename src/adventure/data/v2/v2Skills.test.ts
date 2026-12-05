@@ -958,7 +958,7 @@ describe("describeV2Skill — 상세 옵션 칩", () => {
       "피해 공격력×1.3 + 힘×3 · 방어 무시 추가 피해 +15%",
     );
     expect(describeV2Skill(V2_SKILLS.v2c_archmage_collapse)).toContain(
-      "피해 마법 공격력×1.68 + 지능×0.68 · 방어 무시 추가 피해 +12%",
+      "피해 마법 공격력×2.05 + 지능×1.9 · 방어 무시 추가 피해 +12%",
     );
     expect(describeV2Skill(V2_SKILLS.v2c_heavenlybow_orbit)).toEqual(
       expect.arrayContaining([

@@ -124,6 +124,18 @@ export function finishBerserkerCurrentActionGuard(
     : state;
 }
 
+/**
+ * 패황의 지배 하한은 공격이 아니어도 자신의 행동 하나가 끝나면 풀린다. 강화된 다음 공격과
+ * 멸왕일도 재충전은 남긴다. 공격하지 않는 구성이 전투 끝까지 쓰러지지 않던 문제(건의 #905)를 막는다.
+ */
+export function finishBerserkerOwnAction(
+  state: BerserkerCombatState,
+): BerserkerCombatState {
+  return state.guardUntil === "player_attack_end"
+    ? { ...state, hpFloor: 0, guardUntil: "none" }
+    : state;
+}
+
 export function finishBerserkerPlayerAttack(
   state: BerserkerCombatState,
 ): BerserkerCombatState {

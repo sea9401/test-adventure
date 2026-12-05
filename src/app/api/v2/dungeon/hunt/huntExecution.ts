@@ -101,7 +101,7 @@ import { normalizedHuntLocationIds } from "./huntLocations";
 import { applyHuntProficiency } from "./huntProficiency";
 import { updateRareMaps } from "./huntRareMaps";
 import { HUNT_DROP_FLOOR_CAP } from "./huntRequestIntent";
-import { huntEquipmentCodexEvents } from "./huntResultEffects";
+import { huntDiningExpBuff, huntEquipmentCodexEvents } from "./huntResultEffects";
 import {
 applyChargeRestore,
 applyLiberationPostHuntRestore,
@@ -725,6 +725,7 @@ async function runOneHuntPhased(
   const foodExpPct = foodBuff?.effect.huntExpPct ?? 0;
   const expAfterFood = foodBuff && foodExpPct > 0 ? applyPctBonus(expBeforeDining, foodExpPct) : expBeforeDining;
   let diningExpBonus = 0;
+  let diningExpMenuId: string | null = null;
   for (let i = 0; i < rewardRolls; i += 1) {
     const diningExp = await consumeGuildDiningEffect(
       tx,
@@ -735,6 +736,7 @@ async function runOneHuntPhased(
       ctx.batchState?.dining,
     );
     diningExpBonus += diningExp.bonus;
+    if (diningExp.note) diningExpMenuId = diningExp.menuId;
   }
   const expGained =
     multiplyHuntReward(expAfterFood, rewardRolls) + diningExpBonus;
@@ -1187,6 +1189,7 @@ async function runOneHuntPhased(
           foodBuff && foodExpBonus > 0
             ? { name: foodBuff.recipeName, expPct: foodExpPct, expBonus: foodExpBonus }
             : null,
+        diningExpBuff: huntDiningExpBuff(diningExpMenuId, diningExpBonus),
         foodGoldBuff:
           foodBuff && foodGoldBonus > 0
             ? { name: foodBuff.recipeName, goldPct: foodGoldPct, goldBonus: foodGoldBonus }

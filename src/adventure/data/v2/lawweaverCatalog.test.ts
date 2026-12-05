@@ -49,7 +49,7 @@ describe("법칙술사 6차 카탈로그", () => {
       cooldown: 0,
       procChance: 100,
       learnCost: 12000,
-      spCost: 13,
+      spCost: 10,
       consumesLawInscriptions: true,
       effects: [],
       defaultPattern: {
@@ -68,15 +68,15 @@ describe("법칙술사 6차 카탈로그", () => {
       category: "passive",
       tier: 3,
       learnCost: 12000,
-      spCost: 13,
+      spCost: 9,
       passive: {
         statPct: { int: 18, spi: 8 },
         maxMpPct: 16,
         lawInscription: true,
       },
     });
-    expect(spCostOf(V2_SKILLS.v2c_lawweaver_release)).toBe(13);
-    expect(spCostOf(V2_SKILLS.v2c_lawweaver_inscription)).toBe(13);
+    expect(spCostOf(V2_SKILLS.v2c_lawweaver_release)).toBe(10);
+    expect(spCostOf(V2_SKILLS.v2c_lawweaver_inscription)).toBe(9);
   });
 
   it("장착 패시브를 PlayerCombat 법칙 각인 플래그까지 전달한다", () => {

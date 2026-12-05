@@ -246,6 +246,7 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("전공 고르기 버튼");
     expect(html).toContain("명장 10단계");
     expect(html).toContain("거장 등급");
+    expect(html).toContain("주전공과 부전공 모두 경험치가 계속 쌓여");
     expect(html).toContain("10분의 1입니다");
     expect(html).toContain("거장 등급 합계 50에서");
     expect(html).toContain("생활 명성");
@@ -1062,6 +1063,13 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain(">20점</strong>");
     expect(html).toContain("을 기여할 때마다 식권 1장");
     expect(html).toContain("주간 개인 납품 한도는 없습니다");
+  });
+
+  it("식당과 요리의 사냥 경험치 효과가 함께 적용된다고 안내한다 (건의 #906)", () => {
+    const html = renderToStaticMarkup(<GuildContent />);
+
+    expect(html).toContain("먹는 순서에 상관없이 함께 적용");
+    expect(html).toContain("요리와 식당 효과분이 한 줄씩 따로 표시");
   });
 
   it("제작소 장비는 발동형 효과가 있어도 유니크가 아니라고 안내한다", () => {

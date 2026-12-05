@@ -69,6 +69,44 @@ describe("HuntResultCard 경험치 음식 안내", () => {
     expect(html).toContain("사냥 경험치 +60%");
     expect(html).toContain("EXP +60");
   });
+
+  it("요리와 길드 식당 효과가 함께 걸리면 사냥 결과에 둘 다 적는다 (건의 #906)", () => {
+    const html = renderToStaticMarkup(
+      <HuntResultCard
+        result={{
+          ...BASE_RESULT,
+          won: true,
+          expGained: 1768,
+          hpAfter: 100,
+          foodExpBuff: {
+            name: "뱃사람의 맑은 생선탕",
+            expPct: 10.5,
+            expBonus: 105,
+          },
+          diningExpBuff: {
+            name: "길드 대연회",
+            expPct: 60,
+            expBonus: 663,
+          },
+        }}
+      />,
+    );
+
+    expect(html).toContain("뱃사람의 맑은 생선탕 · 사냥 경험치 +10.5%");
+    expect(html).toContain("EXP +105");
+    expect(html).toContain("길드 대연회 · 사냥 경험치 +60%");
+    expect(html).toContain("EXP +663");
+  });
+
+  it("길드 식당 효과분이 없으면 식당 줄을 적지 않는다", () => {
+    const html = renderToStaticMarkup(
+      <HuntResultCard
+        result={{ ...BASE_RESULT, won: true, expGained: 100, hpAfter: 100 }}
+      />,
+    );
+
+    expect(html).not.toContain("사냥 경험치 +");
+  });
 });
 
 describe("BatchSummaryCard 패배 골드 안내", () => {

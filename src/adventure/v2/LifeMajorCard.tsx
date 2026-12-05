@@ -214,7 +214,7 @@ export function LifeMajorCard() {
       <div className={`${SURFACE_INSET} p-2.5`}>
         <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">거장 등급</p>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          명장 10단계 뒤에도 전공 생활의 경험치가 쌓여 거장 등급이 상한 없이 오릅니다. 생활별 거장 {LIFE_MAJOR_GRAND_TITLE_GRADE}등급과 합계 {LIFE_MAJOR_GRAND_TOTAL_TITLE_GRADE}등급에서 칭호를 받고, 생활 숙련도 랭킹에서 순위가 같을 때 합계가 높은 쪽이 앞섭니다.
+          명장 10단계 뒤에도 주전공과 부전공 모두 경험치가 쌓여 거장 등급이 상한 없이 오릅니다. 생활별 거장 {LIFE_MAJOR_GRAND_TITLE_GRADE}등급과 합계 {LIFE_MAJOR_GRAND_TOTAL_TITLE_GRADE}등급에서 칭호를 받고, 생활 숙련도 랭킹에서 순위가 같을 때 합계가 높은 쪽이 앞섭니다.
         </p>
       </div>
 

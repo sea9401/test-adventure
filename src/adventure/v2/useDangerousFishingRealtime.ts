@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acceptManualInput } from "@/lib/inputTrust";
 import {
+  DANGEROUS_REALTIME_SECURED_CATCH_BALANCE_REVISION,
   DANGEROUS_REALTIME_TICK_MS,
   dangerousRealtimeView,
   isDangerousRealtimeBalanceRevision,
@@ -15,6 +16,7 @@ import {
   type DangerousRealtimeState,
   type DangerousRealtimeView,
 } from "./dangerousFishingRealtime";
+import { dangerousRealtimeSecuredHoldMode } from "./dangerousFishingSecuredHold";
 import {
   ActivityVerificationRequiredError,
   type ActivityVerificationChallenge,
@@ -340,10 +342,23 @@ export function useDangerousFishingRealtime({
     targetRef.current = target;
   }, [onFinish, readJson, target]);
 
-  const desiredMode = useCallback((): DangerousRealtimeMode => {
-    const sources = inputSourcesRef.current;
-    return sources.pointer || sources.keyboard ? "reel" : "release";
-  }, []);
+  // 포획 확보 뒤 확정을 기다리는 동안에는 화면이 장력을 대신 잡는다(아니면 null).
+  const securedHoldMode = useCallback(
+    (state: DangerousRealtimeState) =>
+      dangerousRealtimeSecuredHoldMode(state, encounter.config, balanceRevision),
+    [balanceRevision, encounter.config],
+  );
+
+  const desiredMode = useCallback(
+    (state: DangerousRealtimeState): DangerousRealtimeMode => {
+      const sources = inputSourcesRef.current;
+      return (
+        securedHoldMode(state) ??
+        (sources.pointer || sources.keyboard ? "reel" : "release")
+      );
+    },
+    [securedHoldMode],
+  );
 
   const persist = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -463,13 +478,60 @@ export function useDangerousFishingRealtime({
     [persist, publish, replayLocal],
   );
 
+  // 손 조작을 기록한다. 포획 확보 뒤에는 조작이 잠겨 있으므로 기록하지 않는다.
+  const applyManualMode = useCallback(
+    (mode: DangerousRealtimeMode, publishVisible = true) => {
+      if (securedHoldMode(stateRef.current) !== null) return;
+      appendMode(mode, publishVisible);
+    },
+    [appendMode, securedHoldMode],
+  );
+
   const releaseAll = useCallback(
     (publishVisible = true) => {
       inputSourcesRef.current = { pointer: false, keyboard: false };
       if (publishVisible && mountedRef.current) setHolding(false);
-      appendMode("release", publishVisible);
+      applyManualMode("release", publishVisible);
     },
-    [appendMode],
+    [applyManualMode],
+  );
+
+  // 지금 상태에서 targetTick까지 나아간다. 확보 전에는 한 번에 재생하고, 확보 뒤에는
+  // 한 틱씩 나아가며 장력을 안전 구간에 잡아 둔다. 어체력·거리는 둘 다 0이 되면 다시
+  // 오르지 않으므로, 끝 상태가 0/0이 아니면 그 사이에 확보 구간은 없었다.
+  const advanceLocal = useCallback(
+    (targetTick: number): DangerousRealtimeState => {
+      const jumped = replayLocal(targetTick);
+      if (
+        balanceRevision < DANGEROUS_REALTIME_SECURED_CATCH_BALANCE_REVISION ||
+        jumped.stamina !== 0 ||
+        jumped.distance !== 0
+      ) {
+        return jumped;
+      }
+      const boundedTick = Math.min(
+        encounter.config.maxTicks,
+        Math.floor(targetTick),
+      );
+      let state = stateRef.current;
+      while (state.tick < boundedTick && state.status === "active") {
+        const hold = securedHoldMode(state);
+        if (hold !== null && hold !== state.mode) {
+          stateRef.current = state;
+          appendMode(hold, false);
+          state = stateRef.current;
+        }
+        state = replayLocal(state.tick + 1);
+      }
+      return state;
+    },
+    [
+      appendMode,
+      balanceRevision,
+      encounter.config.maxTicks,
+      replayLocal,
+      securedHoldMode,
+    ],
   );
 
   const wallTickAt = useCallback(
@@ -496,7 +558,7 @@ export function useDangerousFishingRealtime({
       const targetTick = wallTickAt(now);
       if (targetTick <= stateRef.current.tick) return;
       try {
-        publish(replayLocal(targetTick));
+        publish(advanceLocal(targetTick));
         if (targetTick % 5 === 0 || stateRef.current.status !== "active") {
           persist();
         }
@@ -506,7 +568,7 @@ export function useDangerousFishingRealtime({
         persist();
       }
     },
-    [encounter.startedAt, persist, publish, replayLocal, wallTickAt],
+    [advanceLocal, encounter.startedAt, persist, publish, wallTickAt],
   );
 
   const reconcile = useCallback(
@@ -523,11 +585,14 @@ export function useDangerousFishingRealtime({
           !(sentSequences?.has(input.sequence) ?? false),
       );
       try {
-        let next = replayLocal(
-          Math.max(stateRef.current.tick, wallTickAt(timelineNow())),
+        // 서버가 확인한 지점 위에 다시 올린 뒤 지금 시각까지 나아간다.
+        const localTick = stateRef.current.tick;
+        stateRef.current = replayLocal(localTick);
+        let next = advanceLocal(
+          Math.max(localTick, wallTickAt(timelineNow())),
         );
         stateRef.current = next;
-        const desired = desiredMode();
+        const desired = desiredMode(next);
         if (next.status === "active" && next.mode !== desired) {
           appendMode(desired, false);
           next = stateRef.current;
@@ -540,6 +605,7 @@ export function useDangerousFishingRealtime({
       persist();
     },
     [
+      advanceLocal,
       appendMode,
       desiredMode,
       persist,
@@ -808,6 +874,7 @@ export function useDangerousFishingRealtime({
       event.preventDefault?.();
       if (!acceptManualInput("dangerous_fishing", event)) return;
       if (timelineNow() < encounter.startedAt) return;
+      if (securedHoldMode(stateRef.current) !== null) return;
       try {
         event.currentTarget?.setPointerCapture?.(event.pointerId);
       } catch {
@@ -817,7 +884,7 @@ export function useDangerousFishingRealtime({
       setHolding(true);
       appendMode("reel");
     },
-    [appendMode, encounter.startedAt, timelineNow],
+    [appendMode, encounter.startedAt, securedHoldMode, timelineNow],
   );
 
   const onPointerUp = useCallback(
@@ -833,9 +900,9 @@ export function useDangerousFishingRealtime({
       inputSourcesRef.current.pointer = false;
       const nextHolding = inputSourcesRef.current.keyboard;
       setHolding(nextHolding);
-      appendMode(nextHolding ? "reel" : "release");
+      applyManualMode(nextHolding ? "reel" : "release");
     },
-    [appendMode],
+    [applyManualMode],
   );
 
   const onKeyDown = useCallback(
@@ -845,11 +912,12 @@ export function useDangerousFishingRealtime({
       if (!acceptManualInput("dangerous_fishing", event)) return;
       if (timelineNow() < encounter.startedAt) return;
       if (event.repeat || inputSourcesRef.current.keyboard) return;
+      if (securedHoldMode(stateRef.current) !== null) return;
       inputSourcesRef.current.keyboard = true;
       setHolding(true);
       appendMode("reel");
     },
-    [appendMode, encounter.startedAt, timelineNow],
+    [appendMode, encounter.startedAt, securedHoldMode, timelineNow],
   );
 
   const onKeyUp = useCallback(
@@ -859,9 +927,9 @@ export function useDangerousFishingRealtime({
       inputSourcesRef.current.keyboard = false;
       const nextHolding = inputSourcesRef.current.pointer;
       setHolding(nextHolding);
-      appendMode(nextHolding ? "reel" : "release");
+      applyManualMode(nextHolding ? "reel" : "release");
     },
-    [appendMode],
+    [applyManualMode],
   );
 
   const retryFinish = useCallback(() => {

@@ -31,7 +31,7 @@ import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
 import { computeCritOverflowBonus, computeDirectSkillDamage, resolveCriticalChanceAfterResistance } from "./engine.damageHelpers";
 import { applyDreadnoughtImpactSpend } from "./engine.dreadnought";
-import { applyDodgeEffects, applyOnHitReflect, applyTrackedSetShieldAbsorptionPvP, finishPvPBerserkerAttackAction } from "./engine.pvpOperations";
+import { applyDodgeEffects, applyOnHitReflect, applyTrackedSetShieldAbsorptionPvP, finishPvPBerserkerAttackAction, finishPvPBerserkerOwnAction } from "./engine.pvpOperations";
 import { effectivePvPAccuracyRating, skillTargetDef, skillTargetMagicDef } from "./engine.pvpStats";
 import { maybeApplyMartialCounter } from "./engine.pvpCounter";
 import { releaseSwordShadowAfterPvPAction } from "./engine.pvpShadow";
@@ -2195,6 +2195,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
       who,
       berserkerAttackStart,
     );
+  } else if (result.castSkillId) {
+    next = finishPvPBerserkerOwnAction(next, who, side.berserker);
   }
   // 스킬 데미지로 상대가 쓰러지면 즉시 전투 종료 (PvE resolveBattle 의 enemyHp<=0 가드 미러).
   //   이 가드가 없으면 상대 HP 0 인 채로 시전자의 후속 액션이 한 스텝 더 진행된다 — 평타면 시체를

@@ -2165,7 +2165,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     id: "v2c_arcanist_burst", name: "비전 폭발", stat: "int", category: "attack", tier: 3,
     description: "응축한 마력을 폭발시켜 큰 마법 피해를 준다.",
     mpCost: 54, fixedMpCost: 170, cooldown: 0, procChance: 30, learnCost: 8000,
-    effects: [dmg(2.2, 520, "magic")],
+    effects: [{ kind: "damage", scaling: "magic", statCoef: 2.1, attackCoef: 2.1, primaryStatCoef: 1.3 }],
   },
   v2c_arcanist_theory: {
     id: "v2c_arcanist_theory", name: "비전 이론", stat: "int", category: "passive", tier: 3,
@@ -2280,7 +2280,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "극한의 냉기를 응축해 적에게 큰 마법 피해를 주고 한기를 3중첩 쌓는다.",
     mpCost: 0, fixedMpCost: 155, cooldown: 0, procChance: 30,
     learnCost: 8000, spCost: 7,
-    effects: [dmg(2.2, 540, "magic")],
+    effects: [{ kind: "damage", scaling: "magic", statCoef: 2.3, attackCoef: 2.3, primaryStatCoef: 1.6 }],
     frostChillGain: 3,
   },
   v2c_cryomancer_freezingpoint: {
@@ -2645,7 +2645,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "광기 계열의 모든 하위 효과를 계승한다. 치명 피해를 한 번 극복한 뒤 다음 공격을 강화하고 멸왕일도를 재충전한다.",
     detail: {
       mechanics: ["장착 중 하위 광기 효과를 계승하고 패황 전용 광기 효과로 대체한다."],
-      synergies: ["사망 극복이 발동하면 HP를 40%로 회복하고 다음 공격을 강화하며 멸왕일도를 1회 재충전한다. 다음 내 공격이 끝날 때까지 HP는 40% 아래로 내려가지 않는다. 회복·버프 스킬은 공격으로 치지 않으며, 빗나간 공격은 공격으로 친다."],
+      synergies: ["사망 극복이 발동하면 HP를 40%로 회복하고 다음 공격을 강화하며 멸왕일도를 1회 재충전한다. 다음 내 행동이 끝날 때까지 HP는 40% 아래로 내려가지 않는다. 회복·버프 스킬과 빗나간 공격도 행동으로 치며, 감전·빙결로 취소된 행동은 치지 않는다."],
       limitations: ["동일 계열 광기 효과는 중복 적용되지 않는다."],
     },
     mpCost: 0, cooldown: 0, learnCost: 12000, spCost: 15,
@@ -2659,8 +2659,11 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "고도로 압축한 마력을 무너뜨려 순수한 마법 피해를 준다.",
     detail: { mechanics: ["직접 마법 피해를 적용한 뒤 비전 붕괴의 후속 효과를 처리한다."] },
     mpCost: 58, fixedMpCost: 190, cooldown: 0, procChance: 32, learnCost: 12000,
+    // 2026-12-05 산식 개편으로 점수식 SP가 9가 되지만 기존 SP 8을 유지한다.
+    // SP를 꽉 채운 구성에서 스킬이 자동으로 빠지는 것을 막기 위한 합의된 할인.
+    spCostDiscount: 1,
     effects: [
-      dmg(2.45, 620, "magic", 12),
+      { kind: "damage", scaling: "magic", statCoef: 2.7, attackCoef: 2.7, primaryStatCoef: 1.9, pierceDamagePct: 12 },
       { kind: "enemyHealReduce", pct: 40, turns: 2 },
       { kind: "enemyDelay", pct: 35 },
     ],
@@ -2818,7 +2821,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       limitations: ["한기가 빙결 기준에 도달하면 중첩을 소비하며, 시전 확률과 MP 비용 제한을 받는다."],
     },
     mpCost: 84, fixedMpCost: 195, cooldown: 0, procChance: 32, learnCost: 12000, spCost: 9,
-    effects: [dmg(3, 760, "magic")],
+    effects: [{ kind: "damage", scaling: "magic", statCoef: 3.2, attackCoef: 3.2, primaryStatCoef: 2.5 }],
     frostChillGain: 4,
   },
   v2c_frostsovereign_permafrost: {
@@ -2846,7 +2849,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       synergies: ["서로 다른 각인 종류가 2·3·4개면 피해 보상이 단계적으로 커지고, 네 종류를 모두 해방하면 추가 타격과 가속을 얻는다."],
       limitations: ["각 각인은 최대 2스택, 전체는 최대 8스택이며 발동 뒤 보유 각인을 모두 잃는다."],
     },
-    mpCost: 86, fixedMpCost: 200, cooldown: 0, procChance: 100, learnCost: 12000, spCost: 13,
+    mpCost: 86, fixedMpCost: 200, cooldown: 0, procChance: 100, learnCost: 12000, spCost: 10,
     effects: [],
     consumesLawInscriptions: true,
     defaultPattern: {
@@ -2862,7 +2865,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       synergies: ["모은 각인은 만상각인 해방의 타격, MP 회복, 마법 취약, 보호막과 다양성 보상으로 변환된다."],
       limitations: ["각 종류는 최대 2스택이며 전체 합계는 최대 8스택이다."],
     },
-    mpCost: 0, cooldown: 0, learnCost: 12000, spCost: 13,
+    mpCost: 0, cooldown: 0, learnCost: 12000, spCost: 9,
     effects: [],
     passive: { statPct: { int: 18, spi: 8 }, maxMpPct: 16, lawInscription: true },
   },

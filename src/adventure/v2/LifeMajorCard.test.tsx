@@ -250,6 +250,10 @@ describe("거장 등급 표시", () => {
     await screen.findByText("명장 10단계 · 거장 3등급");
     expect(screen.getByText("다음 등급까지 12,005 / 48,020")).toBeTruthy();
     expect(screen.getByText("거장 등급")).toBeTruthy();
+    // 부전공도 거장 등급이 오른다는 점을 설명에 밝힌다(건의 #908).
+    expect(
+      screen.getByText(/주전공과 부전공 모두 경험치가 쌓여 거장 등급이 상한 없이 오릅니다/),
+    ).toBeTruthy();
   });
 
   it("10단계 전에는 거장 등급을 표시하지 않는다", async () => {

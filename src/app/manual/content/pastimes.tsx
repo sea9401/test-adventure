@@ -279,8 +279,8 @@ export function PastimesContent() {
           명장 {LIFE_MAJOR_MAX_STAGE}단계까지 오릅니다.
         </li>
         <li>
-          명장 {LIFE_MAJOR_MAX_STAGE}단계 뒤에도 경험치는 계속 쌓여 <Em>거장 등급</Em>이 상한 없이
-          오릅니다. 한 등급에 드는 경험치는 명장 {LIFE_MAJOR_MAX_STAGE}단계까지 든 양의{" "}
+          명장 {LIFE_MAJOR_MAX_STAGE}단계 뒤에도 주전공과 부전공 모두 경험치가 계속 쌓여{" "}
+          <Em>거장 등급</Em>이 상한 없이 오릅니다. 한 등급에 드는 경험치는 명장 {LIFE_MAJOR_MAX_STAGE}단계까지 든 양의{" "}
           {LIFE_MAJOR_GRAND_GRADES_PER_MASTERY}분의 1입니다. 생활별 거장{" "}
           {LIFE_MAJOR_GRAND_TITLE_GRADE}등급과 거장 등급 합계 {LIFE_MAJOR_GRAND_TOTAL_TITLE_GRADE}에서
           칭호를 받고, 생활 숙련도 랭킹에서 합계가 같을 때 거장 등급 합계가 높은 쪽이 앞섭니다. 등급이

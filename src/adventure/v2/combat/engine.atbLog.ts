@@ -1,4 +1,5 @@
 import { type BattleLogEntry, type BattleState } from "./engineState";
+import { appendLog } from "./engineSupport";
 import { mergeFrostChillSnapshot } from "./frostChill";
 import { GLACIAL_CHILL_THRESHOLD } from "./glacialColossusMechanic";
 import { immortalBerserkerDisplay } from "./immortalBerserkerMechanic";
@@ -126,6 +127,29 @@ export function tagNewLogEntries(
       return tick != null && withTurn.t == null
         ? { ...withTurn, t: tick }
         : withTurn;
+    }),
+  };
+}
+
+/** 적이 한 행동에 두 번 이상 HP 피해를 줬으면 줄마다 찍힌 피해의 합계를 한 줄로 남긴다. */
+export function appendEnemyComboTotal(
+  state: BattleState,
+  logStart: number,
+  tick: number,
+): BattleState {
+  const hits = state.log
+    .slice(logStart)
+    .map((entry) => (entry.kind === "enemy_attack" ? (entry.enemyHpDamage ?? 0) : 0))
+    .filter((damage) => damage > 0);
+  if (hits.length < 2) return state;
+  const total = hits.reduce((sum, damage) => sum + damage, 0);
+  return {
+    ...state,
+    log: appendLog(state.log, {
+      kind: "info",
+      text: `연속 공격 총피해 ${total}`,
+      turn: "enemy",
+      t: tick,
     }),
   };
 }

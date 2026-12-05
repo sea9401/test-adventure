@@ -2846,7 +2846,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       synergies: ["서로 다른 각인 종류가 2·3·4개면 피해 보상이 단계적으로 커지고, 네 종류를 모두 해방하면 추가 타격과 가속을 얻는다."],
       limitations: ["각 각인은 최대 2스택, 전체는 최대 8스택이며 발동 뒤 보유 각인을 모두 잃는다."],
     },
-    mpCost: 86, fixedMpCost: 200, cooldown: 0, procChance: 100, learnCost: 12000, spCost: 13,
+    mpCost: 86, fixedMpCost: 200, cooldown: 0, procChance: 100, learnCost: 12000, spCost: 10,
     effects: [],
     consumesLawInscriptions: true,
     defaultPattern: {
@@ -2862,7 +2862,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       synergies: ["모은 각인은 만상각인 해방의 타격, MP 회복, 마법 취약, 보호막과 다양성 보상으로 변환된다."],
       limitations: ["각 종류는 최대 2스택이며 전체 합계는 최대 8스택이다."],
     },
-    mpCost: 0, cooldown: 0, learnCost: 12000, spCost: 13,
+    mpCost: 0, cooldown: 0, learnCost: 12000, spCost: 9,
     effects: [],
     passive: { statPct: { int: 18, spi: 8 }, maxMpPct: 16, lawInscription: true },
   },

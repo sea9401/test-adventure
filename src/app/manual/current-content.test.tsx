@@ -246,6 +246,7 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("전공 고르기 버튼");
     expect(html).toContain("명장 10단계");
     expect(html).toContain("거장 등급");
+    expect(html).toContain("주전공과 부전공 모두 경험치가 계속 쌓여");
     expect(html).toContain("10분의 1입니다");
     expect(html).toContain("거장 등급 합계 50에서");
     expect(html).toContain("생활 명성");

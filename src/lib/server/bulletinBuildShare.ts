@@ -4,15 +4,19 @@ import {
   type BulletinBuildSource,
   type BulletinBuildSourceRow,
 } from "@/lib/bulletinBuildShare";
+import { jobDisplayName, parseV2Class } from "@/adventure/data/v2/classes";
 import { readSave, type DbExecutor } from "@/lib/server/savesKv";
 import { COMBAT_LOADOUT_PRESETS_KEY } from "@/lib/storage-keys";
 
-/** 글쓴이의 세이브에서 지금 세팅(또는 전투 프리셋 한 칸)을 게시판 공개용으로 복사한다. */
+/**
+ * 글쓴이의 세이브에서 지금 세팅(또는 전투 프리셋 한 칸)을 게시판 공개용으로 복사한다.
+ * 직업 이름은 캐릭터 정보 화면과 같은 해석(class + specChoice)을 쓴다. 게시판 글의 className은
+ * 세이브에 남은 옛 값이라 지금 직업을 따라가지 않는다.
+ */
 export async function captureBulletinBuildShareForUser(
   executor: DbExecutor,
   userId: string,
   source: BulletinBuildSource,
-  jobName: string,
 ): Promise<ReturnType<typeof captureBulletinBuildShare>> {
   const [skillsRaw, equipmentRaw, character, presetsRaw] = await Promise.all([
     readSave<unknown>(executor, userId, "skills.v2", {}),
@@ -27,7 +31,10 @@ export async function captureBulletinBuildShareForUser(
     skillsRaw,
     equipmentRaw,
     presetsRaw,
-    jobName,
+    jobName: jobDisplayName(
+      parseV2Class(character?.class),
+      typeof character?.specChoice === "string" ? character.specChoice : null,
+    ),
     level: Number(character?.level) || 1,
   });
 }

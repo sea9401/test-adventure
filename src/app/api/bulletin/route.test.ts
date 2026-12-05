@@ -131,12 +131,10 @@ describe("POST /api/bulletin 세팅 첨부", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mocks.capture).toHaveBeenCalledWith(
-      mocks.db,
-      "user-1",
-      { source: "preset", slot: 2 },
-      "방패병",
-    );
+    expect(mocks.capture).toHaveBeenCalledWith(mocks.db, "user-1", {
+      source: "preset",
+      slot: 2,
+    });
     expect(mocks.state.inserted[0].buildShare).toEqual(capturedBuild);
     const body = await response.json();
     expect(body.build.jobName).toBe("방패병");

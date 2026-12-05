@@ -371,7 +371,6 @@ export async function POST(req: Request) {
       db,
       userId,
       buildRequest.source,
-      className,
     );
     if (!captured.ok) {
       return new Response(BUILD_CAPTURE_ERROR_TEXT[captured.error], {
@@ -508,12 +507,10 @@ export async function PATCH(req: Request) {
   if (buildRequest.kind === "remove") {
     buildShare = null;
   } else if (buildRequest.kind === "capture") {
-    const { className } = await resolveActor(userId);
     const captured = await captureBulletinBuildShareForUser(
       db,
       userId,
       buildRequest.source,
-      className,
     );
     if (!captured.ok) {
       return new Response(BUILD_CAPTURE_ERROR_TEXT[captured.error], {

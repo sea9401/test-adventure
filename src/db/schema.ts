@@ -552,6 +552,8 @@ export const bulletinPosts = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     // 작성자 수정 시각 — 미수정 글은 NULL. UI 의 "(수정됨)" 표기 근거.
     updatedAt: timestamp("updated_at"),
+    // 글에 붙인 세팅 복사본(BulletinBuildShare) — 올린 시점의 스킬·전투 패턴·장비. 없으면 NULL.
+    buildShare: jsonb("build_share"),
   },
   (t) => [
     index("bulletin_posts_created_at_idx").on(t.createdAt),

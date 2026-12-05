@@ -29,6 +29,11 @@ describe("V2ItemCard set information", () => {
     expect(unexploredSetEffectDescription({ kind, label } as UnexploredSetEffect)).toContain(phrase);
   });
 
+  it("수정 집속은 쓴 MP를 모두 돌려받는 스킬이 횟수에서 빠진다고 알린다", () => {
+    expect(unexploredSetEffectDescription({ kind: "crystal_focus", label: "수정 집속" }))
+      .toContain("사용한 MP를 같은 시전에서 모두 돌려받는 스킬도 횟수에 들어가지 않습니다.");
+  });
+
   it.each([[3, 1], [2, 2], [1, 3]] as const)("내부 등급 %s를 마법부여 %s단계와 옵션 수치로 표시한다", (rank, stage) => {
     const html = renderToStaticMarkup(
       <V2ItemCard

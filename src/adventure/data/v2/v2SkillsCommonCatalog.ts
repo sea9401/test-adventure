@@ -2659,6 +2659,9 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "고도로 압축한 마력을 무너뜨려 순수한 마법 피해를 준다.",
     detail: { mechanics: ["직접 마법 피해를 적용한 뒤 비전 붕괴의 후속 효과를 처리한다."] },
     mpCost: 58, fixedMpCost: 190, cooldown: 0, procChance: 32, learnCost: 12000,
+    // 2026-12-05 산식 개편으로 점수식 SP가 9가 되지만 기존 SP 8을 유지한다.
+    // SP를 꽉 채운 구성에서 스킬이 자동으로 빠지는 것을 막기 위한 합의된 할인.
+    spCostDiscount: 1,
     effects: [
       { kind: "damage", scaling: "magic", statCoef: 2.7, attackCoef: 2.7, primaryStatCoef: 1.9, pierceDamagePct: 12 },
       { kind: "enemyHealReduce", pct: 40, turns: 2 },

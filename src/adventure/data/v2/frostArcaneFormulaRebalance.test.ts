@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spCostOf, V2_SKILLS, type V2SkillId } from "./v2Skills";
+import { rubricSpCost, spCostOf, V2_SKILLS, type V2SkillId } from "./v2Skills";
 
 // 냉기·비전 5·6차 주력기와 그 7차(템페스트·룬로드) 주력기는 뇌전·바람·화염·대지 계열처럼
 // 공격력 계수와 지능 계수를 직접 지정한다. 옛 산식은 지능 반영이 작아 같은 차수 주력기의
@@ -56,11 +56,14 @@ describe("냉기·비전 계열 주력기 산식", () => {
     }
   });
 
-  it("SP는 성능 점수식대로 따라간다", () => {
+  it("SP는 성능 점수식을 따르고 비전 붕괴만 기존 SP 8을 유지한다", () => {
     expect(spCostOf(V2_SKILLS.v2c_cryomancer_absolutezero)).toBe(7);
     expect(spCostOf(V2_SKILLS.v2c_frostsovereign_eternalprison)).toBe(9);
     expect(spCostOf(V2_SKILLS.v2c_arcanist_burst)).toBe(4);
-    expect(spCostOf(V2_SKILLS.v2c_archmage_collapse)).toBe(9);
+    // 점수식은 9지만 꽉 채운 구성에서 스킬이 빠지지 않도록 할인 1로 8에 묶는다.
+    expect(rubricSpCost(V2_SKILLS.v2c_archmage_collapse)).toBe(9);
+    expect(V2_SKILLS.v2c_archmage_collapse.spCostDiscount).toBe(1);
+    expect(spCostOf(V2_SKILLS.v2c_archmage_collapse)).toBe(8);
     expect(spCostOf(V2_SKILLS.v2c_tempest_frostgale)).toBe(16);
     expect(spCostOf(V2_SKILLS.v2c_runelord_arcanebolt)).toBe(16);
   });

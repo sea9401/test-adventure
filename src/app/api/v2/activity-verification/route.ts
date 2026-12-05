@@ -70,9 +70,7 @@ export async function POST(req: Request) {
     );
   }
   const captcha = hcaptchaConfig();
-  const captchaRequired =
-    verificationContext.reason === "strong_signal" &&
-    captcha.configured;
+  const captchaRequired = verificationContext.captcha && captcha.configured;
   const manualTest = verificationContext.manualTest;
   const manualMode = manualTest
     ? activeManualActivityVerification(currentState, activity)?.mode ?? null

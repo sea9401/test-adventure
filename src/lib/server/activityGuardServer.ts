@@ -55,9 +55,7 @@ export function activityVerificationGateResponse(
       manualTest: context.manualTest,
       riskLevel: view.riskLevel,
       captchaSiteKey:
-        reason === "strong_signal" && captcha.configured
-          ? captcha.siteKey
-          : null,
+        context.captcha && captcha.configured ? captcha.siteKey : null,
     },
     { status: 403 },
   );

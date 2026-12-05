@@ -458,25 +458,33 @@ export function activityVerificationContext(
   required: boolean;
   reason: "volume" | "strong_signal";
   manualTest: boolean;
+  /** 기본 확인에 더해 그림 맞추기까지 요구하는지. */
+  captcha: boolean;
 } {
   if (!verificationConfigured) {
-    return { required: false, reason: "volume", manualTest: false };
+    return { required: false, reason: "volume", manualTest: false, captcha: false };
   }
   if (organicActivityVerificationRequired(state, activity)) {
+    const reason = activityVerificationReason(state, activity);
     return {
       required: true,
-      reason: activityVerificationReason(state, activity),
+      reason,
       manualTest: false,
+      // 집중 적용 중인 계정은 평소 확인에도 그림 맞추기를 함께 요구한다.
+      captcha:
+        reason === "strong_signal" || activeActivityWatch(state, now) !== null,
     };
   }
   const manual = activeManualActivityVerification(state, activity, now);
   if (!manual) {
-    return { required: false, reason: "volume", manualTest: false };
+    return { required: false, reason: "volume", manualTest: false, captcha: false };
   }
+  const captcha = manual.mode === "captcha";
   return {
     required: true,
-    reason: manual.mode === "captcha" ? "strong_signal" : "volume",
+    reason: captcha ? "strong_signal" : "volume",
     manualTest: true,
+    captcha,
   };
 }
 

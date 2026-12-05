@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   emptyActivityGuardState,
+  recordActivityCompletion,
   recordActivityStrongSignal,
+  setActivityWatch,
   setManualActivityVerification,
 } from "./activityGuard";
 import { activityVerificationGateResponse } from "./activityGuardServer";
@@ -57,6 +59,40 @@ describe("activityVerificationGateResponse", () => {
     await expect(response?.json()).resolves.toMatchObject({
       reason: "strong_signal",
       manualTest: true,
+      captchaSiteKey: "captcha-site",
+    });
+  });
+
+  it("집중 적용 중인 계정의 평소 확인에는 hCaptcha까지 요구한다", async () => {
+    vi.stubEnv("TURNSTILE_SITE_KEY", "site");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+    vi.stubEnv("TURNSTILE_EXPECTED_HOSTNAMES", "test.local");
+    vi.stubEnv("HCAPTCHA_SITE_KEY", "captcha-site");
+    vi.stubEnv("HCAPTCHA_SECRET_KEY", "captcha-secret");
+    const startedAt = 10_000;
+    // 바로 다음 활동에서 확인이 뜨도록 가장 짧은 주기로 건다.
+    let state = setActivityWatch(
+      emptyActivityGuardState(),
+      startedAt + 7 * 86_400_000,
+      startedAt,
+      () => 0,
+    );
+    let now = startedAt;
+    for (let count = 0; count < 200; count += 1) {
+      now += 5_000 + ((count * 977) % 4_000);
+      const update = recordActivityCompletion(state, "mining", now);
+      state = update.state;
+      if (update.checkpointNewlyRequired) break;
+    }
+    vi.spyOn(Date, "now").mockReturnValue(now + 1);
+
+    const response = activityVerificationGateResponse(state, "mining");
+
+    expect(response?.status).toBe(403);
+    await expect(response?.json()).resolves.toMatchObject({
+      error: "human_verification_required",
+      reason: "volume",
+      manualTest: false,
       captchaSiteKey: "captcha-site",
     });
   });

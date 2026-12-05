@@ -15,7 +15,12 @@ import { applyImmortalBerserkerLifeToEnemy, settleImmortalBerserkerAfterEnemyAct
 import { fireSkywardCrystalEyeAtbArtillery, settleSkywardCrystalEyeAfterPlayerAction, settleSkywardCrystalEyeExposureDamage } from "./engine.atbCrystal";
 import { appendInvincibleFortressDamageEvents, applyInvincibleFortressTierToEnemy, settleInvincibleFortressAfterPlayerDamage } from "./engine.atbFortress";
 import { applyGlacialFieldChill, consumeGlacialFrozenPlayerAction, settleGlacialChillAfterEnemyAction } from "./engine.atbGlacial";
-import { hpBarEntry, stampTick, tagNewLogEntries } from "./engine.atbLog";
+import {
+  appendEnemyComboTotal,
+  hpBarEntry,
+  stampTick,
+  tagNewLogEntries,
+} from "./engine.atbLog";
 import { activeFrostSpeedReduction, effectiveEnemyTimelineSpd, effectivePlayerSpd, rollEnemyAttackCount } from "./engine.atbSpeed";
 import { consumeToxicRecoveryAfterPlayerAction, playerWithToxicRecoveryMultiplier, settleToxicBloodAfterEnemyAction, tickToxicBloodOnPlayerAction } from "./engine.atbToxic";
 import { accumulateTrackingFromEnemyAction, settleTrackingAfterPlayerAction } from "./engine.atbTracking";
@@ -1096,6 +1101,7 @@ export function resolveBattleAtb(
           state = tagNewLogEntries(state, prevLogLen, "enemy", nextTick);
         } else if (!enemyCastFired) {
           let enteringEnemyPhase = true;
+          const comboLogStart = state.log.length;
           while (state.phase === "enemy") {
             const prevLogLen = state.log.length;
             state = resolveEnemyPhase(
@@ -1109,6 +1115,7 @@ export function resolveBattleAtb(
             if (state.phase === "ended") break;
             if (state.turn.enemyAttacksLeft <= 0) state = finishEnemyAttack(state);
           }
+          state = appendEnemyComboTotal(state, comboLogStart, nextTick);
         }
       }
       state = continueDamageMeterAfterEnemyDefeat(

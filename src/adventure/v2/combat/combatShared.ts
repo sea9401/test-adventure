@@ -1839,8 +1839,11 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   const missingHpFinisher = castEffects.some(
     (e) => e.kind === "missingHpDamage",
   );
+  // 법칙 각인 해방은 앞선 시전으로 모은 각인을 전부 소비해야 나가는 마무리다. 발동률이 100%여도
+  //   매 턴 나가는 스킬이 아니므로 확정 발동 빈도 감쇠를 걸면 표기 계수의 초과분이 32%만 남는다.
+  const resourceFinisher = def.consumesLawInscriptions === true;
   const scaledEnemyDamage = ((): number => {
-    if (!viaPattern || enemyDamage <= 0 || ambushOpener || missingHpFinisher || def.holyPower === "judgment") {
+    if (!viaPattern || enemyDamage <= 0 || ambushOpener || missingHpFinisher || resourceFinisher || def.holyPower === "judgment") {
       return enemyDamage;
     }
     // 평타 바닥 — 단타 평타(statCoef 1·baseFlat 0) × 한 턴 평타 횟수. 스킬에 마법 데미지 효과가

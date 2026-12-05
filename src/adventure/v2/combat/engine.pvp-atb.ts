@@ -17,6 +17,7 @@ import { type PvPBattleResolution, type PvPBattleState, type PvPOutcome, type Pv
 import { type BattleLogEntry, type PlayerAction, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
 import { equippedWeightSpeedMultiplier } from "./mutationCombat";
+import { applyPendingActionDelay } from "./pvpActionDelay";
 import { pickPvpInitiative, type PvPInitiativeActor } from "./pvpInitiative";
 import { enterShockAction } from "./shockAction";
 
@@ -235,6 +236,8 @@ export function resolveBattlePvPAtb(
   // 이후부터 각자의 actionInterval로 행동 빈도 차이를 만든다.
   let p1NextTick = 0;
   let p2NextTick = 0;
+  // 대기 중인 행동에 쌓인 지연(틱). 한 행동은 자기 행동 간격만큼까지만 밀린다.
+  const pendingDelay = { p1: 0, p2: 0 };
   let tiePriority = initiative;
   let actions = 0;
   let turns = 0;
@@ -394,13 +397,21 @@ export function resolveBattlePvPAtb(
     // Rescale only existing progress when frost strength changes. Same-cast delay is added afterward.
     if (frostBefore !== (state[other].unexploredDebuffs?.speedReductionPct ?? 0)) {
       const queued = other === "p1" ? p1NextTick : p2NextTick;
+      const otherIntervalNow = actionInterval(effectiveSideSpd(state, other));
       const rescheduled = nextTick + Math.ceil(Math.max(0, queued - nextTick) *
-        actionInterval(effectiveSideSpd(state, other)) / otherIntervalBefore);
+        otherIntervalNow / otherIntervalBefore);
       if (other === "p1") p1NextTick = rescheduled;
       else p2NextTick = rescheduled;
+      pendingDelay[other] *= otherIntervalNow / otherIntervalBefore;
     }
-    if (other === "p1") p1NextTick += newEnemyDelay;
-    else p2NextTick += newEnemyDelay;
+    const enemyDelay = applyPendingActionDelay({
+      accumulated: pendingDelay[other],
+      requested: newEnemyDelay,
+      interval: actionInterval(effectiveSideSpd(state, other)),
+    });
+    pendingDelay[other] = enemyDelay.accumulated;
+    if (other === "p1") p1NextTick += enemyDelay.applied;
+    else p2NextTick += enemyDelay.applied;
 
     const painLogStart = state.log.length;
     state = settlePainPvp(state, who);
@@ -445,6 +456,7 @@ export function resolveBattlePvPAtb(
     );
     if (who === "p1") p1NextTick += duelistHaste.interval;
     else p2NextTick += duelistHaste.interval;
+    pendingDelay[who] = 0;
     state = {
       ...state,
       [who]: { ...actingSide, duelistCritHastePending: duelistHaste.pending },

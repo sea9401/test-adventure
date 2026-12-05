@@ -762,6 +762,90 @@ describe("POST /api/v2/dungeon/hunt — 통합(폴드 안전망)", () => {
     });
   });
 
+  it("요리와 길드 식당의 사냥 경험치 효과는 먹은 순서와 상관없이 함께 적용되고 결과에 둘 다 적힌다 (건의 #906)", async () => {
+    const baselineRes = await POST(huntReq({ floor: 2 }));
+    const baseline = (await baselineRes.json()) as {
+      result: { expGained: number };
+    };
+    const afterFood = applyStochasticPercentBonus(
+      baseline.result.expGained,
+      10.5,
+      () => 0.5,
+    );
+    const diningBonus = Math.floor((afterFood * 60) / 100);
+
+    const eatFood = (at: number) => {
+      const char = store.get("character.v2") as Record<string, unknown>;
+      store.set("character.v2", {
+        ...char,
+        activeFoodBuff: {
+          recipeId: "branch_seafood_stew_1",
+          recipeName: "뱃사람의 맑은 생선탕",
+          effect: { huntExpPct: 10.5 },
+          quality: "normal",
+          expiresAt: at + 12 * 60 * 60 * 1000,
+        },
+      });
+    };
+    const eatFeast = (at: number) => {
+      store.set(GUILD_DINING_USER_SAVE_KEY, {
+        version: 1,
+        weekKey: kstWeekMondayKey(new Date(at)),
+        guildId: 0,
+        contributionPoints: 0,
+        mealsUsed: 1,
+        activeEffect: {
+          menuId: "guild_grand_feast",
+          kind: "all_xp",
+          expiresAt: at + 60 * 60 * 1000,
+          roundingRemainder: 0,
+        },
+      });
+    };
+
+    for (const order of ["요리 먼저", "식당 먼저"] as const) {
+      seedStrongWarrior();
+      const now = Date.now();
+      if (order === "요리 먼저") {
+        eatFood(now - 2_000);
+        eatFeast(now - 1_000);
+      } else {
+        eatFeast(now - 2_000);
+        eatFood(now - 1_000);
+      }
+
+      const res = await POST(huntReq({ floor: 2 }));
+      expect(res.status, order).toBe(200);
+      const json = (await res.json()) as {
+        result: {
+          expGained: number;
+          foodExpBuff: { name: string; expPct: number; expBonus: number };
+          diningExpBuff: { name: string; expPct: number; expBonus: number };
+        };
+      };
+      expect(json.result.expGained, order).toBe(afterFood + diningBonus);
+      expect(json.result.foodExpBuff, order).toEqual({
+        name: "뱃사람의 맑은 생선탕",
+        expPct: 10.5,
+        expBonus: afterFood - baseline.result.expGained,
+      });
+      expect(json.result.diningExpBuff, order).toEqual({
+        name: "길드 대연회",
+        expPct: 60,
+        expBonus: diningBonus,
+      });
+    }
+  });
+
+  it("길드 식당 효과가 없으면 결과에 식당 효과분을 싣지 않는다", async () => {
+    const res = await POST(huntReq({ floor: 2 }));
+    const json = (await res.json()) as {
+      result: { diningExpBuff: unknown };
+    };
+
+    expect(json.result.diningExpBuff).toBeNull();
+  });
+
   it("전투 시작 장비의 해방 EXP·골드 효과를 보상까지 고정한다", async () => {
     const baselineRes = await POST(huntReq({ floor: 2 }));
     const baseline = (await baselineRes.json()) as {

@@ -8,7 +8,7 @@ LUCKY_STAR_DAMAGE_MULT,
 RAMPAGE_START_TURN,
 } from "@/adventure/data/v2/v2CombatConstants";
 import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
-import { finishBerserkerCurrentActionGuard, finishBerserkerPlayerAttack, type BerserkerCombatState } from "./berserkerCombat";
+import { finishBerserkerCurrentActionGuard, finishBerserkerOwnAction, finishBerserkerPlayerAttack, type BerserkerCombatState } from "./berserkerCombat";
 import { healingAfterBurn, healingReductionPct } from "./burnHealing";
 import { recordCombatDamage, recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
 import { combatRandom } from "./combatRandom";
@@ -259,6 +259,22 @@ export function finishPvPBerserkerAttackAction(
     berserker = finishBerserkerPlayerAttack(berserker);
   }
   return setSide(state, key, { ...current, berserker });
+}
+
+/** 보조 스킬처럼 공격이 아닌 자신의 행동 — 행동 시작 때 있던 패황 하한만 풀고 다음 공격 준비는 남긴다. */
+export function finishPvPBerserkerOwnAction(
+  state: PvPBattleState,
+  key: "p1" | "p2",
+  started: BerserkerCombatState | undefined,
+): PvPBattleState {
+  const current = state[key];
+  if (!current.berserker || started?.guardUntil !== "player_attack_end") {
+    return state;
+  }
+  return setSide(state, key, {
+    ...current,
+    berserker: finishBerserkerOwnAction(current.berserker),
+  });
 }
 
 // ── 헬퍼 — 사이드 mutate 패턴들 ────────────────────────────────────────────

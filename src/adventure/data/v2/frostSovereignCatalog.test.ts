@@ -45,7 +45,7 @@ describe("빙천제 6차 카탈로그", () => {
       spCost: 9,
       frostChillGain: 4,
       effects: [
-        { kind: "damage", statCoef: 2.85, baseFlat: 722, scaling: "magic" },
+        { kind: "damage", scaling: "magic", attackCoef: 3.2, primaryStatCoef: 2.5 },
       ],
     });
     expect(V2_SKILLS.v2c_frostsovereign_permafrost).toMatchObject({

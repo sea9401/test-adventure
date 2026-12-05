@@ -49,7 +49,7 @@ describe("빙결술사 5차 카탈로그", () => {
       spCost: 7,
       frostChillGain: 3,
       effects: [
-        { kind: "damage", statCoef: 1.98, baseFlat: 486, scaling: "magic" },
+        { kind: "damage", scaling: "magic", attackCoef: 2.3, primaryStatCoef: 1.6 },
       ],
     });
     expect(V2_SKILLS.v2c_cryomancer_freezingpoint).toMatchObject({

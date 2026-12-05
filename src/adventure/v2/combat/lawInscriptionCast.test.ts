@@ -119,4 +119,25 @@ describe("법칙 각인 공용 시전 해석", () => {
     expect(cast.selfHasteToApply).toEqual({ pct: 35 });
     expect(cast.lawInscriptionComplete).toBe(true);
   });
+  it("각인을 소비하는 해방은 패턴으로 시전해도 확정 발동 감쇠를 받지 않는다", () => {
+    const args = input({
+      equipped: ["v2c_lawweaver_release"],
+      lawInscriptions: { assault: 2, reflux: 2, erosion: 2, ward: 2 },
+    });
+    const direct = resolveV2SkillCast(args);
+    const viaPattern = resolveV2SkillCast({
+      ...args,
+      combatPattern: {
+        blocks: [
+          {
+            condition: { kind: "always" },
+            action: { kind: "skill", skillId: "v2c_lawweaver_release" },
+          },
+        ],
+      },
+    });
+    expect(viaPattern.castSkillId).toBe("v2c_lawweaver_release");
+    expect(direct.enemyDamage).toBeGreaterThan(0);
+    expect(viaPattern.enemyDamage).toBe(direct.enemyDamage);
+  });
 });

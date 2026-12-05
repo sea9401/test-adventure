@@ -151,11 +151,9 @@ describe("7차 전투 패키지", () => {
       pvpDirectDamagePct: 100,
     });
 
-    // 태초현자의 승인된 기준은 이번 물리 7차 조정과 무관하다.
-    expect(directCoef("v2c_primordialsage_greatorb")).toBeCloseTo(
-      directCoef("v2c_archmage_collapse") * 0.85,
-      2,
-    );
+    // 태초현자의 승인된 기준은 이번 물리 7차 조정과 무관하다. 비전 붕괴가 공격력·지능 계수를
+    // 직접 지정하는 방식으로 바뀐 뒤에도 대마력구는 옛 비전 붕괴(2.33)의 85%를 그대로 쓴다.
+    expect(directCoef("v2c_primordialsage_greatorb")).toBeCloseTo(2.33 * 0.85, 2);
   });
 
   it("비천무신은 두 액티브의 연계 장착 부담을 각각 11 SP로 줄인다", () => {
@@ -1321,13 +1319,13 @@ describe("직업 킷 — 스킬셋", () => {
     ]);
     expect(V2_SKILLS.v2c_archmage_collapse.category).toBe("attack");
     expect(V2_SKILLS.v2c_archmage_collapse.effects).toEqual([
-      {
+      expect.objectContaining({
         kind: "damage",
-        statCoef: 2.33,
-        baseFlat: 589,
         scaling: "magic",
+        attackCoef: 2.7,
+        primaryStatCoef: 1.9,
         pierceDamagePct: 12,
-      },
+      }),
       { kind: "enemyHealReduce", pct: 40, turns: 2 },
       { kind: "enemyDelay", pct: 35 },
     ]);

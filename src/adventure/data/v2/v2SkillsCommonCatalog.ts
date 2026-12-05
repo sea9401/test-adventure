@@ -2165,7 +2165,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     id: "v2c_arcanist_burst", name: "비전 폭발", stat: "int", category: "attack", tier: 3,
     description: "응축한 마력을 폭발시켜 큰 마법 피해를 준다.",
     mpCost: 54, fixedMpCost: 170, cooldown: 0, procChance: 30, learnCost: 8000,
-    effects: [dmg(2.2, 520, "magic")],
+    effects: [{ kind: "damage", scaling: "magic", statCoef: 2.1, attackCoef: 2.1, primaryStatCoef: 1.3 }],
   },
   v2c_arcanist_theory: {
     id: "v2c_arcanist_theory", name: "비전 이론", stat: "int", category: "passive", tier: 3,
@@ -2280,7 +2280,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "극한의 냉기를 응축해 적에게 큰 마법 피해를 주고 한기를 3중첩 쌓는다.",
     mpCost: 0, fixedMpCost: 155, cooldown: 0, procChance: 30,
     learnCost: 8000, spCost: 7,
-    effects: [dmg(2.2, 540, "magic")],
+    effects: [{ kind: "damage", scaling: "magic", statCoef: 2.3, attackCoef: 2.3, primaryStatCoef: 1.6 }],
     frostChillGain: 3,
   },
   v2c_cryomancer_freezingpoint: {
@@ -2660,7 +2660,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     detail: { mechanics: ["직접 마법 피해를 적용한 뒤 비전 붕괴의 후속 효과를 처리한다."] },
     mpCost: 58, fixedMpCost: 190, cooldown: 0, procChance: 32, learnCost: 12000,
     effects: [
-      dmg(2.45, 620, "magic", 12),
+      { kind: "damage", scaling: "magic", statCoef: 2.7, attackCoef: 2.7, primaryStatCoef: 1.9, pierceDamagePct: 12 },
       { kind: "enemyHealReduce", pct: 40, turns: 2 },
       { kind: "enemyDelay", pct: 35 },
     ],
@@ -2818,7 +2818,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       limitations: ["한기가 빙결 기준에 도달하면 중첩을 소비하며, 시전 확률과 MP 비용 제한을 받는다."],
     },
     mpCost: 84, fixedMpCost: 195, cooldown: 0, procChance: 32, learnCost: 12000, spCost: 9,
-    effects: [dmg(3, 760, "magic")],
+    effects: [{ kind: "damage", scaling: "magic", statCoef: 3.2, attackCoef: 3.2, primaryStatCoef: 2.5 }],
     frostChillGain: 4,
   },
   v2c_frostsovereign_permafrost: {

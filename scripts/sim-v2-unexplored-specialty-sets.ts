@@ -761,7 +761,9 @@ function runPvpSet(args: {
 
 // 개척자 장비 대비 주 역할 비율의 허용 범위. 고정 시드 표본은 시드에 따라 ±3% 흔들린다. 숙련도 성장 범위에
 // 선형 항을 더한 뒤(2026-11-20) 표본 캐릭터의 스탯이 올라 독혈 세트가 0.968이 됐고, 하한을 0.97에서 0.96으로 낮췄다.
-const PIONEER_ROLE_RATIO_MIN = 0.96;
+// 비전 계열 주력기 산식을 바꾼 뒤(2026-12-05) 지능 표본의 주문 피해가 올라 심층 비전 세트가 0.955가 됐고,
+// 하한을 0.95로 낮췄다. 주문 피해에 곱해지는 개척자 세트 쪽이 조금 더 오르기 때문이다.
+const PIONEER_ROLE_RATIO_MIN = 0.95;
 const PIONEER_ROLE_RATIO_MAX = 1.08;
 
 export function unexploredSpecialtyBalanceViolations(

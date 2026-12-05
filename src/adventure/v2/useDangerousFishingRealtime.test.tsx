@@ -1291,3 +1291,145 @@ describe("useDangerousFishingRealtime", () => {
     expect(vibrate).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("포획 확보 뒤 자동 인양 (건의 #909)", () => {
+  /** 확정까지 100틱(5초)을 남기고 어체력·거리를 모두 0으로 만든 조우. */
+  function securedEncounter(tension = 500) {
+    const base = encounterFixture(
+      {
+        modifiers: dangerousRealtimeModifiers({
+          fishingLevel: 50,
+          baitId: "basic_bait",
+        }),
+      },
+      5,
+    );
+    const minimumCatchTick = dangerousRealtimeMinimumCatchTick(
+      base.checkpoint.targetTicks,
+    );
+    const checkpoint: DangerousRealtimeState = {
+      ...base.checkpoint,
+      tick: minimumCatchTick - 100,
+      tension,
+      stamina: 0,
+      distance: 0,
+    };
+    const encounter: DangerousRealtimeClientEncounter = {
+      ...base,
+      checkpoint,
+      view: dangerousRealtimeView(checkpoint, base.config),
+      approvedTick: checkpoint.tick,
+      startedAt: STARTED_AT - checkpoint.tick * 50,
+      expiresAt: STARTED_AT + (base.config.maxTicks - checkpoint.tick) * 50,
+    };
+    return { encounter, minimumCatchTick };
+  }
+
+  /** 서버처럼 받은 조작을 그대로 재생해 결과를 판정한다. */
+  function judgingFetch(initial: DangerousRealtimeClientEncounter) {
+    let server = initial;
+    const finished: DangerousRealtimeState[] = [];
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as {
+        action: "checkpoint" | "finish";
+        inputs: DangerousRealtimeInput[];
+        clientTick: number;
+      };
+      const checkpoint = replayDangerousRealtimeInputs(
+        server.config,
+        body.inputs,
+        body.clientTick,
+        server.checkpoint,
+        server.balanceRevision,
+      );
+      if (body.action === "finish") {
+        finished.push(checkpoint);
+        return Response.json({ ok: true, event: checkpoint.status });
+      }
+      server = {
+        ...server,
+        checkpoint,
+        view: dangerousRealtimeView(checkpoint, server.config),
+        approvedTick: checkpoint.tick,
+        revision: server.revision + 1,
+      };
+      return Response.json({ ok: true, encounter: server });
+    });
+    return { fetcher, finished };
+  }
+
+  it("손을 떼고 기다려도 최소 연출 시간에 포획이 확정되고 서버 판정도 같다", async () => {
+    const { encounter, minimumCatchTick } = securedEncounter();
+    const { fetcher, finished } = judgingFetch(encounter);
+    const onFinish = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const { result } = renderRealtime(encounter, { onFinish });
+
+    await act(async () => vi.advanceTimersByTimeAsync(5_100));
+
+    expect(result.current.view.status).toBe("caught");
+    expect(result.current.view.tick).toBe(minimumCatchTick);
+    expect(finished).toHaveLength(1);
+    expect(finished[0]).toMatchObject({
+      status: "caught",
+      tick: minimumCatchTick,
+    });
+    expect(onFinish).toHaveBeenCalledWith(
+      expect.objectContaining({ event: "caught" }),
+    );
+  });
+
+  it("장력이 높은 채로 확보해도 줄을 풀어 안전 구간으로 내린 뒤 확정된다", async () => {
+    const { encounter, minimumCatchTick } = securedEncounter(960);
+    const { fetcher, finished } = judgingFetch(encounter);
+    vi.stubGlobal("fetch", fetcher);
+    const { result } = renderRealtime(encounter);
+
+    act(() => result.current.onPointerDown(pointerEvent() as never));
+    await act(async () => vi.advanceTimersByTimeAsync(5_100));
+
+    expect(result.current.view.status).toBe("caught");
+    expect(finished[0]).toMatchObject({
+      status: "caught",
+      tick: minimumCatchTick,
+    });
+  });
+
+  it("확보 뒤에는 누르거나 떼도 조작으로 기록하지 않는다", async () => {
+    const { encounter } = securedEncounter();
+    const { fetcher, finished } = judgingFetch(encounter);
+    vi.stubGlobal("fetch", fetcher);
+    const { result } = renderRealtime(encounter);
+
+    await act(async () => vi.advanceTimersByTimeAsync(1_000));
+    const before = result.current.view.mode;
+    act(() => result.current.onKeyDown(keyboardEvent()));
+    expect(result.current.view.mode).toBe(before);
+    act(() => result.current.onKeyUp(keyboardEvent()));
+    act(() => result.current.onPointerDown(pointerEvent() as never));
+    act(() => result.current.onPointerUp(pointerEvent() as never));
+    expect(result.current.view.mode).toBe(before);
+    await act(async () => vi.advanceTimersByTimeAsync(4_100));
+
+    expect(finished[0]).toMatchObject({ status: "caught" });
+  });
+
+  it("대기 중에 화면을 가렸다 돌아와도 확보한 포획을 잃지 않는다", async () => {
+    const { encounter, minimumCatchTick } = securedEncounter();
+    const { fetcher, finished } = judgingFetch(encounter);
+    vi.stubGlobal("fetch", fetcher);
+    const { result } = renderRealtime(encounter);
+
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+    act(() => setVisibility("hidden"));
+    await act(async () => vi.advanceTimersByTimeAsync(6_000));
+    act(() => setVisibility("visible"));
+    await act(async () => vi.advanceTimersByTimeAsync(200));
+
+    expect(result.current.view.status).toBe("caught");
+    expect(finished[0]).toMatchObject({
+      status: "caught",
+      tick: minimumCatchTick,
+    });
+  });
+});

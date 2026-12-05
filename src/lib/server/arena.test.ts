@@ -22,9 +22,11 @@ import {
   weightForCandidate,
   weightedPick,
   ARENA_HISTORY_MAX,
+  ARENA_MAX_HP_MULTIPLIER,
   arenaHistorySince,
   parseArenaHistory,
   pushArenaHistory,
+  withArenaMaxHp,
   type ArenaCandidate,
   type ArenaHistoryEntry,
 } from "./arena";
@@ -46,6 +48,24 @@ const histEntry = (id: string): ArenaHistoryEntry => ({
     playerMaxMp: 100,
     log: [{ kind: "info", text: "전투 시작" }],
   },
+});
+
+describe("아레나 최대 HP 배율 — withArenaMaxHp", () => {
+  it("최대 HP를 배율만큼 키우고 HP를 가득 채운다", () => {
+    const player = { hp: 40, maxHp: 100, mp: 7, atk: 55 };
+    expect(ARENA_MAX_HP_MULTIPLIER).toBe(3);
+    expect(withArenaMaxHp(player, 100)).toEqual({ hp: 300, maxHp: 300, mp: 7, atk: 55 });
+    expect(player).toEqual({ hp: 40, maxHp: 100, mp: 7, atk: 55 });
+  });
+
+  it("전달한 최대 HP를 기준으로 삼고 소수점은 내린다", () => {
+    expect(withArenaMaxHp({ hp: 1, maxHp: 1 }, 333.5)).toEqual({ hp: 1000, maxHp: 1000 });
+  });
+
+  it("최대 HP가 0 이하이거나 숫자가 아니어도 1 아래로 내려가지 않는다", () => {
+    expect(withArenaMaxHp({ hp: 0, maxHp: 0 }, 0)).toEqual({ hp: 1, maxHp: 1 });
+    expect(withArenaMaxHp({ hp: 0, maxHp: 0 }, Number.NaN)).toEqual({ hp: 1, maxHp: 1 });
+  });
 });
 
 describe("전투 기록 — parseArenaHistory / pushArenaHistory", () => {

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ARENA_DAMAGE_MULTIPLIER,
   ARENA_SUSTAIN_MULTIPLIER,
+  withArenaMaxHp,
 } from "@/lib/server/arena";
 import type { V2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { makeBleedDot } from "./combatShared";
@@ -53,6 +54,22 @@ function stateWith(
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("아레나 최대 HP 배율", () => {
+  it("배율을 받은 전투원은 세 배 HP로 전투를 시작하고 받는 피해량은 그대로다", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const plain = advanceTurnPvP(stateWith(ARENA_DAMAGE_MULTIPLIER), { kind: "attack" });
+    const boosted = advanceTurnPvP(
+      stateWith(ARENA_DAMAGE_MULTIPLIER, withArenaMaxHp(BASE), withArenaMaxHp(BASE)),
+      { kind: "attack" },
+    );
+    expect(boosted.p1.maxHp).toBe(3_000);
+    expect(boosted.p2.maxHp).toBe(3_000);
+    const plainLoss = 1_000 - plain.p2.hp;
+    expect(plainLoss).toBeGreaterThan(0);
+    expect(3_000 - boosted.p2.hp).toBe(plainLoss);
+  });
+});
 
 describe("PvP 호출 표면별 최종 피해 배율", () => {
   it.each(["v2c_fortressknight_ram", "v2c_warrior_flurry"] as const)(

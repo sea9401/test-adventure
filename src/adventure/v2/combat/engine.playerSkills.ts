@@ -19,7 +19,7 @@ rebalanceDynamicV2SkillEffects,
 smartDefaultPatternFromEquipped,
 V2_SKILLS,
 } from "@/adventure/data/v2/v2Skills";
-import { applyBerserkerCastTransition, berserkerCastContext, finishBerserkerPlayerAttack } from "./berserkerCombat";
+import { applyBerserkerCastTransition, berserkerCastContext, finishBerserkerOwnAction, finishBerserkerPlayerAttack } from "./berserkerCombat";
 import { healingAfterBurn, healingReductionPct } from "./burnHealing";
 import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
@@ -1357,11 +1357,12 @@ export function applyPlayerV2SkillCast(
         result.berserkerTransition,
       )
     : undefined;
+  // 공격 스킬은 강화된 다음 공격까지 소비하고, 보조 스킬은 자신의 행동으로서 HP 하한만 푼다.
   const nextBerserker =
-    transitionedBerserker &&
-    result.castSkillId &&
-    V2_SKILLS[result.castSkillId]?.category === "attack"
-      ? finishBerserkerPlayerAttack(transitionedBerserker)
+    transitionedBerserker && result.castSkillId
+      ? V2_SKILLS[result.castSkillId]?.category === "attack"
+        ? finishBerserkerPlayerAttack(transitionedBerserker)
+        : finishBerserkerOwnAction(transitionedBerserker)
       : transitionedBerserker;
   const tier6DotsBefore = tier6DotContext(state);
   const tier6StatusKindsBefore = tier6StatusKindCount(state);

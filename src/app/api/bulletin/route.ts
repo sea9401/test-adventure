@@ -50,7 +50,20 @@ import {
   readBlockedUserIds,
   requireCurrentUgcConsent,
 } from "@/lib/server/ugcSafety";
+import {
+  bulletinBuildView,
+  parseBulletinBuildRequest,
+  type BulletinBuildCaptureError,
+  type BulletinBuildShare,
+} from "@/lib/bulletinBuildShare";
+import { captureBulletinBuildShareForUser } from "@/lib/server/bulletinBuildShare";
 import { readNoticePreview } from "./preview";
+
+// 세팅 복사 실패 사유 → 응답 본문. 화면(buildShareCompose)이 이 글자로 안내문을 고른다.
+const BUILD_CAPTURE_ERROR_TEXT: Record<BulletinBuildCaptureError, string> = {
+  empty_preset: "empty preset",
+  empty_build: "empty build",
+};
 
 // GET /api/bulletin?category=<cat>&q=<search>
 //   category 미지정 — 전체 탭. 공지사항은 빼고 반환한다(공지는 category=notice 로만 조회).
@@ -119,6 +132,7 @@ export async function GET(req: Request) {
       content: bulletinPosts.content,
       createdAt: bulletinPosts.createdAt,
       updatedAt: bulletinPosts.updatedAt,
+      buildShare: bulletinPosts.buildShare,
       guildId: bulletinPosts.guildId,
       guildName: guilds.name,
       profile: savesKv.value,
@@ -257,6 +271,7 @@ export async function GET(req: Request) {
       r.category === "notice"
         ? null
         : bulletinActivityFromMap(activityByUser, r.mine),
+    build: r.category === "notice" ? null : bulletinBuildView(r.buildShare),
   }));
 
   return Response.json({
@@ -265,7 +280,8 @@ export async function GET(req: Request) {
   });
 }
 
-// POST /api/bulletin — 글 작성. body: { category, title?, content }
+// POST /api/bulletin — 글 작성. body: { category, title?, content, build? }
+//   build — { source: "current" } | { source: "preset", slot }. 서버가 그 순간의 세팅을 복사해 저장한다.
 // notice 카테고리는 admin 만 가능 (403). 그 외 카테고리는 USER_WRITABLE_CATEGORIES 검증.
 export async function POST(req: Request) {
   const userId = await ensureUser();
@@ -276,6 +292,7 @@ export async function POST(req: Request) {
     title?: unknown;
     content?: unknown;
     scope?: unknown;
+    build?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -320,6 +337,13 @@ export async function POST(req: Request) {
   }
   const title = rawTitle;
 
+  const buildRequest = parseBulletinBuildRequest(body.build);
+  if (!buildRequest) return new Response("invalid build", { status: 400 });
+  // 공지는 글쓴이를 "운영자"로 가린다. 세팅이 붙으면 운영자 캐릭터가 드러나므로 막는다.
+  if (buildRequest.kind === "capture" && category === "notice") {
+    return new Response("build not allowed", { status: 400 });
+  }
+
   const consentFailure = await requireCurrentUgcConsent(userId);
   if (consentFailure) return consentFailure;
 
@@ -341,6 +365,22 @@ export async function POST(req: Request) {
     return new Response("rate limited", { status: 429 });
   }
 
+  let buildShare: BulletinBuildShare | null = null;
+  if (buildRequest.kind === "capture") {
+    const captured = await captureBulletinBuildShareForUser(
+      db,
+      userId,
+      buildRequest.source,
+      className,
+    );
+    if (!captured.ok) {
+      return new Response(BUILD_CAPTURE_ERROR_TEXT[captured.error], {
+        status: 400,
+      });
+    }
+    buildShare = captured.build;
+  }
+
   const [inserted] = await db
     .insert(bulletinPosts)
     .values({
@@ -351,6 +391,7 @@ export async function POST(req: Request) {
       category,
       title,
       content,
+      buildShare,
     })
     .returning({
       id: bulletinPosts.id,
@@ -394,17 +435,24 @@ export async function POST(req: Request) {
       category === "notice"
         ? null
         : authorActivity,
+    build: bulletinBuildView(buildShare),
   });
 }
 
-// PATCH /api/bulletin — 글 수정. body: { id, title, content }
+// PATCH /api/bulletin — 글 수정. body: { id, title, content, build? }
+//   build 키가 없으면 붙어 있는 세팅을 그대로 두고, null이면 떼고, 값이 있으면 새로 복사한다.
 // 작성자 본인만 가능 (admin 도 남의 글은 수정 불가 — 삭제와 달리 남의 말을 바꾸는 행위라 막음).
 // 카테고리는 수정 불가 — notice 권한 재검증 등 복잡도 대비 실익 없음.
 export async function PATCH(req: Request) {
   const userId = await ensureUser();
   if (!userId) return new Response("unauthorized", { status: 401 });
 
-  let body: { id?: unknown; title?: unknown; content?: unknown };
+  let body: {
+    id?: unknown;
+    title?: unknown;
+    content?: unknown;
+    build?: unknown;
+  };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -446,13 +494,44 @@ export async function PATCH(req: Request) {
     });
   }
 
+  const buildRequest = parseBulletinBuildRequest(body.build);
+  if (!buildRequest) return new Response("invalid build", { status: 400 });
+  if (buildRequest.kind === "capture" && existing.category === "notice") {
+    return new Response("build not allowed", { status: 400 });
+  }
+
   const consentFailure = await requireCurrentUgcConsent(userId);
   if (consentFailure) return consentFailure;
+
+  // undefined = 세팅을 건드리지 않음.
+  let buildShare: BulletinBuildShare | null | undefined;
+  if (buildRequest.kind === "remove") {
+    buildShare = null;
+  } else if (buildRequest.kind === "capture") {
+    const { className } = await resolveActor(userId);
+    const captured = await captureBulletinBuildShareForUser(
+      db,
+      userId,
+      buildRequest.source,
+      className,
+    );
+    if (!captured.ok) {
+      return new Response(BUILD_CAPTURE_ERROR_TEXT[captured.error], {
+        status: 400,
+      });
+    }
+    buildShare = captured.build;
+  }
 
   const updatedAt = new Date();
   const result = await db
     .update(bulletinPosts)
-    .set({ title, content, updatedAt })
+    .set({
+      title,
+      content,
+      updatedAt,
+      ...(buildShare === undefined ? {} : { buildShare }),
+    })
     .where(and(eq(bulletinPosts.id, id), eq(bulletinPosts.userId, userId)))
     .returning({ id: bulletinPosts.id });
 
@@ -465,6 +544,9 @@ export async function PATCH(req: Request) {
     title,
     content,
     updatedAt: updatedAt.getTime(),
+    ...(buildShare === undefined
+      ? {}
+      : { build: bulletinBuildView(buildShare) }),
   });
 }
 

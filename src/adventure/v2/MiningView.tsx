@@ -51,6 +51,7 @@ import { LifeMajorBadge } from "./LifeMajorBadge";
 import { diningXpBonusSuffix, type DiningXpBonus } from "./diningXpBonus";
 import { masterProductGainText, type MasterProductGain } from "./masterProductGain";
 import { sharedNetworkLimitMessage } from "./sharedNetworkLimit";
+import { acceptManualInput } from "@/lib/inputTrust";
 
 export type MiningLogView = {
   successes: number;
@@ -567,6 +568,7 @@ export function MiningView({
       if (phase !== "idle" && phase !== "result") return;
       if (cooldownRemainingSec > 0) return;
       if (activeAutoActivity) return;
+      if (!acceptManualInput("mining", event)) return;
       event.preventDefault();
       void startMining();
     };
@@ -751,7 +753,7 @@ export function MiningView({
           </div>
           <Button
             disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-            onClick={() => void startMining()}
+            onClick={(event) => acceptManualInput("mining", event) && void startMining()}
             variant="warning"
             size="md"
             fullWidth
@@ -777,7 +779,7 @@ export function MiningView({
       {(phase === "idle" || phase === "result") && !verification && (
         <Button
           disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-          onClick={() => void startMining()}
+          onClick={(event) => acceptManualInput("mining", event) && void startMining()}
           variant="warning"
           size="md"
           fullWidth

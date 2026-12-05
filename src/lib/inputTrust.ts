@@ -1,6 +1,6 @@
 // 브라우저는 사람이 직접 낸 입력에만 isTrusted=true 를 붙인다. 페이지 스크립트가
 // dispatchEvent 로 만든 입력은 false 이고, 스크립트가 이 값을 바꿀 수는 없다.
-// 손으로 눌러야 하는 조작(누르고 있기·타이밍 입력)에서만 쓴다.
+// 손으로 눌러야 하는 조작(누르고 있기·타이밍 입력·수동 작업 시작)에서만 쓴다.
 
 type TrustCarrier = {
   isTrusted?: boolean;
@@ -21,7 +21,11 @@ export function isScriptedInput(
   return event.isTrusted === false || event.nativeEvent?.isTrusted === false;
 }
 
-type InputSignalActivity = "fishing" | "dangerous_fishing";
+type InputSignalActivity =
+  | "fishing"
+  | "dangerous_fishing"
+  | "mining"
+  | "woodcutting";
 
 const reportedActivities = new Set<InputSignalActivity>();
 

@@ -2,7 +2,12 @@ import { ensureUser } from "@/lib/server/ensureUser";
 import { checkUserRateLimit } from "@/lib/server/userRateLimit";
 import { clientIpFromRequest, recordAbuseEventSoon } from "@/lib/server/abuseLog";
 
-const ACTIVITIES = ["fishing", "dangerous_fishing"] as const;
+const ACTIVITIES = [
+  "fishing",
+  "dangerous_fishing",
+  "mining",
+  "woodcutting",
+] as const;
 type InputSignalActivity = (typeof ACTIVITIES)[number];
 
 function activityOf(value: unknown): InputSignalActivity | null {

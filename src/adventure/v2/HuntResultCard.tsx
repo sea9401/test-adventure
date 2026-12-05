@@ -60,6 +60,12 @@ export type HuntResult = {
     expPct: number;
     expBonus: number;
   } | null;
+  // 길드·협회 식당 음식의 사냥 경험치 효과분. 요리 효과와 함께 걸린다.
+  diningExpBuff?: {
+    name: string;
+    expPct: number;
+    expBonus: number;
+  } | null;
   goldTaxed?: number;
   // 세금 수취자 표기 — 점령 길드명/솔로 점령자/거점 금고. goldTaxed>0 일 때만 서버가 채움.
   taxOwnerLabel?: string;
@@ -527,11 +533,15 @@ export function HuntResultCard({
             {result.hotTime.expBonus} · 골드 +{result.hotTime.goldBonus}
           </div>
         )}
-        {result.foodExpBuff && result.foodExpBuff.expBonus > 0 && (
-          <div className="text-[11px] font-medium tabular-nums text-emerald-600 dark:text-emerald-300">
-            {result.foodExpBuff.name} · 사냥 경험치 +{result.foodExpBuff.expPct}%
-            (EXP +{result.foodExpBuff.expBonus})
-          </div>
+        {[result.foodExpBuff, result.diningExpBuff].map((buff) =>
+          buff && buff.expBonus > 0 ? (
+            <div
+              key={buff.name}
+              className="text-[11px] font-medium tabular-nums text-emerald-600 dark:text-emerald-300"
+            >
+              {buff.name} · 사냥 경험치 +{buff.expPct}% (EXP +{buff.expBonus})
+            </div>
+          ) : null,
         )}
         {(result.goldTaxed ?? 0) > 0 && (
           <div className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">

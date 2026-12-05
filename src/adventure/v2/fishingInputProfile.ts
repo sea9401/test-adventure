@@ -5,6 +5,11 @@
 // 아무 신호도 내지 않는다.
 
 import type { FishingAntiMacroSample } from "./fishingAntiMacro";
+import {
+  FISHING_POINTER_KINDS,
+  isFishingPointerKind,
+  type FishingPointerKind,
+} from "./fishingPressSample";
 
 export type FishingInputProfileRules = {
   /** 요청에 있으면 기록할 머리말 이름(소문자). */
@@ -13,10 +18,26 @@ export type FishingInputProfileRules = {
   flatReaction: { minSamples: number; maxKurtosis: number } | null;
   /** 한 번 끝나고 다시 던지기까지 쉬는 시간이 늘 같은 모양. */
   steadyRest: { minSamples: number; maxStddevMs: number } | null;
+  /** 누르고 있던 시간이 늘 같은 모양. */
+  steadyHold: { minSamples: number; maxStddevMs: number } | null;
+  /** 정한 종류의 눌림이 늘 같은 자리에 찍히는 모양. */
+  fixedPoint: {
+    minSamples: number;
+    maxSpreadPx: number;
+    kinds: FishingPointerKind[];
+  } | null;
+  /** 손으로 낸 챔질인데 눌림 기록이 계속 없는 모양. */
+  missingPress: { minSamples: number } | null;
 };
 
 export type FishingInputProfileSignal = {
-  signal: "request_marker" | "flat_reaction" | "steady_rest";
+  signal:
+    | "request_marker"
+    | "flat_reaction"
+    | "steady_rest"
+    | "steady_hold"
+    | "fixed_point"
+    | "missing_press";
   detail: Record<string, unknown>;
 };
 
@@ -24,6 +45,9 @@ export const EMPTY_FISHING_INPUT_PROFILE_RULES: FishingInputProfileRules = {
   requestMarkers: [],
   flatReaction: null,
   steadyRest: null,
+  steadyHold: null,
+  fixedPoint: null,
+  missingPress: null,
 };
 
 const MIN_RULE_SAMPLES = 12;
@@ -39,6 +63,42 @@ function ruleSamples(value: unknown): number | null {
   const n = finiteNumber(value);
   if (n === null) return null;
   return Math.min(MAX_RULE_SAMPLES, Math.max(MIN_RULE_SAMPLES, Math.floor(n)));
+}
+
+function ruleObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function steadyHoldRule(raw: unknown): FishingInputProfileRules["steadyHold"] {
+  const r = ruleObject(raw);
+  const minSamples = r ? ruleSamples(r.minSamples) : null;
+  const maxStddevMs = r ? finiteNumber(r.maxStddevMs) : null;
+  return minSamples !== null && maxStddevMs !== null && maxStddevMs > 0
+    ? { minSamples, maxStddevMs }
+    : null;
+}
+
+function fixedPointRule(raw: unknown): FishingInputProfileRules["fixedPoint"] {
+  const r = ruleObject(raw);
+  const minSamples = r ? ruleSamples(r.minSamples) : null;
+  const maxSpreadPx = r ? finiteNumber(r.maxSpreadPx) : null;
+  if (minSamples === null || maxSpreadPx === null || maxSpreadPx < 0) return null;
+  const listed = Array.isArray(r?.kinds)
+    ? FISHING_POINTER_KINDS.filter((kind) => (r.kinds as unknown[]).includes(kind))
+    : [];
+  return {
+    minSamples,
+    maxSpreadPx,
+    kinds: listed.length > 0 ? listed : [...FISHING_POINTER_KINDS],
+  };
+}
+
+function missingPressRule(raw: unknown): FishingInputProfileRules["missingPress"] {
+  const r = ruleObject(raw);
+  const minSamples = r ? ruleSamples(r.minSamples) : null;
+  return minSamples !== null ? { minSamples } : null;
 }
 
 export function parseFishingInputProfileRules(
@@ -80,6 +140,9 @@ export function parseFishingInputProfileRules(
       restSamples !== null && restStddev !== null && restStddev > 0
         ? { minSamples: restSamples, maxStddevMs: restStddev }
         : null,
+    steadyHold: steadyHoldRule(r.steadyHold),
+    fixedPoint: fixedPointRule(r.fixedPoint),
+    missingPress: missingPressRule(r.missingPress),
   };
 }
 
@@ -162,6 +225,66 @@ export function fishingInputProfileSignals(args: {
           },
         });
       }
+    }
+  }
+
+  if (rules.steadyHold) {
+    const holds = recent
+      .map((entry) => entry.press?.holdMs)
+      .filter((value): value is number => typeof value === "number");
+    if (holds.length >= rules.steadyHold.minSamples) {
+      const stats = moments(holds);
+      if (stats.stddev <= rules.steadyHold.maxStddevMs) {
+        signals.push({
+          signal: "steady_hold",
+          detail: {
+            samples: holds.length,
+            meanMs: round(stats.mean),
+            stddevMs: round(stats.stddev),
+          },
+        });
+      }
+    }
+  }
+
+  if (rules.fixedPoint) {
+    const { kinds, minSamples, maxSpreadPx } = rules.fixedPoint;
+    const points = recent.flatMap((entry) => {
+      const press = entry.press;
+      return press &&
+        isFishingPointerKind(press.kind) &&
+        kinds.includes(press.kind) &&
+        typeof press.x === "number" &&
+        typeof press.y === "number"
+        ? [{ x: press.x, y: press.y }]
+        : [];
+    });
+    if (points.length >= minSamples) {
+      const xs = points.map((point) => point.x);
+      const ys = points.map((point) => point.y);
+      const spreadPx = Math.max(
+        Math.max(...xs) - Math.min(...xs),
+        Math.max(...ys) - Math.min(...ys),
+      );
+      if (spreadPx <= maxSpreadPx) {
+        signals.push({
+          signal: "fixed_point",
+          detail: { samples: points.length, spreadPx, kinds },
+        });
+      }
+    }
+  }
+
+  if (rules.missingPress) {
+    // 시간이 지나 저절로 끝난 판은 입력이 없으니 빼고, 손으로 낸 챔질만 본다.
+    const driven = recent
+      .filter((entry) => entry.reason === "ok" || entry.reason === "too_early")
+      .slice(-rules.missingPress.minSamples);
+    if (
+      driven.length >= rules.missingPress.minSamples &&
+      driven.every((entry) => !entry.press)
+    ) {
+      signals.push({ signal: "missing_press", detail: { samples: driven.length } });
     }
   }
 

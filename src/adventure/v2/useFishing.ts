@@ -10,6 +10,7 @@ import {
 import { useSingleFlightGuard } from "@/lib/useSingleFlight";
 import type { FishingProgressionView } from "./fishingProgression";
 import type { FishingSpotId } from "@/adventure/data/v2/fishingSpots";
+import type { FishingPressSample } from "./fishingPressSample";
 import type {
   CastOutcome,
   FishingDailyCatchCoins,
@@ -145,14 +146,18 @@ export function useFishing(spotId?: FishingSpotId): FishingHandlers {
   }, [beginCast, readJson, spotId]);
 
   const reel = useCallback(
-    async (castId: string, reactionMs: number): Promise<ReelOutcome> => {
+    async (
+      castId: string,
+      reactionMs: number,
+      press?: FishingPressSample,
+    ): Promise<ReelOutcome> => {
       const release = beginReel();
       if (!release) throw new Error("reel_in_progress");
       try {
         const res = await fetch("/api/v2/fishing/reel", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ castId, reactionMs }),
+          body: JSON.stringify({ castId, reactionMs, press }),
         });
         const j = await readJson(res);
         if (!res.ok) {

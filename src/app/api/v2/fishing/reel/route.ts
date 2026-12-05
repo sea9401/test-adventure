@@ -69,6 +69,7 @@ import {
   fishingInputProfileSignals,
   requestMarkersIn,
 } from "@/adventure/v2/fishingInputProfile";
+import { parseFishingPressSample } from "@/adventure/v2/fishingPressSample";
 import {
   FISHING_CODEX_KEY,
   countDiscoveredFish,
@@ -180,12 +181,18 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ ok: false, error: "bad_request" }, { status: 400 });
   }
-  const b = (body ?? {}) as { castId?: unknown; reactionMs?: unknown };
+  const b = (body ?? {}) as {
+    castId?: unknown;
+    reactionMs?: unknown;
+    press?: unknown;
+  };
   if (typeof b.castId !== "string" || typeof b.reactionMs !== "number" || !Number.isFinite(b.reactionMs)) {
     return Response.json({ ok: false, error: "bad_request" }, { status: 400 });
   }
   const castId = b.castId;
   const reactionMs = b.reactionMs;
+  // 챔질 입력의 모양은 운영 기록 전용이다. 없거나 깨졌어도 낚시는 그대로 진행한다.
+  const press = parseFishingPressSample(b.press);
   const now = Date.now();
   const inputProfileRules = await readFishingInputProfileRules();
   const requestMarkers = requestMarkersIn(req.headers, inputProfileRules);
@@ -241,6 +248,7 @@ export async function POST(req: Request) {
         serverReactionMs: Math.max(0, judgment.serverReactionMs),
         earlyByMs: Math.max(0, -judgment.serverReactionMs),
         ...(restMs === undefined ? {} : { restMs }),
+        ...(press ? { press } : {}),
       },
       now,
     );

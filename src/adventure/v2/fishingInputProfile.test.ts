@@ -164,3 +164,110 @@ describe("fishingInputProfileSignals", () => {
     ).toEqual([]);
   });
 });
+
+describe("눌림 모양 관찰", () => {
+  type Press = NonNullable<FishingAntiMacroSample["press"]>;
+
+  function pressed(index: number, press?: Press, caught = true) {
+    return { ...sample(index, 300 + ((index * 29) % 90), undefined, caught), press };
+  }
+
+  const PRESS_RULES = parseFishingInputProfileRules({
+    steadyHold: { minSamples: 20, maxStddevMs: 4 },
+    fixedPoint: { minSamples: 20, maxSpreadPx: 0, kinds: ["touch"] },
+    missingPress: { minSamples: 20 },
+  });
+
+  it("새 규칙도 설정에서 읽고 깨진 값은 켜지 않는다", () => {
+    expect(PRESS_RULES).toMatchObject({
+      steadyHold: { minSamples: 20, maxStddevMs: 4 },
+      fixedPoint: { minSamples: 20, maxSpreadPx: 0, kinds: ["touch"] },
+      missingPress: { minSamples: 20 },
+    });
+    expect(
+      parseFishingInputProfileRules({
+        steadyHold: { minSamples: 20 },
+        fixedPoint: { minSamples: 20, maxSpreadPx: -1 },
+        missingPress: 20,
+      }),
+    ).toEqual(EMPTY_FISHING_INPUT_PROFILE_RULES);
+    // 종류를 적지 않으면 마우스·터치·펜 모두를 본다.
+    expect(
+      parseFishingInputProfileRules({
+        fixedPoint: { minSamples: 20, maxSpreadPx: 2 },
+      }).fixedPoint,
+    ).toEqual({ minSamples: 20, maxSpreadPx: 2, kinds: ["mouse", "touch", "pen"] });
+  });
+
+  it("누르고 있던 시간이 늘 같으면 남긴다", () => {
+    const recent = Array.from({ length: 24 }, (_, i) =>
+      pressed(i, { kind: "mouse", x: 300 + (i % 5), y: 400, holdMs: 50 + (i % 2) }),
+    );
+    expect(
+      fishingInputProfileSignals({ recent, markers: [], rules: PRESS_RULES }),
+    ).toEqual([
+      {
+        signal: "steady_hold",
+        detail: { samples: 24, meanMs: 51, stddevMs: 1 },
+      },
+    ]);
+  });
+
+  it("손으로 누른 것처럼 시간이 흩어져 있으면 남기지 않는다", () => {
+    const recent = Array.from({ length: 24 }, (_, i) =>
+      pressed(i, {
+        kind: "touch",
+        x: 180 + ((i * 7) % 23),
+        y: 400 + ((i * 5) % 17),
+        holdMs: 60 + ((i * 37) % 70),
+      }),
+    );
+    expect(
+      fishingInputProfileSignals({ recent, markers: [], rules: PRESS_RULES }),
+    ).toEqual([]);
+  });
+
+  it("정한 종류의 눌림이 늘 같은 자리면 남긴다", () => {
+    const recent = Array.from({ length: 22 }, (_, i) =>
+      pressed(i, { kind: "touch", x: 180, y: 402, holdMs: 40 + ((i * 37) % 90) }),
+    );
+    expect(
+      fishingInputProfileSignals({ recent, markers: [], rules: PRESS_RULES }),
+    ).toEqual([
+      {
+        signal: "fixed_point",
+        detail: { samples: 22, spreadPx: 0, kinds: ["touch"] },
+      },
+    ]);
+  });
+
+  it("보기로 하지 않은 종류의 같은 자리는 남기지 않는다", () => {
+    const recent = Array.from({ length: 22 }, (_, i) =>
+      pressed(i, { kind: "mouse", x: 180, y: 402, holdMs: 40 + ((i * 37) % 90) }),
+    );
+    expect(
+      fishingInputProfileSignals({ recent, markers: [], rules: PRESS_RULES }),
+    ).toEqual([]);
+  });
+
+  it("손으로 낸 챔질인데 눌림 기록이 계속 없으면 남긴다", () => {
+    const recent = Array.from({ length: 20 }, (_, i) => pressed(i));
+    expect(
+      fishingInputProfileSignals({ recent, markers: [], rules: PRESS_RULES }),
+    ).toEqual([{ signal: "missing_press", detail: { samples: 20 } }]);
+  });
+
+  it("눌림 기록이 한 번이라도 있거나 놓친 입질뿐이면 남기지 않는다", () => {
+    const mixed = Array.from({ length: 20 }, (_, i) =>
+      pressed(i, i === 19 ? { kind: "key" } : undefined),
+    );
+    expect(
+      fishingInputProfileSignals({ recent: mixed, markers: [], rules: PRESS_RULES }),
+    ).toEqual([]);
+    // 시간이 지나 저절로 끝난 판에는 입력이 없으니 눌림 기록도 없다.
+    const missed = Array.from({ length: 30 }, (_, i) => pressed(i, undefined, false));
+    expect(
+      fishingInputProfileSignals({ recent: missed, markers: [], rules: PRESS_RULES }),
+    ).toEqual([]);
+  });
+});

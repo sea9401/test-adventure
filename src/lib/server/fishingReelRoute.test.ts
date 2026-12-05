@@ -893,6 +893,66 @@ describe("POST /api/v2/fishing/reel", () => {
     ).toBe(0);
   });
 
+  it("화면이 보낸 챔질 눌림 모양을 표본에 남기고 깨진 값은 버린다", async () => {
+    const now = Date.now();
+    seedFisherSession(now);
+    await POST(
+      reelReq({
+        castId: "cast-1",
+        reactionMs: 200,
+        press: { kind: "touch", x: 181.4, y: 402, holdMs: 84 },
+      }),
+    );
+    store.set(FISHING_SESSION_KEY, {
+      castId: "cast-2",
+      biteAt: now - 100,
+      expiresAt: now + 10_000,
+      fishId: "carp",
+      size: 42,
+    });
+    const again = await POST(
+      reelReq({ castId: "cast-2", reactionMs: 200, press: { kind: "robot" } }),
+    );
+    expect(await again.json()).toMatchObject({ caught: true });
+
+    const recent = (
+      store.get(FISHING_ANTI_MACRO_KEY) as { recent: Array<{ press?: unknown }> }
+    ).recent;
+    expect(recent[0].press).toEqual({ kind: "touch", x: 181, y: 402, holdMs: 84 });
+    expect(recent[1]).not.toHaveProperty("press");
+    expect(
+      abuseEvents.filter((e) => e.action === "v2:fishing:input-profile"),
+    ).toEqual([]);
+  });
+
+  it("눌림 기록 없이 이어진 챔질은 규칙이 켜져 있을 때만 운영 기록으로 남기고 보상은 그대로 준다", async () => {
+    inputProfileRules.current = { missingPress: { minSamples: 12 } };
+    const now = Date.now();
+    seedFisherSession(now);
+    for (let index = 1; index <= 12; index += 1) {
+      store.set(FISHING_SESSION_KEY, {
+        castId: `cast-${index}`,
+        biteAt: now - 100,
+        expiresAt: now + 10_000,
+        fishId: "carp",
+        size: 42,
+      });
+      const res = await POST(
+        reelReq({ castId: `cast-${index}`, reactionMs: 200 + index * 13 }),
+      );
+      expect(await res.json()).toMatchObject({ caught: true });
+    }
+
+    expect(
+      abuseEvents.filter((e) => e.action === "v2:fishing:input-profile"),
+    ).toEqual([
+      expect.objectContaining({
+        reason: "missing_press",
+        detail: { samples: 12 },
+      }),
+    ]);
+  });
+
   it("표식이 없는 요청은 규칙이 켜져 있어도 기록하지 않는다", async () => {
     inputProfileRules.current = { requestMarkers: ["x-sample-marker"] };
     const now = Date.now();

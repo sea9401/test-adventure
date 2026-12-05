@@ -1,4 +1,4 @@
-// 7차 확장 5종(템페스트·타이탄·룬로드·혈천마신·베히모스) 결정적 밸런스 시뮬레이션.
+// 7차 확장(템페스트·타이탄·룬로드·혈천마신·베히모스·아바돈·천뢰검제) 결정적 밸런스 시뮬레이션.
 // 실행: NODE_PATH=./scripts/server-only-stub NEXT_PUBLIC_V2_CORE_LOOP_V2=true NEXT_PUBLIC_V2_ATB_SKILLS=true NEXT_PUBLIC_V2_SKILL_PROC_IN_PATTERN=true node --import tsx scripts/sim-v2-tier7-expansion.ts
 //
 // 실제 서버 능력치 산출(derivePlayerCombatV2FromSaves)로 Lv100·장비 없음 캐릭터를 만들고,
@@ -59,6 +59,8 @@ const INT_SPLIT: Split = { int: 0.6, spi: 0.2, vit: 0.2 };
 const TITAN_SPLIT: Split = { vit: 0.5, int: 0.35, spi: 0.15 };
 const STR_SPLIT: Split = { str: 0.6, vit: 0.3, spi: 0.1 };
 const BEAST_SPLIT: Split = { str: 0.6, dex: 0.2, vit: 0.2 };
+const ABADDON_SPLIT: Split = { luk: 0.6, vit: 0.2, int: 0.2 };
+const THUNDERBLADE_SPLIT: Split = { str: 0.4, int: 0.4, vit: 0.2 };
 
 export const EXPANSION_GROUPS: readonly { job: string; builds: readonly ExpansionBuild[] }[] = [
   { job: "tempest", builds: [
@@ -90,6 +92,18 @@ export const EXPANSION_GROUPS: readonly { job: string; builds: readonly Expansio
     { id: "primalpredator", label: "원시 포식자 고유", jobId: "primalpredator", split: BEAST_SPLIT },
     { id: "celestialdragon", label: "천룡권성 고유", jobId: "celestialdragon", split: BEAST_SPLIT },
     { id: "dragonlord", label: "참고: 드래곤로드 고유", jobId: "dragonlord", split: BEAST_SPLIT },
+  ] },
+  { job: "abaddon", builds: [
+    { id: "abaddon", label: "아바돈 고유", jobId: "abaddon", split: ABADDON_SPLIT },
+    { id: "myriadvenom", label: "독황 고유", jobId: "myriadvenom", split: ABADDON_SPLIT },
+    { id: "doomprophet", label: "종말예언자 고유", jobId: "doomprophet", split: ABADDON_SPLIT },
+    { id: "shadowblade", label: "참고: 무영검신 고유", jobId: "shadowblade", split: ABADDON_SPLIT },
+  ] },
+  { job: "thunderblade", builds: [
+    { id: "thunderblade", label: "천뢰검제 고유", jobId: "thunderblade", split: THUNDERBLADE_SPLIT },
+    { id: "spellswordemperor", label: "마검황 고유", jobId: "spellswordemperor", split: THUNDERBLADE_SPLIT },
+    { id: "thundersovereign", label: "뇌천제 고유", jobId: "thundersovereign", split: THUNDERBLADE_SPLIT },
+    { id: "dragonlord-t", label: "참고: 드래곤로드 고유", jobId: "dragonlord", split: THUNDERBLADE_SPLIT },
   ] },
 ];
 

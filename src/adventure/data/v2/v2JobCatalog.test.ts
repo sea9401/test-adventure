@@ -293,8 +293,8 @@ describe("jobUnlockSpBonus", () => {
 
 describe("v2JobCatalog 구조", () => {
   it("화염·바람·대지 5·6차, 골렘 2~6차와 7차를 포함한 전체 직업 수를 정의한다", () => {
-    // 7차 5종 추가 후 166개에 골렘 2~6차, 전격·마검 5·6차 4종을 더한다.
-    expect(V2_JOB_LIST).toHaveLength(166 + GOLEM_LINE.length + 4);
+    // 7차 5종 추가 후 166개에 골렘 2~6차, 전격·마검 5·6차 4종, 7차 아바돈·천뢰검제 2종을 더한다.
+    expect(V2_JOB_LIST).toHaveLength(166 + GOLEM_LINE.length + 4 + 2);
     const byTier = (t: number) => V2_JOB_LIST.filter((j) => j.tier === t).length;
     expect(byTier(0)).toBe(3);
     expect(byTier(1)).toBe(6);
@@ -303,7 +303,7 @@ describe("v2JobCatalog 구조", () => {
     expect(byTier(4)).toBe(34);
     expect(byTier(5)).toBe(35);
     expect(byTier(6)).toBe(35);
-    expect(byTier(7)).toBe(14);
+    expect(byTier(7)).toBe(16);
   });
 
   it("모든 항목의 id 가 카탈로그 키와 일치한다", () => {
@@ -415,6 +415,20 @@ describe("released tier-7 boundary", () => {
       prereqs: { primalpredator: 100_000, celestialdragon: 100_000 },
       legacy: { class: "mutant", spec: "behemoth" },
     },
+    {
+      id: "abaddon", name: "아바돈",
+      cultivateProfile: { luk: 4, int: 2, spi: 1 },
+      jobBonus: { luk: 30, int: 12, spi: 6 },
+      prereqs: { myriadvenom: 100_000, doomprophet: 100_000 },
+      legacy: { class: "rogue", spec: "abaddon" },
+    },
+    {
+      id: "thunderblade", name: "천뢰검제",
+      cultivateProfile: { str: 3, int: 3, vit: 1 },
+      jobBonus: { str: 20, int: 20, vit: 8 },
+      prereqs: { spellswordemperor: 100_000, thundersovereign: 100_000 },
+      legacy: { class: "warrior", spec: "thunderblade" },
+    },
   ] as const;
 
   it.each(released)(
@@ -437,7 +451,7 @@ describe("released tier-7 boundary", () => {
     },
   );
 
-  it("승인된 열네 직업만 7차로 공개한다", () => {
+  it("승인된 열여섯 직업만 7차로 공개한다", () => {
     expect(V2_JOB_LIST.filter((job) => job.tier === 7).map((job) => job.id)).toEqual([
       "dreadnought",
       "shadowblade",
@@ -453,6 +467,8 @@ describe("released tier-7 boundary", () => {
       "runelord",
       "bloodheaven",
       "behemoth",
+      "abaddon",
+      "thunderblade",
     ]);
     expect(TIER7_COMBAT_JOB_IDS).toEqual([
       "shadowblade",
@@ -469,6 +485,8 @@ describe("released tier-7 boundary", () => {
       "runelord",
       "bloodheaven",
       "behemoth",
+      "abaddon",
+      "thunderblade",
     ]);
   });
 

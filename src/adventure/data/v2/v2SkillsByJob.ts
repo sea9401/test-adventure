@@ -235,6 +235,8 @@ export const V2_SKILLS_BY_JOB: Record<string, readonly V2SkillId[]> = {
   runelord: ["v2c_runelord_arcanebolt", "v2c_runelord_cycle", "v2c_runelord_sovereign"],
   bloodheaven: ["v2c_bloodheaven_annihilation", "v2c_bloodheaven_descent", "v2c_bloodheaven_immortal"],
   behemoth: ["v2c_behemoth_devour", "v2c_behemoth_swallow", "v2c_behemoth_flesh"],
+  abaddon: ["v2c_abaddon_locusts", "v2c_abaddon_abyss", "v2c_abaddon_king"],
+  thunderblade: ["v2c_thunderblade_flash", "v2c_thunderblade_judgment", "v2c_thunderblade_unity"],
   legendarytrainer: ["v2c_legendarytrainer_mentorship"], // 전설의 트레이너 — 전설의 지도
   seagod: ["v2c_seagod_deepcurrent"], // 해신 — 심해 해류
   earthartisan: ["v2c_earthartisan_landcare"], // 전설의 농부 — 대지 돌보기

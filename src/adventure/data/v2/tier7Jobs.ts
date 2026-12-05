@@ -35,7 +35,7 @@ export const TIER7_COMBAT_JOB_NAMES: Record<Tier7CombatJobId, string> = {
   bloodheaven: "혈천마신",
   behemoth: "베히모스",
   abaddon: "아바돈",
-  thunderblade: "천뢰검제",
+  thunderblade: "뇌제",
 };
 
 export const TIER7_COMBAT_JOB_PREREQS: Record<

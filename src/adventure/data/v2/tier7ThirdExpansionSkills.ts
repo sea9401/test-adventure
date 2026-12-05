@@ -5,7 +5,7 @@ export type Tier7ThirdExpansionSkillId =
   | "v2c_abaddon_locusts" | "v2c_abaddon_abyss" | "v2c_abaddon_king"
   | "v2c_thunderblade_flash" | "v2c_thunderblade_judgment" | "v2c_thunderblade_unity";
 
-/** 아바돈(독황 + 종말예언자)·천뢰검제(마검황 + 뇌천제). 기존 공통 효과만 쓴다.
+/** 아바돈(독황 + 종말예언자)·뇌제(마검황 + 뇌천제). 기존 공통 효과만 쓴다.
  * 피해는 tier7ExpansionBalanceSim 기준(선행 6차 고유 세트 대비 사냥 1.10~1.15배, PvP 1.05~1.10배)에 맞춘다.
  */
 export const TIER7_THIRD_EXPANSION_SKILLS: Record<Tier7ThirdExpansionSkillId, V2SkillDefinition> = {

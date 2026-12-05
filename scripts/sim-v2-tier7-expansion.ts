@@ -1,4 +1,4 @@
-// 7차 확장(템페스트·타이탄·룬로드·혈천마신·베히모스·아바돈·천뢰검제) 결정적 밸런스 시뮬레이션.
+// 7차 확장(템페스트·타이탄·룬로드·혈천마신·베히모스·아바돈·뇌제) 결정적 밸런스 시뮬레이션.
 // 실행: NODE_PATH=./scripts/server-only-stub NEXT_PUBLIC_V2_CORE_LOOP_V2=true NEXT_PUBLIC_V2_ATB_SKILLS=true NEXT_PUBLIC_V2_SKILL_PROC_IN_PATTERN=true node --import tsx scripts/sim-v2-tier7-expansion.ts
 //
 // 실제 서버 능력치 산출(derivePlayerCombatV2FromSaves)로 Lv100·장비 없음 캐릭터를 만들고,
@@ -100,7 +100,7 @@ export const EXPANSION_GROUPS: readonly { job: string; builds: readonly Expansio
     { id: "shadowblade", label: "참고: 무영검신 고유", jobId: "shadowblade", split: ABADDON_SPLIT },
   ] },
   { job: "thunderblade", builds: [
-    { id: "thunderblade", label: "천뢰검제 고유", jobId: "thunderblade", split: THUNDERBLADE_SPLIT },
+    { id: "thunderblade", label: "뇌제 고유", jobId: "thunderblade", split: THUNDERBLADE_SPLIT },
     { id: "spellswordemperor", label: "마검황 고유", jobId: "spellswordemperor", split: THUNDERBLADE_SPLIT },
     { id: "thundersovereign", label: "뇌천제 고유", jobId: "thundersovereign", split: THUNDERBLADE_SPLIT },
     { id: "dragonlord-t", label: "참고: 드래곤로드 고유", jobId: "dragonlord", split: THUNDERBLADE_SPLIT },

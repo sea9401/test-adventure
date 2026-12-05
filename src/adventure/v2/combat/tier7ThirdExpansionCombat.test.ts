@@ -38,7 +38,7 @@ const enemy = { name: "허수아비", tags: [], hp: 100000, atk: 1, def: 0, spd:
 const noFx = { selfBuffs: {}, selfDebuffs: {}, enemyDebuffs: {} };
 afterEach(() => vi.restoreAllMocks());
 
-describe("7차 세 번째 확장(아바돈·천뢰검제) 실제 전투", () => {
+describe("7차 세 번째 확장(아바돈·뇌제) 실제 전투", () => {
   it.each(actives)("%s는 직접 피해를 준다", (skill) => {
     const cast = resolveV2SkillCast(input(skill));
     expect(cast.castSkillId).toBe(skill);

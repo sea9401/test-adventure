@@ -293,7 +293,7 @@ describe("jobUnlockSpBonus", () => {
 
 describe("v2JobCatalog 구조", () => {
   it("화염·바람·대지 5·6차, 골렘 2~6차와 7차를 포함한 전체 직업 수를 정의한다", () => {
-    // 7차 5종 추가 후 166개에 골렘 2~6차, 전격·마검 5·6차 4종, 7차 아바돈·천뢰검제 2종을 더한다.
+    // 7차 5종 추가 후 166개에 골렘 2~6차, 전격·마검 5·6차 4종, 7차 아바돈·뇌제 2종을 더한다.
     expect(V2_JOB_LIST).toHaveLength(166 + GOLEM_LINE.length + 4 + 2);
     const byTier = (t: number) => V2_JOB_LIST.filter((j) => j.tier === t).length;
     expect(byTier(0)).toBe(3);
@@ -423,7 +423,7 @@ describe("released tier-7 boundary", () => {
       legacy: { class: "rogue", spec: "abaddon" },
     },
     {
-      id: "thunderblade", name: "천뢰검제",
+      id: "thunderblade", name: "뇌제",
       cultivateProfile: { str: 3, int: 3, vit: 1 },
       jobBonus: { str: 20, int: 20, vit: 8 },
       prereqs: { spellswordemperor: 100_000, thundersovereign: 100_000 },

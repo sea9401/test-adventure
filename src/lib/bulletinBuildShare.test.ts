@@ -7,6 +7,7 @@ import {
 import { V2_EQUIPMENT } from "@/adventure/data/v2/v2Equipment";
 import { COMBAT_LOADOUT_PRESET_STORED_SLOTS } from "@/adventure/data/v2/combatLoadoutPresets";
 import {
+  bulletinBuildSourceRows,
   bulletinBuildView,
   captureBulletinBuildShare,
   parseBulletinBuildRequest,
@@ -273,5 +274,79 @@ describe("bulletinBuildView", () => {
     expect(view?.patternActions).toHaveLength(1);
     expect(view?.patternActions[0].name).toBe(attackA.name);
     expect(view?.patternActions[0].condition.length).toBeGreaterThan(0);
+  });
+});
+
+describe("bulletinBuildSourceRows", () => {
+  const presetsRaw = [
+    null,
+    {
+      name: "보스용",
+      savedAt: "",
+      skills: [attackA.id, passive.id],
+      pattern: {
+        blocks: [
+          {
+            condition: { kind: "always" },
+            action: { kind: "skill", skillId: attackA.id },
+          },
+        ],
+      },
+      equipment: { weapon: "iid-sold", armor: "iid-armor-secret" },
+    },
+    {
+      name: "다 팔았음",
+      savedAt: "",
+      skills: [],
+      pattern: null,
+      equipment: { weapon: "iid-sold" },
+    },
+  ];
+
+  it("현재 세팅을 첫 줄로, 저장된 프리셋을 칸 순서대로 준다", () => {
+    const rows = bulletinBuildSourceRows({ skillsRaw, equipmentRaw, presetsRaw });
+
+    expect(rows.map((row) => [row.source, row.label])).toEqual([
+      [{ source: "current" }, "현재 세팅"],
+      [{ source: "preset", slot: 1 }, "보스용"],
+      [{ source: "preset", slot: 2 }, "다 팔았음"],
+    ]);
+  });
+
+  it("개수는 실제로 올라갈 내용으로 센다", () => {
+    const rows = bulletinBuildSourceRows({
+      skillsRaw: {
+        learned,
+        equipped: [attackA.id, passive.id, lifestyle.id],
+      },
+      equipmentRaw,
+      presetsRaw,
+    });
+
+    // 생활 스킬은 세지 않는다.
+    expect(rows[0]).toMatchObject({
+      skillCount: 2,
+      patternCount: 0,
+      equipmentCount: 2,
+      empty: false,
+    });
+    // 이미 판 무기는 세지 않는다.
+    expect(rows[1]).toMatchObject({
+      skillCount: 2,
+      patternCount: 1,
+      equipmentCount: 1,
+      empty: false,
+    });
+  });
+
+  it("붙일 내용이 없는 줄은 empty로 표시한다", () => {
+    const rows = bulletinBuildSourceRows({ skillsRaw, equipmentRaw, presetsRaw });
+
+    expect(rows[2]).toMatchObject({
+      skillCount: 0,
+      patternCount: 0,
+      equipmentCount: 0,
+      empty: true,
+    });
   });
 });

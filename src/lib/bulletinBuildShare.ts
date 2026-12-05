@@ -66,6 +66,18 @@ export type BulletinBuildView = {
 
 export type BulletinBuildCaptureError = "empty_preset" | "empty_build";
 
+/** 글쓰기 화면의 고르는 목록 한 줄. 개수는 실제로 올라갈 내용으로 센다. */
+export type BulletinBuildSourceRow = {
+  source: BulletinBuildSource;
+  /** "현재 세팅" 또는 프리셋 이름. 글쓴이 본인에게만 보인다. */
+  label: string;
+  skillCount: number;
+  patternCount: number;
+  equipmentCount: number;
+  /** 붙일 스킬도 장비도 없어 고를 수 없는 줄. */
+  empty: boolean;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -214,4 +226,46 @@ export function bulletinBuildView(raw: unknown): BulletinBuildView | null {
       link: build.equipment[slot] ?? null,
     })),
   };
+}
+
+/** 글쓴이가 고를 수 있는 세팅 목록: 현재 세팅, 이어서 저장된 전투 프리셋(칸 순서). */
+export function bulletinBuildSourceRows(input: {
+  skillsRaw: unknown;
+  equipmentRaw: unknown;
+  presetsRaw: unknown;
+}): BulletinBuildSourceRow[] {
+  const sources: { source: BulletinBuildSource; label: string }[] = [
+    { source: { source: "current" }, label: "현재 세팅" },
+  ];
+  parseCombatLoadoutPresets(input.presetsRaw).forEach((preset, slot) => {
+    if (preset) {
+      sources.push({ source: { source: "preset", slot }, label: preset.name });
+    }
+  });
+  return sources.map(({ source, label }) => {
+    const captured = captureBulletinBuildShare({
+      ...input,
+      source,
+      jobName: "",
+      level: 1,
+    });
+    if (!captured.ok) {
+      return {
+        source,
+        label,
+        skillCount: 0,
+        patternCount: 0,
+        equipmentCount: 0,
+        empty: true,
+      };
+    }
+    return {
+      source,
+      label,
+      skillCount: captured.build.skills.length,
+      patternCount: captured.build.pattern?.blocks.length ?? 0,
+      equipmentCount: Object.keys(captured.build.equipment).length,
+      empty: false,
+    };
+  });
 }

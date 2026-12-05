@@ -37,6 +37,8 @@ import { PostDetailPage } from "./bulletin/PostDetailPage";
 import { BulletinActivityCard } from "./bulletin/BulletinActivityCard";
 import type { BulletinPost } from "./bulletin/types";
 import type { BulletinActivitySummary } from "@/lib/bulletinActivity";
+import type { BulletinBuildSource } from "@/lib/bulletinBuildShare";
+import { buildShareErrorMessage } from "./bulletin/buildShareCompose";
 
 // 게시판 본체 — 탭(카테고리) + 검색 + 제목 목록 + 페이지네이션, 그리고 글쓰기/상세 화면 전환 라우터.
 // 목록은 제목·작성자·시간·카운트만 한 줄로 (PostListRow). 클릭 시 상세 페이지로 본문+댓글 풀로 노출.
@@ -110,6 +112,7 @@ export function BulletinBoardView({
     scope: "public" | "guild";
     title: string;
     content: string;
+    build?: BulletinBuildSource | null;
   }) => {
     try {
       const created = await postPost(input);
@@ -144,13 +147,20 @@ export function BulletinBoardView({
       if (msg === "empty title") {
         throw new Error("제목을 입력해주세요.");
       }
-      throw new Error(msg);
+      throw new Error(buildShareErrorMessage(msg) ?? msg);
     }
   };
 
   // 수정 제출 — 성공 시 목록 상태에 변경분 머지 후 상세 화면으로 복귀.
   const handleEditSubmit = useCallback(
-    async (postId: number, input: { title: string; content: string }) => {
+    async (
+      postId: number,
+      input: {
+        title: string;
+        content: string;
+        build?: BulletinBuildSource | null;
+      },
+    ) => {
       try {
         const updated = await editPost(postId, input);
         setPosts(
@@ -162,6 +172,10 @@ export function BulletinBoardView({
                     title: updated.title,
                     content: updated.content,
                     updatedAt: updated.updatedAt,
+                    // 세팅을 바꾼 경우에만 응답에 build가 온다.
+                    ...(updated.build === undefined
+                      ? {}
+                      : { build: updated.build }),
                   }
                 : p,
             ) ?? null,
@@ -175,7 +189,7 @@ export function BulletinBoardView({
         if (msg === "empty title") {
           throw new Error("제목을 입력해주세요.");
         }
-        throw new Error(msg);
+        throw new Error(buildShareErrorMessage(msg) ?? msg);
       }
     },
     [],
@@ -345,7 +359,11 @@ export function BulletinBoardView({
           initialCategory={post.category}
           isAdmin={isAdmin}
           guild={guild}
-          editing={{ title: post.title ?? "", content: post.content }}
+          editing={{
+            title: post.title ?? "",
+            content: post.content,
+            build: post.build,
+          }}
           onCancel={() => setMode({ kind: "detail", postId: post.id })}
           onSubmit={(input) => handleEditSubmit(post.id, input)}
         />

@@ -42,10 +42,24 @@ describe("POST /api/v2/activity-verification/input-signal", () => {
   });
 
   it("모르는 활동은 거부한다", async () => {
-    const res = await POST(request({ activity: "mining" }));
+    const res = await POST(request({ activity: "cooking" }));
     expect(res.status).toBe(400);
     expect(mocks.abuse).not.toHaveBeenCalled();
   });
+
+  it.each(["mining", "woodcutting"] as const)(
+    "%s 시작에서 걸러낸 입력도 기록한다",
+    async (activity) => {
+      const res = await POST(request({ activity }));
+      expect(res.status).toBe(200);
+      expect(mocks.abuse).toHaveBeenCalledWith({
+        userId: "user-1",
+        ip: "203.0.113.7",
+        action: `v2:${activity}:input-integrity`,
+        reason: "scripted_input",
+      });
+    },
+  );
 
   it("걸러낸 입력을 계정별로 기록한다", async () => {
     const res = await POST(request({ activity: "dangerous_fishing" }));

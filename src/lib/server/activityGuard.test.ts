@@ -313,7 +313,12 @@ describe("activityGuard", () => {
     });
     expect(
       activityVerificationContext(state, "fishing", true, requestedAt + 1),
-    ).toEqual({ required: true, reason: "strong_signal", manualTest: true });
+    ).toEqual({
+      required: true,
+      reason: "strong_signal",
+      manualTest: true,
+      captcha: true,
+    });
   });
 
   it("관리자 확인 성공은 요청만 지우고 실제 위험 상태와 확인 횟수를 보존한다", () => {
@@ -360,7 +365,12 @@ describe("activityGuard", () => {
 
     expect(
       activityVerificationContext(state, "mining", true, 500_000),
-    ).toEqual({ required: true, reason: "strong_signal", manualTest: false });
+    ).toEqual({
+      required: true,
+      reason: "strong_signal",
+      manualTest: false,
+      captcha: true,
+    });
   });
 
   it("일일 500회 도달 순간에 운영 알림을 한 번만 만든다", () => {
@@ -434,6 +444,38 @@ describe("activityGuard", () => {
 
       const result = completeUntilRequired(watched, now, 200);
       expect(result.count).toBe(WATCH_MAX);
+    });
+
+    it("걸려 있는 동안에는 평소 확인에도 그림 맞추기까지 요구한다", () => {
+      const now = 10_000;
+      const watched = setActivityWatch(
+        emptyActivityGuardState(),
+        now + DAY,
+        now,
+        () => 0,
+      );
+      const due = completeUntilRequired(watched, now, 200);
+
+      expect(
+        activityVerificationContext(due.state, "fishing", true, due.now),
+      ).toEqual({
+        required: true,
+        reason: "volume",
+        manualTest: false,
+        captcha: true,
+      });
+      // 기간이 끝나면 남아 있던 확인은 평소 방식으로 돌아간다.
+      expect(
+        activityVerificationContext(due.state, "fishing", true, now + 2 * DAY),
+      ).toMatchObject({ required: true, reason: "volume", captcha: false });
+    });
+
+    it("걸려 있지 않은 계정의 평소 확인에는 그림 맞추기를 요구하지 않는다", () => {
+      const due = completeUntilRequired(emptyActivityGuardState(), 10_000, 2_000);
+      expect(due.count).not.toBeNull();
+      expect(
+        activityVerificationContext(due.state, "fishing", true, due.now),
+      ).toMatchObject({ required: true, reason: "volume", captcha: false });
     });
 
     it("마지막 확인 뒤로 이미 많이 했다면 다음 활동에서 바로 확인이 뜬다", () => {

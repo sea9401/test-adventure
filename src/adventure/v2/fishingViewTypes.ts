@@ -6,6 +6,7 @@ import { type FishingProgressionView } from "./fishingProgression";
 import type { DiningXpBonus } from "./diningXpBonus";
 import type { MasterProductGain } from "./masterProductGain";
 import { type FishingCatchItemDailyProgress } from "./fishingStock";
+import type { FishingPressSample } from "./fishingPressSample";
 import {
   type ActivityVerificationChallenge,
   type ActivityVerificationSubmission,
@@ -94,7 +95,11 @@ export type CaughtReelOutcome = Extract<ReelOutcome, { caught: true }>;
 
 export type FishingHandlers = {
   cast: () => Promise<CastOutcome>;
-  reel: (castId: string, reactionMs: number) => Promise<ReelOutcome>;
+  reel: (
+    castId: string,
+    reactionMs: number,
+    press?: FishingPressSample,
+  ) => Promise<ReelOutcome>;
   dailyCatchCoins?: FishingDailyCatchCoins | null;
   dailyCatchItems?: FishingCatchItemDailyProgress[] | null;
   progression?: FishingProgressionView | null;

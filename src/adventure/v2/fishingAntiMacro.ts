@@ -1,3 +1,8 @@
+import {
+  parseFishingPressSample,
+  type FishingPressSample,
+} from "./fishingPressSample";
+
 export const FISHING_ANTI_MACRO_KEY = "fishing-anti-macro.v1";
 
 export const FISHING_ANTI_MACRO_RECENT_LIMIT = 40;
@@ -27,6 +32,8 @@ export type FishingAntiMacroSample = {
   earlyByMs: number;
   /** 직전 낚시가 끝난 뒤 이번 찌를 던지기까지 걸린 시간. 이어서 낚았을 때만 있다. */
   restMs?: number;
+  /** 챔질 입력의 모양. 화면이 보낸 값 그대로이며 운영 기록에만 쓴다. */
+  press?: FishingPressSample;
 };
 
 /** 하루에 같은 관찰 신호를 한 번만 운영 기록으로 남기기 위한 표시. */
@@ -89,6 +96,8 @@ function sampleOf(raw: unknown): FishingAntiMacroSample | null {
   if (typeof r.restMs === "number" && Number.isFinite(r.restMs) && r.restMs >= 0) {
     sample.restMs = Math.floor(r.restMs);
   }
+  const press = parseFishingPressSample(r.press);
+  if (press) sample.press = press;
   return sample;
 }
 

@@ -75,8 +75,9 @@ export function ActivityWatchSectionView({
       <p className="mt-1 max-w-2xl text-xs leading-5 text-zinc-600 dark:text-zinc-400">
         이 계정의 낚시·벌목·채광·위험 해역 사람 확인을 정한 기간 동안
         {range ? ` ${range[0]}~${range[1]}회마다` : " 짧은 주기로"} 표시합니다.
-        평소 주기는 400~700회입니다. 의심 점수·대기 시간·보상은 바뀌지 않고,
-        유저에게 따로 안내가 가지 않습니다.
+        평소 주기는 400~700회입니다. 적용 중에는 확인마다 그림 맞추기까지
+        풀어야 합니다. 의심 점수·대기 시간·보상은 바뀌지 않고, 유저에게 따로
+        안내가 가지 않습니다.
       </p>
 
       {!status ? (
@@ -183,7 +184,7 @@ export function ActivityWatchSection({
     if (busy || readOnly) return;
     if (
       !(await confirmGameAction(
-        `이 계정에 ${days}일 동안 사람 확인을 집중 적용할까요?\n\n지금부터 생활 활동 중 사람 확인이 자주 표시됩니다.`,
+        `이 계정에 ${days}일 동안 사람 확인을 집중 적용할까요?\n\n지금부터 생활 활동 중 사람 확인이 자주 표시되고, 확인마다 그림 맞추기까지 풀어야 합니다.`,
       ))
     ) {
       return;

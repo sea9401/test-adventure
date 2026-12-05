@@ -30,6 +30,8 @@ import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acceptManualInput } from "@/lib/inputTrust";
+import type { FishingPressSample } from "./fishingPressSample";
+import { pressSampleOf, usePressTracking } from "./usePressSample";
 import { LifeFestivalBadge } from "./LifeFestivalBadge";
 import { LifeMajorBadge } from "./LifeMajorBadge";
 import { sharedNetworkLimitMessage } from "./sharedNetworkLimit";
@@ -181,15 +183,16 @@ export function FishingView({
     [onFishingActiveChange],
   );
 
+  usePressTracking();
   const resolveReel = useCallback(
-    async (reactionMs: number) => {
+    async (reactionMs: number, press?: FishingPressSample) => {
       if (resolved.current) return;
       resolved.current = true;
       clearTimers();
       setPreBite(false);
       setPhase("resolving");
       try {
-        const outcome = await reel(castId.current, reactionMs);
+        const outcome = await reel(castId.current, reactionMs, press);
         if (!mounted.current) return;
         applyNextActionAt(outcome.nextActionAt);
         if (outcome.caught) {
@@ -261,7 +264,7 @@ export function FishingView({
   }, [castBlockLabel, cast, cooldownRemainingSec, handleCooldownError, onBite]);
 
   // 중앙 탭 — 첫/재투척과 챔질 모두 엄지 위치를 옮기지 않고 처리한다.
-  const onTapZone = useCallback(() => {
+  const onTapZone = useCallback((press?: FishingPressSample) => {
     const action = fishingTapAction(phase);
     if (action === "cast") {
       void startCast();
@@ -272,11 +275,11 @@ export function FishingView({
     setTapSignal((value) => value + 1);
     if (phase === "waiting") {
       // 입질 전 챔질 = 성급함. 서버가 too_early 로 판정하도록 reel 호출(세션 소비).
-      resolveReel(-1);
+      resolveReel(-1, press);
     } else if (phase === "biting") {
       const rms = Date.now() - biteShownAt.current;
       setLastReactionMs(rms);
-      resolveReel(rms);
+      resolveReel(rms, press);
     }
   }, [phase, resolveReel, startCast]);
 
@@ -294,7 +297,7 @@ export function FishingView({
         startCast();
       } else if (phase === "waiting" || phase === "biting") {
         event.preventDefault();
-        onTapZone();
+        onTapZone(pressSampleOf(event));
       }
     };
 
@@ -459,7 +462,7 @@ export function FishingView({
         <button
           type="button"
           disabled={!tapActive}
-          onClick={(event) => acceptManualInput("fishing", event) && onTapZone()}
+          onClick={(event) => acceptManualInput("fishing", event) && onTapZone(pressSampleOf(event))}
           aria-label={phase === "idle" ? "찌 던지기" : "챔질"}
           className={`ui-fishing-zone relative flex h-56 w-full touch-manipulation select-none flex-col items-center justify-center overflow-hidden rounded-lg border-2 text-center transition ${
             biting
@@ -485,7 +488,7 @@ export function FishingView({
             type="button"
             aria-label="다시 던지기"
             disabled={!canStartCast}
-            onClick={(event) => acceptManualInput("fishing", event) && onTapZone()}
+            onClick={(event) => acceptManualInput("fishing", event) && onTapZone(pressSampleOf(event))}
             className="absolute inset-0 z-10 touch-manipulation rounded-xl bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:cursor-not-allowed"
           />
           {error ? (

@@ -57,6 +57,7 @@ import { LifeMajorBadge } from "./LifeMajorBadge";
 import { diningXpBonusSuffix, type DiningXpBonus } from "./diningXpBonus";
 import { masterProductGainText, type MasterProductGain } from "./masterProductGain";
 import { sharedNetworkLimitMessage } from "./sharedNetworkLimit";
+import { acceptManualInput } from "@/lib/inputTrust";
 
 export type WoodcuttingLogView = {
   cuts: number;
@@ -1127,6 +1128,7 @@ export function WoodcuttingView({
       if (cooldownRemainingSec > 0) return;
       if (activeAutoActivity) return;
 
+      if (!acceptManualInput("woodcutting", event)) return;
       event.preventDefault();
       void startCut();
     };
@@ -1320,7 +1322,7 @@ export function WoodcuttingView({
           </div>
           <Button
             disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-            onClick={() => void startCut()}
+            onClick={(event) => acceptManualInput("woodcutting", event) && void startCut()}
             variant="success"
             size="md"
             fullWidth
@@ -1346,7 +1348,7 @@ export function WoodcuttingView({
       {(phase === "idle" || phase === "result") && !verification && (
         <Button
           disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
-          onClick={() => void startCut()}
+          onClick={(event) => acceptManualInput("woodcutting", event) && void startCut()}
           variant="success"
           size="md"
           fullWidth

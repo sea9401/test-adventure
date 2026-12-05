@@ -13,6 +13,7 @@ import {
   REACTION_MIN_MS,
   REACTION_WINDOW_MS,
 } from "@/adventure/v2/fishingSession";
+import type { FishingPressSample } from "@/adventure/v2/fishingPressSample";
 import {
   addFishingCatchXp,
   emptyFishingProgression,
@@ -31,6 +32,9 @@ export function FishingHarness() {
     fishingProgressionView(emptyFishingProgression()),
   );
 
+  // 화면이 서버로 함께 보내는 챔질 입력 모양 — 실제 브라우저에서 값이 잡히는지 보는 용도.
+  const [lastPress, setLastPress] = useState<FishingPressSample | null>(null);
+
   const cast = useCallback(async (): Promise<CastOutcome> => {
     const biteDelayMs = Math.round(
       BITE_MIN_MS + Math.random() * (BITE_MAX_MS - BITE_MIN_MS),
@@ -43,7 +47,12 @@ export function FishingHarness() {
   }, []);
 
   const reel = useCallback(
-    async (castId: string, reactionMs: number): Promise<ReelOutcome> => {
+    async (
+      castId: string,
+      reactionMs: number,
+      press?: FishingPressSample,
+    ): Promise<ReelOutcome> => {
+      setLastPress(press ?? null);
       const p = pending.current.get(castId);
       pending.current.delete(castId);
       if (!p) return { caught: false, reason: "no_session" };
@@ -88,6 +97,9 @@ export function FishingHarness() {
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
           DEV 하니스 — 서버 없이 로컬 mock. 어종·사이즈는 실제와 같은 분포로 굴린다.
           어보 등재/최고기록은 이 페이지 안에서만 누적(새로고침 시 초기화).
+          <div data-testid="last-press" className="mt-1 font-mono">
+            마지막 챔질 입력: {lastPress ? JSON.stringify(lastPress) : "없음"}
+          </div>
         </div>
       </div>
       <FishingView

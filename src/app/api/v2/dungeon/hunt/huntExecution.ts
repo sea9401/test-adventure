@@ -67,10 +67,6 @@ type CodexMasteryGameplayEvent,
 } from "@/lib/server/codexMasteryGameplay";
 import { readGuildCombatSupplyBonuses } from "@/lib/server/guildCombatSupply";
 import { consumeGuildDiningEffect } from "@/lib/server/guildDining";
-import {
-  guildDiningMenu,
-  type GuildDiningMenuId,
-} from "@/adventure/data/v2/guildDining";
 import { incrementGuildExplorationProgressForUser } from "@/lib/server/guildExplorationWeekly";
 import { applyPctBonus, bonusDelta, readActiveHotTime } from "@/lib/server/opsSettings";
 import { rewardReferralTutorialTasks } from "@/lib/server/referrals";
@@ -105,7 +101,7 @@ import { normalizedHuntLocationIds } from "./huntLocations";
 import { applyHuntProficiency } from "./huntProficiency";
 import { updateRareMaps } from "./huntRareMaps";
 import { HUNT_DROP_FLOOR_CAP } from "./huntRequestIntent";
-import { huntEquipmentCodexEvents } from "./huntResultEffects";
+import { huntDiningExpBuff, huntEquipmentCodexEvents } from "./huntResultEffects";
 import {
 applyChargeRestore,
 applyLiberationPostHuntRestore,
@@ -729,7 +725,7 @@ async function runOneHuntPhased(
   const foodExpPct = foodBuff?.effect.huntExpPct ?? 0;
   const expAfterFood = foodBuff && foodExpPct > 0 ? applyPctBonus(expBeforeDining, foodExpPct) : expBeforeDining;
   let diningExpBonus = 0;
-  let diningExpMenuId: GuildDiningMenuId | null = null;
+  let diningExpMenuId: string | null = null;
   for (let i = 0; i < rewardRolls; i += 1) {
     const diningExp = await consumeGuildDiningEffect(
       tx,
@@ -742,18 +738,6 @@ async function runOneHuntPhased(
     diningExpBonus += diningExp.bonus;
     if (diningExp.note) diningExpMenuId = diningExp.menuId;
   }
-  // 결과 화면에 요리 효과분과 나란히 적는다. 식당 효과분만 빠져 있으면 요리만 적용된 것처럼 보인다.
-  const diningExpMenu = guildDiningMenu(diningExpMenuId);
-  const diningExpBuff =
-    diningExpBonus > 0 &&
-    diningExpMenu &&
-    diningExpMenu.effect.kind !== "recovery"
-      ? {
-          name: diningExpMenu.name,
-          expPct: diningExpMenu.effect.bonusPct,
-          expBonus: diningExpBonus,
-        }
-      : null;
   const expGained =
     multiplyHuntReward(expAfterFood, rewardRolls) + diningExpBonus;
   const goldBeforeFood = hotTime.active ? applyPctBonus(goldAfterGuild, hotTime.bonuses.goldPct) : goldAfterGuild;
@@ -1205,7 +1189,7 @@ async function runOneHuntPhased(
           foodBuff && foodExpBonus > 0
             ? { name: foodBuff.recipeName, expPct: foodExpPct, expBonus: foodExpBonus }
             : null,
-        diningExpBuff,
+        diningExpBuff: huntDiningExpBuff(diningExpMenuId, diningExpBonus),
         foodGoldBuff:
           foodBuff && foodGoldBonus > 0
             ? { name: foodBuff.recipeName, goldPct: foodGoldPct, goldBonus: foodGoldBonus }

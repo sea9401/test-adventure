@@ -1,3 +1,4 @@
+import { guildDiningMenu } from "@/adventure/data/v2/guildDining";
 import type { V2EquipmentId } from "@/adventure/data/v2/v2Equipment";
 import type { CodexMasteryGameplayEvent } from "@/lib/server/codexMasteryGameplay";
 import { insertFeedEntry } from "@/lib/server/serverFeed";
@@ -12,6 +13,17 @@ export function huntEquipmentCodexEvents(
     amount: 1,
     source: "equipment.drop",
   }));
+}
+
+/**
+ * 결과 화면에 요리 효과분과 나란히 적는 길드 식당의 사냥 경험치 효과분.
+ * 이 줄이 없으면 요리만 적용된 것처럼 보인다(건의 #906).
+ */
+export function huntDiningExpBuff(menuId: unknown, expBonus: number) {
+  const menu = guildDiningMenu(menuId);
+  return expBonus > 0 && menu && menu.effect.kind !== "recovery"
+    ? { name: menu.name, expPct: menu.effect.bonusPct, expBonus }
+    : null;
 }
 
 type HuntResultDrops = {

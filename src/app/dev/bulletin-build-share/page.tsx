@@ -110,7 +110,7 @@ export default function BulletinBuildSharePreviewPage() {
   const [editDraft, setEditDraft] = useState<BuildShareDraft>({ kind: "keep" });
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4">
+    <main className="mx-auto w-full min-w-0 max-w-3xl space-y-6 p-4">
       <section className="space-y-2">
         <h2 className="text-sm font-bold">목록</h2>
         <ul className="space-y-2">

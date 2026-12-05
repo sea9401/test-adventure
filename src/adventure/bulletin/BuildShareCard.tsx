@@ -75,7 +75,7 @@ export function BuildShareCard({ build }: { build: BulletinBuildView }) {
           <ol className="mt-1.5 space-y-2 text-sm">
             {build.patternActions.map((action, index) => (
               <li key={action.key} className="flex min-w-0 items-baseline gap-2">
-                <span className="w-10 shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                <span className="w-12 shrink-0 text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                   {index + 1}순위
                 </span>
                 <span className="min-w-0">

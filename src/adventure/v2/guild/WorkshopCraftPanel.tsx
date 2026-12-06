@@ -73,6 +73,8 @@ import {
   type WorkshopRecipeView,
   type WorkshopState,
 } from "./guildWorkshopPanelModel";
+import { ItemSearchInput } from "../ItemSearchInput";
+import { matchesEquipmentSearch, matchesItemSearch } from "../itemSearch";
 import { WorkshopInspectionPanel } from "./WorkshopInspectionPanel";
 import { workshopMaterialSource } from "./workshopMaterialSources";
 import {
@@ -273,6 +275,17 @@ export {
   type CraftServerSync,
 } from "./useWorkshopCraftAction";
 
+/** 제작품 이름이나 그 장비가 속한 세트 이름으로 제작식을 찾는다(건의 #914). */
+export function matchesWorkshopRecipeSearch(
+  recipe: Pick<WorkshopRecipeView, "equipmentId" | "itemName">,
+  search: string,
+): boolean {
+  return (
+    matchesItemSearch(recipe.itemName, search) ||
+    matchesEquipmentSearch(recipe.equipmentId as V2EquipmentId, search)
+  );
+}
+
 export function matchesWorkshopCodexFilter(
   equipmentId: string,
   registeredEquipmentIds: ReadonlySet<string>,
@@ -334,6 +347,7 @@ export function WorkshopCraftPanel({
     ReadonlySet<GuildWorkshopRecipeId>
   >(() => new Set());
   const [unregisteredCodexOnly, setUnregisteredCodexOnly] = useState(false);
+  const [recipeSearch, setRecipeSearch] = useState("");
   const [recipeSort, setRecipeSort] = useState<"level" | "tier" | "chance">(
     "level",
   );
@@ -360,6 +374,7 @@ export function WorkshopCraftPanel({
   } = useMemo(() => {
     const allRecipes = state?.recipes ?? [];
     const matchesSharedFilter = (recipe: WorkshopRecipeView) => {
+      if (!matchesWorkshopRecipeSearch(recipe, recipeSearch)) return false;
       if (recipeSlotFilter !== "all" && recipe.slot !== recipeSlotFilter) {
         return false;
       }
@@ -473,6 +488,7 @@ export function WorkshopCraftPanel({
     };
   }, [
     recipeScopeFilter,
+    recipeSearch,
     recipeSlotFilter,
     recipeSort,
     recipeTierFilter,
@@ -1202,6 +1218,16 @@ export function WorkshopCraftPanel({
           </details>
         </div>
 
+        <ItemSearchInput
+          value={recipeSearch}
+          onChange={(next) => {
+            // 같은 세트 장비가 여러 티어에 흩어져 있어, 검색을 시작하면 티어를 전체로 넓힌다.
+            if (next.trim() && !recipeSearch.trim()) setRecipeTierFilter("all");
+            setRecipeSearch(next);
+          }}
+          label="제작 장비 검색"
+          placeholder="장비 이름 또는 세트 이름 검색"
+        />
         <div className="flex flex-wrap gap-1.5">
           {(
             [

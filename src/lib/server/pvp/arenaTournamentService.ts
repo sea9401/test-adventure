@@ -45,6 +45,7 @@ import {
   ARENA_DAMAGE_MULTIPLIER,
   ARENA_HEALING_MULTIPLIER,
   ARENA_SUSTAIN_MULTIPLIER,
+  withArenaMaxHp,
 } from "@/lib/server/arena";
 import { inboxValues } from "@/lib/server/inboxPayload";
 import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
@@ -307,8 +308,8 @@ function fightTournamentMatch(
   p1: ArenaTournamentEntrant<TournamentCombatPayload>,
   p2: ArenaTournamentEntrant<TournamentCombatPayload>,
 ) {
-  const p1Player = { ...p1.payload.combat.player, hp: p1.payload.combat.maxHp };
-  const p2Player = { ...p2.payload.combat.player, hp: p2.payload.combat.maxHp };
+  const p1Player = withArenaMaxHp(p1.payload.combat.player, p1.payload.combat.maxHp);
+  const p2Player = withArenaMaxHp(p2.payload.combat.player, p2.payload.combat.maxHp);
   const battle = resolveBattlePvP(
     p1Player,
     p2Player,

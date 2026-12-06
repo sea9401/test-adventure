@@ -2,6 +2,7 @@ import Link from "next/link";
 
 // dev 프리뷰 허브 — 로그인 없이 게이트-뒤 UI 를 시나리오별로 확인. production 에선 404(layout 가드).
 const PREVIEWS: { href: string; title: string; desc: string }[] = [
+  { href: "/dev/bulletin-build-share", title: "게시판 — 세팅 공유", desc: "글에 붙인 스킬·전투 패턴·장비 카드, 목록 표시, 글쓰기의 세팅 첨부 줄을 샘플로 확인합니다." },
   { href: "/dev/linked-presets", title: "전투 프리셋 — 연결형 조합 미리보기", desc: "장비·스킬·패턴 연결, 공유 프리셋 수정 반영, 삭제 안내와 기존 설정 전환을 샘플로 체험합니다." },
   {
     href: "/dev/landing",

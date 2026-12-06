@@ -78,6 +78,7 @@ import {
 import {
   ARENA_DAMAGE_MULTIPLIER,
   ARENA_HEALING_MULTIPLIER,
+  ARENA_MAX_HP_MULTIPLIER,
   ARENA_SUSTAIN_MULTIPLIER,
 } from "@/lib/server/arena";
 import { Code, Em, H2, H3, Note, P, Table, UL } from "./primitives";
@@ -472,7 +473,8 @@ export function CombatFormulasContent() {
           투기장·친선 대련·챔피언십은 상대에게 주는 최종 피해를
           <Em>{ARENA_DAMAGE_MULTIPLIER * 100}%</Em>로 조정합니다. 회복량을 {ARENA_HEALING_MULTIPLIER * 100}%로,
           새 보호막을 {ARENA_SUSTAIN_MULTIPLIER * 100}%로 조정합니다. 일부 1회 회복기는 별도 PvP 제한이
-          적용됩니다. HP 비용과 자해는 이 보정을 받지 않습니다.
+          적용됩니다. HP 비용과 자해는 이 보정을 받지 않습니다. 세 곳 모두 양쪽 최대 HP를{" "}
+          {ARENA_MAX_HP_MULTIPLIER}배로 올린 상태에서 시작합니다.
         </li>
       </UL>
 

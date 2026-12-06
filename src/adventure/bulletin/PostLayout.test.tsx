@@ -29,6 +29,7 @@ const post: BulletinPost = {
     creditedComments: 100,
     receivedLikes: 100,
   }),
+  build: null,
 };
 
 describe("게시판 모바일 작성자 레이아웃", () => {
@@ -60,6 +61,30 @@ describe("게시판 모바일 작성자 레이아웃", () => {
       "max-w-full shrink-0 break-all rounded text-sm font-semibold",
     );
     expect(html).not.toContain("min-w-0 truncate rounded text-sm font-semibold");
+  });
+
+  it("세팅이 붙은 글만 목록에 세팅과 직업 이름을 표시한다", () => {
+    const withBuild = renderToStaticMarkup(
+      <PostListRow
+        post={{
+          ...post,
+          build: {
+            jobName: "방패병",
+            level: 77,
+            skills: [],
+            patternActions: [],
+            equipment: [],
+          },
+        }}
+        onOpen={vi.fn()}
+      />,
+    );
+    const withoutBuild = renderToStaticMarkup(
+      <PostListRow post={post} onOpen={vi.fn()} />,
+    );
+
+    expect(withBuild).toContain("세팅 · 방패병");
+    expect(withoutBuild).not.toContain("세팅 ·");
   });
 
   it("읽지 않은 공지 목록 행에 신규 점을 표시하고 열람 후 숨긴다", () => {

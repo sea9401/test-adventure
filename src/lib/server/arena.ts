@@ -23,6 +23,20 @@ export const ARENA_DAMAGE_MULTIPLIER = 0.65;
 export const ARENA_SUSTAIN_MULTIPLIER = 0.65;
 // PvP 회복은 보호막과 분리해 조정한다. 별도 제한 회복기는 추가 배율을 받지 않는다.
 export const ARENA_HEALING_MULTIPLIER = 0.5;
+// 아레나 한정 최대 HP 배율. 스킬 한 번의 피해가 최대 HP의 1.5~3.5배라 한 행동에 승부가 나던 것을 줄인다.
+// 최대 HP에 비례하는 회복·보호막·사망 극복 회복량도 함께 커진다. PvE와 캐릭터 화면의 HP는 그대로다.
+export const ARENA_MAX_HP_MULTIPLIER = 3;
+
+/** 아레나 규칙 전투에 들어가는 전투원: 최대 HP에 아레나 배율을 곱하고 HP를 가득 채운다. */
+export function withArenaMaxHp<T extends { hp: number; maxHp: number }>(
+  player: T,
+  maxHp: number = player.maxHp,
+): T {
+  const base = Number.isFinite(maxHp) ? maxHp : 0;
+  const scaled = Math.max(1, Math.floor(base * ARENA_MAX_HP_MULTIPLIER));
+  return { ...player, maxHp: scaled, hp: scaled };
+}
+
 export const ARENA_STAMINA_MATCHES_PER_STEP = 10;
 export const RECENT_OPPONENT_TRACK = 5;
 // 전투 기록 — 최근 N판의 요약과 별도 저장된 replayId를 보존한다.

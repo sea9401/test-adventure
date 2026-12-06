@@ -54,6 +54,8 @@ describe("tier 7 capstone contract", () => {
       "runelord",
       "bloodheaven",
       "behemoth",
+      "abaddon",
+      "thunderblade",
     ]);
     expect(TIER7_COMBAT_JOB_PREREQS).toEqual({
       shadowblade: ["swordsaint", "blackmoon"],
@@ -70,6 +72,8 @@ describe("tier 7 capstone contract", () => {
       runelord: ["lawweaver", "archmage"],
       bloodheaven: ["blooddemon", "absolute"],
       behemoth: ["primalpredator", "celestialdragon"],
+      abaddon: ["myriadvenom", "doomprophet"],
+      thunderblade: ["spellswordemperor", "thundersovereign"],
     });
   });
 

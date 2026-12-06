@@ -1707,6 +1707,18 @@ export const V2_JOB_CATALOG: Record<string, V2JobDefinition> = {
     jobBonus: { str: 30, dex: 12, vit: 6 },
     unlock: { prereqs: tier7Prerequisites("behemoth") },
   },
+  abaddon: {
+    id: "abaddon", name: TIER7_COMBAT_JOB_NAMES.abaddon, tier: 7,
+    cultivateProfile: { luk: 4, int: 2, spi: 1 },
+    jobBonus: { luk: 30, int: 12, spi: 6 },
+    unlock: { prereqs: tier7Prerequisites("abaddon") },
+  },
+  thunderblade: {
+    id: "thunderblade", name: TIER7_COMBAT_JOB_NAMES.thunderblade, tier: 7,
+    cultivateProfile: { str: 3, int: 3, vit: 1 },
+    jobBonus: { str: 20, int: 20, vit: 8 },
+    unlock: { prereqs: tier7Prerequisites("thunderblade") },
+  },
 };
 
 /** 카탈로그의 모든 직업(정의 순서). */
@@ -2324,6 +2336,8 @@ export const LEGACY_CLASS_SPEC_BY_JOB: Record<
   runelord: { class: "mage", spec: "runelord" },
   bloodheaven: { class: "warrior", spec: "bloodheaven" },
   behemoth: { class: "mutant", spec: "behemoth" },
+  abaddon: { class: "rogue", spec: "abaddon" },
+  thunderblade: { class: "warrior", spec: "thunderblade" },
 };
 
 /**

@@ -54,6 +54,7 @@ function post(
     likedByMe: false,
     viewedByMe: false,
     authorActivity: category === "notice" ? null : activity,
+    build: null,
   };
 }
 

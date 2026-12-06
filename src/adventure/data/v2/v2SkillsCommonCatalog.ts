@@ -3370,8 +3370,13 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       synergies: ["완전식의 합계 3단계를 완성한 시전이면 강화된 피해와 관통을 적용하고 다음 행동을 15% 앞당긴다."],
       limitations: ["같은 직접 마법은 한 주기에 한 번만 주문식 단계에 계산된다."],
     },
-    mpCost: 41, fixedMpCost: 133, cooldown: 0, procChance: 60, learnCost: 20000, spCost: 12, spCostDiscount: 4,
-    effects: [dmg(1.98, 501, "magic", 15)],
+    // 설계 기준은 비전 붕괴 직접 피해의 85%다. 비전 붕괴가 2026-12-05에 공격력·지능 계수를 직접
+    // 지정하게 되어 같은 비율(2.7/1.9의 85%)로 맞춘다. 점수식 SP는 13이 되지만 SP를 꽉 채운
+    // 구성에서 스킬이 빠지지 않도록 비전 붕괴와 같이 할인을 1 늘려 기존 SP 8을 유지한다(건의 #915).
+    mpCost: 41, fixedMpCost: 133, cooldown: 0, procChance: 60, learnCost: 20000, spCost: 12, spCostDiscount: 5,
+    effects: [
+      { kind: "damage", scaling: "magic", statCoef: 2.3, attackCoef: 2.3, primaryStatCoef: 1.6, pierceDamagePct: 15 },
+    ],
     tier7Mechanic: { kind: "formulaStrike", stages: 1, completionHastePct: 15 },
   },
   v2c_primordialsage_optimization: {

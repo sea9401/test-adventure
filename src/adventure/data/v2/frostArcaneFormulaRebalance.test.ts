@@ -43,6 +43,18 @@ describe("냉기·비전 계열 주력기 산식", () => {
     expect(V2_SKILLS.v2c_runelord_arcanebolt.tier7Mechanic).toMatchObject({ pvpDirectDamagePct: 97 });
   });
 
+  it("태초현자 대마력구는 비전 붕괴의 85%를 따라 함께 오른다", () => {
+    // 설계 기준(2026-08-19 7차 캡스톤)이 "비전 붕괴 직접 피해의 85%"다. 비전 붕괴만 새 산식으로
+    // 옮기면 시전당 피해가 비전 붕괴의 절반 수준으로 떨어진다(건의 #915).
+    expect(formula("v2c_primordialsage_greatorb")).toEqual({
+      attackCoef: 2.3, primaryStatCoef: 1.6, pierceDamagePct: 15,
+    });
+    // 점수식은 13이지만 기존 구성에서 스킬이 빠지지 않도록 비전 붕괴처럼 기존 SP 8을 유지한다.
+    expect(rubricSpCost(V2_SKILLS.v2c_primordialsage_greatorb)).toBe(13);
+    expect(V2_SKILLS.v2c_primordialsage_greatorb.spCostDiscount).toBe(5);
+    expect(spCostOf(V2_SKILLS.v2c_primordialsage_greatorb)).toBe(8);
+  });
+
   it("같은 차수의 대지 계열 주력기를 넘지 않는다", () => {
     const tier5 = formula("v2c_geomancer_upheaval");
     const tier6 = formula("v2c_tectomancer_cataclysm");

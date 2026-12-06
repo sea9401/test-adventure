@@ -151,9 +151,22 @@ describe("7차 전투 패키지", () => {
       pvpDirectDamagePct: 100,
     });
 
-    // 태초현자의 승인된 기준은 이번 물리 7차 조정과 무관하다. 비전 붕괴가 공격력·지능 계수를
-    // 직접 지정하는 방식으로 바뀐 뒤에도 대마력구는 옛 비전 붕괴(2.33)의 85%를 그대로 쓴다.
-    expect(directCoef("v2c_primordialsage_greatorb")).toBeCloseTo(2.33 * 0.85, 2);
+    // 태초현자의 승인된 기준은 이번 물리 7차 조정과 무관하다. 대마력구는 비전 붕괴의 85%이며,
+    // 비전 붕괴가 공격력·지능 계수를 직접 지정하게 된 뒤로는 두 계수 모두 85%를 따른다(건의 #915).
+    const collapse = V2_SKILLS.v2c_archmage_collapse.effects.find(
+      (effect) => effect.kind === "damage",
+    );
+    const greatOrb = V2_SKILLS.v2c_primordialsage_greatorb.effects.find(
+      (effect) => effect.kind === "damage",
+    );
+    if (collapse?.kind !== "damage" || greatOrb?.kind !== "damage") {
+      throw new Error("비전 붕괴·대마력구 직접 피해 효과 없음");
+    }
+    expect(greatOrb.attackCoef).toBeCloseTo((collapse.attackCoef ?? 0) * 0.85, 1);
+    expect(greatOrb.primaryStatCoef).toBeCloseTo(
+      (collapse.primaryStatCoef ?? 0) * 0.85,
+      1,
+    );
   });
 
   it("비천무신은 두 액티브의 연계 장착 부담을 각각 11 SP로 줄인다", () => {

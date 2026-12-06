@@ -15,6 +15,7 @@ import {
   ARENA_DAMAGE_MULTIPLIER,
   ARENA_HEALING_MULTIPLIER,
   ARENA_SUSTAIN_MULTIPLIER,
+  withArenaMaxHp,
 } from "@/lib/server/arena";
 
 export const FRIENDLY_SPARRING_COOLDOWN_MS = 10_000;
@@ -116,8 +117,8 @@ export async function POST(req: Request) {
   }
 
   const battle = resolveBattlePvP(
-    viewer.player,
-    opponent.player,
+    withArenaMaxHp(viewer.player),
+    withArenaMaxHp(opponent.player),
     viewer.name,
     opponent.name,
     {

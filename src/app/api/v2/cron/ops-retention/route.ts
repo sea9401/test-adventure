@@ -30,6 +30,10 @@ import {
   userSanctions,
 } from "@/db/schema";
 import { requireCronAuth } from "@/lib/server/cronAuth";
+import {
+  guildActivityArchiveQuery,
+  guildActivityTrimBefore,
+} from "@/lib/server/guildActivityRetention";
 import { sendOpsAlert } from "@/lib/server/opsAlert";
 import {
   RETENTION_POLICY,
@@ -156,74 +160,14 @@ async function trimArenaTournamentReplays(now: Date): Promise<DeleteResult> {
   };
 }
 
-async function archiveAndTrimGuildActivities(): Promise<DeleteResult> {
-  const result = await db.execute(sql`
-    WITH ranked AS (
-      SELECT id,
-             row_number() OVER (
-               PARTITION BY guild_id
-               ORDER BY created_at DESC, id DESC
-             ) AS row_no
-      FROM guild_activity_log
-    ), due AS MATERIALIZED (
-      SELECT activity.*
-      FROM guild_activity_log AS activity
-      INNER JOIN ranked USING (id)
-      WHERE ranked.row_no > ${RETENTION_POLICY.guildActivitiesPerGuild}
-      ORDER BY activity.id
-      LIMIT ${RETENTION_POLICY.deleteBatchSize}
-    ), source_rows AS MATERIALIZED (
-      SELECT
-        due.guild_id,
-        due.actor_user_id AS user_id,
-        due.type AS source,
-        coalesce(contribution.category, '') AS category,
-        due.created_at,
-        1::int AS event_count,
-        coalesce(contribution.points, 0)::numeric AS contribution_points,
-        CASE
-          WHEN due.type = 'gold_deposit'
-           AND jsonb_typeof(due.meta->'amount') = 'number'
-          THEN (due.meta->>'amount')::numeric
-          ELSE 0::numeric
-        END AS gold_amount
-      FROM due
-      LEFT JOIN guild_contribution_events AS contribution
-        ON contribution.activity_log_id = due.id
-      WHERE due.actor_user_id IS NOT NULL
-    ), expanded AS MATERIALIZED (
-      SELECT *, 'lifetime'::text AS period_key FROM source_rows
-      UNION ALL
-      SELECT *, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS period_key
-      FROM source_rows
-    ), rolled_up AS (
-      INSERT INTO guild_activity_rollups (
-        guild_id, user_id, source, category, period_key,
-        event_count, contribution_points, gold_amount, updated_at
-      )
-      SELECT
-        guild_id, user_id, source, category, period_key,
-        sum(event_count)::int,
-        sum(contribution_points),
-        sum(gold_amount),
-        now()
-      FROM expanded
-      GROUP BY guild_id, user_id, source, category, period_key
-      ON CONFLICT (guild_id, user_id, source, category, period_key)
-      DO UPDATE SET
-        event_count = guild_activity_rollups.event_count + excluded.event_count,
-        contribution_points = guild_activity_rollups.contribution_points + excluded.contribution_points,
-        gold_amount = guild_activity_rollups.gold_amount + excluded.gold_amount,
-        updated_at = now()
-      RETURNING 1
-    ), deleted AS (
-      DELETE FROM guild_activity_log AS activity
-      USING due
-      WHERE activity.id = due.id
-      RETURNING activity.id
-    )
-    SELECT count(*)::int AS deleted FROM deleted
-  `);
+async function archiveAndTrimGuildActivities(now: Date): Promise<DeleteResult> {
+  const result = await db.execute(
+    guildActivityArchiveQuery({
+      keepPerGuild: RETENTION_POLICY.guildActivitiesPerGuild,
+      batchSize: RETENTION_POLICY.deleteBatchSize,
+      trimBefore: guildActivityTrimBefore(now),
+    }),
+  );
   const deleted = Number(resultRows<{ deleted: number }>(result)[0]?.deleted ?? 0);
   return {
     deleted,
@@ -561,7 +505,7 @@ export async function POST(req: Request) {
         RETENTION_POLICY.backlogDeleteMaxBatches,
       ),
       trimCoopReplays(now),
-      archiveAndTrimGuildActivities(),
+      archiveAndTrimGuildActivities(now),
       archiveAndTrimMarketplace(now),
     ]);
   const marketplaceCutoff = retentionCutoff(

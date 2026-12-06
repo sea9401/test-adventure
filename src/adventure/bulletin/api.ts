@@ -1,6 +1,11 @@
 import type { BulletinCategory } from "@/lib/bulletin-config";
 import type { BulletinComment, BulletinFeed, BulletinPost } from "./types";
 import type { BulletinActivitySummary } from "@/lib/bulletinActivity";
+import type {
+  BulletinBuildSource,
+  BulletinBuildSourceRow,
+  BulletinBuildView,
+} from "@/lib/bulletinBuildShare";
 
 export type BulletinBoardTab = BulletinCategory | "all" | "guild";
 
@@ -51,11 +56,21 @@ export async function fetchPermissions(): Promise<{
   return res.json();
 }
 
+// 글에 붙일 수 있는 내 세팅 목록(현재 세팅 + 저장된 전투 프리셋).
+export async function fetchBuildSources(): Promise<BulletinBuildSourceRow[]> {
+  const res = await fetch("/api/bulletin/build-sources", { cache: "no-store" });
+  if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+  const body = (await res.json()) as { rows?: BulletinBuildSourceRow[] };
+  return Array.isArray(body.rows) ? body.rows : [];
+}
+
+// build — 붙일 세팅. 키가 없으면 세팅 없이 올린다.
 export async function postPost(input: {
   category: BulletinCategory;
   scope: "public" | "guild";
   title: string | null;
   content: string;
+  build?: BulletinBuildSource | null;
 }): Promise<BulletinPost> {
   const res = await fetch("/api/bulletin", {
     method: "POST",
@@ -70,11 +85,22 @@ export async function postPost(input: {
 }
 
 // 글 수정 — 작성자 본인만 (서버에서 검증). 카테고리는 수정 불가.
-// 응답은 변경분만: { id, title, content, updatedAt }.
+// 응답은 변경분만: { id, title, content, updatedAt } + 세팅을 바꿨을 때만 build.
+// build — 키가 없으면 붙어 있는 세팅 그대로, null이면 떼기, 값이 있으면 새로 복사.
 export async function editPost(
   id: number,
-  input: { title: string; content: string },
-): Promise<{ id: number; title: string; content: string; updatedAt: number }> {
+  input: {
+    title: string;
+    content: string;
+    build?: BulletinBuildSource | null;
+  },
+): Promise<{
+  id: number;
+  title: string;
+  content: string;
+  updatedAt: number;
+  build?: BulletinBuildView | null;
+}> {
   const res = await fetch("/api/bulletin", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

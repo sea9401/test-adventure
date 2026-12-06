@@ -11,6 +11,15 @@ import {
   type BulletinCategory,
 } from "@/lib/bulletin-config";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
+import type {
+  BulletinBuildSource,
+  BulletinBuildView,
+} from "@/lib/bulletinBuildShare";
+import { BuildShareAttach } from "./BuildSharePicker";
+import {
+  buildShareRequestValue,
+  type BuildShareDraft,
+} from "./buildShareCompose";
 import { BulletinMarkdown } from "./BulletinMarkdown";
 import {
   BULLETIN_TEXT_COLORS,
@@ -34,13 +43,15 @@ export function ComposePage({
   initialScope?: "public" | "guild";
   isAdmin: boolean;
   guild: { id: number; name: string } | null;
-  editing?: { title: string; content: string };
+  editing?: { title: string; content: string; build: BulletinBuildView | null };
   onCancel: () => void;
+  // build — 키가 없으면 세팅을 건드리지 않는다. null이면 떼기, 값이 있으면 그 세팅을 새로 복사.
   onSubmit: (input: {
     category: BulletinCategory;
     scope: "public" | "guild";
     title: string;
     content: string;
+    build?: BulletinBuildSource | null;
   }) => Promise<void>;
 }) {
   const [category, setCategory] = useState<BulletinCategory>(initialCategory);
@@ -50,6 +61,9 @@ export function ComposePage({
   const [titleDraft, setTitleDraft] = useState(editing?.title ?? "");
   const [draft, setDraft] = useState(editing?.content ?? "");
   const [editorMode, setEditorMode] = useState<"write" | "preview">("write");
+  const [buildDraft, setBuildDraft] = useState<BuildShareDraft>(
+    editing?.build ? { kind: "keep" } : { kind: "none" },
+  );
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -73,11 +87,16 @@ export function ComposePage({
     setSubmitting(true);
     setErr(null);
     try {
+      const build =
+        category === "notice"
+          ? undefined
+          : buildShareRequestValue(buildDraft, editing ? "edit" : "create");
       await onSubmit({
         category,
         scope: editing ? "public" : scope,
         title: trimmedTitle,
         content: trimmed,
+        ...(build === undefined ? {} : { build }),
       });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "작성 실패");
@@ -202,6 +221,16 @@ export function ComposePage({
           제목 {trimmedTitle.length} / {BULLETIN_TITLE_MAX_LENGTH}
         </span>
       </div>
+
+      {/* 공지는 글쓴이를 "운영자"로 가리므로 세팅을 붙이지 않는다. */}
+      {category !== "notice" && (
+        <BuildShareAttach
+          draft={buildDraft}
+          onChange={setBuildDraft}
+          attached={editing?.build ?? null}
+          disabled={submitting}
+        />
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <div

@@ -1006,6 +1006,7 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("총 <strong");
     expect(html).toContain("별표로 즐겨찾기에 저장");
     expect(html).toContain("즐겨찾기 필터");
+    expect(html).toContain("세트 이름을 넣으면 티어와 관계없이 찾을 수 있습니다");
   });
 
   it("길드 토벌전 연습의 무소모·비기록 규칙을 안내한다", () => {

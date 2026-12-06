@@ -16,6 +16,7 @@ import {
   ARENA_TOURNAMENT_MIN_SIZE,
   arenaTournamentRewardFor,
 } from "@/lib/server/pvp/arenaTournament";
+import { ARENA_MAX_HP_MULTIPLIER } from "@/lib/server/arena";
 import { H2, P, UL, Em, Note, Table } from "./primitives";
 
 const ARENA_STAMINA_POTION = ARENA_SHOP_CONSUMABLES.find(
@@ -89,6 +90,11 @@ export function ArenaContent() {
       <UL>
         <li>
           상대는 점수·레벨이 비슷한 다른 모험가 중에서 무작위로 잡힙니다.
+        </li>
+        <li>
+          투기장·친선 대련·챔피언십에서는 양쪽 모두 <Em>최대 HP가 {ARENA_MAX_HP_MULTIPLIER}배</Em>인
+          상태로 싸웁니다. 최대 HP에 비례하는 회복과 보호막도 함께 커집니다. 사냥을 비롯한 다른
+          전투와 캐릭터 화면의 HP는 그대로입니다.
         </li>
         <li>
           승패에 따라 <Em>점수</Em>가 오르내리고 <Em>골드</Em>를 받습니다(점수는

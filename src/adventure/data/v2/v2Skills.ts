@@ -34,6 +34,7 @@ import { RUNE_KNIGHT_SKILLS, type RuneKnightSkillId } from "./runeKnightSkills";
 import { DRAGON_KNIGHT_SKILLS, type DragonKnightSkillId } from "./dragonKnightSkills";
 import { TIER7_EXPANSION_SKILLS, type Tier7ExpansionSkillId } from "./tier7ExpansionSkills";
 import { TIER7_SECOND_EXPANSION_SKILLS, type Tier7SecondExpansionSkillId } from "./tier7SecondExpansionSkills";
+import { TIER7_THIRD_EXPANSION_SKILLS, type Tier7ThirdExpansionSkillId } from "./tier7ThirdExpansionSkills";
 import { passiveForJob, type LineagePassiveBonus } from "./lineagePassives";
 import {
   MARKSMAN_INSIGHT_ACCURACY_THRESHOLD,
@@ -341,7 +342,8 @@ export type V2SkillId =
   | DarkPriestSkillId
   | EarthMageSkillId
   | Tier7ExpansionSkillId
-  | Tier7SecondExpansionSkillId;
+  | Tier7SecondExpansionSkillId
+  | Tier7ThirdExpansionSkillId;
 
 // 스킬 효과 — 복합 가능 (효과 배열에 여러 개).
 // 단위 규칙: pct·pctMaxHp 는 "정수 퍼센트 단위" (10 = 10%). 후속 전투 wiring 에서
@@ -1621,6 +1623,7 @@ const RAW_V2_SKILLS: Record<V2SkillId, V2SkillDefinition> = {
   ...DARK_PRIEST_SKILLS,
   ...TIER7_EXPANSION_SKILLS,
   ...TIER7_SECOND_EXPANSION_SKILLS,
+  ...TIER7_THIRD_EXPANSION_SKILLS,
 };
 
 export const V2_SKILLS: Record<V2SkillId, V2SkillDefinition> = Object.fromEntries(

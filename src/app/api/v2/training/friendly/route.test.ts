@@ -138,8 +138,8 @@ describe("POST /api/v2/training/friendly", () => {
     const response = await POST(postRequest());
     expect(response.status).toBe(200);
     expect(mocks.resolveBattlePvP).toHaveBeenCalledWith(
-      expect.objectContaining({ hp: 100 }),
-      expect.objectContaining({ hp: 120 }),
+      expect.objectContaining({ hp: 300, maxHp: 300, mp: 20 }),
+      expect.objectContaining({ hp: 360, maxHp: 360, mp: 30 }),
       "나",
       "상대",
       expect.objectContaining({

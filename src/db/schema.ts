@@ -552,6 +552,8 @@ export const bulletinPosts = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
     // 작성자 수정 시각 — 미수정 글은 NULL. UI 의 "(수정됨)" 표기 근거.
     updatedAt: timestamp("updated_at"),
+    // 글에 붙인 세팅 복사본(BulletinBuildShare) — 올린 시점의 스킬·전투 패턴·장비. 없으면 NULL.
+    buildShare: jsonb("build_share"),
   },
   (t) => [
     index("bulletin_posts_created_at_idx").on(t.createdAt),
@@ -1545,7 +1547,7 @@ export const guildContributionEvents = pgTable(
   ],
 );
 
-// 길드 활동 원본은 길드당 최근 500건만 보관한다. 잘려 나간 활동의 업적 횟수·기여 점수·
+// 길드 활동 원본은 길드당 최근 500건과 이번 주(KST) 기록만 보관한다. 잘려 나간 활동의 업적 횟수·기여 점수·
 // 입금액은 source/category 단위로 압축해 누적 및 월별 통계가 계속 유지되게 한다.
 // periodKey: 'lifetime' | UTC 'YYYY-MM'. 원본에 actor가 없는 시스템 활동은 집계하지 않는다.
 export const guildActivityRollups = pgTable(

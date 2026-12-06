@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ChatCircle,
@@ -21,6 +22,9 @@ import { CommentsPanel } from "./CommentsPanel";
 import { CATEGORY_BADGE, type BulletinPost } from "./types";
 import { BulletinActivityBadge } from "./BulletinActivityBadge";
 import { ContentSafetyActions } from "@/components/safety/ContentSafetyActions";
+
+// 세팅 카드는 장비 목록 전체를 쓰므로 세팅이 붙은 글을 열 때만 내려받는다.
+const BuildShareCard = dynamic(() => import("./BuildShareCard"));
 
 // 게시판 글 상세 — 목록에서 한 글 클릭 시 같은 view 영역 안에서 전환되는 페이지.
 // 본문 전체 + 좋아요 토글 + 항상 펼쳐진 댓글 패널 + 뒤로 가기.
@@ -209,6 +213,8 @@ export function PostDetailPage({
             </div>
           </div>
         </header>
+
+        {post.build ? <BuildShareCard build={post.build} /> : null}
 
         <BulletinMarkdown content={post.content} className="mt-4" />
 

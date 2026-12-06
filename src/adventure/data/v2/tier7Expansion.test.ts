@@ -15,8 +15,10 @@ const jobs = [
   ["runelord", "lawweaver", "archmage"],
   ["bloodheaven", "blooddemon", "absolute"],
   ["behemoth", "primalpredator", "celestialdragon"],
+  ["abaddon", "myriadvenom", "doomprophet"],
+  ["thunderblade", "spellswordemperor", "thundersovereign"],
 ] as const;
-const SIM_CALIBRATED = new Set<string>(["tempest", "titan", "runelord", "bloodheaven", "behemoth"]);
+const SIM_CALIBRATED = new Set<string>(["tempest", "titan", "runelord", "bloodheaven", "behemoth", "abaddon", "thunderblade"]);
 
 describe("7차 확장 직업 공개", () => {
   it.each(jobs)("%s 최초 전직은 두 선행 직업과 재료를 검증하고 이력 이후에만 집계한다", (id, first, second) => {

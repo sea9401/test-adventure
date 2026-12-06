@@ -56,6 +56,7 @@ import {
   ARENA_DAMAGE_MULTIPLIER,
   ARENA_HEALING_MULTIPLIER,
   ARENA_SUSTAIN_MULTIPLIER,
+  withArenaMaxHp,
   ARENA_MATCH_COOLDOWN_MS,
   arenaHistorySince,
   arenaCooldownRemainingMs,
@@ -101,7 +102,7 @@ import {
 //   5. 실유저 우선 매칭 — 후보가 없거나 상대 derive 실패 시 비랭크 봇으로 폴백.
 //   6. weightForCandidate 가중 랜덤 추첨.
 //   7. 선정된 상대만 derive (real user snapshot) 또는 봇 snapshot 사용.
-//   8. resolveBattlePvP 단판. 양측 HP = maxHp, 마법 sweep 자동, 아레나 피해 ×0.65.
+//   8. resolveBattlePvP 단판. 양측 HP = maxHp × 3(아레나 배율), 마법 sweep 자동, 아레나 피해 ×0.65.
 //   9. outcome → 월~토 실유저전은 양쪽 Elo 정산(K=32). 일요일·봇전은 비랭크 연습전.
 //      일요일 연습전은 무보상인 대신 스태미나도 소모하지 않는다.
 //  10. 공격자/방어자 pvp_ratings(Elo/전적) + arena-state.v2(쿨타임/최근 상대) 저장.
@@ -511,17 +512,15 @@ export async function POST(req: Request) {
           "모험가",
         )
       : picked.name;
-    const oppPlayer: import("@/adventure/v2/combat/engine").PlayerCombat = {
-      ...opponentCombat.player,
-      hp: opponentCombat.maxHp,
-    };
+    const oppPlayer: import("@/adventure/v2/combat/engine").PlayerCombat =
+      withArenaMaxHp(opponentCombat.player, opponentCombat.maxHp);
     const oppLevel = picked.level;
     const oppScore = picked.score;
     const oppRef: ArenaOpponentRef = oppUserId
       ? { userId: oppUserId, at: now.toISOString() }
       : { botId: oppBotId, at: now.toISOString() };
     // 본인 HP도 풀충전 — 단판 모델. 캐릭터·장비 속성은 전투에 사용하지 않는다.
-    const myPlayer = { ...viewerCombat.player, hp: viewerCombat.maxHp };
+    const myPlayer = withArenaMaxHp(viewerCombat.player, viewerCombat.maxHp);
 
     // 10. 배틀 sim — resolveBattlePvP.
     const battle = resolveBattlePvP(myPlayer, oppPlayer, viewerName, oppName, {

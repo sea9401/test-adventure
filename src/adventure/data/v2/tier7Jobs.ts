@@ -13,6 +13,8 @@ export const TIER7_COMBAT_JOB_IDS = [
   "runelord",
   "bloodheaven",
   "behemoth",
+  "abaddon",
+  "thunderblade",
 ] as const;
 
 export type Tier7CombatJobId = (typeof TIER7_COMBAT_JOB_IDS)[number];
@@ -32,6 +34,8 @@ export const TIER7_COMBAT_JOB_NAMES: Record<Tier7CombatJobId, string> = {
   runelord: "룬로드",
   bloodheaven: "혈천마신",
   behemoth: "베히모스",
+  abaddon: "아바돈",
+  thunderblade: "뇌제",
 };
 
 export const TIER7_COMBAT_JOB_PREREQS: Record<
@@ -52,6 +56,8 @@ export const TIER7_COMBAT_JOB_PREREQS: Record<
   runelord: ["lawweaver", "archmage"],
   bloodheaven: ["blooddemon", "absolute"],
   behemoth: ["primalpredator", "celestialdragon"],
+  abaddon: ["myriadvenom", "doomprophet"],
+  thunderblade: ["spellswordemperor", "thundersovereign"],
 };
 
 export function isTier7CombatJobId(value: string): value is Tier7CombatJobId {

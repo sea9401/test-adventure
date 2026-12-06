@@ -74,6 +74,8 @@ describe("7차 전투 패키지", () => {
       runelord: ["lawweaver", "archmage"],
       bloodheaven: ["blooddemon", "absolute"],
       behemoth: ["primalpredator", "celestialdragon"],
+      abaddon: ["myriadvenom", "doomprophet"],
+      thunderblade: ["spellswordemperor", "thundersovereign"],
     });
     expect(packages.shadowblade.map((id) => V2_SKILLS[id].name)).toEqual([
       "잔영",

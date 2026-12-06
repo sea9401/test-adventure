@@ -9,7 +9,7 @@ vi.mock("@/adventure/data/v2/coreLoopConfig", async (importOriginal) => ({
 
 import { runTier7ExpansionRatios } from "../../../../scripts/sim-v2-tier7-expansion";
 
-describe("7차 두 번째 확장 5종 결정적 밸런스 시뮬레이션", () => {
+describe("7차 확장 직업 결정적 밸런스 시뮬레이션", () => {
   it("고유 세트가 선행 6차 고유 세트보다 장기전 10~15%, PvP 5~10% 강하다", () => {
     const ratios = runTier7ExpansionRatios(200);
     expect(ratios.map((entry) => entry.job)).toEqual([
@@ -18,6 +18,8 @@ describe("7차 두 번째 확장 5종 결정적 밸런스 시뮬레이션", () =
       "runelord",
       "bloodheaven",
       "behemoth",
+      "abaddon",
+      "thunderblade",
     ]);
     for (const entry of ratios) {
       expect(entry.pveLongRatio, entry.job).toBeGreaterThanOrEqual(1.1);

@@ -1087,19 +1087,20 @@ describe("위험 해역 저장 상태", () => {
     }
   });
 
-  it("빈 화물 사고와 완전 손실 상당의 0가치는 유한한 0 정산으로 끝난다", () => {
-    const result = applyDangerousAccidentAndReturn(voyageState(5), 0);
-
-    expect(result).toMatchObject({
-      incident: true,
-      returned: true,
-      lostValue: 0,
-      lostCargo: {},
-      materials: {},
-      retainedCargoValue: 0,
-    });
-    expect(Number.isSafeInteger(result.lostValue)).toBe(true);
-    expect(Number.isSafeInteger(result.retainedCargoValue)).toBe(true);
+  it("화물이 비어 있으면 위험도가 높아도 사고가 나지 않는다", () => {
+    // 건의 #920: 잃을 것이 없는 첫 투척에서 강제 귀환만 당하던 것을 없앤다.
+    for (const risk of [3, 4, 5]) {
+      const state = voyageState(risk);
+      expect(applyDangerousAccidentAndReturn(state, 0)).toEqual({
+        state,
+        incident: false,
+        returned: false,
+        lostValue: 0,
+        lostCargo: {},
+        materials: {},
+        retainedCargoValue: 0,
+      });
+    }
   });
 
   it.each([

@@ -115,18 +115,24 @@ describe("생활 가공 재료 선택", () => {
       <LifeWorkshopProcessingRecipeCard
         recipes={recipes}
         level={70}
-        materials={{ v2_timber: 672, v2_birch_log: 568 }}
+        materials={{
+          v2_timber: 672,
+          v2_birch_log: 568,
+          [recipes[0].outputId]: 1_234,
+        }}
         busy={false}
         onProcess={onProcess}
       />,
     );
 
     expect(screen.getAllByText("다듬은 목재 1개")).toHaveLength(1);
+    // 건의 #920: 결과물을 몇 개 갖고 있는지도 같은 카드에서 본다.
+    expect(screen.getByText("1,234개 보유")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("다듬은 목재 재료 선택"), {
       target: { value: "birch_softwood" },
     });
 
-    expect(screen.getByText("필요 Lv.10 · 보유 568개")).toBeTruthy();
+    expect(screen.getByText("필요 Lv.10 · 재료 보유 568개")).toBeTruthy();
     expect(screen.getByRole("button", { name: "최대 71회" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "1회 가공" }));
     expect(onProcess).toHaveBeenCalledWith("birch_softwood", 1);

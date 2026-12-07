@@ -54,6 +54,7 @@ import {
   lifeFieldEnvironmentSnapshot,
 } from "@/adventure/data/v2/lifeFieldEnvironment";
 import { readLifeFieldFeatureSettings } from "@/lib/server/opsSettings";
+import { switchLifeAidForGradeBeforeStart } from "@/lib/server/lifeAidGradeSwitch";
 
 export async function POST(req: Request) {
   const userId = await ensureUser();
@@ -98,7 +99,10 @@ export async function POST(req: Request) {
   const bonuses = equippedWoodcuttingBonuses(
     parseV2SkillsState(skillsRaw).equipped,
   );
-  const workshop = parseLifeWorkshopState(workshopRaw);
+  // 켜 둔 보조품이 이 나무 등급에 맞지 않으면 보유한 맞는 보조품으로 바꾼다(건의 #920).
+  const workshop =
+    (await switchLifeAidForGradeBeforeStart(userId, "woodcutting", tree.grade)) ??
+    parseLifeWorkshopState(workshopRaw);
   const toolTier = workshop.tools.woodcutting;
   const activeAid = workshop.crafting.activeAids.woodcutting;
   const aidSpec = activeAid?.enabled ? lifeAidSpec(activeAid.itemId) : null;

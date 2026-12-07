@@ -95,7 +95,7 @@ export type DerivePlayerCombatV2PureInput = {
    * 베이스라인 대신 이 값 사용(0 = 미장착). 미지정 = 도적 베이스라인 폴백(flag off / sim).
    */
   atkPerDexCoef?: number;
-  /** 흑월지배(행운→공격력) 계수. 미지정이면 0. */
+  /** 흑월지배(행운→공격력·마법 공격력) 계수. 두 공격력에 같은 양을 더한다. 미지정이면 0. */
   atkPerLukCoef?: number;
   /**
    * 상위 직업 % 스탯 패시브(근력 II 힘 +15% 등). 여러 패시브 %는 합산(가산) 후 1회 적용.

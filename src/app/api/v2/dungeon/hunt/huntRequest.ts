@@ -289,7 +289,8 @@ export async function handleHunt(req: Request, userId: string) {
 
     // 매 승리마다 같은 길드 멤버십·본부·주간 row를 다시 조회/잠그지 않고 합산 반영한다.
     // addGuildExplorationProgress의 계산은 count에 선형이므로 판별 결과는 기존과 같다.
-    if (wins > 0 && mode === "normal") {
+    // 미개척지 승리도 사냥 승리로 센다(요청 깊이 95라 49층 이상 의뢰에도 들어간다).
+    if (wins > 0) {
       const progressAt = new Date();
       await incrementGuildExplorationProgressForUser(
         tx,

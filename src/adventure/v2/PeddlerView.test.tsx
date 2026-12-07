@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PeddlerView } from "./PeddlerView";
 import {
+  PEDDLER_CARGO_FAVORITES_KEY,
   PEDDLER_DISPATCH_HOURS_STORAGE_KEY,
   type PeddlerPostResult,
   type PeddlerViewData,
@@ -220,6 +221,36 @@ describe("PeddlerView", () => {
 
     fireEvent.change(within(river).getByLabelText("실을 품목 검색"), { target: { value: "없는 이름" } });
     expect(within(river).getByText("조건에 맞는 품목이 없습니다.")).toBeTruthy();
+  });
+
+  // 건의 #920 — 자주 싣는 품목을 별표로 목록 맨 위에 모은다.
+  it("즐겨찾기한 품목을 목록 맨 위로 올리고 기기에 기억한다", async () => {
+    localStorage.clear();
+    const data = viewData();
+    data.cargo.push(
+      { id: "dish:food2:herb_soup:normal:o0:s0", group: "dish", name: "허브 수프 (일반)", points: 200, held: 2 },
+    );
+    stubFetch(data);
+    render(<PeddlerView onBack={() => {}} />);
+    const river = await screen.findByRole("region", { name: "강나루 장터" });
+    fireEvent.click(within(river).getByRole("button", { name: "짐 싣기" }));
+    const quantityLabels = () =>
+      within(river)
+        .getAllByRole("spinbutton")
+        .map((input) => input.getAttribute("aria-label"));
+    expect(quantityLabels().at(-1)).toBe("허브 수프 (일반) 수량");
+
+    const star = within(river).getByRole("button", { name: "허브 수프 (일반) 즐겨찾기" });
+    expect(star.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(star);
+
+    expect(quantityLabels()[0]).toBe("허브 수프 (일반) 수량");
+    expect(
+      within(river).getByRole("button", { name: "허브 수프 (일반) 즐겨찾기" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(JSON.parse(localStorage.getItem(PEDDLER_CARGO_FAVORITES_KEY) ?? "[]")).toEqual([
+      "dish:food2:herb_soup:normal:o0:s0",
+    ]);
   });
 
   it("요리 품질이 한 가지뿐이면 품질 선택을 보여 주지 않는다", async () => {

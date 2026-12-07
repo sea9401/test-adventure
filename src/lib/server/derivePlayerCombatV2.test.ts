@@ -2094,6 +2094,22 @@ describe("derivePlayerCombatV2Pure 다양성 패시브(A 메타 — 장착 패�
     expect(blackmoon.atk - plain.atk).toBeLessThanOrEqual(Math.ceil(115 * 0.95));
   });
 
+  it("흑월지배의 행운 공격 환산은 마법 공격력에도 같은 양을 올린다", () => {
+    const plain = derivePlayerCombatV2Pure({
+      ...base,
+      allocatedStats: { luk: 100 },
+    }).player;
+    const blackmoon = derivePlayerCombatV2Pure({
+      ...base,
+      allocatedStats: { luk: 100 },
+      atkPerLukCoef: 0.95,
+    }).player;
+    const magicGain = (blackmoon.magicAtk ?? 0) - (plain.magicAtk ?? 0);
+    expect(magicGain).toBeGreaterThanOrEqual(Math.floor(115 * 0.95));
+    expect(magicGain).toBeLessThanOrEqual(Math.ceil(115 * 0.95));
+    expect(magicGain).toBe(blackmoon.atk - plain.atk);
+  });
+
   it("미지정/0 이면 무영향 (byte-identical 레버)", () => {
     const a = derivePlayerCombatV2Pure({ ...base }).player;
     const b = derivePlayerCombatV2Pure({

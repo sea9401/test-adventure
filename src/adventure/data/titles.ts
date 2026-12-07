@@ -1304,7 +1304,7 @@ export const TITLES: Record<TitleId, Title> = {
     id: "ach_equipment_archivist",
     name: "장비 기록관",
     description: "대륙의 수많은 장비를 빠짐없이 살피고 한 권의 도감에 기록한 사람.",
-    condition: "업적 '장비 도감 완주' 보상 수령",
+    condition: "업적 '장비 기록관' 보상 수령",
     category: "collection",
   },
   ach_arena_conqueror: {

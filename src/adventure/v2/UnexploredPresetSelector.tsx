@@ -4,7 +4,7 @@ import {
 } from "@/adventure/data/v2/unexploredState";
 import { Button } from "@/components/ui/Button";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
-import type { UnexploredClientSnapshot } from "./unexploredTreeModel";
+import { unexploredCanEdit, type UnexploredClientSnapshot } from "./unexploredTreeModel";
 
 export function UnexploredPresetSelector({
   snapshot,
@@ -40,7 +40,7 @@ export function UnexploredPresetSelector({
               }
               aria-pressed={active}
               variant={active ? "primary" : "secondary"}
-              disabled={!snapshot.eligible || busy || locked}
+              disabled={!unexploredCanEdit(snapshot) || busy || locked}
               className="py-2 [&>[data-button-content]]:flex-col [&>[data-button-content]]:gap-0.5"
               onClick={() => { if (!active && !locked) onSelect(index); }}
             >

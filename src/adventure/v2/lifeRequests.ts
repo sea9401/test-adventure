@@ -106,6 +106,7 @@ export type LifeRequestDefinition = {
   rewardXp: number;
   requiredRequesterTrust?: number;
   requesterSpecial?: boolean;
+  chainBundleId?: string;
   chainStage?: 1 | 2 | 3;
   chainTotal?: 3;
   prerequisiteId?: string;
@@ -160,16 +161,22 @@ export type LifeRequestBlockReason =
   | "period_limit"
   | "grade_locked"
   | "requester_locked"
+  | "chain_closed"
   | "chain_locked";
 
 type SeedRequest = Omit<
   LifeRequestDefinition,
-  "scope" | "grade" | "requesterId" | "chainStage" | "chainTotal" | "prerequisiteId"
+  "scope" | "grade" | "requesterId" | "chainBundleId" | "chainStage" | "chainTotal" | "prerequisiteId"
 >;
 
-type ChainSeedRequest = SeedRequest & {
-  chainStage: 1 | 2 | 3;
-  prerequisiteId?: string;
+type ChainStageSeed = Omit<SeedRequest, "activity">;
+
+type ChainBundleSeed = {
+  id: string;
+  title: string;
+  requesterId: LifeRequestRequesterId;
+  activity: LifeRequestActivity;
+  stages: readonly [ChainStageSeed, ChainStageSeed, ChainStageSeed];
 };
 
 const DAILY_POOLS: Record<LifeRequestLane, readonly SeedRequest[]> = {
@@ -206,18 +213,75 @@ const WEEKLY_POOL: readonly SeedRequest[] = [
   { id: "weekly_prep_sets", lane: "crafting", activity: "cooking", title: "마을 행사 조리 지원", description: "행사 조리대에 배치할 요리 준비 세트를 대량으로 납품합니다.", itemKind: "crafted", itemId: "cooking_prep_set", quantity: 20, rewardGold: 15_000, rewardXp: 160 },
 ];
 
-const CHAIN_POOLS: readonly (readonly ChainSeedRequest[])[] = [
-  [
-    { id: "chain_wood_raw", chainStage: 1, lane: "woodcutting", activity: "woodcutting", title: "교량 보수 1단계 · 원목 확보", description: "교량 골조에 사용할 소나무 원목을 먼저 확보합니다.", itemKind: "material", itemId: "v2_timber", quantity: 30, rewardGold: 1_200, rewardXp: 20 },
-    { id: "chain_wood_process", chainStage: 2, prerequisiteId: "chain_wood_raw", lane: "processing", activity: "woodcutting", title: "교량 보수 2단계 · 목재 가공", description: "확보한 원목을 규격에 맞춘 다듬은 목재로 보강합니다.", itemKind: "material", itemId: "v2_processed_softwood", quantity: 6, rewardGold: 3_000, rewardXp: 35 },
-    { id: "chain_wood_finish", chainStage: 3, prerequisiteId: "chain_wood_process", lane: "crafting", activity: "woodcutting", title: "교량 보수 3단계 · 작업 도구", description: "마지막 보수 작업에 사용할 초급 벌목 쐐기를 지원합니다.", itemKind: "crafted", itemId: "logging_wedge_basic", quantity: 1, rewardGold: 4_800, rewardXp: 45 },
-  ],
-  [
-    { id: "chain_mine_raw", chainStage: 1, lane: "mining", activity: "mining", title: "수로 정비 1단계 · 광석 확보", description: "수로 장치를 수리할 철광석을 먼저 확보합니다.", itemKind: "material", itemId: "v2_iron_ore", quantity: 30, rewardGold: 1_200, rewardXp: 20 },
-    { id: "chain_mine_process", chainStage: 2, prerequisiteId: "chain_mine_raw", lane: "processing", activity: "mining", title: "수로 정비 2단계 · 금속 가공", description: "확보한 광석을 규격에 맞춘 기초 금속괴로 제련합니다.", itemKind: "material", itemId: "v2_basic_ingot", quantity: 6, rewardGold: 3_000, rewardXp: 35 },
-    { id: "chain_mine_finish", chainStage: 3, prerequisiteId: "chain_mine_process", lane: "crafting", activity: "mining", title: "수로 정비 3단계 · 점검 도구", description: "마지막 점검에 사용할 초급 광맥 탐침을 지원합니다.", itemKind: "crafted", itemId: "mining_probe_basic", quantity: 1, rewardGold: 4_800, rewardXp: 45 },
-  ],
+// 연계 의뢰 묶음 — 의뢰인마다 하나. 매주 다섯 묶음이 모두 열리고, 한 묶음의 1단계를 납품하면
+// 그 주에는 나머지 묶음이 마감된다. 세 단계의 신뢰와 생활 XP는 모두 묶음의 의뢰인·분야로 간다.
+// 보상은 묶음끼리 같고, 납품 수량만 일일 의뢰의 품목 값에 맞췄다.
+const CHAIN_BUNDLES: readonly ChainBundleSeed[] = [
+  {
+    id: "chain_wood", title: "교량 보수", requesterId: "carpenter", activity: "woodcutting",
+    stages: [
+      { id: "chain_wood_raw", lane: "woodcutting", title: "교량 보수 1단계 · 원목 확보", description: "교량 골조에 사용할 소나무 원목을 먼저 확보합니다.", itemKind: "material", itemId: "v2_timber", quantity: 30, rewardGold: 1_200, rewardXp: 20 },
+      { id: "chain_wood_process", lane: "processing", title: "교량 보수 2단계 · 목재 가공", description: "확보한 원목을 규격에 맞춘 다듬은 목재로 보강합니다.", itemKind: "material", itemId: "v2_processed_softwood", quantity: 6, rewardGold: 3_000, rewardXp: 35 },
+      { id: "chain_wood_finish", lane: "crafting", title: "교량 보수 3단계 · 작업 도구", description: "마지막 보수 작업에 사용할 초급 벌목 쐐기를 지원합니다.", itemKind: "crafted", itemId: "logging_wedge_basic", quantity: 1, rewardGold: 4_800, rewardXp: 45 },
+    ],
+  },
+  {
+    id: "chain_mine", title: "수로 정비", requesterId: "blacksmith", activity: "mining",
+    stages: [
+      { id: "chain_mine_raw", lane: "mining", title: "수로 정비 1단계 · 광석 확보", description: "수로 장치를 수리할 철광석을 먼저 확보합니다.", itemKind: "material", itemId: "v2_iron_ore", quantity: 30, rewardGold: 1_200, rewardXp: 20 },
+      { id: "chain_mine_process", lane: "processing", title: "수로 정비 2단계 · 금속 가공", description: "확보한 광석을 규격에 맞춘 기초 금속괴로 제련합니다.", itemKind: "material", itemId: "v2_basic_ingot", quantity: 6, rewardGold: 3_000, rewardXp: 35 },
+      { id: "chain_mine_finish", lane: "crafting", title: "수로 정비 3단계 · 점검 도구", description: "마지막 점검에 사용할 초급 광맥 탐침을 지원합니다.", itemKind: "crafted", itemId: "mining_probe_basic", quantity: 1, rewardGold: 4_800, rewardXp: 45 },
+    ],
+  },
+  {
+    id: "chain_farm", title: "공동 밭 정비", requesterId: "farm_steward", activity: "farming",
+    stages: [
+      { id: "chain_farm_raw", lane: "woodcutting", title: "공동 밭 정비 1단계 · 울타리 원목", description: "공동 밭 울타리를 다시 세울 자작나무 원목을 확보합니다.", itemKind: "material", itemId: "v2_birch_log", quantity: 16, rewardGold: 1_200, rewardXp: 20 },
+      { id: "chain_farm_process", lane: "processing", title: "공동 밭 정비 2단계 · 울타리 목재", description: "울타리와 두둑 틀에 쓸 다듬은 목재를 준비합니다.", itemKind: "material", itemId: "v2_processed_softwood", quantity: 6, rewardGold: 3_000, rewardXp: 35 },
+      { id: "chain_farm_finish", lane: "crafting", title: "공동 밭 정비 3단계 · 거름 지원", description: "정비를 마친 밭에 뿌릴 유기질 거름을 지원합니다.", itemKind: "crafted", itemId: "organic_fertilizer", quantity: 6, rewardGold: 4_800, rewardXp: 45 },
+    ],
+  },
+  {
+    id: "chain_feast", title: "잔치 준비", requesterId: "innkeeper", activity: "cooking",
+    stages: [
+      { id: "chain_feast_raw", lane: "mining", title: "잔치 준비 1단계 · 조리 기구 광석", description: "큰 솥과 조리 기구를 손볼 구리광석을 확보합니다.", itemKind: "material", itemId: "v2_copper_ore", quantity: 16, rewardGold: 1_200, rewardXp: 20 },
+      { id: "chain_feast_process", lane: "processing", title: "잔치 준비 2단계 · 조리 기구 수리", description: "조리 기구를 수리할 기초 금속괴를 준비합니다.", itemKind: "material", itemId: "v2_basic_ingot", quantity: 6, rewardGold: 3_000, rewardXp: 35 },
+      { id: "chain_feast_finish", lane: "crafting", title: "잔치 준비 3단계 · 조리대 채비", description: "잔칫날 조리대에 배치할 요리 준비 세트를 지원합니다.", itemKind: "crafted", itemId: "cooking_prep_set", quantity: 8, rewardGold: 4_800, rewardXp: 45 },
+    ],
+  },
+  {
+    id: "chain_voyage", title: "출조 준비", requesterId: "fishing_master", activity: "fishing",
+    stages: [
+      { id: "chain_voyage_raw", lane: "woodcutting", title: "출조 준비 1단계 · 선체 원목", description: "낚싯배 선체를 손볼 버드나무 원목을 확보합니다.", itemKind: "material", itemId: "v2_willow_log", quantity: 10, rewardGold: 1_200, rewardXp: 20 },
+      { id: "chain_voyage_process", lane: "processing", title: "출조 준비 2단계 · 선체 보강", description: "선체 보강에 쓸 강화 목재를 준비합니다.", itemKind: "material", itemId: "v2_processed_hardwood", quantity: 3, rewardGold: 3_000, rewardXp: 35 },
+      { id: "chain_voyage_finish", lane: "crafting", title: "출조 준비 3단계 · 미끼 채비", description: "출조대가 사용할 정갈한 미끼 상자를 지원합니다.", itemKind: "crafted", itemId: "tidy_bait_box", quantity: 1, rewardGold: 4_800, rewardXp: 45 },
+    ],
+  },
 ];
+
+export const LIFE_REQUEST_CHAIN_BUNDLES: readonly {
+  id: string;
+  title: string;
+  requesterId: LifeRequestRequesterId;
+}[] = CHAIN_BUNDLES.map(({ id, title, requesterId }) => ({ id, title, requesterId }));
+
+const CHAIN_REQUESTS: readonly LifeRequestDefinition[] = CHAIN_BUNDLES.flatMap((bundle) =>
+  bundle.stages.map((stage, index) => ({
+    ...stage,
+    scope: "chain" as const,
+    grade: "skilled" as const,
+    requesterId: bundle.requesterId,
+    activity: bundle.activity,
+    chainBundleId: bundle.id,
+    chainStage: (index + 1) as 1 | 2 | 3,
+    chainTotal: 3 as const,
+    ...(index > 0 ? { prerequisiteId: bundle.stages[index - 1].id } : {}),
+  })),
+);
+
+const CHAIN_BUNDLE_ID_BY_REQUEST_ID = new Map(
+  CHAIN_REQUESTS.map((request) => [request.id, request.chainBundleId!]),
+);
 
 const REQUESTER_SPECIAL_REQUESTS: readonly LifeRequestDefinition[] = [
   { id: "special_jimmy_reinforcement", scope: "weekly", grade: "skilled", requesterId: "carpenter", requesterSpecial: true, requiredRequesterTrust: LIFE_REQUEST_TRUST_SPECIAL_UNLOCK, lane: "processing", activity: "woodcutting", title: "지미의 특별 주문 · 오래가는 보강재", description: "오래 버틸 목조 시설에 쓸 강화 목재를 지미에게 지원합니다.", itemKind: "material", itemId: "v2_processed_hardwood", quantity: 8, rewardGold: 18_000, rewardXp: 110 },
@@ -479,15 +543,7 @@ export function lifeRequestsForPeriod(
     grade: "normal" as const,
     requesterId: requesterForRequest(WEEKLY_POOL[(weeklyStart + offset) % WEEKLY_POOL.length]),
   }));
-  const chainPool = CHAIN_POOLS[hash(`${weeklyKey}:chain`) % CHAIN_POOLS.length];
-  const chain = chainPool.map((seed) => ({
-    ...seed,
-    scope: "chain" as const,
-    grade: "skilled" as const,
-    requesterId: requesterForRequest(seed),
-    chainTotal: 3 as const,
-  }));
-  return { daily, weekly, chain, special: [...REQUESTER_SPECIAL_REQUESTS] };
+  return { daily, weekly, chain: [...CHAIN_REQUESTS], special: [...REQUESTER_SPECIAL_REQUESTS] };
 }
 
 export function lifeRequestGradeForDeliveries(
@@ -567,6 +623,17 @@ export function rerollLifeRequestLane(
   };
 }
 
+/** 이번 주에 한 단계라도 납품한 연계 의뢰 묶음. 없으면 아직 고르지 않은 상태다. */
+export function lifeRequestChainBundleInProgress(
+  state: Pick<LifeRequestsState, "chain">,
+): string | null {
+  for (const id of state.chain.completedIds) {
+    const bundleId = CHAIN_BUNDLE_ID_BY_REQUEST_ID.get(id);
+    if (bundleId) return bundleId;
+  }
+  return null;
+}
+
 export function lifeRequestBlockReason(
   state: LifeRequestsState,
   request: LifeRequestDefinition,
@@ -581,6 +648,10 @@ export function lifeRequestBlockReason(
     state.requesterTrust[request.requesterId] < request.requiredRequesterTrust
   ) {
     return "requester_locked";
+  }
+  if (request.scope === "chain") {
+    const bundleInProgress = lifeRequestChainBundleInProgress(state);
+    if (bundleInProgress && bundleInProgress !== request.chainBundleId) return "chain_closed";
   }
   if (
     request.scope === "chain" &&

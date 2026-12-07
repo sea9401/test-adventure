@@ -12,6 +12,7 @@ import {
   V2CombatPatternView,
   ENEMY_DEBUFF_OPTIONS,
   combatPatternSkillChoices,
+  conditionForKindChange,
   enemyStatusConditionOptions,
   filterPatternChoiceOptions,
   resonanceMaterialSkillIds,
@@ -522,5 +523,44 @@ describe("수정 집속 패턴 편집", () => {
     expect(html).toContain("수정 집속");
     expect(html).toContain('max="2"');
     expect(html).toContain("2이면 다음 MP 소모 피해 스킬이 강화됩니다.");
+  });
+});
+
+describe("조건 종류 변경(건의 #920)", () => {
+  it("단일 조건에서 AND를 고르면 쓰던 조건이 첫 하위 조건으로 남는다", () => {
+    const prev = { kind: "enemy_hp", op: "below", pct: 30 } as const;
+    const next = conditionForKindChange(prev, "all");
+    expect(next.kind).toBe("all");
+    if (next.kind !== "all") return;
+    expect(next.conditions[0]).toEqual(prev);
+    expect(next.conditions).toHaveLength(2);
+  });
+
+  it("AND와 OR를 서로 바꾸면 하위 조건이 그대로 남는다", () => {
+    const children = [
+      { kind: "enemy_hp", op: "below", pct: 30 },
+      { kind: "self_mp", op: "above", pct: 40 },
+      { kind: "turn", op: "atLeast", value: 3 },
+    ] as const;
+    expect(
+      conditionForKindChange({ kind: "all", conditions: [...children] }, "any"),
+    ).toEqual({ kind: "any", conditions: [...children] });
+  });
+
+  it("항상에서 AND를 고르면 예시 조건으로 시작한다", () => {
+    const next = conditionForKindChange({ kind: "always" }, "all");
+    expect(next).toMatchObject({ kind: "all" });
+    if (next.kind !== "all") return;
+    expect(next.conditions.every((child) => child.kind !== "always")).toBe(true);
+  });
+
+  it("묶음에서 단일 조건으로 돌아가면 같은 종류의 하위 조건을 되살린다", () => {
+    const child = { kind: "enemy_hp", op: "below", pct: 30 } as const;
+    expect(
+      conditionForKindChange(
+        { kind: "all", conditions: [{ kind: "self_mp", op: "below", pct: 20 }, child] },
+        "enemy_hp",
+      ),
+    ).toEqual(child);
   });
 });

@@ -175,6 +175,30 @@ describe("생활 축제 화면", () => {
     });
   });
 
+  it("요리 고르기 창은 등급을 잘리는 이름 줄이 아니라 아랫줄에 따로 보여 준다 (#919)", async () => {
+    const view = baseView();
+    getView = {
+      ...view,
+      dishOptions: {
+        general_offense_dish: [
+          ...view.dishOptions.general_offense_dish,
+          { foodId: "food2:d:careful:o1:s3", name: "별빛 숲 버섯을 곁들인 왕실 풀코스 정식 (정성작 · 원조 · 전문 +3%)", tier: 3, quality: "careful", count: 5 },
+        ],
+      },
+    };
+    await renderLoaded();
+    fireEvent.click(
+      within(screen.getByTestId("festival-order-general_offense_dish")).getByRole("button", { name: "요리 고르기" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const name = within(dialog).getByText("별빛 숲 버섯을 곁들인 왕실 풀코스 정식");
+    expect(name.className).toContain("truncate");
+    const detail = within(dialog).getByText("정성작 · 원조 · 전문 +3% · 3등급 · 보유 5");
+    expect(detail.className).not.toContain("truncate");
+    expect(within(dialog).getByText("걸작 · 3등급 · 보유 2")).toBeTruthy();
+    expect(within(dialog).getByText("일반 · 2등급 · 보유 2")).toBeTruthy();
+  });
+
   describe("요리 고르기", () => {
     const skewer = { foodId: "food2:c:normal:o0:s0", name: "매운 꼬치 (일반)", tier: 2, quality: "normal" as const, count: 6 };
     function withSkewer(count = skewer.count): LifeFestivalViewData {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  LIFE_REQUEST_CHAIN_BUNDLES,
   LIFE_REQUEST_DAILY_LIMIT,
   LIFE_REQUEST_GRADES,
   LIFE_REQUEST_REQUESTERS,
@@ -8,6 +9,7 @@ import {
   completeLifeRequest,
   emptyLifeRequestsState,
   lifeRequestBlockReason,
+  lifeRequestChainBundleInProgress,
   lifeRequestGradeForDeliveries,
   lifeRequestRerollBlockReason,
   lifeRequestTrustLevel,
@@ -18,7 +20,7 @@ import {
 } from "./lifeRequests";
 
 describe("life request board", () => {
-  it("creates three grades for four daily lanes, two weekly choices, and a three-step chain deterministically", () => {
+  it("creates three grades for four daily lanes, two weekly choices, and five three-step chains deterministically", () => {
     const first = lifeRequestsForPeriod("2026-08-06", "2026-08-03");
     const second = lifeRequestsForPeriod("2026-08-06", "2026-08-03");
     expect(first).toEqual(second);
@@ -28,7 +30,9 @@ describe("life request board", () => {
     expect(first.daily.every((request) => request.itemKind === "material" || request.itemKind === "crafted")).toBe(true);
     expect(first.weekly).toHaveLength(2);
     expect(first.weekly.every((request) => request.lane === "processing" || request.lane === "crafting")).toBe(true);
-    expect(first.chain.map((request) => request.chainStage)).toEqual([1, 2, 3]);
+    expect(first.chain.map((request) => request.chainStage)).toEqual(
+      LIFE_REQUEST_CHAIN_BUNDLES.flatMap(() => [1, 2, 3]),
+    );
     expect(first.special).toHaveLength(5);
     expect(first.special.every((request) => request.requesterSpecial && request.requiredRequesterTrust === LIFE_REQUEST_TRUST_SPECIAL_UNLOCK)).toBe(true);
   });
@@ -98,6 +102,63 @@ describe("life request board", () => {
     expect(state.chain.completedIds).toHaveLength(3);
     expect(state.weekly.completedIds).toHaveLength(0);
     expect(state.stats.chainDeliveries).toBe(3);
+  });
+
+  it("offers one chain bundle per requester and credits every stage to that requester", () => {
+    const board = lifeRequestsForPeriod("2026-08-06", "2026-08-03");
+    expect(LIFE_REQUEST_CHAIN_BUNDLES.map((bundle) => bundle.requesterId)).toEqual(
+      Object.keys(LIFE_REQUEST_REQUESTERS),
+    );
+    for (const bundle of LIFE_REQUEST_CHAIN_BUNDLES) {
+      const stages = board.chain.filter((request) => request.chainBundleId === bundle.id);
+      expect(stages.map((request) => request.chainStage)).toEqual([1, 2, 3]);
+      expect(stages.map((request) => request.requesterId)).toEqual(Array(3).fill(bundle.requesterId));
+      expect(stages[0].prerequisiteId).toBeUndefined();
+      expect(stages[1].prerequisiteId).toBe(stages[0].id);
+      expect(stages[2].prerequisiteId).toBe(stages[1].id);
+    }
+    expect(new Set(board.chain.map((request) => request.id)).size).toBe(15);
+  });
+
+  it("offers the same chain bundles every week", () => {
+    const first = lifeRequestsForPeriod("2026-08-06", "2026-08-03");
+    const later = lifeRequestsForPeriod("2026-12-10", "2026-12-07");
+    expect(later.chain).toEqual(first.chain);
+  });
+
+  it("closes the other chain bundles once one bundle is started", () => {
+    const board = lifeRequestsForPeriod("2026-08-06", "2026-08-03");
+    const farm = board.chain.filter((request) => request.requesterId === "farm_steward");
+    const wood = board.chain.filter((request) => request.requesterId === "carpenter");
+    let state = emptyLifeRequestsState("2026-08-06", "2026-08-03");
+    state = { ...state, stats: { ...state.stats, totalDeliveries: 10 } };
+    expect(lifeRequestChainBundleInProgress(state)).toBeNull();
+    expect(lifeRequestBlockReason(state, wood[0])).toBeNull();
+    expect(lifeRequestBlockReason(state, farm[0])).toBeNull();
+
+    state = completeLifeRequest(state, farm[0])!;
+    expect(lifeRequestChainBundleInProgress(state)).toBe(farm[0].chainBundleId);
+    expect(lifeRequestBlockReason(state, wood[0])).toBe("chain_closed");
+    expect(lifeRequestBlockReason(state, wood[1])).toBe("chain_closed");
+    expect(completeLifeRequest(state, wood[0])).toBeNull();
+    expect(lifeRequestBlockReason(state, farm[1])).toBeNull();
+
+    state = completeLifeRequest(state, farm[1])!;
+    state = completeLifeRequest(state, farm[2])!;
+    expect(state.requesterTrust.farm_steward).toBe(6);
+    expect(state.requesterTrust.carpenter).toBe(0);
+  });
+
+  it("reopens every chain bundle when the week rolls over", () => {
+    const board = lifeRequestsForPeriod("2026-08-06", "2026-08-03");
+    const farm = board.chain.filter((request) => request.requesterId === "farm_steward");
+    const wood = board.chain.filter((request) => request.requesterId === "carpenter");
+    let state = emptyLifeRequestsState("2026-08-06", "2026-08-03");
+    state = { ...state, stats: { ...state.stats, totalDeliveries: 10 } };
+    state = completeLifeRequest(state, farm[0])!;
+    const nextWeek = parseLifeRequestsState(state, "2026-08-10", "2026-08-10");
+    expect(lifeRequestChainBundleInProgress(nextWeek)).toBeNull();
+    expect(lifeRequestBlockReason(nextWeek, wood[0])).toBeNull();
   });
 
   it("resolves labels from every supported inventory", () => {

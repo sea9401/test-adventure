@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   deleteProfile: vi.fn(async () => 0),
   deleteFeedback: vi.fn(async () => undefined),
   deleteGuild: vi.fn(async () => 0),
+  anonymizeEconomy: vi.fn(async () => 0),
 }));
 
 vi.mock("@/db", () => ({
@@ -49,6 +50,9 @@ vi.mock("@/lib/server/feedbackImageStorage", () => ({
 vi.mock("@/lib/server/guildEmblemStorage", () => ({
   deleteGuildEmblemImagesForGuild: mocks.deleteGuild,
 }));
+vi.mock("@/lib/server/economyEventAnonymization", () => ({
+  anonymizeEconomyEventsForDeletedUser: mocks.anonymizeEconomy,
+}));
 
 import { processStorageDeletionQueue } from "./storageDeletionQueue";
 
@@ -61,6 +65,43 @@ describe("외부 저장소 삭제 재시도 큐", () => {
     mocks.deleteProfile.mockResolvedValue(0);
     mocks.deleteFeedback.mockResolvedValue(undefined);
     mocks.deleteGuild.mockResolvedValue(0);
+    mocks.anonymizeEconomy.mockResolvedValue(0);
+  });
+
+  it("탈퇴 계정의 경제 기록 익명화 작업을 실행하고 끝나면 큐에서 뺀다", async () => {
+    mocks.rows = [
+      { id: 4, kind: "economy_events_user", target: "user-id", attempts: 0 },
+    ];
+    mocks.anonymizeEconomy.mockResolvedValue(304_105);
+
+    const result = await processStorageDeletionQueue({ ids: [4] });
+
+    expect(mocks.anonymizeEconomy).toHaveBeenCalledWith("user-id");
+    expect(result).toEqual({
+      attempted: 1,
+      completed: 1,
+      failed: 0,
+      objectsDeleted: 304_105,
+    });
+    expect(mocks.deleteCount).toBe(1);
+  });
+
+  it("익명화가 중간에 실패하면 작업을 큐에 남겨 다시 시도한다", async () => {
+    mocks.rows = [
+      { id: 5, kind: "economy_events_user", target: "user-id", attempts: 0 },
+    ];
+    mocks.anonymizeEconomy.mockRejectedValue(
+      new Error("economy_anonymize_user_still_exists"),
+    );
+
+    const result = await processStorageDeletionQueue({ ids: [5] });
+
+    expect(result).toMatchObject({ completed: 0, failed: 1 });
+    expect(mocks.deleteCount).toBe(0);
+    expect(mocks.updates[0]).toMatchObject({
+      attempts: 1,
+      lastError: "economy_anonymize_user_still_exists",
+    });
   });
 
   it("종류별 삭제를 실행하고 성공한 큐 행을 제거한다", async () => {

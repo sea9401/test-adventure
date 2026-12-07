@@ -1,3 +1,5 @@
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Row = Record<string, unknown>;
@@ -9,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   userRows: [] as Row[],
   transactionRows: [] as Row[][],
   queuedTargets: [] as Row[],
-  queuedRows: [] as Array<{ id: number }>,
+  queuedRows: [] as Array<{ id: number; kind: string }>,
+  afterCallbacks: [] as Array<() => unknown>,
+  executed: [] as SQL[],
+  executeOrder: [] as number[],
   inboxRows: [] as Row[],
   updates: [] as Row[],
   deleteUser: vi.fn(async () => undefined),
@@ -40,6 +45,11 @@ function queryResult(rows: Row[]) {
 }
 
 vi.mock("@/auth", () => ({ signOut: mocks.signOut }));
+vi.mock("next/server", () => ({
+  after: vi.fn((callback: () => unknown) => {
+    mocks.afterCallbacks.push(callback);
+  }),
+}));
 vi.mock("@/lib/server/ensureUser", () => ({
   ensureOriginalUser: vi.fn(async () => mocks.userId),
 }));
@@ -63,9 +73,17 @@ vi.mock("@/lib/server/referrals", () => ({
 }));
 vi.mock("@/lib/server/tradeSuspensionCleanup", () => ({
   lockActiveTradeExposure: mocks.lockActiveTradeExposure,
+  TradeExposureChangedError: class TradeExposureChangedError extends Error {},
 }));
 vi.mock("@/db", () => {
+  let executeCalls = 0;
   const tx = {
+    execute: vi.fn(async (statement: SQL) => {
+      executeCalls += 1;
+      mocks.executed.push(statement);
+      mocks.executeOrder.push(executeCalls);
+      return { rows: [] };
+    }),
     select: vi.fn(() => ({
       from: vi.fn(() => ({
         where: vi.fn(() => queryResult(mocks.transactionRows.shift() ?? [])),
@@ -130,6 +148,9 @@ describe("POST /api/account/delete", () => {
     mocks.transactionRows.length = 0;
     mocks.queuedTargets = [];
     mocks.queuedRows = [];
+    mocks.afterCallbacks = [];
+    mocks.executed = [];
+    mocks.executeOrder = [];
     mocks.inboxRows = [];
     mocks.updates = [];
     mocks.processStorageQueue.mockResolvedValue({
@@ -235,7 +256,12 @@ describe("POST /api/account/delete", () => {
       [{ id: 7 }],
       [{ imageKey: feedbackKey }, { imageKey: "invalid.webp" }],
     );
-    mocks.queuedRows = [{ id: 11 }, { id: 12 }, { id: 13 }];
+    mocks.queuedRows = [
+      { id: 11, kind: "profile_user" },
+      { id: 12, kind: "guild" },
+      { id: 13, kind: "feedback_image" },
+      { id: 14, kind: "economy_events_user" },
+    ];
 
     const response = await POST(request());
 
@@ -244,11 +270,96 @@ describe("POST /api/account/delete", () => {
       { kind: "profile_user", target: mocks.userId },
       { kind: "guild", target: "7" },
       { kind: "feedback_image", target: feedbackKey },
+      { kind: "economy_events_user", target: mocks.userId },
     ]);
     expect(mocks.processStorageQueue).toHaveBeenCalledWith({
       ids: [11, 12, 13],
     });
     expect(mocks.deleteUser).toHaveBeenCalledOnce();
+  });
+
+  it("경제 기록 익명화는 큐에 남기고 응답을 보낸 뒤에 처리한다", async () => {
+    mocks.transactionRows.push([]);
+    mocks.queuedRows = [{ id: 21, kind: "economy_events_user" }];
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(mocks.queuedTargets).toEqual([
+      { kind: "economy_events_user", target: "user-1" },
+    ]);
+    // 응답 전에는 수십만 행 갱신을 기다리지 않는다.
+    expect(mocks.processStorageQueue).not.toHaveBeenCalled();
+    expect(mocks.signOut).toHaveBeenCalledWith({ redirect: false });
+    expect(mocks.afterCallbacks).toHaveLength(1);
+
+    await mocks.afterCallbacks[0]();
+
+    expect(mocks.processStorageQueue).toHaveBeenCalledExactlyOnceWith({
+      ids: [21],
+    });
+    expect(mocks.sendOpsAlert).not.toHaveBeenCalled();
+  });
+
+  it("응답 뒤 익명화가 끝나지 못하면 운영 알림을 보내고 크론 재시도에 맡긴다", async () => {
+    mocks.transactionRows.push([]);
+    mocks.queuedRows = [{ id: 22, kind: "economy_events_user" }];
+    mocks.processStorageQueue.mockResolvedValue({
+      attempted: 1,
+      completed: 0,
+      failed: 1,
+      objectsDeleted: 0,
+    });
+
+    await POST(request());
+    await mocks.afterCallbacks[0]();
+
+    expect(mocks.sendOpsAlert).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        alertType: "privacy.economy_anonymization_retry_pending",
+        queueIds: [22],
+      }),
+    );
+  });
+
+  it("거래 상대 계정을 잠그기 전에 이 트랜잭션의 쿼리 시간 제한을 짧게 건다", async () => {
+    mocks.transactionRows.push([]);
+    let executedBeforeLock = 0;
+    mocks.lockActiveTradeExposure.mockImplementationOnce(async () => {
+      executedBeforeLock = mocks.executed.length;
+      return { participantUserIds: ["user-1"], listings: [], buyOrders: [] };
+    });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(executedBeforeLock).toBe(1);
+    expect(new PgDialect().sqlToQuery(mocks.executed[0]).sql).toBe(
+      "set local statement_timeout = 10000",
+    );
+  });
+
+  it("삭제가 실패하면 운영 알림을 보내고 세션은 그대로 둔다", async () => {
+    mocks.transactionRows.push([]);
+    mocks.deleteUser.mockRejectedValueOnce(
+      new Error("canceling statement due to statement timeout"),
+    );
+
+    await expect(POST(request())).rejects.toThrow(
+      "canceling statement due to statement timeout",
+    );
+
+    expect(mocks.sendOpsAlert).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        alertType: "privacy.account_deletion_failed",
+        userId: "user-1",
+        error: "canceling statement due to statement timeout",
+      }),
+    );
+    expect(mocks.signOut).not.toHaveBeenCalled();
+    expect(mocks.afterCallbacks).toHaveLength(0);
   });
 
   it("이미 유예 종료로 환불된 활성 매물의 옛 최고 입찰자에게 탈퇴 환불을 중복 생성하지 않는다", async () => {

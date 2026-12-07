@@ -6,10 +6,13 @@ import {
   LifeRequestBoardMenu,
   LifeRequestCard,
   sortDailyRequestsForBoard,
+  WeeklyChainSection,
   WeeklyRequestChoiceSection,
+  groupChainBundles,
   groupWeeklyRequestChoices,
   type LifeRequestView,
 } from "./LifeRequestBoard";
+import { lifeRequestsForPeriod } from "./lifeRequests";
 
 const REQUEST: LifeRequestView = {
   id: "daily_willow",
@@ -29,6 +32,7 @@ const REQUEST: LifeRequestView = {
   completed: false,
   unlocked: true,
   requesterUnlocked: true,
+  chainClosed: false,
   chainLocked: false,
   trustGain: 1,
   source: { label: "벌목터에서 획득", workshopTab: "process" },
@@ -249,5 +253,78 @@ describe("생활 의뢰 정보 구조", () => {
     expect(html).toContain("다른 주간 의뢰 선택으로 마감");
     expect(html).toContain("잠긴 전용 의뢰 1개");
     expect(html).toContain("전용 · 대장장이 볼드");
+  });
+});
+
+describe("주간 연계 의뢰 묶음 선택", () => {
+  const TRUST = { carpenter: 476, blacksmith: 655, farm_steward: 128, innkeeper: 99, fishing_master: 102 };
+  // 서버가 내려 주는 모양으로 15개 단계를 만든다. startedBundleId 묶음은 completedStages 단계까지 납품한 상태다.
+  const chainViews = (startedBundleId: string | null = null, completedStages = 0): LifeRequestView[] =>
+    lifeRequestsForPeriod("2026-12-07", "2026-12-07").chain.map((request) => {
+      const started = request.chainBundleId === startedBundleId;
+      return {
+        ...REQUEST,
+        ...request,
+        itemName: request.itemId,
+        balance: 0,
+        shortage: request.quantity,
+        trustGain: 2,
+        completed: started && request.chainStage! <= completedStages,
+        chainClosed: startedBundleId !== null && !started,
+        chainLocked: request.chainStage! > 1 && !(started && request.chainStage! <= completedStages + 1),
+      };
+    });
+
+  it("묶음마다 세 단계를 모으고 진행 중인 묶음을 알려 준다", () => {
+    const idle = groupChainBundles(chainViews());
+    expect(idle.bundles.map((bundle) => bundle.title)).toEqual(["교량 보수", "수로 정비", "공동 밭 정비", "잔치 준비", "출조 준비"]);
+    expect(idle.bundles.every((bundle) => bundle.stages.length === 3)).toBe(true);
+    expect(idle.inProgress).toBeNull();
+
+    const started = groupChainBundles(chainViews("chain_farm", 1));
+    expect(started.inProgress?.id).toBe("chain_farm");
+    expect(started.inProgress?.completedStages).toBe(1);
+  });
+
+  it("아직 고르지 않았으면 다섯 묶음과 의뢰인별 신뢰를 보여 주고 첫 묶음의 단계만 펼친다", () => {
+    const html = renderToStaticMarkup(
+      <WeeklyChainSection chain={chainViews()} trust={TRUST} nextResetAt={1_800_000_000_000} busy={null} onDeliver={vi.fn()} />,
+    );
+
+    expect(html).toContain("주간 연계 의뢰");
+    expect(html).toContain("0/3단계 완료");
+    expect(html).toContain('aria-label="진행할 연계 의뢰"');
+    for (const label of ["교량 보수", "수로 정비", "공동 밭 정비", "잔치 준비", "출조 준비"]) expect(html).toContain(label);
+    // 신뢰 수치는 의뢰인 이름이 길어도 잘리지 않게 이름과 다른 줄에 둔다.
+    expect(html).toMatch(/공동 밭 정비<\/span><span[^>]*>신뢰 128<\/span>/);
+    expect(html).toMatch(/출조 준비<\/span><span[^>]*>신뢰 102<\/span>/);
+    expect(html).toContain(">농장 관리인 밀라</span>");
+    expect(html.match(/<article/g)).toHaveLength(3);
+    expect(html).toContain("교량 보수 1단계 · 원목 확보");
+    expect(html).not.toContain("공동 밭 정비 1단계");
+  });
+
+  it("한 묶음을 시작하면 그 묶음만 남기고 나머지는 마감됐다고 알린다", () => {
+    const html = renderToStaticMarkup(
+      <WeeklyChainSection chain={chainViews("chain_farm", 1)} trust={TRUST} nextResetAt={1_800_000_000_000} busy={null} onDeliver={vi.fn()} />,
+    );
+
+    expect(html).toContain("1/3단계 완료");
+    expect(html).toContain("‘공동 밭 정비’ 진행 중");
+    expect(html).toContain("다른 연계 의뢰는 다음 갱신까지 마감됩니다.");
+    expect(html).not.toContain('aria-label="진행할 연계 의뢰"');
+    expect(html.match(/<article/g)).toHaveLength(3);
+    expect(html).toContain("공동 밭 정비 2단계 · 울타리 목재");
+    expect(html).not.toContain("교량 보수 1단계");
+  });
+
+  it("마감된 묶음의 단계는 납품할 수 없다", () => {
+    const closed = chainViews("chain_farm", 1).find((request) => request.id === "chain_wood_raw")!;
+    const html = renderToStaticMarkup(
+      <LifeRequestCard request={{ ...closed, balance: closed.quantity, shortage: 0 }} periodLimitReached={false} busy={false} onDeliver={vi.fn()} />,
+    );
+
+    expect(html).toContain("다른 연계 의뢰 진행 중");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>다른 연계 의뢰 진행 중/);
   });
 });

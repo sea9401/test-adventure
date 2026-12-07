@@ -16,6 +16,7 @@ import {
   emptyLifeRequestsState,
   isLifeFinishedRequestItem,
   lifeRequestBlockReason,
+  lifeRequestChainBundleInProgress,
   lifeRequestGradeForDeliveries,
   lifeRequestGradeUnlocked,
   lifeRequestItemName,
@@ -87,6 +88,7 @@ function boardPayload(now: Date, snapshot: Snapshot) {
   const farm = normalizeFarmForDay(parseFarmState(snapshot.farmRaw), now.getTime());
   const cooking = parseCookingState(snapshot.cookingRaw, now.getTime());
   const fishingDaily = rolloverFishingDaily(parseFishingDaily(snapshot.fishingDailyRaw), keys.dailyKey);
+  const chainBundleInProgress = lifeRequestChainBundleInProgress(state);
   const view = (request: LifeRequestDefinition) => {
     const balance = requestBalance(request, snapshot);
     const prerequisiteId = request.prerequisiteId;
@@ -100,6 +102,10 @@ function boardPayload(now: Date, snapshot: Snapshot) {
       requesterUnlocked:
         !request.requiredRequesterTrust ||
         state.requesterTrust[request.requesterId] >= request.requiredRequesterTrust,
+      chainClosed:
+        request.scope === "chain" &&
+        chainBundleInProgress !== null &&
+        chainBundleInProgress !== request.chainBundleId,
       chainLocked:
         request.scope === "chain" &&
         prerequisiteId !== undefined &&

@@ -26,12 +26,15 @@ const CANYON_PREDATOR_RAID: CoopBossKind = {
   // 5/20명이 전투 중 사망. 깊이 스케일만으로는 상위권 스펙을 따라가지 못해 능력치 배율을 직접 준다.
   // 공격력 위주로 올리면 사망 여부에 따라 빌드별 결과가 양극단으로 갈려(공격력 22배: 사분위 범위 73%p)
   // 방어 위주로 피해를 고르게 줄인다.
+  // 2026-12-07: 스킬 피해는 방어력을 빼는 식인데 물리 공격은 방어력에 갑각 취약 30%가 먼저 적용되고
+  // 마법 방어에는 그런 단계가 없다. 두 방어를 똑같이 10배로 올리자 운영 상위 물리는 피해가 13~16%,
+  // 마법은 32~38% 깎였다. 마법 방어는 갑각 취약과 같은 폭만큼 덜 올린다(7배).
   anchorDepth: 100,
   base: {
     ...CANYON_PREDATOR_HARD.base,
     atk: CANYON_PREDATOR_HARD.base.atk * 8,
     def: CANYON_PREDATOR_HARD.base.def * 10,
-    magicDef: (CANYON_PREDATOR_HARD.base.magicDef ?? 0) * 10,
+    magicDef: (CANYON_PREDATOR_HARD.base.magicDef ?? 0) * 7,
   },
   // 토벌 전투는 매 판 HP 100%에서 시작해 발악 조건에 닿지 않으므로 두 발악을 처음부터 적용한다.
   enrageStages: CANYON_PREDATOR_HARD.enrageStages.map((stage) => ({

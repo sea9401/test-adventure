@@ -46,6 +46,15 @@ describe("길드 토벌전 보스 목록", () => {
     expect(boss.bonusMinGuildDamage).toBeGreaterThan(0);
   });
 
+  it("토벌 스콜피온의 마법 방어는 물리 방어의 갑각 취약만큼 덜 올린다", () => {
+    const base = GUILD_RAID_BOSSES.canyon_predator_raid.definition.base;
+    const source = COOP_BOSSES.canyon_predator_hard.base;
+    expect(base.def).toBe(source.def * 10);
+    // 물리 공격은 방어력에 갑각 취약(armorVulnerable)이 먼저 적용되지만 마법 방어에는 그런 단계가 없다.
+    expect(base.armorVulnerable).toBe(0.3);
+    expect(base.magicDef).toBe((source.magicDef ?? 0) * 7);
+  });
+
   it("협동 보스 재앙의 스콜피온 킹 원본은 바꾸지 않는다", () => {
     expect(COOP_BOSSES.canyon_predator_hard.anchorDepth).toBe(78);
     expect(

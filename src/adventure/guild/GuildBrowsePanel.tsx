@@ -124,16 +124,22 @@ export function GuildBrowsePanel({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 dark:border-zinc-700 dark:bg-zinc-900">
-          <MagnifyingGlass size={14} className="shrink-0 text-zinc-400" />
+        {/* 테두리와 여백을 입력칸이 직접 가져야 상자 어디를 눌러도 입력이 시작된다. */}
+        <label className="relative block">
+          <MagnifyingGlass
+            size={14}
+            aria-hidden
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400"
+          />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="길드명 검색"
             placeholder="길드명 검색"
-            className="w-full bg-transparent text-sm outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-8 pr-2.5 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-inset focus:ring-focus dark:border-zinc-700 dark:bg-zinc-900"
           />
-        </div>
+        </label>
 
         {canJoin && cooldownActive && cooldownUntilMs !== null ? (
           <div className={`${SURFACE_ACCENT} px-3 py-2 text-xs text-amber-800 dark:text-amber-300`}>

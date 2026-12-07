@@ -148,6 +148,8 @@ export type QuestCtx = {
   farmRareHarvests: number;
   farmDeliveries: number;
   farmReputationEarned: number;
+  /** 목장에서 얻은 달걀·우유·돼지고기 누적 개수. farm.v2 ranch.stats. */
+  ranchProduce?: number;
   /** 벌목 레벨과 누적 기록. woodcutting-log.v1. */
   woodcuttingLevel: number;
   woodcuttingCuts: number;
@@ -518,6 +520,12 @@ function marathonMilestones(
   }));
 }
 
+// 단위 없이 숫자로 끝나는 문장의 목적격 조사. 끝자리를 읽는 소리가 이·사·오·구면 받침이 없다.
+// 끝자리가 0이면 십·백·천·만으로 끝나 받침이 있다.
+function objectParticleAfterNumber(goal: number): "을" | "를" {
+  return [2, 4, 5, 9].includes(Math.abs(Math.trunc(goal)) % 10) ? "를" : "을";
+}
+
 function milestones(
   line: QuestLineId,
   label: string,
@@ -545,7 +553,12 @@ function milestones(
               : label.includes("층")
                 ? "층"
                 : "회";
-    const particle = unit === "" || unit === "종" || unit === "층" ? "을" : "를";
+    const particle =
+      unit === ""
+        ? objectParticleAfterNumber(entry.goal)
+        : unit === "종" || unit === "층"
+          ? "을"
+          : "를";
     return {
       id: entry.id,
       line,
@@ -600,12 +613,21 @@ const COMBAT: QuestDef[] = [
     ]),
   ]),
   ...MONSTER_SPECIES_ACHIEVEMENTS,
-  ...milestones("combat", "협동 보스 종류 토벌", (c) => c.bossKills, [
-    { id: "a_boss", title: "협동 보스 토벌", goal: 1, points: 10, badgeTier: "bronze" },
-    { id: "combat_boss2", title: "보스 추적자", goal: 2, points: 15, badgeTier: "silver" },
-    { id: "a_boss_master", title: "보스 마스터", goal: 4, points: 30, titleId: "ach_boss_master", badgeTier: "gold" },
-    { id: "combat_boss6", title: "협동 보스 정복자", goal: 6, points: 50, badgeTier: "legendary" },
-  ]),
+  ...milestones(
+    "combat",
+    "협동 보스 종류 토벌",
+    (c) => c.bossKills,
+    [
+      { id: "a_boss", title: "협동 보스 토벌", goal: 1, points: 10, badgeTier: "bronze" },
+      { id: "combat_boss2", title: "보스 추적자", goal: 2, points: 15, badgeTier: "silver" },
+      { id: "a_boss_master", title: "보스 마스터", goal: 4, points: 30, titleId: "ach_boss_master", badgeTier: "gold" },
+      { id: "combat_boss6", title: "협동 보스 정복자", goal: 6, points: 50, badgeTier: "legendary" },
+      { id: "combat_boss8", title: "토벌대장", goal: 8, points: 60 },
+      { id: "combat_boss10", title: "강적 사냥꾼", goal: 10, points: 70 },
+      { id: "combat_boss14", title: "전설의 토벌자", goal: 14, points: 80, badgeTier: "legendary" },
+    ],
+    (goal) => `서로 다른 협동 보스 ${goal}종을 토벌하세요.`,
+  ),
 ];
 
 const FRONTIER_MILESTONES: readonly Milestone[] = [
@@ -619,6 +641,7 @@ const FRONTIER_MILESTONES: readonly Milestone[] = [
   { id: "frontier_60", title: "심해의 문턱", goal: 60, points: 30, badgeTier: "gold" },
   { id: "a_depth48", title: "심해를 건넌 자", goal: 72, points: 50, titleId: "ach_frontier_end", badgeTier: "legendary" },
   { id: "frontier_78", title: "천공 균열 정복", goal: 78, points: 60, badgeTier: "legendary" },
+  { id: "frontier_84", title: "별의 무덤", goal: 84, points: 70, badgeTier: "legendary" },
 ];
 
 const FRONTIER: QuestDef[] = FRONTIER_MILESTONES.map((entry) => ({
@@ -664,6 +687,8 @@ const GROWTH_ACHIEVEMENTS: QuestDef[] = [
   { id: "a_apex", line: "growth_achievement", chain: "growth_achievement:tier", title: "심화 직업", desc: "4차 직업으로 전직하세요.", reward: {}, points: 25, progress: (c) => c.tier, goal: 4, check: (c) => c.tier >= 4 },
   { id: "growth_tier5", line: "growth_achievement", chain: "growth_achievement:tier", title: "상급 직업", desc: "5차 직업으로 전직하세요.", reward: {}, points: 40, progress: (c) => c.tier, goal: 5, check: (c) => c.tier >= 5 },
   { id: "growth_tier6", line: "growth_achievement", chain: "growth_achievement:tier", title: "초월 직업", desc: "6차 직업으로 전직하세요.", reward: { titleId: "ach_transcendent" }, points: 60, badgeTier: "legendary", progress: (c) => c.tier, goal: 6, check: (c) => c.tier >= 6 },
+  // 7차는 계보를 오가며 키우는 경우가 많아, 지금 직업이 아니라 전직해 본 최고 차수로 본다.
+  { id: "growth_tier7", line: "growth_achievement", chain: "growth_achievement:tier", title: "궁극 직업", desc: "7차 직업으로 전직하세요.", reward: {}, points: 80, badgeTier: "legendary", progress: (c) => Math.max(c.tier, c.maxJobTier ?? 0), goal: 7, check: (c) => Math.max(c.tier, c.maxJobTier ?? 0) >= 7 },
 ];
 
 export const UNIQUE_EQUIPMENT_ACQUISITION_LABEL = "유니크 장비 누적 획득";
@@ -692,16 +717,27 @@ const EQUIPMENT: QuestDef[] = [
     { id: "codex_100", title: "백 가지 장비", goal: 100, points: 25, badgeTier: "silver" },
     { id: "codex_150", title: "대수집가", goal: 150, points: 35 },
     { id: "codex_200", title: "도감 박사", goal: 200, points: 50, badgeTier: "gold" },
-    { id: "codex_240", title: "장비 도감 완주", goal: 240, points: 70, titleId: "ach_equipment_archivist", badgeTier: "legendary" },
+    { id: "codex_240", title: "장비 기록관", goal: 240, points: 70, titleId: "ach_equipment_archivist", badgeTier: "legendary" },
+    { id: "codex_300", title: "무기고 관리인", goal: 300, points: 80 },
+    { id: "codex_360", title: "장비 백과", goal: 360, points: 90 },
+    { id: "codex_420", title: "장비 대백과", goal: 420, points: 100, badgeTier: "legendary" },
   ]),
-  ...milestones("equipment", "장비 최고 강화 +", (c) => c.maxEnhanceLevel, [
-    { id: "e_first", title: "첫 단조", goal: 1, points: 5 },
-    { id: "e_plus3", title: "단련", goal: 3, points: 10, badgeTier: "bronze" },
-    { id: "e_plus5", title: "숙련된 단조", goal: 5, points: 15, badgeTier: "silver" },
-    { id: "e_plus7", title: "고강의 영역", goal: 7, points: 25, badgeTier: "gold" },
-    { id: "e_plus10", title: "전설의 +10", goal: 10, points: 50, titleId: "ach_plus_ten", badgeTier: "legendary" },
-    { id: "equipment_plus12", title: "한계를 두드리다", goal: 12, points: 60 },
-  ]),
+  ...milestones(
+    "equipment",
+    "장비 최고 강화 +",
+    (c) => c.maxEnhanceLevel,
+    [
+      { id: "e_first", title: "첫 단조", goal: 1, points: 5 },
+      { id: "e_plus3", title: "단련", goal: 3, points: 10, badgeTier: "bronze" },
+      { id: "e_plus5", title: "숙련된 단조", goal: 5, points: 15, badgeTier: "silver" },
+      { id: "e_plus7", title: "고강의 영역", goal: 7, points: 25, badgeTier: "gold" },
+      { id: "e_plus10", title: "전설의 +10", goal: 10, points: 50, titleId: "ach_plus_ten", badgeTier: "legendary" },
+      { id: "equipment_plus12", title: "한계를 두드리다", goal: 12, points: 60 },
+      { id: "equipment_plus13", title: "한계 돌파", goal: 13, points: 70 },
+      { id: "equipment_plus15", title: "신화의 +15", goal: 15, points: 80, badgeTier: "legendary" },
+    ],
+    (goal) => `보유한 장비 하나를 +${goal}까지 강화하세요.`,
+  ),
   ...milestones(
     "equipment",
     "마법부여에 쓴 골드",
@@ -793,6 +829,20 @@ const FARMING: QuestDef[] = [
       2_500_000, 5_000_000, 10_000_000,
     ], 75),
   ]),
+  // 목장은 트로피 그림이 아직 없어 대표 배지 등급을 붙이지 않는다(점수만 쌓인다).
+  ...milestones(
+    "farming",
+    "목장 생산물",
+    (c) => c.ranchProduce ?? 0,
+    [
+      { id: "ranch_produce100", title: "목장 새내기", goal: 100, points: 5 },
+      { id: "ranch_produce1000", title: "부지런한 손", goal: 1_000, points: 15 },
+      { id: "ranch_produce5000", title: "목장 주인", goal: 5_000, points: 40 },
+      { id: "ranch_produce10000", title: "목장의 전설", goal: 10_000, points: 60 },
+      { id: "ranch_produce25000", title: "풍요의 목장", goal: 25_000, points: 80 },
+    ],
+    (goal) => `목장에서 달걀·우유·돼지고기를 합쳐 ${goal.toLocaleString()}개 얻으세요.`,
+  ),
 ];
 
 const WOODCUTTING: QuestDef[] = [
@@ -985,12 +1035,20 @@ const FISHING: QuestDef[] = [
     { id: "fish_level90", title: "만경의 낚시꾼", goal: 90, points: 40, badgeTier: "legendary" },
     { id: "fish_level100", title: "만경창파의 강태공", goal: 100, points: 60, titleId: "ach_boundless_angler", badgeTier: "legendary" },
   ]),
-  ...milestones("fishing", "어종 도감 등록", (c) => c.fishSpecies, [
-    { id: "l_fish1", title: "도감의 첫 물고기", goal: 1, points: 5 },
-    { id: "l_fish10", title: "어부의 길", goal: 10, points: 10, badgeTier: "bronze" },
-    { id: "l_fish25", title: "강태공", goal: 25, points: 30, titleId: "ach_codex_angler", badgeTier: "gold" },
-    { id: "fish_species34", title: "물고기 박사", goal: 34, points: 50, badgeTier: "legendary" },
-  ]),
+  ...milestones(
+    "fishing",
+    "어종 도감 등록",
+    (c) => c.fishSpecies,
+    [
+      { id: "l_fish1", title: "도감의 첫 물고기", goal: 1, points: 5 },
+      { id: "l_fish10", title: "어부의 길", goal: 10, points: 10, badgeTier: "bronze" },
+      { id: "l_fish25", title: "강태공", goal: 25, points: 30, titleId: "ach_codex_angler", badgeTier: "gold" },
+      { id: "fish_species34", title: "물고기 박사", goal: 34, points: 50, badgeTier: "legendary" },
+      { id: "fish_species40", title: "수중 탐험가", goal: 40, points: 60 },
+      { id: "fish_species50", title: "어류 대백과", goal: 50, points: 70, badgeTier: "legendary" },
+    ],
+    (goal) => `어종 도감에 물고기 ${goal}종을 등록하세요.`,
+  ),
 ];
 
 const COOKING: QuestDef[] = [
@@ -1138,6 +1196,11 @@ const CHALLENGE: QuestDef[] = [
     { id: "tower_30", title: "구름 위로", goal: 30, points: 25 },
     { id: "tower_40", title: "정상이 보인다", goal: 40, points: 35 },
     { id: "tower_50", title: "숙련의 정점", goal: 50, points: 60, titleId: "ach_mastery_tower_peak", badgeTier: "legendary" },
+    { id: "tower_60", title: "구름 바다", goal: 60, points: 65 },
+    { id: "tower_70", title: "바람의 층", goal: 70, points: 70 },
+    { id: "tower_80", title: "별빛 계단", goal: 80, points: 80 },
+    { id: "tower_90", title: "하늘 끝", goal: 90, points: 90 },
+    { id: "tower_100", title: "탑의 주인", goal: 100, points: 100, badgeTier: "legendary" },
   ]),
 ];
 
@@ -1187,7 +1250,7 @@ export const QUEST_LINES: readonly QuestLine[] = [
   { id: "equipment", name: "장비와 도감", subtitle: "장비 수집·도감 등록·강화·마법부여 기록.", sequential: false },
   { id: "arena_social", name: "경쟁과 교류", subtitle: "길드·거래소·투기장 승리 기록.", sequential: false },
   { id: "promotion", name: "게임 홍보", subtitle: "내 홍보 링크로 합류한 새 모험가 기록.", sequential: false },
-  { id: "farming", name: "농사", subtitle: "수확·희귀 작물·납품·농사 레벨.", sequential: false },
+  { id: "farming", name: "농사", subtitle: "수확·희귀 작물·납품·목장·농사 레벨.", sequential: false },
   { id: "woodcutting", name: "벌목", subtitle: "벌목 성공·벌목 레벨.", sequential: false },
   { id: "mining", name: "채광", subtitle: "채광 성공·부산물·채광 레벨.", sequential: false },
   { id: "life_processing", name: "생활 가공", subtitle: "재료 가공·대성공·가공 도감·생활 도구 기록.", sequential: false },

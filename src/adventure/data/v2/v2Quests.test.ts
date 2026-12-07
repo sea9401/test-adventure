@@ -303,6 +303,16 @@ describe("v2Quests 카탈로그 무결성", () => {
     expect(questById("combat_species80")?.desc).toContain("80종을 달성하세요");
     expect(questById("cooking_level10")?.desc).toContain("10을 달성하세요");
     expect(questById("combat_10")?.desc).toContain("10회를 달성하세요");
+    // 단위 없이 숫자로 끝나면 읽는 소리의 끝(이·사·오·구는 받침 없음)에 맞춘다.
+    expect(questById("cooking_level25")?.desc).toContain("25를 달성하세요");
+    expect(questById("cooking_level75")?.desc).toContain("75를 달성하세요");
+    expect(questById("cooking_level60")?.desc).toContain("60을 달성하세요");
+  });
+
+  it("강화 업적은 +와 숫자를 붙여 쓰고, 어종 도감은 종 단위로 안내한다", () => {
+    expect(questById("e_plus10")?.desc).toBe("보유한 장비 하나를 +10까지 강화하세요.");
+    expect(questById("equipment_plus15")?.desc).toBe("보유한 장비 하나를 +15까지 강화하세요.");
+    expect(questById("fish_species50")?.desc).toBe("어종 도감에 물고기 50종을 등록하세요.");
   });
 
   it("모든 영구 업적은 골드를 보상으로 지급하지 않는다", () => {
@@ -364,7 +374,7 @@ describe("v2Quests 카탈로그 무결성", () => {
     }
   });
 
-  it("직업 차수(class_*) 전용 라인은 제거됨 — 전직 업적은 현재 6차까지 안내", () => {
+  it("직업 차수(class_*) 전용 라인은 제거됨 — 전직 업적은 현재 7차까지 안내", () => {
     expect(QUEST_LINES.some((l) => l.id.startsWith("class_"))).toBe(false);
     expect(V2_QUESTS.some((q) => q.line.startsWith("class_"))).toBe(false);
     expect(questById("g_advance2")!.title + questById("g_advance2")!.desc).toContain(
@@ -378,6 +388,7 @@ describe("v2Quests 카탈로그 무결성", () => {
     );
     expect(questById("growth_tier5")!.desc).toContain("5차");
     expect(questById("growth_tier6")!.desc).toContain("6차");
+    expect(questById("growth_tier7")!.desc).toContain("7차");
   });
 
   it("사용자에게 보이는 업적 문구에서 옛 환생·윤회 용어를 제거", () => {
@@ -1490,5 +1501,116 @@ describe("첫 전투 전의 튜토리얼", () => {
   it("첫 전투 목표의 이동은 사냥터 목록이 아니라 첫 사냥 화면으로 간다", () => {
     expect(FIRST_HUNT_DEPTH).toBe(2);
     expect(questById("g_first_battle")!.href).toBe("/battle/dungeon/2");
+  });
+});
+
+describe("2026-12 콘텐츠 확장분 업적", () => {
+  const NEW_IDS = [
+    "frontier_84",
+    "tower_60",
+    "tower_70",
+    "tower_80",
+    "tower_90",
+    "tower_100",
+    "equipment_plus13",
+    "equipment_plus15",
+    "combat_boss8",
+    "combat_boss10",
+    "combat_boss14",
+    "growth_tier7",
+    "fish_species40",
+    "fish_species50",
+    "codex_300",
+    "codex_360",
+    "codex_420",
+    "ranch_produce100",
+    "ranch_produce1000",
+    "ranch_produce5000",
+    "ranch_produce10000",
+    "ranch_produce25000",
+  ];
+  const quest = (id: string) => {
+    const found = questById(id);
+    if (!found) throw new Error(`업적 없음: ${id}`);
+    return found;
+  };
+
+  it("새 업적은 모두 점수가 있고 이름이 일곱 글자 이하이며 다른 업적과 겹치지 않는다", () => {
+    const titleCount = new Map<string, number>();
+    for (const q of V2_QUESTS) titleCount.set(q.title, (titleCount.get(q.title) ?? 0) + 1);
+    for (const id of NEW_IDS) {
+      const q = quest(id);
+      expect(q.points, id).toBeGreaterThan(0);
+      expect([...q.title].length, `${id} ${q.title}`).toBeLessThanOrEqual(7);
+      expect(titleCount.get(q.title), `${id} ${q.title}`).toBe(1);
+    }
+  });
+
+  it("사냥터 개척은 별의 무덤 최심부(깊이 84)까지 이어진다", () => {
+    const q = quest("frontier_84");
+    expect(q.chain).toBe("frontier:hunting-stage");
+    expect(q.desc).toContain("별의 무덤");
+    expect(q.check({ ...ZERO, frontierDepth: 83 })).toBe(false);
+    expect(q.check({ ...ZERO, frontierDepth: 84 })).toBe(true);
+  });
+
+  it("숙련의 탑은 100층까지 열 층마다 업적이 있다", () => {
+    for (const floor of [60, 70, 80, 90, 100]) {
+      const q = quest(`tower_${floor}`);
+      expect(q.chain).toBe("challenge:숙련의 탑 최고 층");
+      expect(q.check({ ...ZERO, masteryTowerFloor: floor - 1 })).toBe(false);
+      expect(q.check({ ...ZERO, masteryTowerFloor: floor })).toBe(true);
+    }
+    expect(quest("tower_100").badgeTier).toBe("legendary");
+  });
+
+  it("상급 강화석 구간의 +13·+15 강화 업적이 있다", () => {
+    expect(quest("equipment_plus13").check({ ...ZERO, maxEnhanceLevel: 12 })).toBe(false);
+    expect(quest("equipment_plus13").check({ ...ZERO, maxEnhanceLevel: 13 })).toBe(true);
+    expect(quest("equipment_plus15").check({ ...ZERO, maxEnhanceLevel: 15 })).toBe(true);
+    expect(quest("equipment_plus15").badgeTier).toBe("legendary");
+  });
+
+  it("협동 보스 종류 업적은 14종까지 있고 종 단위로 안내한다", () => {
+    for (const goal of [8, 10, 14]) {
+      const q = quest(`combat_boss${goal}`);
+      expect(q.check({ ...ZERO, bossKills: goal - 1 })).toBe(false);
+      expect(q.check({ ...ZERO, bossKills: goal })).toBe(true);
+    }
+    for (const id of ["a_boss", "combat_boss2", "a_boss_master", "combat_boss6", "combat_boss14"]) {
+      expect(quest(id).desc, id).toMatch(/협동 보스 \d+종을 토벌하세요\.$/);
+    }
+  });
+
+  it("7차 직업 업적은 한 번이라도 7차로 전직했으면 완료된다", () => {
+    const q = quest("growth_tier7");
+    expect(q.chain).toBe("growth_achievement:tier");
+    expect(q.desc).toContain("7차");
+    expect(q.check({ ...ZERO, tier: 6, maxJobTier: 6 })).toBe(false);
+    expect(q.check({ ...ZERO, tier: 7 })).toBe(true);
+    expect(q.check({ ...ZERO, tier: 6, maxJobTier: 7 })).toBe(true);
+  });
+
+  it("어종 도감은 50종까지, 장비 도감은 420개까지 이어진다", () => {
+    expect(quest("fish_species50").check({ ...ZERO, fishSpecies: 49 })).toBe(false);
+    expect(quest("fish_species50").check({ ...ZERO, fishSpecies: 50 })).toBe(true);
+    expect(quest("codex_420").check({ ...ZERO, equipmentCodexRegistered: 420 })).toBe(true);
+    expect(quest("codex_420").badgeTier).toBe("legendary");
+  });
+
+  it("240개 장비 도감 업적은 완주라 부르지 않고 보상 칭호 조건도 같은 이름을 쓴다", () => {
+    const q = quest("codex_240");
+    expect(q.title).toBe("장비 기록관");
+    expect(q.title).not.toContain("완주");
+    expect(TITLES.ach_equipment_archivist.condition).toContain(`'${q.title}'`);
+  });
+
+  it("목장 업적은 달걀·우유·돼지고기를 합친 누적 생산량으로 판정한다", () => {
+    const q = quest("ranch_produce1000");
+    expect(q.line).toBe("farming");
+    expect(q.desc).toContain("달걀·우유·돼지고기");
+    expect(q.progress!(ZERO)).toBe(0);
+    expect(q.check({ ...ZERO, ranchProduce: 999 })).toBe(false);
+    expect(q.check({ ...ZERO, ranchProduce: 1_000 })).toBe(true);
   });
 });

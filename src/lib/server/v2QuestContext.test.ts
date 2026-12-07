@@ -250,3 +250,26 @@ describe("buildQuestCtx 신규 콘텐츠 누적 신호", () => {
     expect(ctx.hasEditedSkillLoadout).toBe(false);
   });
 });
+
+describe("buildQuestCtx 목장 생산량", () => {
+  it("목장에서 얻은 달걀·우유·돼지고기 누적량을 합쳐 전달한다", () => {
+    const ctx = buildQuestCtx({
+      charRaw: {},
+      proficiencyRaw: {},
+      advLogRaw: {},
+      equipmentRaw: {},
+      skillsRaw: {},
+      craftingRaw: {},
+      farmRaw: {
+        ranch: {
+          version: 3,
+          slots: {},
+          stats: { chickenCycles: 9, eggsCollected: 120, milkCollected: 30, porkCollected: 7 },
+        },
+      },
+      extras: EXTRAS,
+    });
+
+    expect(ctx.ranchProduce).toBe(157);
+  });
+});

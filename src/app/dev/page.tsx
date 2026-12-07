@@ -40,6 +40,7 @@ const PREVIEWS: { href: string; title: string; desc: string }[] = [
   { href: "/dev/growth-pass", title: "퀘스트 — 성장 패스", desc: "튜토리얼 탭의 성장 패스 구간과 모험 화면 알림. 신규 3차, 신규 4차, 기존 6차 계정 세 상태." },
   { href: "/dev/fishing-trap", title: "낚시 — 통발", desc: "낚시터 화면의 통발 카드. 놓지 않음, 담기는 중, 가득 참, 걷은 결과, 한도에 닿은 결과 다섯 상태." },
   { href: "/dev/dangerous-fishing-encounter", title: "위험 해역 — 실시간 조우", desc: "뇌광 가오리 조우를 포획 확보 직전부터 시작. 버튼을 눌러 어체력과 거리를 0으로 만든 뒤 자동 인양과 확정까지." },
+  { href: "/dev/life-request-chain", title: "생활 의뢰 — 주간 연계 의뢰", desc: "다섯 일감 가운데 하나를 고르는 상태와 한 일감을 1단계까지 납품한 상태." },
   { href: "/dev/gathering-upkeep", title: "생활 공방 — 채집지 정비", desc: "광맥·숲 정비 단계와 비용, 명장 정비 잠금, 자동 채집 카드의 시간 표시. mock 재고로 정비만 동작." },
 ];
 

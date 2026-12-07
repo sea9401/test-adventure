@@ -297,6 +297,7 @@ export function PatternChoicePicker<T extends string>({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const selected = options.find((option) => option.value === value);
   const visibleOptions = filterPatternChoiceOptions(options, query);
@@ -318,7 +319,10 @@ export function PatternChoicePicker<T extends string>({
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) close();
+      const target = event.target as Node;
+      // 시트는 body에 그려져 rootRef 밖에 있다. 시트 안을 누른 것은 바깥 누름이 아니다.
+      if (rootRef.current?.contains(target) || sheetRef.current?.contains(target)) return;
+      close();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
@@ -418,34 +422,42 @@ export function PatternChoicePicker<T extends string>({
       </button>
       {open ? (
         <>
-          <div className="fixed inset-0 z-50 flex items-end bg-black/45 sm:hidden">
-            <button
-              type="button"
-              aria-label={`${label} 선택 닫기`}
-              onClick={close}
-              className="absolute inset-0"
-            />
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`${titleId}-mobile`}
-              className={`${SURFACE_CARD} relative z-10 max-h-[78dvh] w-full overflow-y-auto rounded-b-none p-0`}
+          {/* 탭 감싸개가 겹침 순서를 가두면 시트가 하단 메뉴 바 아래로 깔린다. body에 그려 항상 위에 둔다. */}
+          {createPortal(
+            <div
+              ref={sheetRef}
+              data-pattern-choice-sheet
+              className="fixed inset-0 z-[140] flex items-end bg-black/45 sm:hidden"
             >
-              <div className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
-                <h3 id={`${titleId}-mobile`} className="font-semibold">
-                  {label}
-                </h3>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="min-h-9 rounded-md px-2 text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  닫기
-                </button>
-              </div>
-              {choiceList("mobile")}
-            </section>
-          </div>
+              <button
+                type="button"
+                aria-label={`${label} 선택 닫기`}
+                onClick={close}
+                className="absolute inset-0"
+              />
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={`${titleId}-mobile`}
+                className={`${SURFACE_CARD} relative z-10 max-h-[78dvh] w-full overflow-y-auto rounded-b-none p-0 pb-[var(--safe-area-bottom)]`}
+              >
+                <div className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
+                  <h3 id={`${titleId}-mobile`} className="font-semibold">
+                    {label}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="min-h-9 rounded-md px-2 text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    닫기
+                  </button>
+                </div>
+                {choiceList("mobile")}
+              </section>
+            </div>,
+            document.body,
+          )}
           <section
             role="dialog"
             aria-label={label}
@@ -748,6 +760,30 @@ export function SkillPatternPicker({
       ) : null}
     </div>
   );
+}
+
+// 조건 종류를 바꿀 때 쓰던 조건을 버리지 않는다(건의 #920).
+// 단일 → AND/OR: 쓰던 조건을 첫 하위 조건으로. AND ↔ OR: 하위 조건 그대로.
+// AND/OR → 단일: 같은 종류의 하위 조건이 있으면 그것을 되살린다.
+export function conditionForKindChange(
+  prev: V2CombatCondition,
+  kind: CondKind,
+): V2CombatCondition {
+  if (kind === prev.kind) return prev;
+  const prevCompound = prev.kind === "all" || prev.kind === "any";
+  if (kind === "all" || kind === "any") {
+    if (prevCompound) return { kind, conditions: prev.conditions };
+    if (prev.kind === "always") return defaultCondition(kind);
+    return {
+      kind,
+      conditions: [prev, { kind: "self_hp", op: "below", pct: 50 }],
+    };
+  }
+  if (prevCompound) {
+    const kept = prev.conditions.find((child) => child.kind === kind);
+    if (kept) return kept;
+  }
+  return defaultCondition(kind);
 }
 
 // kind 변경 시 기본 파라미터.
@@ -1344,7 +1380,9 @@ export function V2CombatPatternView({
                     label="행동 조건 선택"
                     className="w-40"
                     onChange={(kind) =>
-                      update(i, { condition: defaultCondition(kind) })
+                      update(i, {
+                        condition: conditionForKindChange(b.condition, kind),
+                      })
                     }
                   />
                   <ConditionParams

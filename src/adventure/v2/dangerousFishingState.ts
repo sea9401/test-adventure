@@ -1283,7 +1283,19 @@ export function applyDangerousAccidentAndReturn(
   if (!state.voyage) return returnDangerousVoyage(state);
   const preview = dangerousRiskPreview(state.voyage.risk);
   const normalizedRoll = Number.isFinite(roll) ? clamp(roll, 0, 1) : 1;
-  if (preview.accidentChance === 0 || normalizedRoll >= preview.accidentChance) {
+  const cargo = state.voyage.cargo
+    .map((item) => ({
+      ...item,
+      quantity: nonNegativeSafeInt(item.quantity),
+      totalValue: nonNegativeSafeInt(item.totalValue),
+    }))
+    .filter((item) => item.quantity > 0 && item.totalValue > 0);
+  // 화물이 비어 있으면 잃을 것이 없어 강제 귀환만 남는다. 사고를 내지 않는다(건의 #920).
+  if (
+    preview.accidentChance === 0 ||
+    normalizedRoll >= preview.accidentChance ||
+    cargo.length === 0
+  ) {
     return {
       state,
       incident: false,
@@ -1295,13 +1307,6 @@ export function applyDangerousAccidentAndReturn(
     };
   }
 
-  const cargo = state.voyage.cargo
-    .map((item) => ({
-      ...item,
-      quantity: nonNegativeSafeInt(item.quantity),
-      totalValue: nonNegativeSafeInt(item.totalValue),
-    }))
-    .filter((item) => item.quantity > 0 && item.totalValue > 0);
   const bigintZero = BigInt(0);
   const totalValue = cargo.reduce(
     (sum, item) => sum + BigInt(item.totalValue),

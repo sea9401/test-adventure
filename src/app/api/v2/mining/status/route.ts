@@ -23,6 +23,7 @@ import {
   LIFE_WORKSHOP_SAVE_KEY,
   parseLifeWorkshopState,
 } from "@/adventure/v2/lifeWorkshop";
+import { lifeAidClientState } from "@/adventure/v2/lifeCrafting";
 
 export async function GET() {
   const userId = await ensureUser();
@@ -68,6 +69,8 @@ export async function GET() {
       bonuses.durationReductionPct + LIFE_TOOL_DURATION_REDUCTION_PCT[toolTier],
     autoSession: autoState.session,
     siteUpkeep: workshop.siteUpkeep ?? {},
+    // 화면이 이번 등급에 보조품이 적용되는지 보여 주는 데 쓴다.
+    lifeAids: lifeAidClientState(workshop.crafting),
     lifeRenown: lifeRenownFromSave(lifeMajorRaw),
     activeAutoActivity,
     ...reservation,

@@ -15,6 +15,7 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
+import { ChoiceButton } from "@/components/ui/ChoiceButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
   SURFACE_ACCENT,
@@ -22,6 +23,7 @@ import {
   SURFACE_INSET,
 } from "@/components/ui/surfaces";
 import {
+  LIFE_REQUEST_CHAIN_BUNDLES,
   LIFE_REQUEST_DAILY_LIMIT,
   LIFE_REQUEST_GRADES,
   LIFE_REQUEST_REQUESTERS,
@@ -61,8 +63,10 @@ export type LifeRequestView = {
   completed: boolean;
   unlocked: boolean;
   requesterUnlocked: boolean;
+  chainClosed: boolean;
   chainLocked: boolean;
   requiredRequesterTrust?: number;
+  chainBundleId?: string;
   chainStage?: 1 | 2 | 3;
   chainTotal?: 3;
   trustGain: number;
@@ -287,12 +291,116 @@ export function WeeklyRequestChoiceSection({
   );
 }
 
+export type ChainBundleView = {
+  id: string;
+  title: string;
+  requesterId: LifeRequestRequesterId;
+  stages: LifeRequestView[];
+  completedStages: number;
+};
+
+export function groupChainBundles(chain: readonly LifeRequestView[]): {
+  bundles: ChainBundleView[];
+  inProgress: ChainBundleView | null;
+} {
+  const bundles = LIFE_REQUEST_CHAIN_BUNDLES.map((bundle) => {
+    const stages = chain.filter((request) => request.chainBundleId === bundle.id);
+    return { ...bundle, stages, completedStages: stages.filter((request) => request.completed).length };
+  });
+  return { bundles, inProgress: bundles.find((bundle) => bundle.completedStages > 0) ?? null };
+}
+
+// 주간 연계 의뢰 — 다섯 묶음 가운데 하나를 골라 세 단계를 차례로 납품한다.
+// 1단계를 납품한 묶음이 그 주의 연계 의뢰가 되고, 그 뒤로는 그 묶음만 보여 준다.
+export function WeeklyChainSection({
+  chain,
+  trust,
+  nextResetAt,
+  busy,
+  onDeliver,
+  onOpenWorkshopTab,
+  className = "",
+}: {
+  chain: readonly LifeRequestView[];
+  trust: Record<LifeRequestRequesterId, number>;
+  nextResetAt: number;
+  busy: string | null;
+  onDeliver: (request: LifeRequestView) => void;
+  onOpenWorkshopTab?: (tab: WorkshopDestination) => void;
+  className?: string;
+}) {
+  const { bundles, inProgress } = groupChainBundles(chain);
+  const [viewedId, setViewedId] = useState<string | null>(null);
+  const shown = inProgress ?? bundles.find((bundle) => bundle.id === viewedId) ?? bundles[0];
+
+  return (
+    <section className={`${SURFACE_CARD} ${className} p-4 sm:p-5`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-sm font-bold"><Path size={20} weight="duotone" />주간 연계 의뢰</h2>
+          <p className="mt-1 max-w-xl text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+            숙련 등급부터 의뢰인 한 명의 일감을 골라 원재료 확보, 가공, 보조품 지원을 차례로 진행합니다. 일일·주간 선택 횟수를 소모하지 않습니다.
+          </p>
+        </div>
+        <div className="text-right text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+          <div>{inProgress?.completedStages ?? 0}/{shown?.stages.length ?? 0}단계 완료</div>
+          <div className="mt-1 flex items-center gap-1 text-[10px] font-normal text-zinc-500"><ClockCountdown size={12} />{resetText(nextResetAt)}</div>
+        </div>
+      </div>
+
+      {inProgress ? (
+        <div className={`${SURFACE_ACCENT} mt-3 px-3 py-2 text-xs leading-5 text-amber-900 dark:text-amber-100`}>
+          <span className="font-extrabold">‘{inProgress.title}’ 진행 중</span>
+          <span className="ml-1">· 다른 연계 의뢰는 다음 갱신까지 마감됩니다.</span>
+        </div>
+      ) : (
+        <>
+          <div className={`${SURFACE_INSET} mt-3 px-3 py-2 text-xs leading-5 text-zinc-600 dark:text-zinc-300`}>
+            1단계를 납품한 일감이 이번 주 연계 의뢰로 정해집니다. 세 단계의 신뢰는 모두 그 의뢰인에게 쌓입니다.
+          </div>
+          <div role="group" aria-label="진행할 연계 의뢰" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {bundles.map((bundle) => (
+              <ChoiceButton
+                key={bundle.id}
+                tone="primary"
+                selected={bundle.id === shown?.id}
+                onClick={() => setViewedId(bundle.id)}
+                className="min-h-12 min-w-0 px-3 py-2"
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm font-bold text-zinc-900 dark:text-zinc-100">{bundle.title}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-amber-700 dark:text-amber-300">신뢰 {trust[bundle.requesterId].toLocaleString()}</span>
+                </span>
+                <span className="mt-0.5 block truncate text-zinc-500 dark:text-zinc-400">{LIFE_REQUEST_REQUESTERS[bundle.requesterId].name}</span>
+              </ChoiceButton>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="life-workshop-touch-stack mt-3 grid gap-2 lg:grid-cols-3">
+        {shown?.stages.map((request) => (
+          <LifeRequestCard
+            key={request.id}
+            request={request}
+            periodLimitReached={false}
+            busy={busy === request.id}
+            onDeliver={() => onDeliver(request)}
+            onOpenWorkshopTab={onOpenWorkshopTab}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const ERROR_TEXT: Record<string, string> = {
   not_enough_items: "납품할 물품이 부족합니다.",
   already_completed: "이미 완료한 의뢰입니다.",
   period_limit: "이번 기간에 완료할 수 있는 의뢰 수를 모두 채웠습니다.",
   grade_locked: "아직 해당 의뢰 등급이 열리지 않았습니다.",
   requester_locked: "해당 의뢰인과 신뢰 관계를 더 쌓아야 합니다.",
+  chain_closed: "이번 주에는 다른 연계 의뢰를 진행하고 있습니다.",
   chain_locked: "앞 단계 연계 의뢰를 먼저 완료해 주세요.",
   reroll_used: "오늘의 의뢰 교체 기회를 이미 사용했습니다.",
   reroll_completed: "이미 납품한 분야의 의뢰는 교체할 수 없습니다.",
@@ -491,7 +599,6 @@ export function LifeRequestBoard({
     return <div className={`${SURFACE_CARD} p-6 text-center text-sm text-zinc-500`}><Button size="sm" onClick={() => void refresh()}>다시 불러오기</Button></div>;
   }
 
-  const chainDone = data.state.chain.completedIds.length;
   const selectedRerollLane = data.reroll.lanes.find((entry) => entry.lane === rerollLane);
   const selectedRerollCandidate = selectedRerollLane?.candidates.find((entry) => entry.offset === rerollOffset);
   const mostTrusted = [...data.requesterProgress].sort((left, right) => right.trust - left.trust)[0];
@@ -648,21 +755,15 @@ export function LifeRequestBoard({
         )}
       </section>
 
-      <section className={`${SURFACE_CARD} ${boardTab === "weekly" ? "order-2" : "hidden"} p-4 sm:p-5`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-sm font-bold"><Path size={20} weight="duotone" />주간 연계 의뢰</h2>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">숙련 등급부터 원재료 확보, 가공, 보조품 지원을 차례로 진행합니다. 일일·주간 선택 횟수를 소모하지 않습니다.</p>
-          </div>
-          <div className="text-right text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-            <div>{chainDone}/{data.chain.length}단계 완료</div>
-            <div className="mt-1 flex items-center gap-1 text-[10px] font-normal text-zinc-500"><ClockCountdown size={12} />{resetText(data.nextWeeklyResetAt)}</div>
-          </div>
-        </div>
-        <div className="life-workshop-touch-stack mt-3 grid gap-2 lg:grid-cols-3">
-          {data.chain.map((request) => <LifeRequestCard key={request.id} request={request} periodLimitReached={false} busy={busy === request.id} onDeliver={() => void deliver(request)} onOpenWorkshopTab={onOpenWorkshopTab} />)}
-        </div>
-      </section>
+      <WeeklyChainSection
+        className={boardTab === "weekly" ? "order-2" : "hidden"}
+        chain={data.chain}
+        trust={data.state.requesterTrust}
+        nextResetAt={data.nextWeeklyResetAt}
+        busy={busy}
+        onDeliver={(request) => void deliver(request)}
+        onOpenWorkshopTab={onOpenWorkshopTab}
+      />
 
       <WeeklyRequestChoiceSection
         className={boardTab === "weekly" ? "order-3" : "hidden"}
@@ -754,13 +855,15 @@ export function LifeRequestCard({
   const gatheredPct = request.quantity > 0
     ? Math.min(100, Math.round((gathered / request.quantity) * 100))
     : 100;
-  const ready = request.unlocked && request.requesterUnlocked && !request.chainLocked && !request.completed && !periodLimitReached && enough;
+  const ready = request.unlocked && request.requesterUnlocked && !request.chainClosed && !request.chainLocked && !request.completed && !periodLimitReached && enough;
   const buttonText = busy
     ? "납품 중..."
     : !request.unlocked
         ? `누적 ${LIFE_REQUEST_GRADES[request.grade].unlockDeliveries}건에 해금`
         : !request.requesterUnlocked
           ? `신뢰 ${request.requiredRequesterTrust ?? 15}에 해금`
+          : request.chainClosed
+            ? "다른 연계 의뢰 진행 중"
           : request.chainLocked
             ? "앞 단계 완료 필요"
             : periodLimitReached
@@ -831,7 +934,7 @@ export function LifeRequestCard({
       {!request.completed ? (
         <div className="life-workshop-touch-stack mt-3 grid grid-cols-2 gap-2">
           <SourceAction request={request} onOpenWorkshopTab={onOpenWorkshopTab} />
-          <Button variant={ready ? "primary" : "secondary"} size="sm" disabled={busy || !request.unlocked || !request.requesterUnlocked || request.chainLocked || periodLimitReached || !enough} onClick={onDeliver}>
+          <Button variant={ready ? "primary" : "secondary"} size="sm" disabled={busy || !request.unlocked || !request.requesterUnlocked || request.chainClosed || request.chainLocked || periodLimitReached || !enough} onClick={onDeliver}>
             {buttonText}
           </Button>
         </div>

@@ -34,6 +34,7 @@ import {
 import { useActivityVerification } from "./useActivityVerification";
 import { useCallback, useEffect, useState } from "react";
 import { lifeRequestError } from "./sharedNetworkLimit";
+import { parseLifeCraftingState, type LifeCraftingState } from "./lifeCrafting";
 
 function parseLog(value: unknown): WoodcuttingLogView {
   const item = (value ?? {}) as Record<string, unknown>;
@@ -100,6 +101,7 @@ export function useWoodcutting(): WoodcuttingHandlers {
   const [activeAutoActivity, setActiveAutoActivity] =
     useState<AutoGatheringActivity | null>(null);
   const [siteUpkeep, setSiteUpkeep] = useState<GatheringSiteUpkeepState>({});
+  const [lifeAids, setLifeAids] = useState<LifeCraftingState | null>(null);
   const [lifeRenown, setLifeRenown] = useState(0);
 
   useEffect(() => {
@@ -127,6 +129,7 @@ export function useWoodcutting(): WoodcuttingHandlers {
         setActiveAutoActivity(parseAutoActivity(json.activeAutoActivity));
         loadReservationStatus(json);
         setSiteUpkeep(parseGatheringSiteUpkeep(json.siteUpkeep));
+        setLifeAids(json.lifeAids ? parseLifeCraftingState(json.lifeAids) : null);
         setLifeRenown(Math.max(0, Math.floor(Number(json.lifeRenown) || 0)));
       } catch {
         // 표시용 상태라 실패해도 화면 진입은 유지한다.
@@ -361,6 +364,7 @@ export function useWoodcutting(): WoodcuttingHandlers {
     autoLoading,
     activeAutoActivity,
     siteUpkeep,
+    lifeAids,
     lifeRenown,
     startAuto,
     claimAuto,

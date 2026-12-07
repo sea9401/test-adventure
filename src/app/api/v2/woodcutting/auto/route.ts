@@ -94,6 +94,8 @@ import {
   clearAutoGatheringReservationInTx,
   startReservedAutoGatheringInTx,
 } from "@/lib/server/autoGatheringReservation";
+import { switchLifeAidForGradeBeforeStart } from "@/lib/server/lifeAidGradeSwitch";
+import { pickWoodcuttingTreeId } from "@/adventure/v2/woodcuttingSession";
 
 type CharSave = {
   class?: unknown;
@@ -136,6 +138,12 @@ export async function POST(req: Request) {
     );
     if (verificationRequired) return verificationRequired;
 
+    // 켜 둔 보조품이 이 나무 등급에 맞지 않으면 보유한 맞는 보조품으로 바꾼다(건의 #920).
+    await switchLifeAidForGradeBeforeStart(
+      userId,
+      "woodcutting",
+      WOODCUTTING_TREES[pickWoodcuttingTreeId(body.spotId)].grade,
+    );
     const { session, materialName, lifeEnvironment } = await buildWoodcuttingAutoSession(
       db,
       userId,

@@ -208,6 +208,8 @@ export function peddlerCargoPayload(
 
 // ── 파견 시간 기억 ──
 
+/** 짐 싣기 목록의 즐겨찾기(별표). 기기별 편의 설정이다. */
+export const PEDDLER_CARGO_FAVORITES_KEY = "adventure.v2.peddlerCargoFavorites";
 /** 마지막으로 고른 파견 시간을 기기에 남기는 키. 교역로 구분 없이 하나만 둔다. */
 export const PEDDLER_DISPATCH_HOURS_STORAGE_KEY = "peddler-dispatch-hours.v1";
 export const PEDDLER_DEFAULT_DISPATCH_HOURS: PeddlerDispatchHours = 8;

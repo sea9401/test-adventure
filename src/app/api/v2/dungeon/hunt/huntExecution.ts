@@ -1125,9 +1125,9 @@ async function runOneHuntPhased(
   }
 
   // 코어루프 패배 페널티는 순수 소실이다. 보유 골드에서 이미 차감됐고, 세금처럼 금고에 쌓지 않는다.
+  // 미개척지 승리도 길드 탐사 의뢰의 사냥 승리로 센다. 난이도가 95 이상이라 49층 이상 의뢰에도 들어간다.
   if (
     won &&
-    !unexploredMode &&
     !ctx.offline &&
     !ctx.batchState?.deferGuildExploration
   ) {

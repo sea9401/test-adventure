@@ -1,7 +1,7 @@
 "use client";
 
 import { farmingSeedReturnChancePct } from "./lifeLevelBonuses";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   CookingPot,
@@ -13,7 +13,6 @@ import {
   Plant,
   PottedPlant,
   Sparkle,
-  X,
 } from "@phosphor-icons/react";
 import { PageShell } from "@/components/ui/PageShell";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
@@ -44,6 +43,7 @@ import { FarmEndgameShopPanel } from "./FarmEndgameShopPanel";
 import { FarmBreedingPanel } from "./FarmBreedingPanel";
 import { TITLES } from "@/adventure/data/titles";
 import { useFarm } from "./useFarm";
+import { useSystemToast } from "./RewardToastProvider";
 import { ProductionJobAdvanceNotice } from "./ProductionJobAdvanceNotice";
 import { LIFE_LEVEL_CAP } from "./lifeLevelProgression";
 import { LifeLevelMilestoneNotice } from "./LifeLevelMilestoneNotice";
@@ -53,7 +53,6 @@ import { ranchBreedNoticeText } from "./RanchLineageRow";
 import { diningXpBonusSuffix } from "./diningXpBonus";
 import { lifePerkUnlocked } from "./lifeMajorRules";
 import {
-  FARM_TOAST_MS,
   ITEM_LABELS,
   formatSeedRewards,
   hasSeedRewards,
@@ -468,11 +467,21 @@ export function AdventurerFarmPanel({
     };
   }, [notice]);
 
+  // 농장 알림도 다른 화면과 같은 공용 알림 자리(휴대폰은 머리 아래, PC는 왼쪽 아래)에 띄운다.
+  const { notify } = useSystemToast();
+  const notifiedToastId = useRef<number | null>(null);
   useEffect(() => {
-    if (!notice) return;
-    const timeoutId = window.setTimeout(clearNotice, FARM_TOAST_MS);
-    return () => window.clearTimeout(timeoutId);
-  }, [clearNotice, notice]);
+    if (!toast || notifiedToastId.current === toast.id) return;
+    notifiedToastId.current = toast.id;
+    // 첫 문장은 제목, 나머지(희귀 수확·씨앗 반환·경험치 등)는 아랫줄로 나눈다.
+    const cut = toast.text.indexOf(". ");
+    notify({
+      title: cut < 0 ? toast.text : toast.text.slice(0, cut + 1),
+      detail: cut < 0 ? "" : toast.text.slice(cut + 2),
+      tone: toast.tone === "ok" ? "success" : "error",
+    });
+    clearNotice();
+  }, [clearNotice, notify, toast]);
 
   return (
     <PageShell spacing="tight">
@@ -703,7 +712,6 @@ export function AdventurerFarmPanel({
           </div>
         )}
       </section>
-      {toast ? <FarmToastMessage toast={toast} onDismiss={clearNotice} /> : null}
     </PageShell>
   );
 }
@@ -821,38 +829,6 @@ function FarmHomeShortcut({
         {status}
       </span>
     </button>
-  );
-}
-
-function FarmToastMessage({
-  toast,
-  onDismiss,
-}: {
-  toast: FarmToast;
-  onDismiss: () => void;
-}) {
-  const ok = toast.tone === "ok";
-  return (
-    <div
-      key={toast.id}
-      role="status"
-      aria-live="polite"
-      className={`fixed bottom-[calc(var(--safe-area-bottom)+1rem+var(--game-bottom-nav,0px))] left-4 z-50 flex max-w-[min(24rem,calc(100vw-2rem))] items-start gap-2 rounded-md border px-4 py-3 text-base font-semibold leading-relaxed shadow-xl sm:left-6 ${
-        ok
-          ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-zinc-950 dark:text-emerald-100"
-          : "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-zinc-950 dark:text-rose-100"
-      }`}
-    >
-      <span className="min-w-0 flex-1">{toast.text}</span>
-      <button
-        type="button"
-        aria-label="알림 닫기"
-        onClick={onDismiss}
-        className="-mr-2 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-md opacity-60 transition hover:bg-black/5 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 dark:hover:bg-white/10"
-      >
-        <X size={17} weight="bold" aria-hidden />
-      </button>
-    </div>
   );
 }
 

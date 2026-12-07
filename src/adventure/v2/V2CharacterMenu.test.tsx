@@ -35,6 +35,11 @@ describe("개척 노드 잠금 표시", () => {
     expect(unexploredLockLabel(100, true)).toBeUndefined();
   });
 
+  it("탐사망을 손볼 수 있는 캐릭터는 100레벨 미만이어도 잠금으로 보이지 않는다", () => {
+    expect(unexploredLockLabel(37, true, true)).toBeUndefined();
+    expect(unexploredLockLabel(37, true, false)).toBe("Lv 100에 열립니다");
+  });
+
   it("잠긴 개척 노드 행에 자물쇠와 해금 조건을 보여 준다", () => {
     const html = renderToStaticMarkup(
       <V2CharacterMenu onAction={() => undefined} unexploredEnabled unexploredLocked="Lv 100에 열립니다" />,

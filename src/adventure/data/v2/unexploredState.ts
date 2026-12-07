@@ -290,6 +290,18 @@ export function canChangeUnexploredNodes(level: number): boolean {
   return Number(level) >= 100;
 }
 
+/**
+ * 탐사망·프리셋을 손볼 수 있는가(건의 #920). 사냥은 여전히 100레벨이 필요하다.
+ * 탐사 포인트를 한 번이라도 얻은 캐릭터는 환생·재전직으로 레벨이 내려가도 미리 바꿔 둘 수 있다.
+ * 성소 입장(`canEnterSanctuary`)과 같은 기준이다.
+ */
+export function canEditUnexploredNodes(
+  level: number,
+  save: Pick<UnexploredSave, "xpPoints">,
+): boolean {
+  return canChangeUnexploredNodes(level) || save.xpPoints >= 1;
+}
+
 export function canUseUnexplored(
   level: number,
   save: UnexploredSave,

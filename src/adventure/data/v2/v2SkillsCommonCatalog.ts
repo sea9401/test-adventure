@@ -2993,7 +2993,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_blackmoon_dominion: {
     id: "v2c_blackmoon_dominion", name: "흑월지배", stat: "luk", category: "passive", tier: 3,
-    description: "달빛조차 숨기는 보법. 행운을 공격력과 속도로 바꾸고, 치명타 한계를 넘어 급소를 파고든다.",
+    description: "달빛조차 숨기는 보법. 행운을 공격력·마법 공격력과 속도로 바꾸고, 치명타 한계를 넘어 급소를 파고든다.",
     detail: {
       mechanics: ["회피가 성공하면 다음 직접 피해 스킬에 사용할 치명타 보장을 준비한다."],
       limitations: ["준비된 효과는 실제로 직접 피해를 준 다음 액티브 스킬에서만 소비된다."],

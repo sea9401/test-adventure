@@ -16,6 +16,7 @@ import {
   SURFACE_INSET,
 } from "@/components/ui/surfaces";
 import { LIFE_FESTIVAL_DELIVERY_TIMES_MAX } from "@/adventure/data/v2/lifeFestival";
+import { cookingQualityName } from "./cooking/foodShared";
 import {
   defaultDishSelection,
   lifeFestivalErrorLabel,
@@ -46,6 +47,17 @@ async function postFestival(body: Record<string, unknown>): Promise<PostResult> 
   } catch {
     return { ok: false };
   }
+}
+
+/**
+ * 요리 이름 끝의 괄호(등급·원조·전문)를 떼어 낸다. 이름 줄은 좁은 창에서 잘리므로
+ * 같은 요리의 등급을 가르는 정보는 잘리지 않는 아랫줄에 둔다.
+ */
+function splitDishName(option: LifeFestivalDishOptionView): { name: string; tags: string } {
+  const match = /^(.*) \(([^()]*)\)$/.exec(option.name);
+  return match
+    ? { name: match[1], tags: match[2] }
+    : { name: option.name, tags: cookingQualityName(option.quality) };
 }
 
 function formatNumber(value: number): string {
@@ -340,12 +352,13 @@ function DishPicker({
         <ul className="mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto">
           {options.map((option) => {
             const selected = selection[option.foodId] ?? 0;
+            const dish = splitDishName(option);
             return (
               <li key={option.foodId} className={`${SURFACE_INSET} flex items-center gap-2 p-2`}>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{option.name}</p>
+                  <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{dish.name}</p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    {option.tier}등급 · 보유 {formatNumber(option.count)}
+                    {dish.tags} · {option.tier}등급 · 보유 {formatNumber(option.count)}
                   </p>
                 </div>
                 <Button

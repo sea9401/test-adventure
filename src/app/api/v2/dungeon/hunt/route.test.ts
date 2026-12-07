@@ -1,16 +1,24 @@
 // Run the real route, combat, drops and save aggregation over an in-memory I/O boundary.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodexMasteryGameplayEvent } from "@/lib/server/codexMasteryGameplay";
-const { store, codexEvents, observedShape } = vi.hoisted(() => ({
+const { store, codexEvents, observedShape, explorationProgress } = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
   codexEvents: [] as CodexMasteryGameplayEvent[],
   observedShape: vi.fn(),
+  explorationProgress: vi.fn(),
 }));
 
 vi.mock("@/lib/server/ensureUser", () => ({ ensureUser: async () => "u-specialty" }));
 vi.mock("@/lib/server/v2EnsureSoloGuild", () => ({ getGuildId: async () => null }));
 vi.mock("@/lib/server/requestShapeObserver", () => ({
   observeRequestShapeSoon: observedShape, noteRejectedClaimSoon: () => {},
+}));
+vi.mock("@/lib/server/guildExplorationWeekly", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/server/guildExplorationWeekly")>(),
+  incrementGuildExplorationProgressForUser: async (_tx: unknown, _uid: string, metric: string, count: number) => {
+    explorationProgress(metric, count);
+    return null;
+  },
 }));
 vi.mock("@/lib/server/serverFeed", () => ({
   insertFeedEntry: async () => {}, resolveUserDisplayName: async () => "모험가",
@@ -145,6 +153,41 @@ describe("미개척지 특화 장비 지급 (#702)", () => {
     const copies = after.owned.filter(item => item.id === "v2_unexplored_iron_line_armor");
     expect(copies).toHaveLength(2);
     expect(new Set(copies.map(item => item.iid)).size).toBe(2);
+  });
+});
+
+describe("길드 탐사 의뢰 사냥 승리 집계 (#919)", () => {
+  beforeEach(() => {
+    // 미개척지는 Lv.100 캐릭터만 들어간다. 일반 사냥 결과에는 영향이 없다.
+    store.set("character.v2", {
+      ...(store.get("character.v2") as Record<string, unknown>),
+      level: 100,
+      unexplored: { selectedNodeIds: ["start"] },
+    });
+    store.set("proficiency.v2", {
+      groups: { warrior: { tier: 4, points: 0, cumLevel: 100 } },
+      grown: { str: 50_000, vit: 50_000, dex: 50_000, luk: 50_000 },
+    });
+  });
+
+  it.each([
+    ["일반 사냥", { floor: 80 }],
+    ["미개척지 사냥", { mode: "unexplored" }],
+  ] as const)("%s 한 판 승리는 사냥 승리와 49층 이상 사냥 승리에 1회씩 더한다", async (_label, body) => {
+    explorationProgress.mockClear();
+    const response = await hunt(body);
+    expect(response.result).toMatchObject({ won: true });
+    expect(explorationProgress.mock.calls).toEqual([["huntWins", 1], ["deepHuntWins", 1]]);
+  });
+
+  it.each([
+    ["일반 사냥", { floor: 80 }],
+    ["미개척지 사냥", { mode: "unexplored" }],
+  ] as const)("%s 묶음은 이긴 판수만큼 한 번에 더한다", async (_label, body) => {
+    explorationProgress.mockClear();
+    const response = await hunt({ ...body, count: 3 });
+    expect(response.batch).toMatchObject({ completed: 3, wins: 3 });
+    expect(explorationProgress.mock.calls).toEqual([["huntWins", 3], ["deepHuntWins", 3]]);
   });
 });
 

@@ -45,7 +45,8 @@ describe("life requests route", () => {
     expect(response.status).toBe(200);
     expect(json.daily).toHaveLength(12);
     expect(json.weekly).toHaveLength(2);
-    expect(json.chain).toHaveLength(3);
+    expect(json.chain).toHaveLength(15);
+    expect(json.chain.every((entry: { chainClosed: boolean }) => entry.chainClosed === false)).toBe(true);
     expect(json.special).toHaveLength(5);
     expect(json.gradeProgress.currentGrade).toBe("normal");
     expect(json.requesterProgress).toHaveLength(5);
@@ -107,6 +108,30 @@ describe("life requests route", () => {
     const completed = await post({ requestId: first.id, scope: "chain" });
     expect(completed.status).toBe(200);
     expect(store.get(LIFE_REQUESTS_SAVE_KEY)).toMatchObject({ chain: { completedIds: [first.id] }, stats: { chainDeliveries: 1 } });
+  });
+
+  it("closes the other chain bundles after the first stage of one bundle is delivered", async () => {
+    const state = emptyLifeRequestsState("2026-08-06", "2026-08-03");
+    store.set(LIFE_REQUESTS_SAVE_KEY, { ...state, stats: { ...state.stats, totalDeliveries: 10 } });
+    const board = await (await GET(new Request("http://test.local/api/v2/life-requests"))).json();
+    type ChainEntry = { id: string; itemId: string; itemKind: string; quantity: number; requesterId: string; chainStage: number; chainBundleId: string; chainClosed: boolean };
+    const chain = board.chain as ChainEntry[];
+    const chosen = chain.find((entry) => entry.requesterId === "innkeeper" && entry.chainStage === 1)!;
+    const other = chain.find((entry) => entry.requesterId === "carpenter" && entry.chainStage === 1)!;
+    expect(chosen.itemKind).toBe("material");
+    store.set("character.v2", { materials: { [chosen.itemId]: chosen.quantity, [other.itemId]: other.quantity } });
+
+    const delivered = await post({ requestId: chosen.id, scope: "chain" });
+    expect(delivered.status).toBe(200);
+    const after = await delivered.json();
+    for (const entry of after.chain as ChainEntry[]) {
+      expect(entry.chainClosed).toBe(entry.chainBundleId !== chosen.chainBundleId);
+    }
+    expect(store.get(LIFE_REQUESTS_SAVE_KEY)).toMatchObject({ requesterTrust: { innkeeper: 2, carpenter: 0 } });
+
+    const blocked = await post({ requestId: other.id, scope: "chain" });
+    expect(blocked.status).toBe(400);
+    expect(await blocked.json()).toMatchObject({ error: "chain_closed" });
   });
 
   it("allows five daily rerolls and rejects the sixth", async () => {

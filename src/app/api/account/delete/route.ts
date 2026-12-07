@@ -1,4 +1,5 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { after } from "next/server";
 import { signOut } from "@/auth";
 import { normalizeProfileImageUserId } from "@/adventure/profile/avatars";
 import { db } from "@/db";
@@ -48,8 +49,18 @@ import {
 //
 // DB 삭제가 성공하면 같은 응답에서 Auth.js 세션 쿠키도 만료한다. 클라이언트의 후속
 // signOut() 성공 여부에 계정 삭제의 완결성을 의존하지 않는다.
+//
+// 이 트랜잭션은 거래 기록에 얽힌 다른 계정의 users 행까지 잠근다. 그래서 오래 걸리면
+// 그 계정들의 요청이 전부 멈춘다(2026-12-07: 한 탈퇴가 30초씩 17번 실패하며 44명을 막음).
+// 두 가지로 막는다.
+//   1. economy_events 는 users 외래 키가 없어 삭제 문장이 건드리지 않는다. user_id 익명화는
+//      같은 트랜잭션에서 큐에 남기고, 응답을 보낸 뒤 나눠서 처리한다.
+//   2. 트랜잭션의 문장 시간 제한을 짧게 걸어, 그래도 느려지면 잠금을 오래 쥐지 않고 실패한다.
 const FALLBACK_PHRASE = "탈퇴";
 const MAX_TRADE_EXPOSURE_ATTEMPTS = 3;
+// 다른 요청의 query_timeout(15초)보다 짧아야 잠긴 계정의 요청이 오류 없이 이어진다.
+const DELETE_STATEMENT_TIMEOUT_MS = 10_000;
+const ECONOMY_ANONYMIZATION_KIND: StorageDeletionKind = "economy_events_user";
 
 type StorageDeletionTarget = {
   kind: StorageDeletionKind;
@@ -73,6 +84,31 @@ async function processQueuedStorageSafely(ids: number[]) {
     await sendOpsAlert("[ops] 회원 탈퇴 외부 파일 삭제 큐 처리 실패", {
       alertType: "privacy.storage_deletion_queue_failed",
       eventType: "privacy.storage_deletion.queue_failed",
+      queueIds: ids,
+      error: error instanceof Error ? error.message : "unknown_error",
+    });
+  }
+}
+
+// 수십만 행을 고쳐 쓸 수 있어 응답을 기다리게 하지 않는다. 여기서 끝내지 못해도 큐에
+// 남아 있으므로 ops-retention 크론이 이어서 처리한다.
+async function anonymizeQueuedEconomyEventsSafely(ids: number[]) {
+  if (ids.length === 0) return;
+  try {
+    const result = await processStorageDeletionQueue({ ids });
+    if (result.failed > 0) {
+      await sendOpsAlert("[ops] 회원 탈퇴 경제 기록 익명화 재시도 대기", {
+        alertType: "privacy.economy_anonymization_retry_pending",
+        eventType: "privacy.economy_anonymization.retry_pending",
+        failed: result.failed,
+        queueIds: ids,
+      });
+    }
+  } catch (error) {
+    console.error("account economy anonymization processing failed", error);
+    await sendOpsAlert("[ops] 회원 탈퇴 경제 기록 익명화 큐 처리 실패", {
+      alertType: "privacy.economy_anonymization_queue_failed",
+      eventType: "privacy.economy_anonymization.queue_failed",
       queueIds: ids,
       error: error instanceof Error ? error.message : "unknown_error",
     });
@@ -129,7 +165,48 @@ export async function POST(req: Request) {
     return new Response("confirmation mismatch", { status: 400 });
   }
 
-  const queuedIds = await transactionWithBoundedExposureRetry(async (tx) => {
+  let queued: Array<{ id: number; kind: string }>;
+  try {
+    queued = await deleteAccountInTransaction(userId);
+  } catch (error) {
+    // 탈퇴 요청이 처리되지 못한 채 남는 일을 운영자가 모르고 지나가지 않게 한다.
+    await sendOpsAlert("[ops] 회원 탈퇴 처리 실패", {
+      alertType: "privacy.account_deletion_failed",
+      eventType: "privacy.account_deletion.failed",
+      userId,
+      error: error instanceof Error ? error.message : "unknown_error",
+      // drizzle 은 실패한 쿼리로 감싸서 던진다. 시간 초과 같은 실제 원인은 cause 에 있다.
+      cause:
+        error instanceof Error && error.cause instanceof Error
+          ? error.cause.message
+          : undefined,
+    });
+    throw error;
+  }
+
+  await processQueuedStorageSafely(
+    queued
+      .filter((row) => row.kind !== ECONOMY_ANONYMIZATION_KIND)
+      .map((row) => row.id),
+  );
+  const economyQueueIds = queued
+    .filter((row) => row.kind === ECONOMY_ANONYMIZATION_KIND)
+    .map((row) => row.id);
+  if (economyQueueIds.length > 0) {
+    after(() => anonymizeQueuedEconomyEventsSafely(economyQueueIds));
+  }
+  await signOut({ redirect: false });
+
+  return Response.json({ ok: true });
+}
+
+function deleteAccountInTransaction(
+  userId: string,
+): Promise<Array<{ id: number; kind: string }>> {
+  return transactionWithBoundedExposureRetry(async (tx) => {
+    await tx.execute(
+      sql.raw(`set local statement_timeout = ${DELETE_STATEMENT_TIMEOUT_MS}`),
+    );
     const now = new Date();
     // Account deletion is an allowed escape path. It acquires the same full
     // participant/user and asset lock set as sanctions, but never treats a
@@ -193,14 +270,15 @@ export async function POST(req: Request) {
       }
     }
 
-    const queued =
-      deletionTargets.length > 0
-        ? await tx
-            .insert(storageDeletionQueue)
-            .values(deletionTargets)
-            .onConflictDoNothing()
-            .returning({ id: storageDeletionQueue.id })
-        : [];
+    deletionTargets.push({ kind: ECONOMY_ANONYMIZATION_KIND, target: userId });
+    const queued = await tx
+      .insert(storageDeletionQueue)
+      .values(deletionTargets)
+      .onConflictDoNothing()
+      .returning({
+        id: storageDeletionQueue.id,
+        kind: storageDeletionQueue.kind,
+      });
     // 안전 신고는 운영 감사 기간 동안 보존하되 탈퇴자 식별값과 표시 이름은 익명화한다.
     await tx
       .update(ugcReports)
@@ -217,11 +295,6 @@ export async function POST(req: Request) {
       .where(eq(cookingFirstDiscoveries.userId, userId));
     await preserveReferralBeforeUserDeletion(tx, userId);
     await tx.delete(users).where(eq(users.id, userId));
-    return queued.map((row) => row.id);
+    return queued;
   });
-
-  await processQueuedStorageSafely(queuedIds);
-  await signOut({ redirect: false });
-
-  return Response.json({ ok: true });
 }

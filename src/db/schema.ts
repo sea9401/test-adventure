@@ -895,7 +895,8 @@ export const ugcPolicyConsents = pgTable(
 
 // R2 객체 삭제 재시도 큐. 회원 탈퇴처럼 DB 행이 먼저 사라지는 흐름에서 외부 저장소가
 // 일시 실패해도 삭제 대상을 잃지 않도록, 같은 트랜잭션에 target 을 남긴다.
-// kind 별 target: profile_user=user UUID, feedback_image=객체 키, guild=길드 id 문자열.
+// kind 별 target: profile_user=user UUID, feedback_image=객체 키, guild=길드 id 문자열,
+// economy_events_user=탈퇴한 user UUID(외부 저장소가 아니라 economy_events 익명화 작업).
 export const storageDeletionQueue = pgTable(
   "storage_deletion_queue",
   {
@@ -920,7 +921,7 @@ export const storageDeletionQueue = pgTable(
     index("storage_deletion_queue_next_attempt_idx").on(t.nextAttemptAt),
     check(
       "storage_deletion_queue_kind_check",
-      sql`${t.kind} in ('profile_user', 'feedback_image', 'guild')`,
+      sql`${t.kind} in ('profile_user', 'feedback_image', 'guild', 'economy_events_user')`,
     ),
   ],
 );
@@ -2765,7 +2766,12 @@ export const economyEvents = pgTable(
   "economy_events",
   {
     id: serial("id").primaryKey(),
-    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    // users 외래 키를 걸지 않는다. 오래 플레이한 계정은 이 표에 수십만 행이 쌓여서,
+    // ON DELETE SET NULL 이 걸려 있으면 회원 탈퇴의 users 삭제 한 문장이 그 행을 전부
+    // 고쳐 쓰느라 끝나지 않고 그동안 잡은 잠금으로 다른 계정의 요청까지 막는다
+    // (2026-12-07 장애). 탈퇴 뒤 익명화는 storage_deletion_queue 의
+    // economy_events_user 작업이 커밋 후에 나눠서 처리한다.
+    userId: text("user_id"),
     counterpartyUserId: text("counterparty_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -2783,6 +2789,11 @@ export const economyEvents = pgTable(
     index("economy_events_user_created_idx").on(t.userId, sql`${t.id} DESC`),
     index("economy_events_type_created_idx").on(t.eventType, sql`${t.id} DESC`),
     index("economy_events_item_created_idx").on(t.itemKind, t.itemId, sql`${t.id} DESC`),
+    // 거래 상대 참조는 값이 있는 행이 극히 적다. 탈퇴 때 ON DELETE SET NULL 이 표 전체를
+    // 훑지 않도록 값이 있는 행만 색인한다.
+    index("economy_events_counterparty_idx")
+      .on(t.counterpartyUserId)
+      .where(sql`${t.counterpartyUserId} is not null`),
   ],
 );
 

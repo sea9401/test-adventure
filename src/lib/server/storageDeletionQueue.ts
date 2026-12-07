@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { storageDeletionQueue } from "@/db/schema";
+import { anonymizeEconomyEventsForDeletedUser } from "@/lib/server/economyEventAnonymization";
 import { deleteFeedbackImage } from "@/lib/server/feedbackImageStorage";
 import { deleteGuildEmblemImagesForGuild } from "@/lib/server/guildEmblemStorage";
 import { deleteProfileImagesForUser } from "@/lib/server/profileImageStorage";
@@ -10,7 +11,10 @@ import { deleteProfileImagesForUser } from "@/lib/server/profileImageStorage";
 export type StorageDeletionKind =
   | "profile_user"
   | "feedback_image"
-  | "guild";
+  | "guild"
+  // 외부 저장소는 아니지만 "탈퇴 커밋 뒤에 반드시 끝내야 하는 정리"라는 성격이 같아
+  // 같은 큐와 재시도 규칙을 쓴다. target 은 탈퇴한 user UUID.
+  | "economy_events_user";
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;
@@ -47,6 +51,9 @@ async function deleteTarget(kind: string, target: string): Promise<number> {
   }
   if (kind === "guild") {
     return deleteGuildEmblemImagesForGuild(Number(target));
+  }
+  if (kind === "economy_events_user") {
+    return anonymizeEconomyEventsForDeletedUser(target);
   }
   throw new Error("unsupported_storage_deletion_kind");
 }

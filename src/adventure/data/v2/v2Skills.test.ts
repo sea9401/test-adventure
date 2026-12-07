@@ -246,7 +246,7 @@ describe("흑월지배 회피 연계 패시브", () => {
       "행운 ×0.75만큼 속도 증가",
     );
     expect(describeV2Skill(V2_SKILLS.v2c_blackmoon_dominion)).toContain(
-      "행운 ×0.95만큼 공격력 증가",
+      "행운 ×0.95만큼 공격력·마법 공격력 증가",
     );
   });
 });

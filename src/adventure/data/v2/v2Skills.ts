@@ -269,7 +269,7 @@ export type V2PassiveSkillEffect = {
   spdToAtkMaxPct?: number;
   /** 흑월지배 — 행운 1당 속도 가산 계수. 순수 LUK 암살 계보의 행동 빈도를 복구한다. */
   spdPerLukCoef?: number;
-  /** 흑월지배 — 행운 1당 물리 공격력 가산 계수. */
+  /** 흑월지배 — 행운 1당 공격력·마법 공격력 가산 계수(두 공격력에 같은 양). */
   atkPerLukCoef?: number;
   /** 치명 한계 확장 — 치명 오버플로(75% 초과 크리뎀)를 평타뿐 아니라 스킬에도 적용. */
   skillCritOverflow?: boolean;
@@ -2683,7 +2683,7 @@ function describePassive(p: V2PassiveSkillEffect): string[] {
   if (p.spdPerLukCoef)
     chips.push(`행운 ×${p.spdPerLukCoef}만큼 속도 증가`);
   if (p.atkPerLukCoef)
-    chips.push(`행운 ×${p.atkPerLukCoef}만큼 공격력 증가`);
+    chips.push(`행운 ×${p.atkPerLukCoef}만큼 공격력·마법 공격력 증가`);
   if (p.skillCritOverflow)
     chips.push(`치명타 한계(75%) 초과 보너스를 스킬에도 적용`);
   if (p.skillCritDmgPct)

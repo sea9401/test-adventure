@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { Star } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 import { cookingQualityName, type CookingQuality } from "./cooking/foodShared";
+import { favoritesFirst, useStoredFavoriteIds } from "./favoriteIds";
 import { ItemSearchInput } from "./ItemSearchInput";
 import {
+  PEDDLER_CARGO_FAVORITES_KEY,
   filterPeddlerCargo,
   peddlerCargoDishQualities,
   peddlerCargoPayload,
@@ -75,7 +78,13 @@ export function PeddlerCargoPicker({
   // 품질이 두 가지 이상일 때만 고르게 한다. 요리가 안 보이는 계열을 고른 동안에는 숨긴다.
   const qualities = peddlerCargoDishQualities(cargo);
   const showQuality = qualities.length > 1 && (group === "all" || group === "dish");
-  const visible = filterPeddlerCargo(cargo, { group, quality: showQuality ? quality : "all", query });
+  const { favoriteIds, toggleFavorite } = useStoredFavoriteIds(PEDDLER_CARGO_FAVORITES_KEY);
+  // 즐겨찾기한 품목을 목록 맨 위로 모은다(건의 #920).
+  const visible = favoritesFirst(
+    filterPeddlerCargo(cargo, { group, quality: showQuality ? quality : "all", query }),
+    favoriteIds,
+    (item) => item.id,
+  );
   const setQuantity = (item: PeddlerCargoView, quantity: number) =>
     setSelection((current) => ({
       ...current,
@@ -173,6 +182,17 @@ export function PeddlerCargoPicker({
             <ul className="max-h-80 divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-800">
               {visible.map((item) => (
                 <li key={item.id} className="flex items-center gap-2 py-2">
+                  <button
+                    type="button"
+                    aria-label={`${item.name} 즐겨찾기`}
+                    aria-pressed={favoriteIds.has(item.id)}
+                    onClick={() => toggleFavorite(item.id)}
+                    className={`flex h-10 w-8 shrink-0 items-center justify-center ${
+                      favoriteIds.has(item.id) ? "text-amber-500" : "text-zinc-400 hover:text-amber-500"
+                    }`}
+                  >
+                    <Star size={16} weight={favoriteIds.has(item.id) ? "fill" : "regular"} aria-hidden />
+                  </button>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                       {item.name}

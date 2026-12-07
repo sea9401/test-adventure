@@ -395,8 +395,11 @@ export function LifeWorkshopProcessingRecipeCard({
   return (
     <div className={`${SURFACE_INSET} flex flex-col gap-3 p-3 sm:flex-row sm:items-center`}>
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-semibold">
-          {outputName} {recipe.outputAmount}개
+        <div className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+          <span>{outputName} {recipe.outputAmount}개</span>
+          <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+            {(materials[recipe.outputId] ?? 0).toLocaleString("ko-KR")}개 보유
+          </span>
         </div>
         <label className="mt-2 flex items-center gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
           <span className="shrink-0">재료</span>
@@ -414,7 +417,7 @@ export function LifeWorkshopProcessingRecipeCard({
           </select>
         </label>
         <div className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-          필요 Lv.{recipe.requiredLevel} · 보유 {materials[recipe.inputId] ?? 0}개
+          필요 Lv.{recipe.requiredLevel} · 재료 보유 {(materials[recipe.inputId] ?? 0).toLocaleString("ko-KR")}개
         </div>
       </div>
       <LifeWorkshopQuantityControls
@@ -1004,7 +1007,9 @@ export function LifeWorkshopView({
           <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
             제작한 보조품을 활동별로 하나씩 활성화합니다. 효과가 적용되는 등급에서
             성공한 행동에만 남은 횟수가 줄며, 사용을 끄면 소모되지 않습니다. 다른
-            등급으로 변경해도 기존 보조품의 남은 횟수는 보관됩니다.
+            등급으로 변경해도 기존 보조품의 남은 횟수는 보관됩니다. 켜 둔 보조품과
+            등급이 다른 곳에서 벌목·채광을 시작하면, 그 등급에 맞는 보조품을 갖고 있을
+            때 자동으로 바꿔 씁니다.
           </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {(["woodcutting", "mining", "fishing"] as const).map((activity) => {
@@ -1039,6 +1044,9 @@ export function LifeWorkshopView({
                             <div className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                               남은 성공 {active.remainingUses.toLocaleString()}회 ·{" "}
                               {active.enabled ? "사용 중" : "일시 정지"}
+                              <span className="block font-normal text-zinc-500 dark:text-zinc-400">
+                                여분 {(data.state.crafting.balances[active.itemId] ?? 0).toLocaleString()}개 보유
+                              </span>
                             </div>
                           </div>
                         </div>

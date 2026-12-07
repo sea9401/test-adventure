@@ -69,6 +69,13 @@ export function CookingSignaturePanel({ data, busy, mutate }: {
         <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
           걸작 요리 1개와 명장 산물 1개로 효과가 더 크고 {SIGNATURE_HOURS}시간 지속되는 명장 요리를 만듭니다.
         </p>
+        {data.signature.unlocked && (
+          <p data-testid="signature-products" className="mt-1 text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+            보유한 명장 산물: {LIFE_MAJOR_PRODUCTS.farming.name}{" "}
+            {data.signature.products.crop.toLocaleString("ko-KR")}개 · {LIFE_MAJOR_PRODUCTS.fishing.name}{" "}
+            {data.signature.products.catch.toLocaleString("ko-KR")}개
+          </p>
+        )}
       </div>
       {!data.signature.unlocked ? (
         <EmptyState
@@ -94,7 +101,7 @@ export function CookingSignaturePanel({ data, busy, mutate }: {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{food.name}</p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    보유 {count}개 · {product.name} 1개 필요 · 보유 {heldProduct}
+                    걸작 {count}개 보유 · {product.name} 1개 사용 ({heldProduct}개 보유)
                   </p>
                   <p data-testid="signature-before" className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
                     <span className="font-semibold">지금</span> {preview.before} · {preview.beforeHours}시간

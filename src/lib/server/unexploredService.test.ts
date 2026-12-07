@@ -42,9 +42,31 @@ describe("unexplored service", () => {
     expect(snapshot.encounterShares).toEqual([{ kind: "base", share: 100 }]);
   });
 
+  // 건의 #920 — 환생·재전직으로 100레벨 아래로 내려가도 탐사망과 프리셋은 미리 손볼 수 있다.
+  it("탐사 포인트를 얻은 적이 있으면 100레벨 미만에서도 탐사망을 바꾼다", () => {
+    const low = character({
+      level: 37,
+      unexplored: parseUnexploredSave({ xpPoints: 3, selectedNodeIds: ["start"] }),
+    });
+    expect(unexploredSnapshot(low)).toMatchObject({
+      eligible: false,
+      canEdit: true,
+      earnedPoints: 3,
+    });
+    const activated = applyUnexploredMutation(low, {
+      action: "activate",
+      nodeId: "inner-0-0",
+    });
+    expect(activated).toMatchObject({ ok: true });
+
+    const fresh = character({ level: 37, unexplored: parseUnexploredSave({}) });
+    expect(unexploredSnapshot(fresh)).toMatchObject({ eligible: false, canEdit: false });
+    expect(unexploredSnapshot(character())).toMatchObject({ eligible: true, canEdit: true });
+  });
+
   it("rejects low level, unknown, non-adjacent and point-starved activation", () => {
     expect(
-      applyUnexploredMutation(character({ level: 99 }), {
+      applyUnexploredMutation(character({ level: 99, unexplored: parseUnexploredSave({}) }), {
         action: "activate",
         nodeId: "start",
       }),
@@ -251,7 +273,7 @@ describe("unexplored service", () => {
       }), { action: "difficulty_order", nodeId: "inner-0-0", placement: "last" }),
     ).toMatchObject({ ok: false, error: "not_difficulty_node" });
     expect(
-      applyUnexploredMutation(character({ level: 99 }), {
+      applyUnexploredMutation(character({ level: 99, unexplored: parseUnexploredSave({}) }), {
         action: "difficulty_order",
         nodeId: lastId,
         placement: "first",
@@ -314,7 +336,7 @@ describe("unexplored service", () => {
       ).toEqual({ ok: false, error: "invalid_difficulty_cap" });
     }
     expect(
-      applyUnexploredMutation(character({ level: 99 }), {
+      applyUnexploredMutation(character({ level: 99, unexplored: parseUnexploredSave({}) }), {
         action: "difficulty_cap",
         cap: 120,
       }),

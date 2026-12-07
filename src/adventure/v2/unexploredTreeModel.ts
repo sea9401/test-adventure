@@ -33,9 +33,19 @@ const UNEXPLORED_EDGE_ROUTES = UNEXPLORED_EDGES.map(([left, right]) =>
   ),
 );
 
+/** 응답에 canEdit이 없던 때의 화면도 깨지지 않게 eligible로 대신한다. */
+export function unexploredCanEdit(
+  snapshot: Pick<UnexploredClientSnapshot, "eligible" | "canEdit">,
+): boolean {
+  return snapshot.canEdit ?? snapshot.eligible;
+}
+
 export type UnexploredClientSnapshot = {
   level: number;
+  /** 미개척지 사냥에 들어갈 수 있는가(100레벨). */
   eligible: boolean;
+  /** 탐사망·프리셋을 바꿀 수 있는가. 탐사 포인트를 얻은 적이 있으면 100레벨 미만에서도 참이다. */
+  canEdit?: boolean;
   earnedPoints: number;
   spentPoints: number;
   explorationXp: number;
@@ -237,7 +247,7 @@ export function buildUnexploredTreeModel(
   let plan: UnexploredTreePlan | null = null;
   if (selectedNodeId && !(active.has(selectedNodeId) && selectedNodeId === "start")) {
     const action = active.has(selectedNodeId) ? "refund" : "activate";
-    if (!snapshot.eligible) {
+    if (!unexploredCanEdit(snapshot)) {
       plan = { action, nodeIds: [], error: "level_required" };
     } else {
       const result = action === "activate"
@@ -265,7 +275,7 @@ export function buildUnexploredTreeModel(
   const nodes: UnexploredTreeNodeModel[] = UNEXPLORED_NODES.map((node) => {
     const activationError = active.has(node.id)
       ? null
-      : !snapshot.eligible
+      : !unexploredCanEdit(snapshot)
         ? "level_required"
         : unexploredActivationError(
             snapshot.selectedNodeIds,

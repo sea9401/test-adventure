@@ -21,6 +21,7 @@ import {
 } from "@/adventure/data/v2/unexploredTree";
 import {
   canChangeUnexploredNodes,
+  canEditUnexploredNodes,
   isUnexploredPresetIndex,
   parseUnexploredSave,
   unexploredDifficultyCap,
@@ -104,6 +105,8 @@ export function unexploredSnapshot(character: UnexploredCharacterSave) {
   return {
     level,
     eligible: canChangeUnexploredNodes(level),
+    // 사냥은 100레벨부터지만 탐사망·프리셋 편집은 탐사 포인트를 얻은 적이 있으면 열어 둔다.
+    canEdit: canEditUnexploredNodes(level, save),
     earnedPoints: unexploredEarnedPoints(level, save),
     spentPoints: save.selectedNodeIds.length,
     explorationXp: save.explorationXp,
@@ -187,10 +190,10 @@ export function applyUnexploredMutation(
   | ReturnType<typeof successfulMutation>
   | { ok: false; error: UnexploredMutationError } {
   const level = normalizedLevel(character.level);
-  if (!canChangeUnexploredNodes(level)) {
+  const save = parseUnexploredSave(character.unexplored);
+  if (!canEditUnexploredNodes(level, save)) {
     return { ok: false, error: "level_required" };
   }
-  const save = parseUnexploredSave(character.unexplored);
 
   // Older clients only know the original first allocation. Never let their
   // delayed edits or reset requests alter another active preset.

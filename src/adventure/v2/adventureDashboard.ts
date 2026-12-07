@@ -83,6 +83,8 @@ export type AdventureDashboardSnapshot = {
   notifications: ReturnType<typeof activityTabDots>;
   /** 생활 명성. 홈의 "생활 한 번에 정산" 편의가 열렸는지 판단한다. */
   lifeRenown?: number;
+  /** 100레벨 미만이어도 미개척지 탐사망·프리셋을 바꿀 수 있는가. 캐릭터 메뉴의 잠금 표시에 쓴다. */
+  unexploredEditable?: boolean;
 };
 
 const WIDGET_IDS = new Set<string>(DEFAULT_ADVENTURE_HOME_WIDGET_ORDER);

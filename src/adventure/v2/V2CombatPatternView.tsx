@@ -762,6 +762,30 @@ export function SkillPatternPicker({
   );
 }
 
+// 조건 종류를 바꿀 때 쓰던 조건을 버리지 않는다(건의 #920).
+// 단일 → AND/OR: 쓰던 조건을 첫 하위 조건으로. AND ↔ OR: 하위 조건 그대로.
+// AND/OR → 단일: 같은 종류의 하위 조건이 있으면 그것을 되살린다.
+export function conditionForKindChange(
+  prev: V2CombatCondition,
+  kind: CondKind,
+): V2CombatCondition {
+  if (kind === prev.kind) return prev;
+  const prevCompound = prev.kind === "all" || prev.kind === "any";
+  if (kind === "all" || kind === "any") {
+    if (prevCompound) return { kind, conditions: prev.conditions };
+    if (prev.kind === "always") return defaultCondition(kind);
+    return {
+      kind,
+      conditions: [prev, { kind: "self_hp", op: "below", pct: 50 }],
+    };
+  }
+  if (prevCompound) {
+    const kept = prev.conditions.find((child) => child.kind === kind);
+    if (kept) return kept;
+  }
+  return defaultCondition(kind);
+}
+
 // kind 변경 시 기본 파라미터.
 function defaultCondition(kind: CondKind): V2CombatCondition {
   switch (kind) {
@@ -1356,7 +1380,9 @@ export function V2CombatPatternView({
                     label="행동 조건 선택"
                     className="w-40"
                     onChange={(kind) =>
-                      update(i, { condition: defaultCondition(kind) })
+                      update(i, {
+                        condition: conditionForKindChange(b.condition, kind),
+                      })
                     }
                   />
                   <ConditionParams

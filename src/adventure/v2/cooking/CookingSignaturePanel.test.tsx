@@ -35,11 +35,25 @@ describe("명장 요리 패널", () => {
     render(<CookingSignaturePanel data={fixture({ crop: 1, catch: 0 })} busy={false} mutate={vi.fn()} />);
     expect(screen.queryByText(`${land.name} (정성작)`)).toBeNull();
     const landRow = screen.getByTestId(`signature-${landId}`);
-    expect(within(landRow).getByText(/명장 작물 1개 필요 · 보유 1/)).toBeTruthy();
+    expect(within(landRow).getByText("걸작 2개 보유 · 명장 작물 1개 사용 (1개 보유)")).toBeTruthy();
     expect((within(landRow).getByRole("button", { name: "명장 요리로" }) as HTMLButtonElement).disabled).toBe(false);
     const seaRow = screen.getByTestId(`signature-${seaId}`);
-    expect(within(seaRow).getByText(/명장 어획 1개 필요 · 보유 0/)).toBeTruthy();
+    expect(within(seaRow).getByText("걸작 1개 보유 · 명장 어획 1개 사용 (0개 보유)")).toBeTruthy();
     expect((within(seaRow).getByRole("button", { name: "명장 요리로" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // 건의 #920 — 걸작이 없어도 명장 산물이 몇 개 남았는지 이 화면에서 본다.
+  it("명장 산물 보유 수를 목록 위에 따로 보여 준다", () => {
+    const data = {
+      ...fixture({ crop: 12, catch: 3 }),
+      cookingFoods: {},
+      cookingFoodDefinitions: {},
+    } as unknown as CookingResponse;
+    render(<CookingSignaturePanel data={data} busy={false} mutate={vi.fn()} />);
+    expect(screen.getByTestId("signature-products").textContent).toBe(
+      "보유한 명장 산물: 명장 작물 12개 · 명장 어획 3개",
+    );
+    expect(screen.getByText("보유한 걸작 요리가 없습니다")).toBeTruthy();
   });
 
   // 건의 #899 — 명장 작물을 쓰기 전에 얼마나 오르는지 볼 수 없었다.

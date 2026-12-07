@@ -418,7 +418,7 @@ export function GuildContent() {
             `길드 금고 ${mission.rewardGold.toLocaleString()}G · 지도 조각 +${mission.rewardMapFragments.toLocaleString()}`,
           ];
         })}
-        caption="협동보스 의뢰는 보상 수령 시점에 최초 1회만 집계되며, GOLD 이하는 탐사 진척으로 인정하지 않습니다."
+        caption="협동보스 의뢰는 보상 수령 시점에 최초 1회만 집계되며, GOLD 이하는 탐사 진척으로 인정하지 않습니다. 사냥 승리 의뢰는 이긴 판마다 1회씩 오르고 미개척지 승리도 포함합니다."
       />
       <Table
         head={["원정", "시설", "시간·비용", "귀환 보상"]}

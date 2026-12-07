@@ -27,4 +27,14 @@ describe("AdventureHomeLayoutSettings", () => {
     );
     expect(lockedHidden).not.toContain("생활 한 번에 정산");
   });
+
+  it("핫타임 줄에는 진행 중일 때만 홈에 나온다는 안내를 붙인다 (#919)", () => {
+    const withoutHotTime = renderToStaticMarkup(<AdventureHomeLayoutSettings {...props} />);
+    expect(withoutHotTime).not.toContain("진행 중일 때만 표시");
+
+    const withHotTime = renderToStaticMarkup(
+      <AdventureHomeLayoutSettings {...props} order={["character_summary", "hot_time", "announcements"]} />,
+    );
+    expect(withHotTime.match(/진행 중일 때만 표시/g)).toHaveLength(1);
+  });
 });

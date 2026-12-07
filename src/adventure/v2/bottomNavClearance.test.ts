@@ -8,7 +8,6 @@ const CLEARANCE = "var(--game-bottom-nav,0px)";
 const BOTTOM_ANCHORED = [
   ["채팅 버튼", "src/components/ChatButton.tsx"],
   ["새 버전 안내", "src/components/VersionCheck.tsx"],
-  ["농장 안내", "src/adventure/v2/AdventurerFarmPanel.tsx"],
   ["낚시 버튼", "src/adventure/v2/FishingView.tsx"],
   ["강화 조작 줄", "src/adventure/v2/V2EnhanceView.tsx"],
   ["위험 해역 조우 조작 줄", "src/adventure/v2/DangerousFishingEncounterPanel.tsx"],
@@ -41,6 +40,13 @@ describe("하단 메뉴 바와 겹치지 않기", () => {
     expect(source).toContain("top-[calc(var(--game-header-height,4rem)+0.5rem)]");
     expect(source).toContain("md:top-auto md:bottom-5");
     expect(source).not.toContain("bottom-[calc(var(--safe-area-bottom)");
+  });
+
+  it("농장 안내는 화면 아래 고정 알림 대신 보상 알림과 같은 자리에 띄운다", () => {
+    // 건의 #919: 농장만 자체 알림을 아래에 띄워 휴대폰에서 다른 화면과 위치가 달랐다.
+    const source = readFileSync("src/adventure/v2/AdventurerFarmPanel.tsx", "utf8");
+    expect(source).toContain("useSystemToast");
+    expect(source).not.toMatch(/fixed bottom-/);
   });
 
   it("바 높이를 더하지 않은 옛 아래 고정 값이 남아 있지 않다", () => {

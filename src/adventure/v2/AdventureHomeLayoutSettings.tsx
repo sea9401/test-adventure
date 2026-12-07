@@ -26,6 +26,11 @@ const WIDGET_LABELS: Record<AdventureHomeWidgetId, string> = {
   ranking_preview: "랭킹",
 };
 
+/** 항상 보이지는 않는 위젯의 표시 조건. 켜 두어도 홈에 없을 수 있다는 것을 목록에서 알려 준다. */
+const WIDGET_NOTES: Partial<Record<AdventureHomeWidgetId, string>> = {
+  hot_time: "진행 중일 때만 표시",
+};
+
 export function AdventureHomeLayoutSettings({
   order,
   hidden,
@@ -112,6 +117,11 @@ export function AdventureHomeLayoutSettings({
                 aria-hidden
               />
               {WIDGET_LABELS[id]}
+              {WIDGET_NOTES[id] ? (
+                <span className="min-w-0 truncate text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                  {WIDGET_NOTES[id]}
+                </span>
+              ) : null}
             </span>
             <Button
               type="button"

@@ -297,6 +297,7 @@ export function PatternChoicePicker<T extends string>({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const selected = options.find((option) => option.value === value);
   const visibleOptions = filterPatternChoiceOptions(options, query);
@@ -318,7 +319,10 @@ export function PatternChoicePicker<T extends string>({
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) close();
+      const target = event.target as Node;
+      // 시트는 body에 그려져 rootRef 밖에 있다. 시트 안을 누른 것은 바깥 누름이 아니다.
+      if (rootRef.current?.contains(target) || sheetRef.current?.contains(target)) return;
+      close();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
@@ -418,34 +422,42 @@ export function PatternChoicePicker<T extends string>({
       </button>
       {open ? (
         <>
-          <div className="fixed inset-0 z-50 flex items-end bg-black/45 sm:hidden">
-            <button
-              type="button"
-              aria-label={`${label} 선택 닫기`}
-              onClick={close}
-              className="absolute inset-0"
-            />
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`${titleId}-mobile`}
-              className={`${SURFACE_CARD} relative z-10 max-h-[78dvh] w-full overflow-y-auto rounded-b-none p-0`}
+          {/* 탭 감싸개가 겹침 순서를 가두면 시트가 하단 메뉴 바 아래로 깔린다. body에 그려 항상 위에 둔다. */}
+          {createPortal(
+            <div
+              ref={sheetRef}
+              data-pattern-choice-sheet
+              className="fixed inset-0 z-[140] flex items-end bg-black/45 sm:hidden"
             >
-              <div className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
-                <h3 id={`${titleId}-mobile`} className="font-semibold">
-                  {label}
-                </h3>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="min-h-9 rounded-md px-2 text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  닫기
-                </button>
-              </div>
-              {choiceList("mobile")}
-            </section>
-          </div>
+              <button
+                type="button"
+                aria-label={`${label} 선택 닫기`}
+                onClick={close}
+                className="absolute inset-0"
+              />
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={`${titleId}-mobile`}
+                className={`${SURFACE_CARD} relative z-10 max-h-[78dvh] w-full overflow-y-auto rounded-b-none p-0 pb-[var(--safe-area-bottom)]`}
+              >
+                <div className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900">
+                  <h3 id={`${titleId}-mobile`} className="font-semibold">
+                    {label}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="min-h-9 rounded-md px-2 text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    닫기
+                  </button>
+                </div>
+                {choiceList("mobile")}
+              </section>
+            </div>,
+            document.body,
+          )}
           <section
             role="dialog"
             aria-label={label}

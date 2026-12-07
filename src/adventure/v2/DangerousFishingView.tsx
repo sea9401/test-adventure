@@ -414,7 +414,13 @@ export function DangerousFishingView({
               ) : null}
               <section className={`${SURFACE_INSET} flex flex-wrap items-center justify-between gap-2 p-3 text-sm`}>
                 <span className="font-bold">{model.catalogs.zones[model.state.voyage.zoneId].name} · {model.catalogs.depths[model.state.voyage.depthId].name}</span>
-                <span>위험도 {model.riskPreview.risk} · 사고 확률 {Math.round(model.riskPreview.accidentChance * 100)}% · 최대 손실 {Math.round(model.riskPreview.maxLossFraction * 100)}%</span>
+                <span>
+                  위험도 {model.riskPreview.risk} ·{" "}
+                  {model.riskPreview.accidentChance > 0 && model.state.voyage.cargo.length === 0
+                    ? "화물이 없어 사고 없음"
+                    : `사고 확률 ${Math.round(model.riskPreview.accidentChance * 100)}%`}{" "}
+                  · 최대 손실 {Math.round(model.riskPreview.maxLossFraction * 100)}%
+                </span>
               </section>
               {realtimeEncounter ? (
                 <div ref={voyageEncounterRef} className="scroll-mt-24">

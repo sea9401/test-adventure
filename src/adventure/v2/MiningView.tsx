@@ -52,6 +52,8 @@ import { diningXpBonusSuffix, type DiningXpBonus } from "./diningXpBonus";
 import { masterProductGainText, type MasterProductGain } from "./masterProductGain";
 import { sharedNetworkLimitMessage } from "./sharedNetworkLimit";
 import { acceptManualInput } from "@/lib/inputTrust";
+import { LifeAidNotice } from "./LifeAidNotice";
+import type { LifeCraftingState } from "./lifeCrafting";
 
 export type MiningLogView = {
   successes: number;
@@ -110,6 +112,8 @@ export type MiningHandlers = {
   activeAutoActivity: AutoGatheringActivity | null;
   /** 채집지 정비 단계. 자동 채집 카드가 느긋한 작업 시간을 보여 줄 때 쓴다. */
   siteUpkeep?: GatheringSiteUpkeepState;
+  /** 켜 둔 생활 보조품. 이번 등급에 적용되는지 보여 주는 데 쓴다. */
+  lifeAids?: LifeCraftingState | null;
   /** 생활 명성. 자동 작업의 "보상 받고 다시 시작" 편의가 열렸는지 판단한다. */
   lifeRenown?: number;
   startAuto: (
@@ -503,6 +507,7 @@ export function MiningView({
   autoLoading,
   activeAutoActivity,
   siteUpkeep,
+  lifeAids,
   lifeRenown = 0,
   startAuto,
   claimAuto,
@@ -751,6 +756,7 @@ export function MiningView({
             {selectedNode.grade}등급 · 성공률 {formatRate(1 - expectedFailureRate)} · 예상{" "}
             {formatDuration(expectedDurationMs)}
           </div>
+          <LifeAidNotice aids={lifeAids} activity="mining" grade={selectedNode.grade} className="mt-1" />
           <Button
             disabled={cooldownRemainingSec > 0 || Boolean(activeAutoActivity)}
             onClick={(event) => acceptManualInput("mining", event) && void startMining()}
@@ -874,6 +880,7 @@ export function MiningView({
             {selectedNode.grade}등급 · 성공률 {formatRate(1 - expectedFailureRate)} · 예상{" "}
             {formatDuration(expectedDurationMs)}
           </div>
+          <LifeAidNotice aids={lifeAids} activity="mining" grade={selectedNode.grade} className="mt-1" />
           <div className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
             성공 시 {selectedMaterial.name} 1개 · XP +{selectedNode.xp}
           </div>

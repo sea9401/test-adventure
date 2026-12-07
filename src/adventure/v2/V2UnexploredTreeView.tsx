@@ -53,6 +53,7 @@ import {
 import type { V2EquipmentId } from "@/adventure/data/v2/v2Equipment";
 import {
   buildUnexploredTreeModel,
+  unexploredCanEdit,
   unexploredDifficultyCapNotice,
   unexploredNodeMatchesSearch,
   type UnexploredClientSnapshot,
@@ -486,6 +487,7 @@ export function V2UnexploredTreeView({
     );
   }
 
+  const canEdit = unexploredCanEdit(snapshot);
   const selected = model.selected;
   const selectedCapNotice = unexploredDifficultyCapNotice(
     model.selectedDifficultyApplication,
@@ -513,7 +515,7 @@ export function V2UnexploredTreeView({
           <Button
             size="xs"
             variant="secondary"
-            disabled={!snapshot.eligible || snapshot.spentPoints <= 1 || busy}
+            disabled={!canEdit || snapshot.spentPoints <= 1 || busy}
             onClick={() => void resetTree()}
           >
             <ArrowClockwise size={15} /> 초기화
@@ -567,7 +569,7 @@ export function V2UnexploredTreeView({
             id="unexplored-difficulty-cap"
             aria-describedby="unexplored-difficulty-cap-hint"
             value={snapshot.difficultyCap}
-            disabled={busy || !snapshot.eligible}
+            disabled={busy || !canEdit}
             onChange={(event) => void mutate({
               action: "difficulty_cap",
               cap: Number(event.target.value),
@@ -590,7 +592,11 @@ export function V2UnexploredTreeView({
       {!snapshot.eligible && (
         <div className={`${SURFACE_CARD} flex items-center gap-3 p-4 text-sm`}>
           <LockKey size={22} className="shrink-0 text-zinc-500" />
-          <span>100레벨 달성 후 다시 입장할 수 있습니다. 기존 탐사 진행도는 유지됩니다.</span>
+          <span>
+            {canEdit
+              ? "미개척지 사냥은 100레벨부터 다시 할 수 있습니다. 탐사망과 프리셋은 지금도 바꿀 수 있습니다."
+              : "100레벨 달성 후 다시 입장할 수 있습니다. 기존 탐사 진행도는 유지됩니다."}
+          </span>
         </div>
       )}
 
@@ -910,7 +916,7 @@ export function V2UnexploredTreeView({
                       fullWidth
                       size="sm"
                       loading={busy}
-                      disabled={!snapshot.eligible}
+                      disabled={!canEdit}
                       onClick={() => void mutate({
                         action: "difficulty_order",
                         nodeId: selected.id,
@@ -928,7 +934,7 @@ export function V2UnexploredTreeView({
                       fullWidth
                       variant="primary"
                       loading={busy}
-                      disabled={!snapshot.eligible}
+                      disabled={!canEdit}
                       onClick={() => void mutate(
                         { action: "activate_path", nodeId: selected.id },
                         model.plan!.nodeIds.length,
@@ -950,7 +956,7 @@ export function V2UnexploredTreeView({
                           fullWidth
                           variant="danger"
                           loading={busy}
-                          disabled={!snapshot.eligible || !canAffordRefund}
+                          disabled={!canEdit || !canAffordRefund}
                           onClick={() => void mutate(
                             { action: "refund_path", nodeId: selected.id },
                             model.plan!.nodeIds.length,

@@ -65,6 +65,15 @@ describe("모험 대시보드 API", () => {
     expect((await (await GET()).json()).lifeRenown).toBe(30);
   });
 
+  it("탐사 포인트를 얻은 캐릭터는 100레벨 미만이어도 탐사망을 바꿀 수 있다고 알려 준다", async () => {
+    mocks.saves = { "character.v2": { class: "warrior", level: 40 } };
+    expect((await (await GET()).json()).unexploredEditable).toBe(false);
+    mocks.saves = { "character.v2": { class: "warrior", level: 40, unexplored: { xpPoints: 2 } } };
+    expect((await (await GET()).json()).unexploredEditable).toBe(true);
+    mocks.saves = { "character.v2": { class: "warrior", level: 100 } };
+    expect((await (await GET()).json()).unexploredEditable).toBe(true);
+  });
+
   it("저장된 비활성 활동을 요약과 알림에서 제외한다", async () => {
     const now = Date.now();
     mocks.saves = {

@@ -231,6 +231,91 @@ export function activateLifeAid(
   };
 }
 
+/**
+ * 켜 둔 보조품이 이번 등급에 맞지 않으면 등급에 맞는 보조품으로 바꾼다(건의 #920).
+ * 보관해 둔 남은 횟수가 있으면 그것부터, 없으면 보유분 하나를 연다. 쓰던 것은 남은 횟수째 보관한다.
+ * 사용을 꺼 두었거나 켜 둔 보조품이 없으면 건드리지 않는다. 의뢰 납품용으로 모아 둔 보조품을
+ * 플레이어 모르게 열지 않기 위해서다.
+ */
+export function switchLifeAidForGrade(
+  state: LifeCraftingState,
+  activity: LifeAidActivity,
+  grade: number,
+): { state: LifeCraftingState; switchedTo: LifeFinishedItemId | null } {
+  const active = state.activeAids[activity];
+  if (!active?.enabled) return { state, switchedTo: null };
+  const applies = (itemId: LifeFinishedItemId) => {
+    const spec = lifeAidSpec(itemId);
+    return (
+      spec?.activity === activity &&
+      grade >= spec.gradeMin &&
+      grade <= spec.gradeMax
+    );
+  };
+  if (applies(active.itemId)) return { state, switchedTo: null };
+  const candidate = [...AID_IDS].find(
+    (itemId) =>
+      applies(itemId) &&
+      ((state.reserveAidUses[itemId] ?? 0) > 0 ||
+        (state.balances[itemId] ?? 0) > 0),
+  );
+  const activated = candidate ? activateLifeAid(state, candidate) : null;
+  return activated
+    ? { state: activated.state, switchedTo: candidate ?? null }
+    : { state, switchedTo: null };
+}
+
+/** 벌목·채광 화면에 내려 주는 보조품 상태. 저장 전체가 아니라 보조품 판정에 필요한 것만 담는다. */
+export type LifeAidClientState = Pick<
+  LifeCraftingState,
+  "activeAids" | "balances" | "reserveAidUses"
+>;
+
+export function lifeAidClientState(state: LifeCraftingState): LifeAidClientState {
+  const balances: LifeAidClientState["balances"] = {};
+  for (const [id, amount] of Object.entries(state.balances)) {
+    const itemId = id as LifeFinishedItemId;
+    if (lifeAidSpec(itemId) && amount) balances[itemId] = amount;
+  }
+  return {
+    activeAids: state.activeAids,
+    balances,
+    reserveAidUses: state.reserveAidUses,
+  };
+}
+
+export type LifeAidGradeStatus =
+  | { kind: "none" }
+  | { kind: "paused"; itemId: LifeFinishedItemId }
+  | { kind: "mismatch"; itemId: LifeFinishedItemId; gradeMin: number; gradeMax: number }
+  | { kind: "applied"; itemId: LifeFinishedItemId; remainingUses: number; spare: number };
+
+/** 벌목·채광 화면에 보여 줄 보조품 상태. 이번 등급에 실제로 적용되는지를 알려 준다. */
+export function lifeAidStatusForGrade(
+  state: LifeCraftingState,
+  activity: LifeAidActivity,
+  grade: number,
+): LifeAidGradeStatus {
+  const active = state.activeAids[activity];
+  const spec = active ? lifeAidSpec(active.itemId) : null;
+  if (!active || !spec) return { kind: "none" };
+  if (!active.enabled) return { kind: "paused", itemId: active.itemId };
+  if (grade < spec.gradeMin || grade > spec.gradeMax) {
+    return {
+      kind: "mismatch",
+      itemId: active.itemId,
+      gradeMin: spec.gradeMin,
+      gradeMax: spec.gradeMax,
+    };
+  }
+  return {
+    kind: "applied",
+    itemId: active.itemId,
+    remainingUses: active.remainingUses,
+    spare: state.balances[active.itemId] ?? 0,
+  };
+}
+
 export function consumeLifeAidUses(
   state: LifeCraftingState,
   activity: LifeAidActivity,

@@ -7,6 +7,8 @@ import {
   emptyLifeCraftingState,
   lifeBlueprintSourceLabel,
   lifeAidSpec,
+  lifeAidStatusForGrade,
+  switchLifeAidForGrade,
   isLifeCraftingRecipeAvailable,
   parseLifeCraftingState,
   recipeMasteryStage,
@@ -329,5 +331,92 @@ describe("life crafting", () => {
     const result = rollHiddenBlueprint(initial, "fishing", 100_000, () => 0);
     expect(result.recipe).toBeNull();
     expect(result.state).toBe(initial);
+  });
+});
+
+// 건의 #920 — 켜 둔 보조품과 등급이 다른 곳에서 일하면 안내 없이 적용이 안 됐다.
+describe("등급에 맞는 보조품으로 자동 전환", () => {
+  const base = () => ({
+    ...emptyLifeCraftingState(),
+    balances: { logging_wedge_advanced: 2 },
+    activeAids: {
+      woodcutting: {
+        itemId: "logging_wedge_basic" as const,
+        remainingUses: 120,
+        enabled: true,
+      },
+    },
+  });
+
+  it("켜 둔 보조품이 등급에 맞으면 그대로 둔다", () => {
+    const state = base();
+    expect(switchLifeAidForGrade(state, "woodcutting", 2)).toEqual({
+      state,
+      switchedTo: null,
+    });
+  });
+
+  it("등급이 다르면 보유한 맞는 보조품을 열고 쓰던 것은 남은 횟수째 보관한다", () => {
+    const result = switchLifeAidForGrade(base(), "woodcutting", 3);
+    expect(result.switchedTo).toBe("logging_wedge_advanced");
+    expect(result.state.activeAids.woodcutting).toEqual({
+      itemId: "logging_wedge_advanced",
+      remainingUses: 800,
+      enabled: true,
+    });
+    expect(result.state.balances.logging_wedge_advanced).toBe(1);
+    expect(result.state.reserveAidUses.logging_wedge_basic).toBe(120);
+  });
+
+  it("보관해 둔 것이 있으면 새것을 열지 않고 그것부터 다시 쓴다", () => {
+    const state = { ...base(), reserveAidUses: { logging_wedge_advanced: 37 } };
+    const result = switchLifeAidForGrade(state, "woodcutting", 4);
+    expect(result.state.activeAids.woodcutting).toMatchObject({
+      itemId: "logging_wedge_advanced",
+      remainingUses: 37,
+    });
+    expect(result.state.balances.logging_wedge_advanced).toBe(2);
+  });
+
+  it("사용을 꺼 두었거나 켜 둔 보조품이 없으면 건드리지 않는다", () => {
+    const paused = base();
+    paused.activeAids.woodcutting.enabled = false;
+    expect(switchLifeAidForGrade(paused, "woodcutting", 3)).toEqual({
+      state: paused,
+      switchedTo: null,
+    });
+    // 의뢰 납품용으로 모아 둔 보조품을 몰래 열지 않는다.
+    const none = { ...base(), activeAids: {} };
+    expect(switchLifeAidForGrade(none, "woodcutting", 3)).toEqual({
+      state: none,
+      switchedTo: null,
+    });
+  });
+
+  it("맞는 보조품이 없으면 그대로 두고 화면에 미적용으로 알린다", () => {
+    const state = base();
+    expect(switchLifeAidForGrade(state, "woodcutting", 5).switchedTo).toBeNull();
+    expect(lifeAidStatusForGrade(state, "woodcutting", 5)).toEqual({
+      kind: "mismatch",
+      itemId: "logging_wedge_basic",
+      gradeMin: 1,
+      gradeMax: 2,
+    });
+  });
+
+  it("화면에 보여 줄 상태를 돌려준다", () => {
+    const state = base();
+    expect(lifeAidStatusForGrade(state, "woodcutting", 1)).toEqual({
+      kind: "applied",
+      itemId: "logging_wedge_basic",
+      remainingUses: 120,
+      spare: 0,
+    });
+    state.activeAids.woodcutting.enabled = false;
+    expect(lifeAidStatusForGrade(state, "woodcutting", 1)).toEqual({
+      kind: "paused",
+      itemId: "logging_wedge_basic",
+    });
+    expect(lifeAidStatusForGrade(state, "mining", 1)).toEqual({ kind: "none" });
   });
 });

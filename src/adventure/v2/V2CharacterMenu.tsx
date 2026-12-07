@@ -37,8 +37,15 @@ export type CharacterAction =
   | { kind: "open-unexplored" };
 
 // 개척 노드는 100레벨부터. 레벨을 읽기 전(기본 1레벨)에는 잠금으로 보이지 않게 한다.
-export function unexploredLockLabel(level: number, loaded: boolean): string | undefined {
-  return loaded && !canChangeUnexploredNodes(level) ? "Lv 100에 열립니다" : undefined;
+// 탐사 포인트를 얻은 적이 있어 탐사망을 손볼 수 있는 캐릭터(editable)는 잠금으로 보이지 않는다.
+export function unexploredLockLabel(
+  level: number,
+  loaded: boolean,
+  editable = false,
+): string | undefined {
+  return loaded && !editable && !canChangeUnexploredNodes(level)
+    ? "Lv 100에 열립니다"
+    : undefined;
 }
 
 export function V2CharacterMenu({

@@ -6,6 +6,7 @@ import {
   type EquipmentCard,
 } from "@/adventure/v2/V2InventoryView";
 import { V2ItemCard, type ItemCardAnchor } from "@/adventure/v2/V2ItemCard";
+import { ItemSearchInput } from "@/adventure/v2/ItemSearchInput";
 import {
   V2_EQUIPMENT,
   type V2Equipment,
@@ -46,10 +47,14 @@ export default function InventoryPreview() {
     anchor: ItemCardAnchor;
   } | null>(null);
 
-  const cards: EquipmentCard[] = sample.map((inst) => ({
-    inst,
-    isEquipped: equipped.has(inst.iid),
-  }));
+  // 검색 칸 QA — 테두리 안쪽 어디를 눌러도 입력이 시작되는지 확인한다.
+  const [search, setSearch] = useState("");
+  const cards: EquipmentCard[] = sample
+    .filter((inst) => V2_EQUIPMENT[inst.id].name.includes(search.trim()))
+    .map((inst) => ({
+      inst,
+      isEquipped: equipped.has(inst.iid),
+    }));
 
   const toggle = (iid: string) =>
     setEquipped((prev) => {
@@ -65,7 +70,8 @@ export default function InventoryPreview() {
         <strong>DEV</strong> · 인벤토리 — 보유 장비 2열 카드 그리드 QA. 카드 탭 →
         상세·장착 팝오버. 표본(유니크·다티어 혼합)이라 실보유와 무관.
       </div>
-      <div className="p-4">
+      <div className="space-y-3 p-4">
+        <ItemSearchInput value={search} onChange={setSearch} label="인벤토리 검색" />
         <EquipmentCardGrid
           cards={cards}
           onOpenCard={(inst, anchor) => setCard({ inst, anchor })}

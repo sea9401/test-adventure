@@ -148,7 +148,7 @@ export function equippedPassiveSummary(
   if (aggregate.atkPerLukCoef) {
     add(
       "atkPerLukCoef",
-      `행운 ×${formatSummaryNumber(aggregate.atkPerLukCoef)} 공격력`,
+      `행운 ×${formatSummaryNumber(aggregate.atkPerLukCoef)} 공격력·마법 공격력`,
     );
   }
   addPositivePct("critPct", "치명타 확률");

@@ -155,12 +155,15 @@ export function derivePlayerCombatV2Pure(
     : 0;
   // 마법 공격력 — 지능 주력 + 정신 보조 + 무기 위력(magicAtk). 정신은 항상 소량 기여하고,
   // 지능보다 높은 부분은 추가 전환해 SPI 주력 빌드에 솔로 공격 수단을 준다.
+  // 흑월지배의 행운 환산은 물리 공격력과 같은 양을 마법 공격력에도 더한다(2026-12-07). 상위 마법 구성도
+  // 흑월지배를 치명·회피 때문에 끼는데 환산분이 물리 공격력에만 들어가 버려지고 있었다.
   const excessSpi = Math.max(0, totalStats.spi - totalStats.int);
   const magicAtk =
     Math.floor(
       totalStats.int * MAGIC_ATK_PER_INT +
         totalStats.spi * MAGIC_ATK_PER_SPI +
-        excessSpi * MAGIC_ATK_PER_EXCESS_SPI,
+        excessSpi * MAGIC_ATK_PER_EXCESS_SPI +
+        totalStats.luk * (input.atkPerLukCoef ?? 0),
     ) +
     equipAcc.magicAtk +
     V2_BASE_COMBAT_BONUS;

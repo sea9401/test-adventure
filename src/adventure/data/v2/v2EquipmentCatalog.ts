@@ -5348,7 +5348,9 @@ const V2_EQUIPMENT_BASE = {
     tier: 16,
     name: "심층 연성지팡이",
     description: "과열 동력핵을 마력로로 바꾸어 소모한 마력을 다시 주문 회로로 밀어 올리는 지팡이.",
-    power: 840,
+    // 2026-12-09 840에서 올림. 평타가 마법 공격력으로 나가면서(건의 #925) 개척자 지팡이와의 위력 차이가
+    // 평타에도 붙어 개척자 기준 비율이 하한 0.95 밑으로 내려갔다. 개척자 지팡이(878)보다는 낮게 둔다.
+    power: 870,
     weight: 0,
     options: { mp: 460, crit: 12, critMult: 50, accuracy: 14 },
     weaponType: "staff",

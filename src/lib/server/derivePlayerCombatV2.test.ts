@@ -796,6 +796,26 @@ describe("derivePlayerCombatV2Pure magicAtk (PR-magic — INT 환산 마법 공�
         d.totalStats.int * MAGIC_ATK_PER_INT + d.totalStats.spi * 0.1,
       ) + V2_BASE_COMBAT_BONUS,
     );
+  });
+
+  it("정신이 지능 이하여도 마법 공격력이 물리 공격력보다 높으면 평타가 마법으로 전환된다", () => {
+    const d = derivePlayerCombatV2Pure({
+      level: 50,
+      allocatedStats: { int: 200 },
+      v2Equipped: {},
+    });
+    expect(d.totalStats.spi).toBeLessThanOrEqual(d.totalStats.int);
+    expect(d.player.magicAtk).toBeGreaterThan(d.player.atk);
+    expect(d.player.passiveMagicBasicAttack).toBe(true);
+  });
+
+  it("마법 공격력이 물리 공격력 이하이면 지팡이를 들어도 평타는 물리로 남는다", () => {
+    const d = derivePlayerCombatV2Pure({
+      level: 50,
+      allocatedStats: { str: 200 },
+      v2Equipped: { weapon: "v2_oak_staff" },
+    });
+    expect(d.player.magicAtk).toBeLessThanOrEqual(d.player.atk);
     expect(d.player.passiveMagicBasicAttack).toBeUndefined();
   });
 
@@ -1347,7 +1367,13 @@ describe("P4 — 구 직업 패시브 은퇴 + 차수 앵커 보정", () => {
       playerClass: "mage",
       learnedSkillIds: ["v2c_mage_boltcast"],
     }).player;
-    expect(mage.passiveMagicBasicAttack).toBeUndefined();
+    const mageWithoutSkill = derivePlayerCombatV2Pure({
+      level: 50,
+      allocatedStats: STATS,
+      playerClass: "mage",
+    }).player;
+    // 마법 평타는 스킬이 아니라 공격력 비교로만 정해진다.
+    expect(mage.passiveMagicBasicAttack).toBe(mageWithoutSkill.passiveMagicBasicAttack);
   });
 
   it("차수 앵커 보정 — 전사 STR: 1차 +10%, 4차 +35% (차수가 prof.tier 에서 옴)", () => {

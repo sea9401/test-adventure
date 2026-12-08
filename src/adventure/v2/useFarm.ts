@@ -26,6 +26,7 @@ import {
   farmBatchOutcomeText,
   runFarmHarvestAndReplant,
   runFarmPlotBatch,
+  runFarmUprootAll,
   type FarmBatchAction,
   type FarmBusyBatchAction,
 } from "./farmBatchActions";
@@ -66,6 +67,8 @@ type FarmResponse = {
   fertilizerBalance?: number;
   fertilizerResult?: { plotId: string; reducedMs: number };
   uprootedPlotId?: string;
+  /** 모두 파내기 응답에만 온다. */
+  uprootResult?: { uprooted: number };
   ranchFeedResult?: FarmRanchFeedResult;
   ranchCollectResult?: FarmRanchCollectResult;
   ranchBreedResult?: RanchBreedResult;
@@ -134,6 +137,8 @@ export type FarmClientState = {
     plots: ReadonlyArray<{ plotId: string; cropId: FarmCropId }>,
   ) => Promise<void>;
   fertilizeAll: (plotIds: readonly string[]) => Promise<void>;
+  /** 자라는 중인 칸을 모두 파낸다. 씨앗·비료는 돌려주지 않는다. */
+  uprootAll: (plotIds: readonly string[]) => Promise<void>;
   deliver: (requestId: string) => Promise<void>;
   deliverSpecial: (requestId: string, count?: number) => Promise<void>;
   deliverWeekly: (requestId: string) => Promise<void>;
@@ -179,6 +184,7 @@ export type FarmNotice =
       diningXpBonus?: DiningXpBonus;
     }
   | { id: number; kind: "batchFertilizer"; count: number }
+  | { id: number; kind: "batchUproot"; count: number }
   | {
       id: number;
       kind: "batchReplant";
@@ -606,6 +612,34 @@ export function useFarm(): FarmClientState {
     [apply, reportError],
   );
 
+  const uprootAll = useCallback(
+    async (plotIds: readonly string[]) => {
+      if (plotIds.length === 0) return;
+      setBusyPlotAction("uproot");
+      setError(null);
+      try {
+        const outcome = await runFarmUprootAll<FarmResponse>({
+          plotIds,
+          onSuccess: (data) => apply(data, { suppressActionNotice: true }),
+        });
+        if (outcome.error) {
+          const message =
+            sharedNetworkLimitMessage(new Error(outcome.error)) ??
+            farmErrorMessage(new Error(outcome.error));
+          setError(message);
+          setNotice({ id: Date.now(), kind: "error", text: message });
+        } else {
+          setNotice({ id: Date.now(), kind: "batchUproot", count: outcome.uprooted });
+        }
+      } catch (batchError) {
+        reportError(batchError);
+      } finally {
+        setBusyPlotAction(null);
+      }
+    },
+    [apply, reportError],
+  );
+
   const deliver = useCallback(
     async (requestId: string) => {
       setBusyDeliveryId(requestId);
@@ -938,6 +972,7 @@ export function useFarm(): FarmClientState {
     harvestAll,
     harvestAndReplant,
     fertilizeAll,
+    uprootAll,
     deliver,
     deliverSpecial,
     deliverWeekly,
@@ -976,6 +1011,7 @@ export function farmErrorMessage(error: unknown): string {
       no_fertilizer: "보유한 유기질 거름이 없습니다.",
       already_fertilized: "이번 파종에는 이미 거름을 사용했습니다.",
       already_ready: "이미 수확할 수 있는 작물에는 이 작업을 할 수 없습니다.",
+      nothing_to_uproot: "파낼 수 있는 자라는 중인 작물이 없습니다.",
       ranch_locked: "씨앗 선별을 배우면 목장을 이용할 수 있습니다.",
       lineage_max: "이미 최고 혈통입니다.",
       lineage_master_locked: "명장 혈통 교배는 농사 주전공 명장 3단계부터 할 수 있습니다.",

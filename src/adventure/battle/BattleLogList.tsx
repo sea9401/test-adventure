@@ -117,8 +117,8 @@ const DAMAGE_CALCULATION_LABELS = [
 
 const ACTION_RECOVERY_LABELS = ["봉인", "그림자", "해연"] as const;
 const ACTION_OPENING_DEFENSE_LABELS = ["철벽", "마나 실드"] as const;
-// 미개척지 보스 고유 효과가 소비되는 순간의 로그. 강화되는 공격의 시전 로그보다 먼저 기록된다.
-const ATTACK_BOOST_LABELS = ["궤도 절단", "빙결 일격", "별궤 조준", "보정 사격"] as const;
+// 미개척지 보스 고유 효과·수정 집속이 소비되는 순간의 로그. 강화되는 공격의 시전 로그보다 먼저 기록된다.
+const ATTACK_BOOST_LABELS = ["궤도 절단", "빙결 일격", "별궤 조준", "보정 사격", "수정 집속"] as const;
 
 // skillCast 도입 전 저장된 로그는 효과 라벨에만 스킬명이 남아 있다. 패시브·장비
 // 라벨을 행동으로 오인하지 않도록 실제 액티브 스킬 이름만 레거시 경계 복원에 쓴다.
@@ -339,6 +339,48 @@ function canMergeActionHit(
     return false;
   }
   return previous.t == null || entry.t == null || previous.t === entry.t;
+}
+
+type HpBarLogEntry = Extract<BattleLogEntry, { kind: "hp_bar" }>;
+
+// 틱이 있는 기록은 행동이 끝날 때마다 HP 기록을 하나씩 남긴다. 그 HP 기록에는 다음 행동의 틱이
+// 찍혀 다음 묶음으로 넘어갈 수 있으므로, 묶기 전에 전체 기록에서 행동 기록과 짝을 지어 둔다.
+// 틱이 없는 옛 기록은 여러 행동 뒤에 HP 기록이 하나만 남을 수 있어 짝짓지 않는다.
+function hpBarAfterEntries(
+  entries: BattleLogEntry[],
+): Map<BattleLogEntry, HpBarLogEntry> {
+  const after = new Map<BattleLogEntry, HpBarLogEntry>();
+  let pending: BattleLogEntry[] = [];
+  for (const entry of entries) {
+    if (entry.kind === "hp_bar") {
+      for (const previous of pending) after.set(previous, entry);
+      pending = [];
+    } else if (entry.t != null) {
+      pending.push(entry);
+    }
+  }
+  return after;
+}
+
+function actionTargetHpAfter(
+  item: BattleLogActionItem,
+  side: "left" | "right",
+  hpAfter: Map<BattleLogEntry, HpBarLogEntry>,
+): { hp: number; maxHp: number } | undefined {
+  const bar = [...item.hits, ...item.effects]
+    .map((entry) => hpAfter.get(entry))
+    .find((entry) => entry != null);
+  if (!bar) return undefined;
+  return side === "left"
+    ? { hp: bar.enemyHp, maxHp: bar.enemyMaxHp }
+    : { hp: bar.playerHp, maxHp: bar.playerMaxHp };
+}
+
+function remainingHpText(name: string, { hp, maxHp }: { hp: number; maxHp: number }): string {
+  const ratio = maxHp > 0 ? (Math.max(0, hp) / maxHp) * 100 : 0;
+  // 살아 있으면 반올림이 0%가 되지 않게 한다.
+  const pct = hp > 0 ? Math.max(1, Math.round(ratio)) : 0;
+  return `${name} 남은 HP ${Math.max(0, hp).toLocaleString("ko-KR")} / ${maxHp.toLocaleString("ko-KR")} (${pct}%)`;
 }
 
 export function groupBattleLogActions(
@@ -584,6 +626,7 @@ export function BattleLogList({
 }) {
   const s = compact ? SIZES.compact : SIZES.normal;
   const groups = groupBattleLogEntries(entries);
+  const hpAfter = hpBarAfterEntries(entries);
 
   const renderEntry = (entry: BattleLogEntry, i: number) => {
     if (entry.kind === "phase_trigger") {
@@ -676,6 +719,11 @@ export function BattleLogList({
                   }
                   playerName={playerName}
                   enemyName={enemyName}
+                  targetHpAfter={actionTargetHpAfter(
+                    item,
+                    item.main.kind === "player_attack" ? "left" : "right",
+                    hpAfter,
+                  )}
                   sizes={s}
                 />
               ) : (
@@ -998,12 +1046,15 @@ function ActionCard({
   side,
   playerName,
   enemyName,
+  targetHpAfter,
   sizes,
 }: {
   item: BattleLogActionItem;
   side: "left" | "right";
   playerName: string;
   enemyName: string;
+  /** 이 행동이 끝난 뒤 맞은 쪽의 HP. 틱 없는 옛 기록에는 없다. */
+  targetHpAfter?: { hp: number; maxHp: number };
   sizes: Sizes;
 }) {
   const { labels, title: rawTitle, result } = actionHeadline(item.main.text);
@@ -1087,6 +1138,11 @@ function ActionCard({
           <div data-battle-headline className={`${sizes.actionBubble} whitespace-normal break-words font-semibold text-zinc-900 dark:text-zinc-100`}>
             {title}{displayedResult ? <> · <span className={recoveryAmount ? "text-emerald-700 dark:text-emerald-300" : dodged ? "text-violet-700 dark:text-violet-300" : undefined}>{emphasizeNumbers(displayedResult)}</span></> : null}
           </div>
+          {hasDamageResult && targetHpAfter ? (
+            <div data-battle-hp-after={side === "left" ? "enemy" : "player"} className={`${sizes.actionInfo} tabular-nums text-zinc-600 dark:text-zinc-300`}>
+              {remainingHpText(targetName, targetHpAfter)}
+            </div>
+          ) : null}
           {dodged ? <div className={`${sizes.actionInfo} text-zinc-600 dark:text-zinc-300`}>{result}</div> : null}
           {hasUnresolvedExtraDamage ? <div className={`${sizes.actionInfo} text-zinc-500 dark:text-zinc-400`}>이전 기록 · 방어 후 추가 피해 합산 불가</div> : null}
           {labels.length > 0 ? (

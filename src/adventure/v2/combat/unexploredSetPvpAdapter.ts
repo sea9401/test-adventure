@@ -9,7 +9,7 @@ import { type PvPBattleState } from "./engine.pvpState";
 import { appendLog } from "./engineSupport";
 import { mergeFrostChillSnapshot } from "./frostChill";
 import { playerResourceSnapshot } from "./playerResourceSnapshot";
-import { afterimageShield, colonyRegeneration, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, revengeDamageMultiplier, revengePendingAfterAttack, shouldQueueRevenge, unexploredResourceSnapshot, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
+import { afterimageShield, colonyRegeneration, CRYSTAL_FOCUS_LOG_TEXT, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, revengeDamageMultiplier, revengePendingAfterAttack, shouldQueueRevenge, unexploredResourceSnapshot, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
 
 export function pvpSideResourceSnapshot(side: PvPSide): Record<string, number | string> | undefined {
   const existing = mergeFrostChillSnapshot(playerResourceSnapshot(side.stacks), side.stacks.frostChillStacks);
@@ -38,8 +38,11 @@ export function beginUnexploredAttackPvP(
     isPaidDirectSkill: hasUnexploredEffect(side.player, "crystal_focus") && kind === "direct_skill" && mpActuallySpent > 0 });
   const precision = precisionShotStep({ count: runtime.manualBasicAttackCount,
     isManualBasic: hasUnexploredEffect(side.player, "precision_shot") && kind === "manual_basic" });
+  const logged = crystal.consumeOnAttempt
+    ? { ...state, log: appendLog(state.log, { kind: "info", side: actor, text: CRYSTAL_FOCUS_LOG_TEXT }) }
+    : state;
   return {
-    state: setSide(state, actor, { ...side, stacks: { ...side.stacks, unexplored: {
+    state: setSide(logged, actor, { ...side, stacks: { ...side.stacks, unexplored: {
       ...runtime, paidDirectSkillCount: crystal.count, manualBasicAttackCount: precision.count,
     } } }), context,
     // PvP has deterministic ordinary evasion reduction; precision never bypasses it or full evades.

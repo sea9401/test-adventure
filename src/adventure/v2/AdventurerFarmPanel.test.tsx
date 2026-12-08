@@ -324,10 +324,12 @@ describe("농장 일괄 작업", () => {
     harvestCount: 2,
     plantCount: 3,
     fertilizerCount: 1,
+    uprootCropNames: ["밀", "허브"],
     busyAction: null,
     onHarvestAll: vi.fn(),
     onPlantAll: vi.fn(),
     onFertilizeAll: vi.fn(),
+    onUprootAll: vi.fn(),
   } as const;
 
   it("세 일괄 작업과 현재 대상 칸 수를 표시한다", () => {
@@ -349,14 +351,15 @@ describe("농장 일괄 작업", () => {
         harvestCount={0}
         plantCount={0}
         fertilizerCount={0}
+        uprootCropNames={[]}
       />,
     );
     const busyHtml = renderToStaticMarkup(
       <FarmBatchActionPanel {...commonProps} busyAction="harvest" />,
     );
 
-    expect(noTargetHtml.match(/disabled=""/g)).toHaveLength(3);
-    expect(busyHtml.match(/disabled=""/g)).toHaveLength(3);
+    expect(noTargetHtml.match(/disabled=""/g)).toHaveLength(4);
+    expect(busyHtml.match(/disabled=""/g)).toHaveLength(4);
     expect(busyHtml).toContain("모두 수확 중...");
   });
 
@@ -374,6 +377,17 @@ describe("농장 일괄 작업", () => {
       <FarmBatchActionPanel {...commonProps} busyAction="replant" onHarvestAndReplant={vi.fn()} />,
     );
     expect(busy).toContain("수확하고 다시 심는 중...");
+    expect(busy.match(/disabled=""/g)).toHaveLength(5);
+  });
+
+  it("자라는 중인 칸 수로 모두 파내기 버튼을 따로 둔다(건의 #924)", () => {
+    const html = renderToStaticMarkup(<FarmBatchActionPanel {...commonProps} />);
+    expect(html).toContain("모두 파내기 · 2칸");
+
+    const busy = renderToStaticMarkup(
+      <FarmBatchActionPanel {...commonProps} busyAction="uproot" />,
+    );
+    expect(busy).toContain("모두 파내는 중...");
     expect(busy.match(/disabled=""/g)).toHaveLength(4);
   });
 });

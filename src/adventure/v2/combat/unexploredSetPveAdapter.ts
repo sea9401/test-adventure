@@ -2,7 +2,7 @@ import { type BattleState, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
 import { type MagicBarrierDamageResult } from "./magicBarrier";
 import { beginBossUniqueAttackPve, bossUniqueDamageTakenPve, finishBossUniqueAttackPve, finishBossUniqueEnemyActionPve, recordBossUniqueHitPve } from "./unexploredBossUniquePveAdapter";
-import { afterimageShield, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, revengeDamageMultiplier, revengePendingAfterAttack, shouldQueueRevenge, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
+import { afterimageShield, CRYSTAL_FOCUS_LOG_TEXT, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, revengeDamageMultiplier, revengePendingAfterAttack, shouldQueueRevenge, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
 
 export function hasUnexploredEffect(
   player: PlayerCombat,
@@ -134,9 +134,14 @@ export function beginUnexploredPlayerAttack(
     isManualBasic: hasUnexploredEffect(player, "precision_shot") && kind === "manual_basic",
   });
   return {
-    state: { ...state, unexploredSetRuntime: { ...runtime,
-      paidDirectSkillCount: crystal.count, manualBasicAttackCount: precision.count,
-    } },
+    state: { ...state,
+      unexploredSetRuntime: { ...runtime,
+        paidDirectSkillCount: crystal.count, manualBasicAttackCount: precision.count,
+      },
+      ...(crystal.consumeOnAttempt
+        ? { log: appendLog(state.log, { kind: "info", turn: "player", text: CRYSTAL_FOCUS_LOG_TEXT }) }
+        : {}),
+    },
     context,
     damageMult: boss.damageMult * crystal.damageMult * precision.damageMult * revengeDamageMultiplier({
       pending: hasUnexploredEffect(player, "battle_revenge") && runtime.revengePending, context,

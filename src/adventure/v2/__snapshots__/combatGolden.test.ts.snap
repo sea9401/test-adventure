@@ -105,6 +105,7 @@ exports[`골든: derive PlayerCombat 스냅샷 (Stage 1 상수 이관 가드) > 
   "mp": 501,
   "passiveCounterChancePct": undefined,
   "passiveDefPenetrationPct": undefined,
+  "passiveMagicBasicAttack": true,
   "passiveTurnHealPctMaxHp": undefined,
   "spd": 14.25,
   "spiStat": 45,
@@ -317,7 +318,7 @@ exports[`골든: resolveBattlePvP 지문 (PvP 엔진 가드) > PvP 지문 매트
 [
   {
     "label": "warrior_vs_mage",
-    "logSha": "fa343cd4ab5baaf3236b910f9b629e1277e75c53",
+    "logSha": "b7805057f947cdb560c77af39fb9e0440523619b",
     "outcome": "p1_win",
     "turns": 33,
   },

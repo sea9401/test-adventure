@@ -302,10 +302,11 @@ describe("미개척지 상위 특화 세트 결정적 밸런스 시뮬레이션"
         bossSurvivalRatio: expect.closeTo(1.0038348748, 8),
       }),
       expect.objectContaining({
-        // 지능 표본(비전 계열)의 주력기 산식 변경(2026-12-05) 뒤 값.
+        // 지능 표본(비전 계열)의 주력기 산식 변경(2026-12-05) 뒤, 평타 마법 전환 확대와 심층 연성지팡이
+        // 위력 840→870(건의 #925), 마력탄 SP 4 → 1(건의 #928)로 남는 SP에 마력탄이 들어간 값.
         setId: "deep_arcane",
-        stormRoleRatio: expect.closeTo(0.8407492807611606, 8),
-        pioneerRoleRatio: expect.closeTo(1.1938231518591835, 8),
+        stormRoleRatio: expect.closeTo(1.0056670029400059, 8),
+        pioneerRoleRatio: expect.closeTo(1.1326843331208636, 8),
         bossRoleRatio: null,
         bossSurvivalRatio: null,
       }),

@@ -37,6 +37,7 @@ import { RANCH_ANIMAL_DEFINITIONS, ranchReadySlotCount } from "./ranch";
 import {
   farmBatchOutcomeText,
   farmReplantOutcomeText,
+  farmUprootAllOutcomeText,
 } from "./farmBatchActions";
 import { FarmRanchPanel } from "./FarmRanchPanel";
 import { FarmEndgameShopPanel } from "./FarmEndgameShopPanel";
@@ -141,6 +142,7 @@ export function AdventurerFarmPanel({
     harvestAndReplant,
     lifeRenown,
     fertilizeAll,
+    uprootAll,
     deliver,
     deliverSpecial,
     deliverWeekly,
@@ -198,6 +200,16 @@ export function AdventurerFarmPanel({
           : [],
       ) ?? [],
     [farm?.plots, now],
+  );
+  // 모두 파내기 대상: 자라는 중인 칸(다 자란 칸은 수확 대상이라 뺀다).
+  const uprootablePlots = useMemo(
+    () =>
+      farm?.plots.flatMap((plot) =>
+        plot.cropId && plot.readyAt && plot.readyAt > now
+          ? [{ plotId: plot.id, cropName: cropById.get(plot.cropId)?.name ?? plot.cropId }]
+          : [],
+      ) ?? [],
+    [farm?.plots, now, cropById],
   );
   const plantablePlotIds = useMemo(() => {
     if (!farm || !selectedCrop || selectedCropLocked) return [];
@@ -399,6 +411,9 @@ export function AdventurerFarmPanel({
     if (notice.kind === "batchReplant") {
       return { id: notice.id, tone: "ok", text: farmReplantOutcomeText(notice) };
     }
+    if (notice.kind === "batchUproot") {
+      return { id: notice.id, tone: "ok", text: farmUprootAllOutcomeText(notice.count) };
+    }
     if (notice.kind === "batchFertilizer") {
       return {
         id: notice.id,
@@ -573,6 +588,7 @@ export function AdventurerFarmPanel({
                   harvestCount={readyPlotIds.length}
                   plantCount={plantablePlotIds.length}
                   fertilizerCount={fertilizablePlotIds.length}
+                  uprootCropNames={uprootablePlots.map((plot) => plot.cropName)}
                   busyAction={busyPlotAction}
                   onHarvestAll={() => void harvestAll(readyPlotIds)}
                   onHarvestAndReplant={
@@ -586,6 +602,9 @@ export function AdventurerFarmPanel({
                   }
                   onFertilizeAll={() =>
                     void fertilizeAll(fertilizablePlotIds)
+                  }
+                  onUprootAll={() =>
+                    void uprootAll(uprootablePlots.map((plot) => plot.plotId))
                   }
                 />
 

@@ -1009,6 +1009,16 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("세트 이름을 넣으면 티어와 관계없이 찾을 수 있습니다");
   });
 
+  it("주간 전투보급 운용의 명성 결제 단계를 안내한다", () => {
+    const html = renderToStaticMarkup(<GuildContent />);
+
+    expect(html).toContain("최대 5단계까지");
+    expect(html).toContain("명성 25,000");
+    expect(html).toContain("70,000,000 G + 명성 75,000");
+    expect(html).toContain("추가 숙달 확률 +25%p");
+    expect(html).not.toContain("[object Object]");
+  });
+
   it("길드 토벌전 연습의 무소모·비기록 규칙을 안내한다", () => {
     const html = renderToStaticMarkup(<GuildContent />);
 

@@ -79,13 +79,32 @@ describe("guild combat supply", () => {
     ]);
   });
 
-  it("charges the next weekly operations tier and stops at tier 3", () => {
-    expect([0, 1, 2, 3].map(guildCombatOperationsNextCost)).toEqual([
-      10_000_000,
-      20_000_000,
-      40_000_000,
+  it("charges guild gold for tiers 1-3, guild fame for tiers 4-5, and stops at tier 5", () => {
+    expect([0, 1, 2, 3, 4, 5].map(guildCombatOperationsNextCost)).toEqual([
+      { currency: "gold", amount: 10_000_000 },
+      { currency: "gold", amount: 20_000_000 },
+      { currency: "gold", amount: 40_000_000 },
+      { currency: "fame", amount: 25_000 },
+      { currency: "fame", amount: 50_000 },
       null,
     ]);
+  });
+
+  it("keeps a fame-funded tier 5 active for the rest of the KST week", () => {
+    const buffs = [
+      {
+        buffId: "combat_operations",
+        tier: 5,
+        installedAt: "2026-12-08T01:00:00.000Z",
+      },
+    ];
+
+    expect(
+      parseGuildCombatOperationsTier(buffs, new Date("2026-12-13T14:59:59.000Z")),
+    ).toBe(5);
+    expect(
+      parseGuildCombatOperationsTier(buffs, new Date("2026-12-13T15:00:00.000Z")),
+    ).toBe(0);
   });
 
   it("expires weekly operations exactly at the KST Monday boundary", () => {
@@ -149,6 +168,15 @@ describe("guild combat supply", () => {
       expPct: 13,
       proficiencyChancePct: 65,
     });
+  });
+
+  it("stacks fame-funded tier 5 on top of maxed research", () => {
+    expect(
+      guildCombatSupplyBonuses(
+        { combat_gold: 10, combat_exp: 10, combat_proficiency: 10 },
+        5,
+      ),
+    ).toEqual({ goldPct: 15, expPct: 15, proficiencyChancePct: 75 });
   });
 
   it("updates weekly operations without dropping permanent or unknown buffs", () => {

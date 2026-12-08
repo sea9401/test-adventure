@@ -1631,7 +1631,8 @@ describe("spCostOf — SP 로드아웃 코스트 (코어루프)", () => {
     expect(spCostOf(V2_SKILLS.v2c_ranger_ambush)).toBeGreaterThanOrEqual(
       spCostOf(V2_SKILLS.v2c_warrior_flurry),
     );
-    expect(spCostOf(V2_SKILLS.v2c_mage_boltcast)).toBe(4);
+    // 건의 #928: 마력탄은 마법 딜러의 평타 대용이라 물리 평타(0 SP)와의 격차를 최소 비용 1로 줄인다.
+    expect(spCostOf(V2_SKILLS.v2c_mage_boltcast)).toBe(1);
     expect(spCostOf(V2_SKILLS.v2c_primordialsage_greatorb)).toBe(8);
     expect(spCostOf(V2_SKILLS.v2c_warder_barrier)).toBeLessThan(
       spCostOf(V2_SKILLS.v2c_ironman_brace),

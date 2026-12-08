@@ -23,6 +23,7 @@ type CombatOperations = {
   tier: number;
   maxTier: number;
   nextCost: number | null;
+  nextCostCurrency: "gold" | "fame" | null;
   goldPct: number;
   expPct: number;
   proficiencyChancePct: number;
@@ -61,20 +62,30 @@ export async function confirmCombatSupplyUpgrade({
   return true;
 }
 
+function operationsPaysWithFame(
+  operations: Pick<CombatOperations, "nextCostCurrency">,
+): boolean {
+  return operations.nextCostCurrency === "fame";
+}
+
 export async function confirmCombatOperationsFunding({
   operations,
   onFund,
   confirm = confirmGameAction,
 }: {
-  operations: Pick<CombatOperations, "tier" | "nextCost">;
+  operations: Pick<CombatOperations, "tier" | "nextCost" | "nextCostCurrency">;
   onFund: () => void;
   confirm?: ConfirmGameAction;
 }): Promise<boolean> {
   if (operations.nextCost == null) return false;
   const nextTier = operations.tier + 1;
+  const cost = operations.nextCost.toLocaleString();
+  const costLine = operationsPaysWithFame(operations)
+    ? `길드 명성 ${cost}이(가) 사용되며`
+    : `길드 자금 ${cost} G가 사용되며`;
   if (
     !(await confirm(
-      `주간 전투보급 운용을 Lv.${nextTier}(으)로 강화할까요?\n길드 자금 ${operations.nextCost.toLocaleString()} G가 사용되며, 이번 주 사냥 골드·EXP +${nextTier}%p와 추가 숙달 확률 +${nextTier * 5}%p가 적용됩니다.\n운용 단계는 월요일 00:00 KST에 초기화됩니다.`,
+      `주간 전투보급 운용을 Lv.${nextTier}(으)로 강화할까요?\n${costLine}, 이번 주 사냥 골드·EXP +${nextTier}%p와 추가 숙달 확률 +${nextTier * 5}%p가 적용됩니다.\n운용 단계는 월요일 00:00 KST에 초기화됩니다.`,
     ))
   ) {
     return false;
@@ -294,6 +305,16 @@ export function GuildCombatSupplyPanel() {
     }
   }, [setData, setMessage]);
 
+  const operationsWithFame = data ? operationsPaysWithFame(data.operations) : false;
+  const operationsBalance = data
+    ? operationsWithFame
+      ? data.fameAvailable
+      : data.guildGold
+    : 0;
+  const operationsShort =
+    data?.operations.nextCost != null &&
+    operationsBalance < data.operations.nextCost;
+
   if (loading && !data) {
     return (
       <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-4 text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
@@ -310,7 +331,7 @@ export function GuildCombatSupplyPanel() {
             <div>
               <h2 className="font-semibold">주간 전투보급 운용</h2>
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                길드 자금으로 영구 전투보급 효과를 이번 주 동안 강화합니다.
+                길드 자금과 명성으로 영구 전투보급 효과를 이번 주 동안 강화합니다.
               </p>
             </div>
             <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
@@ -333,9 +354,13 @@ export function GuildCombatSupplyPanel() {
               </div>
             </div>
             <div className={`${SURFACE_INSET} px-3 py-2`}>
-              <div className="text-xs text-zinc-500 dark:text-zinc-400">길드 자금</div>
+              <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                {operationsWithFame ? "사용 가능 명성" : "길드 자금"}
+              </div>
               <div className="mt-1 font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-                {data.guildGold.toLocaleString()} G
+                {operationsWithFame
+                  ? data.fameAvailable.toLocaleString()
+                  : `${data.guildGold.toLocaleString()} G`}
               </div>
             </div>
           </div>
@@ -346,8 +371,11 @@ export function GuildCombatSupplyPanel() {
                 "이번 주 최대 운용 단계입니다. 월요일 00:00 KST에 초기화됩니다."
               ) : (
                 <>
-                  다음 단계 비용 {data.operations.nextCost.toLocaleString()} G ·
-                  월요일 00:00 KST 초기화
+                  다음 단계 비용{" "}
+                  {operationsWithFame
+                    ? `명성 ${data.operations.nextCost.toLocaleString()}`
+                    : `${data.operations.nextCost.toLocaleString()} G`}{" "}
+                  · 월요일 00:00 KST 초기화
                 </>
               )}
             </div>
@@ -363,7 +391,7 @@ export function GuildCombatSupplyPanel() {
                 busyId !== null ||
                 !data.canUpgrade ||
                 data.operations.nextCost == null ||
-                data.guildGold < (data.operations.nextCost ?? 0)
+                operationsShort
               }
               className="ui-game-button min-h-10 rounded-md border border-amber-700 bg-amber-600 px-3 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-500 disabled:opacity-70 dark:disabled:border-zinc-700 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500"
             >
@@ -371,7 +399,9 @@ export function GuildCombatSupplyPanel() {
                 ? "이번 주 최대"
                 : busyId === "operations"
                   ? "처리 중…"
-                  : `${data.operations.nextCost.toLocaleString()} G 결제`}
+                  : operationsWithFame
+                    ? `명성 ${data.operations.nextCost.toLocaleString()} 사용`
+                    : `${data.operations.nextCost.toLocaleString()} G 결제`}
             </button>
           </div>
           {!data.canUpgrade && (
@@ -379,13 +409,12 @@ export function GuildCombatSupplyPanel() {
               마스터와 관리자만 운용비를 결제할 수 있습니다.
             </p>
           )}
-          {data.canUpgrade &&
-            data.operations.nextCost != null &&
-            data.guildGold < data.operations.nextCost && (
-              <p className="border-t border-zinc-200 px-3 py-2 text-xs text-rose-600 dark:border-zinc-700 dark:text-rose-400">
-                다음 단계에 필요한 길드 자금이 부족합니다.
-              </p>
-            )}
+          {data.canUpgrade && operationsShort && (
+            <p className="border-t border-zinc-200 px-3 py-2 text-xs text-rose-600 dark:border-zinc-700 dark:text-rose-400">
+              다음 단계에 필요한{" "}
+              {operationsWithFame ? "길드 명성" : "길드 자금"}이 부족합니다.
+            </p>
+          )}
         </section>
       )}
 

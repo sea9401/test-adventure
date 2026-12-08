@@ -1655,6 +1655,33 @@ export function uprootCrop(
   };
 }
 
+// 여러 밭을 한 번에 파낸다. 자라는 중인 칸만 비우고, 빈 칸과 다 자란 칸은 건너뛴다
+// (다 자란 작물은 수확할 대상이라 파내지 않는다). 없는 칸이 섞이면 아무것도 바꾸지 않는다.
+export function uprootCrops(
+  state: FarmState,
+  plotIds: readonly string[],
+  now = Date.now(),
+): { state: FarmState; uprooted: number } {
+  const targets = new Set<string>();
+  for (const plotId of plotIds) {
+    const plot = state.plots.find((entry) => entry.id === plotId);
+    if (!plot) throw new FarmError("plot_not_found");
+    if (plot.cropId && plot.readyAt && plot.readyAt > now) targets.add(plot.id);
+  }
+  if (targets.size === 0) throw new FarmError("nothing_to_uproot");
+  return {
+    state: {
+      ...state,
+      plots: state.plots.map((entry) =>
+        targets.has(entry.id)
+          ? { id: entry.id, cropId: null, plantedAt: null, readyAt: null }
+          : entry,
+      ),
+    },
+    uprooted: targets.size,
+  };
+}
+
 export function grantFarmSeeds(
   state: FarmState,
   reward: FarmSeedInventory,

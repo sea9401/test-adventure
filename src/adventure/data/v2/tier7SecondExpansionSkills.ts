@@ -58,9 +58,11 @@ export const TIER7_SECOND_EXPANSION_SKILLS: Record<Tier7SecondExpansionSkillId, 
     },
     mpCost: 60, cooldown: 0, procChance: 40, learnCost: 20000, spCost: 17,
     shieldedDirectMagicDamagePct: 20,
+    // 2026-12-09 2.43/1.03/2.06에서 올림. 마법 공격력이 높으면 평타도 마법이 되면서(건의 #925)
+    // 선행 6차 대비 사냥 비율이 1.09배로 내려가 설계 범위(1.10~1.15배)로 되돌렸다.
     effects: [
-      { kind: "damage", scaling: "def", statCoef: 2.43, attackCoef: 1.03 },
-      { kind: "damage", scaling: "magic", statCoef: 2.43, attackCoef: 2.43, primaryStatCoef: 2.06 },
+      { kind: "damage", scaling: "def", statCoef: 2.5, attackCoef: 1.06 },
+      { kind: "damage", scaling: "magic", statCoef: 2.5, attackCoef: 2.5, primaryStatCoef: 2.12 },
       { kind: "enemyDelay", pct: 20 },
     ],
   },
@@ -91,8 +93,10 @@ export const TIER7_SECOND_EXPANSION_SKILLS: Record<Tier7SecondExpansionSkillId, 
     },
     mpCost: 130, cooldown: 0, procChance: 40, learnCost: 20000, spCost: 16,
     tier7Mechanic: { kind: "pvpDirectDamage", pvpDirectDamagePct: 97 },
+    // 2026-12-09 2.9/2.1에서 올림. 평타 마법 전환 확대(건의 #925)로 선행 6차 대비 사냥 1.07배·PvP 1.03배가 되어
+    // 설계 범위(사냥 1.10~1.15배, PvP 1.05~1.10배)로 되돌렸다.
     effects: [
-      { kind: "damage", scaling: "magic", statCoef: 2.9, attackCoef: 2.9, primaryStatCoef: 2.1, pierceDamagePct: 10 },
+      { kind: "damage", scaling: "magic", statCoef: 3.0, attackCoef: 3.0, primaryStatCoef: 2.2, pierceDamagePct: 10 },
       { kind: "enemyVuln", pct: 12, turns: 2 },
       { kind: "enemyHealReduce", pct: 30, turns: 2 },
     ],

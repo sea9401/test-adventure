@@ -71,14 +71,24 @@ function request(body: unknown) {
 function setRows({
   role = "manager",
   buffs = [],
+  fameAvailable = 8_000,
 }: {
   role?: string;
   buffs?: unknown[];
+  fameAvailable?: number;
 } = {}) {
   mocks.state.selectRows = [
     [{ guildId: 7, role }],
-    [{ fameTotal: 12_000, fameAvailable: 8_000, buffs }],
+    [{ fameTotal: 120_000, fameAvailable, buffs }],
   ];
+}
+
+function operationsBuff(tier: number) {
+  return {
+    buffId: "combat_operations",
+    tier,
+    installedAt: "2026-08-21T12:00:00.000Z",
+  };
 }
 
 beforeEach(() => {
@@ -108,8 +118,9 @@ describe("주간 길드 전투보급 운용비", () => {
       operations: {
         weekKey: "2026-08-17",
         tier: 1,
-        maxTier: 3,
+        maxTier: 5,
         nextCost: 20_000_000,
+        nextCostCurrency: "gold",
         goldPct: 1,
         expPct: 1,
         proficiencyChancePct: 5,
@@ -158,21 +169,69 @@ describe("주간 길드 전투보급 운용비", () => {
     expect(mocks.upsertGuildResources).not.toHaveBeenCalled();
   });
 
-  it("이번 주 3단계에 도달하면 추가 결제를 거절한다", async () => {
-    setRows({
-      buffs: [
-        {
-          buffId: "combat_operations",
-          tier: 3,
-          installedAt: "2026-08-21T12:00:00.000Z",
-        },
-      ],
+  it("3단계 다음 4단계는 길드 자금이 아니라 길드 명성으로 결제한다", async () => {
+    setRows({ buffs: [operationsBuff(3)], fameAvailable: 30_000 });
+
+    const response = await POST(request({ action: "fund_operations" }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      ok: true,
+      fameAvailable: 5_000,
+      guildGold: 100_000_000,
+      operations: {
+        tier: 4,
+        maxTier: 5,
+        nextCost: 50_000,
+        nextCostCurrency: "fame",
+        goldPct: 4,
+        expPct: 4,
+        proficiencyChancePct: 20,
+      },
     });
+    expect(mocks.state.updatedGuild).toEqual(
+      expect.objectContaining({
+        fameAvailable: expect.anything(),
+        buffs: expect.arrayContaining([
+          expect.objectContaining({ buffId: "combat_operations", tier: 4 }),
+        ]),
+      }),
+    );
+    expect(mocks.upsertGuildResources).not.toHaveBeenCalled();
+    expect(mocks.logGuildActivity).toHaveBeenCalledWith(
+      mocks.tx,
+      expect.objectContaining({
+        type: "combat_supply_funding",
+        meta: { operationsTier: 4, fameCost: 25_000 },
+      }),
+    );
+  });
+
+  it("명성 단계 비용보다 길드 명성이 적으면 아무 상태도 바꾸지 않는다", async () => {
+    setRows({ buffs: [operationsBuff(4)], fameAvailable: 49_999 });
+
+    const response = await POST(request({ action: "fund_operations" }));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      error: "insufficient_fame",
+      fameAvailable: 49_999,
+      required: 50_000,
+    });
+    expect(mocks.state.updatedGuild).toBeNull();
+    expect(mocks.upsertGuildResources).not.toHaveBeenCalled();
+    expect(mocks.logGuildActivity).not.toHaveBeenCalled();
+  });
+
+  it("이번 주 5단계에 도달하면 추가 결제를 거절한다", async () => {
+    setRows({ buffs: [operationsBuff(5)], fameAvailable: 500_000 });
 
     const response = await POST(request({ action: "fund_operations" }));
 
     expect(response.status).toBe(409);
     expect((await response.json()).error).toBe("operations_maxed");
+    expect(mocks.state.updatedGuild).toBeNull();
     expect(mocks.upsertGuildResources).not.toHaveBeenCalled();
   });
 

@@ -117,6 +117,18 @@ describe.each(["p1", "p2"] as const)("%s unexplored set symmetry", side => {
     const scaled = cast({ ...withRuntime(prepare(state, side), side, { paidDirectSkillCount: 2 }), damageMultiplier: 0.65 }, side).state;
     expect(state[target].hp - scaled[target].hp).toBe(100); // floor(floor(26 * 1.25) * .65) * 5.
   });
+  it("writes the crystal boost line for this side only on the boosted third cast, before that cast", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    let state = battle(side, fighter({ unexploredSetEffects: effects("crystal_focus") }), fighter(), ["v2c_martial_combo"]);
+    const crystalLines = (s: PvPBattleState) => s.log.filter(e => e.text.startsWith("[수정 집속]"));
+    for (let i = 0; i < 2; i++) state = cast(prepare(state, side), side).state;
+    expect(crystalLines(state)).toEqual([]);
+    const before = state.log.length;
+    state = cast(prepare(state, side), side).state;
+    const added = state.log.slice(before);
+    expect(crystalLines(state)).toEqual([expect.objectContaining({ kind: "info", side, text: "[수정 집속] 피해 +25%" })]);
+    expect(added.findIndex(e => e.text.startsWith("[수정 집속]"))).toBeLessThan(added.findIndex(e => e.kind === "info" && e.skillCast != null));
+  });
   it("pattern self_resource crystalFocus reads this side's paid-cast count", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const base = battle(side, fighter({ unexploredSetEffects: effects("crystal_focus") }), fighter(), ["v2c_martial_combo"]);

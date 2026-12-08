@@ -60,7 +60,7 @@ import {
 
 const FRUIT_BUDGET_LOADOUT = [
   "v2c_warrior_strike", // 4
-  "v2c_mage_boltcast", // 5
+  "v2c_mage_boltcast", // 1
   "v2c_warrior_might", // 3
 ] as const;
 
@@ -123,10 +123,12 @@ const REBALANCE_LOADOUT = [
   "v2c_boxer_fortitude",
   // 골렘 2~6차 추가로 전체 해금 SP가 +3 늘어난 만큼 3 SP를 채워 마지막 스킬 하나만 넘치게 한다.
   "v2c_rockbrawler_unburden",
+  // 건의 #928로 마력탄이 4 → 1 SP가 된 만큼 3 SP를 다시 채운다.
+  "v2c_ranger_finesse3",
   "v2c_monk_spirit",
 ] as const;
 const REBALANCED_EQUIPPED = [
-  ...REBALANCE_LOADOUT.slice(0, 37),
+  ...REBALANCE_LOADOUT.slice(0, 38),
 ] as const;
 const REBALANCED_REMOVED = [
   "v2c_monk_spirit",

@@ -3,10 +3,22 @@ import { kstWeekMondayKey } from "@/lib/kst";
 
 export const GUILD_COMBAT_SUPPLY_MAX_LEVEL = 10;
 export const GUILD_COMBAT_OPERATIONS_BUFF_ID = "combat_operations";
-export const GUILD_COMBAT_OPERATIONS_MAX_TIER = 3;
-export const GUILD_COMBAT_OPERATIONS_TIER_COSTS = [
-  10_000_000, 20_000_000, 40_000_000,
-] as const;
+export type GuildCombatOperationsCost = {
+  currency: "gold" | "fame";
+  amount: number;
+};
+
+// 1~3단계는 길드 자금, 4·5단계는 길드 명성으로 매주 결제한다(건의 #927, 오너 결정 2026-12-08).
+export const GUILD_COMBAT_OPERATIONS_TIER_COSTS: readonly GuildCombatOperationsCost[] =
+  [
+    { currency: "gold", amount: 10_000_000 },
+    { currency: "gold", amount: 20_000_000 },
+    { currency: "gold", amount: 40_000_000 },
+    { currency: "fame", amount: 25_000 },
+    { currency: "fame", amount: 50_000 },
+  ];
+export const GUILD_COMBAT_OPERATIONS_MAX_TIER =
+  GUILD_COMBAT_OPERATIONS_TIER_COSTS.length;
 
 export const GUILD_COMBAT_SUPPLY_LEVEL_COSTS = [
   200, 400, 700, 1100, 1600, 2300, 3200, 4400, 6000, 8000,
@@ -125,7 +137,9 @@ export function guildCombatSupplyNextCost(level: number): number | null {
   return GUILD_COMBAT_SUPPLY_LEVEL_COSTS[safeLevel] ?? null;
 }
 
-export function guildCombatOperationsNextCost(tier: number): number | null {
+export function guildCombatOperationsNextCost(
+  tier: number,
+): GuildCombatOperationsCost | null {
   const safeTier = clampGuildCombatOperationsTier(tier);
   if (safeTier >= GUILD_COMBAT_OPERATIONS_MAX_TIER) return null;
   return GUILD_COMBAT_OPERATIONS_TIER_COSTS[safeTier] ?? null;

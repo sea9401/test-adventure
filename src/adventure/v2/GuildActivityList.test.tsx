@@ -94,6 +94,26 @@ describe("길드 전투보급 운용비 활동 로그", () => {
       "무뭄 님이 주간 전투보급 운용을 Lv 2로 강화했어요 · 길드 자금 -50,000,000 G",
     );
   });
+
+  it("명성으로 결제한 운용 단계는 명성 지출을 표시한다", () => {
+    const activity: GuildActivity = {
+      id: 3,
+      type: "combat_supply_funding",
+      actorName: "무뭄",
+      targetName: null,
+      meta: { operationsTier: 4, fameCost: 25_000 },
+      createdAt: new Date().toISOString(),
+    };
+
+    const html = renderToStaticMarkup(
+      <GuildActivityList activity={[activity]} />,
+    );
+
+    expect(html).toContain(
+      "무뭄 님이 주간 전투보급 운용을 Lv 4로 강화했어요 · 명성 -25,000",
+    );
+    expect(html).not.toContain("길드 자금 -0");
+  });
 });
 
 describe("반복 길드 활동 로그", () => {

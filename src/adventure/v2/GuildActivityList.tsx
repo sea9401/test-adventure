@@ -172,7 +172,11 @@ function describe(a: GuildActivity): string {
         a.meta?.fameCost ? ` · 명성 -${a.meta.fameCost.toLocaleString()}` : ""
       }`;
     case "combat_supply_funding":
-      return `${actor} 님이 주간 전투보급 운용을 Lv ${a.meta?.operationsTier ?? "?"}로 강화했어요 · 길드 자금 -${(a.meta?.goldCost ?? 0).toLocaleString()} G`;
+      return `${actor} 님이 주간 전투보급 운용을 Lv ${a.meta?.operationsTier ?? "?"}로 강화했어요 · ${
+        a.meta?.fameCost
+          ? `명성 -${a.meta.fameCost.toLocaleString()}`
+          : `길드 자금 -${(a.meta?.goldCost ?? 0).toLocaleString()} G`
+      }`;
     case "weekly_supplies_funding":
       return `${actor} 님이 길드원 ${(a.meta?.recipientCount ?? 0).toLocaleString()}명에게 주간 지원품을 보냈어요 · 길드 자금 -${(a.meta?.goldCost ?? 0).toLocaleString()} G`;
     case "training_drill_claim":

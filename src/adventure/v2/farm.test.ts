@@ -35,6 +35,7 @@ import {
   rebuildFarmRanchSlot,
   spendSelectedFarmCropItems,
   uprootCrop,
+  uprootCrops,
   type FarmState,
 } from "./farm";
 
@@ -463,6 +464,49 @@ describe("adventurer farm", () => {
     expect(() =>
       uprootCrop(planted, "plot-1", 1_000 + FARM_CROPS.wheat.growMs),
     ).toThrow("already_ready");
+  });
+
+  it("여러 칸을 파낼 때 자라는 중인 칸만 비우고 다 자란 칸과 빈 칸은 그대로 둔다", () => {
+    const seeded = grantFarmSeeds(emptyFarmState(1_000), { wheat: 1, herb: 1 });
+    const withThreePlots: FarmState = {
+      ...seeded,
+      plots: [...seeded.plots, { id: "plot-3", cropId: null, plantedAt: null, readyAt: null }],
+    };
+    const ready = plantCrop(withThreePlots, "plot-1", "wheat", 1_000);
+    const growing = plantCrop(
+      ready,
+      "plot-2",
+      "herb",
+      1_000 + FARM_CROPS.wheat.growMs,
+    );
+    const now = 1_000 + FARM_CROPS.wheat.growMs + 1;
+
+    const { state: next, uprooted } = uprootCrops(
+      growing,
+      ["plot-1", "plot-2", "plot-3"],
+      now,
+    );
+
+    expect(uprooted).toBe(1);
+    expect(next.plots.map((plot) => plot.cropId)).toEqual(["wheat", null, null]);
+    expect(next.seeds).toEqual(growing.seeds);
+    expect(next.inventory).toEqual(growing.inventory);
+  });
+
+  it("여러 칸을 파낼 때 파낼 작물이 하나도 없으면 오류를 낸다", () => {
+    const planted = plantCrop(emptyFarmState(1_000), "plot-1", "wheat", 1_000);
+
+    expect(() =>
+      uprootCrops(planted, ["plot-1", "plot-2"], 1_000 + FARM_CROPS.wheat.growMs),
+    ).toThrow("nothing_to_uproot");
+  });
+
+  it("여러 칸을 파낼 때 없는 칸이 섞이면 아무것도 바꾸지 않고 오류를 낸다", () => {
+    const planted = plantCrop(emptyFarmState(1_000), "plot-1", "wheat", 1_000);
+
+    expect(() => uprootCrops(planted, ["plot-1", "plot-99"], 2_000)).toThrow(
+      "plot_not_found",
+    );
   });
 
   it.each([

@@ -82,7 +82,7 @@ export type GuildActivityMeta = {
   goldCost?: number; // guild_level_upgrade
   supplyName?: string; // combat_supply_upgrade
   supplyLevel?: number; // combat_supply_upgrade
-  fameCost?: number; // combat_supply_upgrade
+  fameCost?: number; // combat_supply_upgrade, combat_supply_funding(4·5단계)
   operationsTier?: number; // combat_supply_funding
   drillTitle?: string; // training_drill_claim
   rewardMastery?: number; // training_drill_claim

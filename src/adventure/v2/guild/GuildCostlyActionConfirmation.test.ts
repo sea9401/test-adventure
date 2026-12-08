@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ConfirmGameAction } from "@/components/ui/gameDialog";
 import { nextSettlementBuildingUpgrade } from "@/adventure/data/v2/settlement";
 import {
   confirmCombatOperationsFunding,
@@ -59,6 +60,7 @@ describe("길드 재화 소모 동작 확인", () => {
         operations: {
           tier: 1,
           nextCost: 20_000_000,
+          nextCostCurrency: "gold",
         },
         confirm,
         onFund,
@@ -73,5 +75,28 @@ describe("길드 재화 소모 동작 확인", () => {
       expect.stringContaining("월요일 00:00"),
     );
     expect(onFund).not.toHaveBeenCalled();
+  });
+
+  it("명성 운용 단계는 길드 명성 사용으로 확인한다", async () => {
+    const onFund = vi.fn();
+    const confirm = vi.fn<ConfirmGameAction>(async () => true);
+
+    expect(
+      await confirmCombatOperationsFunding({
+        operations: {
+          tier: 3,
+          nextCost: 25_000,
+          nextCostCurrency: "fame",
+        },
+        confirm,
+        onFund,
+      }),
+    ).toBe(true);
+    const text = String(confirm.mock.calls[0]?.[0] ?? "");
+    expect(text).toContain("길드 명성 25,000");
+    expect(text).not.toContain(" G");
+    expect(text).toContain("+4%p");
+    expect(text).toContain("+20%p");
+    expect(onFund).toHaveBeenCalledTimes(1);
   });
 });

@@ -75,6 +75,7 @@ function responseBody(args: {
   now: Date;
 }) {
   const operationsTier = parseGuildCombatOperationsTier(args.buffs, args.now);
+  const operationsNextCost = guildCombatOperationsNextCost(operationsTier);
   return {
     ok: true as const,
     fameTotal: Math.max(0, args.fameTotal),
@@ -87,7 +88,9 @@ function responseBody(args: {
       weekKey: kstWeekMondayKey(args.now),
       tier: operationsTier,
       maxTier: GUILD_COMBAT_OPERATIONS_MAX_TIER,
-      nextCost: guildCombatOperationsNextCost(operationsTier),
+      // nextCost 는 숫자로 유지해 배포 직후 열린 옛 화면이 깨지지 않게 하고, 결제 수단은 따로 싣는다.
+      nextCost: operationsNextCost?.amount ?? null,
+      nextCostCurrency: operationsNextCost?.currency ?? null,
       goldPct: operationsTier,
       expPct: operationsTier,
       proficiencyChancePct: operationsTier * 5,
@@ -213,20 +216,37 @@ export async function POST(req: Request) {
           body: { ok: false as const, error: "operations_maxed" },
         };
       }
-      if (resources.gold < cost) {
+      const payWithFame = cost.currency === "fame";
+      if (payWithFame && guild.fameAvailable < cost.amount) {
+        return {
+          status: 409,
+          body: {
+            ok: false as const,
+            error: "insufficient_fame",
+            fameAvailable: guild.fameAvailable,
+            required: cost.amount,
+          },
+        };
+      }
+      if (!payWithFame && resources.gold < cost.amount) {
         return {
           status: 409,
           body: {
             ok: false as const,
             error: "insufficient_gold",
             guildGold: resources.gold,
-            required: cost,
+            required: cost.amount,
           },
         };
       }
 
       const nextTier = currentTier + 1;
-      const nextGuildGold = resources.gold - cost;
+      const nextGuildGold = payWithFame
+        ? resources.gold
+        : resources.gold - cost.amount;
+      const nextFameAvailable = payWithFame
+        ? guild.fameAvailable - cost.amount
+        : guild.fameAvailable;
       const nextBuffs = upsertGuildCombatOperationsBuff(
         guild.buffs,
         nextTier,
@@ -234,21 +254,34 @@ export async function POST(req: Request) {
       );
       await tx
         .update(guilds)
-        .set({ buffs: nextBuffs })
+        .set(
+          payWithFame
+            ? {
+                fameAvailable: sql`${guilds.fameAvailable} - ${cost.amount}`,
+                buffs: nextBuffs,
+              }
+            : { buffs: nextBuffs },
+        )
         .where(eq(guilds.id, member.guildId));
-      await upsertGuildResources(tx, member.guildId, { gold: nextGuildGold });
+      if (!payWithFame) {
+        await upsertGuildResources(tx, member.guildId, {
+          gold: nextGuildGold,
+        });
+      }
       await logGuildActivity(tx, {
         guildId: member.guildId,
         type: "combat_supply_funding",
         actorUserId: userId,
-        meta: { operationsTier: nextTier, goldCost: cost },
+        meta: payWithFame
+          ? { operationsTier: nextTier, fameCost: cost.amount }
+          : { operationsTier: nextTier, goldCost: cost.amount },
       });
 
       return {
         status: 200,
         body: responseBody({
           fameTotal: guild.fameTotal,
-          fameAvailable: guild.fameAvailable,
+          fameAvailable: nextFameAvailable,
           guildGold: nextGuildGold,
           role: member.role,
           buffs: nextBuffs,

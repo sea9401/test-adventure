@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   farmBatchOutcomeText,
   farmReplantOutcomeText,
+  farmUprootAllConfirmMessage,
+  farmUprootAllOutcomeText,
   runFarmHarvestAndReplant,
   runFarmPlotBatch,
+  runFarmUprootAll,
 } from "./farmBatchActions";
 
 describe("runFarmPlotBatch", () => {
@@ -348,5 +351,50 @@ describe("식당 효과로 붙은 농사 경험치 표시(건의 #882)", () => {
         diningXpBonus,
       }),
     ).toBe("3칸을 수확하고 3칸에 다시 심었습니다. 농사 XP +135 (일꾼 도시락 +12).");
+  });
+});
+
+describe("모두 파내기(건의 #924)", () => {
+  it("자라는 중인 칸 목록을 요청 1번으로 보내고 파낸 칸 수를 돌려준다", async () => {
+    const requests: Array<{ url: string; body: unknown }> = [];
+    const onSuccess = vi.fn();
+    const request = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+      return Response.json({ ok: true, uprootResult: { uprooted: 2 } });
+    });
+
+    const result = await runFarmUprootAll({
+      plotIds: ["plot-2", "plot-5"],
+      onSuccess,
+      request,
+    });
+
+    expect(requests).toEqual([
+      { url: "/api/v2/farm/uproot", body: { plotIds: ["plot-2", "plot-5"] } },
+    ]);
+    expect(onSuccess).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ uprooted: 2, error: null });
+  });
+
+  it("서버가 거절하면 파낸 칸 없이 사유를 돌려준다", async () => {
+    const onSuccess = vi.fn();
+    const request = vi.fn(async () =>
+      Response.json({ ok: false, error: "nothing_to_uproot" }, { status: 409 }),
+    );
+
+    const result = await runFarmUprootAll({ plotIds: ["plot-1"], onSuccess, request });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(result).toEqual({ uprooted: 0, error: "nothing_to_uproot" });
+  });
+
+  it("확인 문구에 칸 수와 작물별 칸 수, 돌려받지 못한다는 안내를 적는다", () => {
+    expect(farmUprootAllConfirmMessage(["밀", "허브", "밀"])).toBe(
+      "자라는 중인 작물 3칸을 모두 파냅니다.\n밀 2칸, 허브 1칸\n씨앗·수확물·비료는 반환되지 않습니다.\n다 자란 작물은 그대로 둡니다.",
+    );
+  });
+
+  it("결과를 한 문장으로 적는다", () => {
+    expect(farmUprootAllOutcomeText(5)).toBe("작물 5칸을 파내고 밭을 비웠습니다.");
   });
 });

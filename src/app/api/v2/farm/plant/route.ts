@@ -1,7 +1,6 @@
 import { db } from "@/db";
 import {
   FARM_CROP_LIST,
-  FARM_MAX_PLOT_COUNT,
   FARM_SAVE_KEY,
   FarmError,
   emptyFarmState,
@@ -16,6 +15,7 @@ import {
 } from "@/adventure/v2/farm";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceFarmingRateLimit } from "@/lib/server/farmingRateLimit";
+import { parseFarmPlotIds } from "@/lib/server/farmPlotIds";
 import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
 import {
   emptyV2SkillsState,
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     plotIds?: unknown;
     cropId?: unknown;
   } | null;
-  const plotIds = parsePlotIds(body);
+  const plotIds = parseFarmPlotIds(body);
   const cropId = body?.cropId;
   if (!plotIds || !isFarmCropId(cropId)) {
     return Response.json({ ok: false, error: "bad_request" }, { status: 400 });
@@ -89,21 +89,4 @@ export async function POST(req: Request) {
     }
     throw e;
   }
-}
-
-function parsePlotIds(
-  body: { plotId?: unknown; plotIds?: unknown } | null,
-): string[] | null {
-  if (Array.isArray(body?.plotIds)) {
-    const ids = [...new Set(body.plotIds)];
-    if (
-      ids.length === 0 ||
-      ids.length > FARM_MAX_PLOT_COUNT ||
-      !ids.every((id): id is string => typeof id === "string" && id.length > 0)
-    ) {
-      return null;
-    }
-    return ids;
-  }
-  return typeof body?.plotId === "string" && body.plotId ? [body.plotId] : null;
 }

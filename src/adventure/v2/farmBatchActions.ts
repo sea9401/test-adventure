@@ -12,8 +12,8 @@ import {
 } from "./masterProductGain";
 
 export type FarmBatchAction = "plant" | "harvest" | "fertilize";
-/** 화면이 "진행 중"으로 표시하는 일괄 작업. replant = 수확하고 다시 심기. */
-export type FarmBusyBatchAction = FarmBatchAction | "replant";
+/** 화면이 "진행 중"으로 표시하는 일괄 작업. replant = 수확하고 다시 심기, uproot = 모두 파내기. */
+export type FarmBusyBatchAction = FarmBatchAction | "replant" | "uproot";
 
 type FarmBatchResponse = {
   ok: boolean;
@@ -250,4 +250,51 @@ export function farmReplantOutcomeText(
   }
   if (outcome.masterProduct) parts.push(`${masterProductGainText(outcome.masterProduct)}.`);
   return parts.join(" ");
+}
+
+/** 자라는 중인 칸을 한 번의 요청으로 모두 파낸다. 서버가 다 자란 칸과 빈 칸은 건너뛴다. */
+export async function runFarmUprootAll<T extends { ok: boolean; error?: string; uprootResult?: { uprooted?: number } }>({
+  plotIds,
+  onSuccess,
+  request = fetch,
+}: {
+  plotIds: readonly string[];
+  onSuccess: (data: T) => void;
+  request?: typeof fetch;
+}): Promise<{ uprooted: number; error: string | null }> {
+  try {
+    const response = await request("/api/v2/farm/uproot", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plotIds }),
+    });
+    const data = (await response.json()) as T;
+    if (!response.ok || data.ok !== true) {
+      return { uprooted: 0, error: data.error ?? "request_failed" };
+    }
+    onSuccess(data);
+    return {
+      uprooted: Math.max(0, Math.floor(Number(data.uprootResult?.uprooted) || 0)),
+      error: null,
+    };
+  } catch (error) {
+    return { uprooted: 0, error: error instanceof Error ? error.message : "request_failed" };
+  }
+}
+
+/** 모두 파내기 확인 문구. 작물 이름은 칸마다 하나씩 받아 작물별 칸 수로 묶는다. */
+export function farmUprootAllConfirmMessage(cropNames: readonly string[]): string {
+  const counts = new Map<string, number>();
+  for (const name of cropNames) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const breakdown = [...counts].map(([name, count]) => `${name} ${count}칸`).join(", ");
+  return [
+    `자라는 중인 작물 ${cropNames.length}칸을 모두 파냅니다.`,
+    breakdown,
+    "씨앗·수확물·비료는 반환되지 않습니다.",
+    "다 자란 작물은 그대로 둡니다.",
+  ].join("\n");
+}
+
+export function farmUprootAllOutcomeText(uprooted: number): string {
+  return `작물 ${uprooted}칸을 파내고 밭을 비웠습니다.`;
 }

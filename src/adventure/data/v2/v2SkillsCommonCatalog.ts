@@ -709,7 +709,11 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   v2c_mage_boltcast: {
     id: "v2c_mage_boltcast", name: "마력탄", stat: "int", category: "attack", tier: 1,
     description: "마력을 뭉쳐 쏜다.", mpCost: 0, cooldown: 0, procChance: 100,
-    spCostDiscount: 1,
+    // 건의 #928: 지능 마법사의 평타는 물리라 마력탄이 사실상 평타 자리다. 물리 직업은 평타가 0 SP인데
+    //   마법 딜러는 같은 역할에 4 SP를 내서, SP가 꽉 찬 상위권 절반가량이 마력탄을 빼고 물리 평타나
+    //   명상으로 그 자리를 채웠다.
+    //   점수식 5에서 4를 깎아 최소 비용 1로 둔다(피해·발동 규칙은 그대로).
+    spCostDiscount: 4,
     effects: [dmg(1.15, 150, "magic")],
   },
 

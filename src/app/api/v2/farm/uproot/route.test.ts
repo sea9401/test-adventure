@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { emptyFarmState, FARM_CROPS, FARM_SAVE_KEY, plantCrop } from "@/adventure/v2/farm";
+import {
+  emptyFarmState,
+  FARM_CROPS,
+  FARM_MAX_PLOT_COUNT,
+  FARM_SAVE_KEY,
+  plantCrop,
+} from "@/adventure/v2/farm";
+import { db } from "@/db";
 
 const mocks = vi.hoisted(() => ({
   userId: "farm-user" as string | null,
@@ -28,10 +35,14 @@ import { upsertSave } from "@/lib/server/savesKv";
 import { POST } from "./route";
 
 function request(plotId: unknown) {
+  return requestBody({ plotId });
+}
+
+function requestBody(body: unknown) {
   return new Request("http://localhost/api/v2/farm/uproot", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ plotId }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -73,6 +84,50 @@ describe("농작물 파내기 API", () => {
 
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: "already_ready" });
+    expect(upsertSave).not.toHaveBeenCalled();
+  });
+
+  it("plotIds 목록을 받으면 한 번의 저장으로 자라는 중인 칸을 모두 비운다", async () => {
+    const now = Date.now();
+    mocks.farm = plantCrop(
+      plantCrop(emptyFarmState(1_000), "plot-1", "wheat", now),
+      "plot-2",
+      "wheat",
+      now,
+    );
+
+    const response = await POST(requestBody({ plotIds: ["plot-1", "plot-2"] }));
+    const json = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.uprootResult).toEqual({ uprooted: 2 });
+    expect(json.uprootedPlotId).toBeUndefined();
+    expect(json.farm.plots.map((plot: { cropId: string | null }) => plot.cropId)).toEqual([
+      null,
+      null,
+    ]);
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(upsertSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("plotIds 목록에 파낼 작물이 없으면 저장하지 않고 거절한다", async () => {
+    mocks.farm = emptyFarmState(1_000);
+
+    const response = await POST(requestBody({ plotIds: ["plot-1", "plot-2"] }));
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ error: "nothing_to_uproot" });
+    expect(upsertSave).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["빈 목록", []],
+    ["문자열이 아닌 칸", ["plot-1", 3]],
+    ["밭 최대 칸 수 초과", Array.from({ length: FARM_MAX_PLOT_COUNT + 1 }, (_, i) => `plot-${i + 1}`)],
+  ])("plotIds가 %s이면 잘못된 요청으로 거절한다", async (_label, plotIds) => {
+    const response = await POST(requestBody({ plotIds }));
+
+    expect(response.status).toBe(400);
     expect(upsertSave).not.toHaveBeenCalled();
   });
 });

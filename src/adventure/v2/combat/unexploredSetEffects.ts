@@ -153,13 +153,17 @@ export function revengePendingAfterAttack(input: {
   return input.pending && !(isDirectAttack(input.context) && input.context.hit && input.hpDamage > 0);
 }
 
+export const CRYSTAL_FOCUS_DAMAGE_MULT = 1.25;
+/** 강화된 시전 바로 앞에 남기는 기록. 로그 화면이 이 줄을 강화된 시전 카드에 붙인다. */
+export const CRYSTAL_FOCUS_LOG_TEXT = `[수정 집속] 피해 +${Math.round((CRYSTAL_FOCUS_DAMAGE_MULT - 1) * 100)}%`;
+
 /** MP를 실제 소모한 직접 피해 스킬의 시도당 한 번 호출(완전 회피도 소비). */
 export function crystalFocusStep(input: {
   count: number; isPaidDirectSkill: boolean;
 }): { count: number; damageMult: number; consumeOnAttempt: boolean } {
   const count = input.isPaidDirectSkill ? (input.count + 1) % 3 : input.count;
   const boosted = input.isPaidDirectSkill && count === 0;
-  return { count, damageMult: boosted ? 1.25 : 1, consumeOnAttempt: boosted };
+  return { count, damageMult: boosted ? CRYSTAL_FOCUS_DAMAGE_MULT : 1, consumeOnAttempt: boosted };
 }
 
 /** 직접 선택한 평타 시도당 한 번 호출. 추가 공격 생성 여부는 바꾸지 않는다. */

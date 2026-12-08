@@ -1,4 +1,5 @@
 import { LOSS_TAX_RATE } from "@/adventure/data/v2/coreLoopConfig";
+import { CRYSTAL_FOCUS_DAMAGE_MULT } from "@/adventure/v2/combat/unexploredSetEffects";
 import { Code, H2, P, UL, Em, Note } from "./primitives";
 
 export function CombatContent() {
@@ -99,6 +100,10 @@ export function CombatContent() {
           마법 공격력에 들어갑니다.
         </li>
         <li>
+          마법 공격력이 물리 공격력보다 높으면 <Em>기본 공격도 마법 공격력</Em>으로 칩니다.
+          사냥에서는 몬스터의 물리 방어로, PvP에서는 상대의 마법 방어로 줄어듭니다.
+        </li>
+        <li>
           내 <Em>마법 스킬</Em>은 적의 <Em>마법 방어</Em>로 줄어듭니다. 사냥터
           몬스터가 마법 방어를 갖지 않으면 물리 방어가 대신 적용됩니다.
         </li>
@@ -193,6 +198,8 @@ export function CombatContent() {
       <H2>전투 기록 읽기</H2>
       <P>
         행동 카드의 합계에서 추가 피해를 포함한 결과를 확인하고, 상세를 펼쳐 개별 타격과 부가 효과를 살펴볼 수 있습니다.
+        피해를 준 행동 카드에는 그 행동이 끝난 뒤 맞은 쪽의 <Em>남은 HP</Em>가 함께 나옵니다.
+        수정 집속처럼 한 번의 시전을 강하게 만드는 효과는 강화된 시전 카드에 <Em>피해 +{Math.round((CRYSTAL_FOCUS_DAMAGE_MULT - 1) * 100)}%</Em>처럼 붙어 나옵니다.
         상처 덧내기로 늘어난 출혈 중첩도 기록에 표시됩니다.
         적이 한 행동에 기본 공격을 여러 번 하면 연속 공격이 끝난 자리에 <Em>연속 공격 총피해</Em> 한 줄이 붙어, 그 행동으로 받은 피해를 한 번에 볼 수 있습니다.
         단순 스탯 합계만으로 승패를 판단하기보다는 스킬 발동·방어·회피·상태 효과를 함께 확인하세요.

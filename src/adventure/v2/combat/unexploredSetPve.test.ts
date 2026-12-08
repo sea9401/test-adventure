@@ -87,6 +87,19 @@ describe("PvE unexplored offensive integration", () => {
       state = next;
     }
   });
+  it("writes the crystal boost line only on the boosted third cast, before that cast", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = attacker("crystal_focus");
+    let state = skillState(player);
+    const crystalLines = (s: BattleState) => s.log.filter(e => e.text.startsWith("[수정 집속]"));
+    for (let i = 0; i < 2; i++) state = cast(state, player).state;
+    expect(crystalLines(state)).toEqual([]);
+    const before = state.log.length;
+    state = cast(state, player).state;
+    const added = state.log.slice(before);
+    expect(crystalLines(state)).toEqual([expect.objectContaining({ kind: "info", turn: "player", text: "[수정 집속] 피해 +25%" })]);
+    expect(added.findIndex(e => e.text.startsWith("[수정 집속]"))).toBeLessThan(added.findIndex(e => e.kind === "info" && e.skillCast != null));
+  });
   it("pattern self_resource crystalFocus reads the live paid-cast count", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const player = attacker("crystal_focus");

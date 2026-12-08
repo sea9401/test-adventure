@@ -36,8 +36,10 @@ describe("냉기·비전 계열 주력기 산식", () => {
     expect(formula("v2c_tempest_frostgale")).toEqual({
       attackCoef: 2.95, primaryStatCoef: 2.25, pierceDamagePct: 15,
     });
+    // 마법 공격력이 높으면 평타도 마법으로 치게 되면서(건의 #925) 선행 6차가 평타로 더 많이 이득을 봐
+    // 비율이 1.07배로 내려가 3.0/2.2로 다시 맞췄다.
     expect(formula("v2c_runelord_arcanebolt")).toEqual({
-      attackCoef: 2.9, primaryStatCoef: 2.1, pierceDamagePct: 10,
+      attackCoef: 3.0, primaryStatCoef: 2.2, pierceDamagePct: 10,
     });
     expect(V2_SKILLS.v2c_tempest_frostgale.tier7Mechanic).toMatchObject({ pvpDirectDamagePct: 111 });
     expect(V2_SKILLS.v2c_runelord_arcanebolt.tier7Mechanic).toMatchObject({ pvpDirectDamagePct: 97 });

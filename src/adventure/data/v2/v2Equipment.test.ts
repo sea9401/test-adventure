@@ -588,7 +588,8 @@ describe("V2_EQUIPMENT grid (제작 전용 포함 — 6슬롯)", () => {
         setTag: "unexplored_glacial_guard",
       },
       v2_unexplored_deep_alchemy_staff: {
-        slot: "weapon", concept: "int", power: 665,
+        // 2026-12-09 665→689(카탈로그 840→870). 평타 마법 전환 확대(건의 #925) 뒤 개척자 기준 비율 보정.
+        slot: "weapon", concept: "int", power: 689,
         options: { mp: 460, crit: 12, critMult: 50, accuracy: 14 },
         setTag: "unexplored_deep_arcane", weaponType: "staff",
       },

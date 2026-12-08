@@ -506,7 +506,9 @@ export function derivePlayerCombatV2Pure(
     ...(equippedWeaponType
       ? { weaponType: equippedWeaponType }
       : {}),
-    ...(excessSpi > 0 && specMagicAtk > specAtk
+    // 마법 공격력이 물리 공격력보다 높으면 평타도 마법으로 친다. 예전에는 정신이 지능을 넘을 때만
+    // 켜져 지능 마법사의 평타가 낮은 물리 공격력으로 나갔다(건의 #925, 2026-12-08).
+    ...(specMagicAtk > specAtk
       ? { passiveMagicBasicAttack: true as const }
       : {}),
     def: specDef,

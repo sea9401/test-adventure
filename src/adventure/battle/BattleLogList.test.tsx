@@ -1526,3 +1526,70 @@ describe("다음 공격을 강화하는 고유 효과 표시", () => {
     expect(items).toMatchObject([{ kind: "action", effects: [{ text }] }]);
   });
 });
+
+describe("행동마다 맞은 쪽 남은 HP", () => {
+  const hpBar = (t: number, playerHp: number, enemyHp: number): BattleLogEntry => ({
+    kind: "hp_bar", text: "", t, playerHp, playerMaxHp: 500, enemyHp, enemyMaxHp: 1000,
+  });
+  const remaining = (html: string) =>
+    [...html.matchAll(/data-battle-hp-after="[^"]*"[^>]*>(.*?)<\/div>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+
+  it("각 피해 행동 카드에 그 행동 뒤 맞은 쪽의 남은 HP를 보여 준다", () => {
+    const html = renderToStaticMarkup(
+      <BattleLogList
+        playerName="나"
+        enemyName="표적"
+        entries={[
+          { kind: "player_attack", text: "화염구! 300 피해를 입혔다.", turn: "player", t: 100 },
+          hpBar(150, 500, 700),
+          { kind: "enemy_attack", text: "할퀴기! 120 피해를 입혔다.", turn: "enemy", t: 150 },
+          hpBar(200, 380, 700),
+          { kind: "player_attack", text: "화염구! 250 피해를 입혔다.", turn: "player", t: 200 },
+          hpBar(300, 380, 450),
+        ]}
+      />,
+    );
+
+    expect(remaining(html)).toEqual([
+      "표적 남은 HP 700 / 1,000 (70%)",
+      "나 남은 HP 380 / 500 (76%)",
+      "표적 남은 HP 450 / 1,000 (45%)",
+    ]);
+  });
+
+  it("다음 행동의 틱이 찍힌 HP 기록이 다음 묶음으로 넘어가도 앞 행동에 붙인다", () => {
+    const html = renderToStaticMarkup(
+      <BattleLogList
+        enemyName="표적"
+        entries={[
+          { kind: "player_attack", text: "화염구! 300 피해를 입혔다.", turn: "player", t: 390 },
+          hpBar(410, 500, 700),
+          { kind: "player_attack", text: "화염구! 300 피해를 입혔다.", turn: "player", t: 410 },
+          hpBar(430, 500, 400),
+        ]}
+      />,
+    );
+
+    expect(remaining(html)).toEqual([
+      "표적 남은 HP 700 / 1,000 (70%)",
+      "표적 남은 HP 400 / 1,000 (40%)",
+    ]);
+  });
+
+  it("틱이 없는 옛 기록과 피해가 없는 행동에는 남은 HP를 붙이지 않는다", () => {
+    const html = renderToStaticMarkup(
+      <BattleLogList
+        entries={[
+          { kind: "player_attack", text: "공격! 300 피해를 입혔다.", turn: "player" },
+          { kind: "enemy_attack", text: "공격! 100 피해를 입혔다.", turn: "enemy" },
+          { kind: "hp_bar", text: "", playerHp: 400, playerMaxHp: 500, enemyHp: 700, enemyMaxHp: 1000 },
+          { kind: "info", text: "", turn: "player", t: 500, skillCast: { skillId: "v2c_x", skillName: "명상" } },
+          { kind: "info", text: "[명상] MP +100", turn: "player", t: 500 },
+          hpBar(600, 400, 700),
+        ]}
+      />,
+    );
+
+    expect(remaining(html)).toEqual([]);
+  });
+});

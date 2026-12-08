@@ -7,14 +7,20 @@ import { stanceBattleLogText, STANCE_IDS, type StanceId } from "@/adventure/char
 import { SURFACE_ACCENT, SURFACE_CARD } from "@/components/ui/surfaces";
 
 // 표시 검증용 합성 로그. 스킬의 실제 효과나 밸런스 데이터를 정의하지 않는다.
+const hpBar = (t: number, playerHp: number, enemyHp: number): BattleLogEntry => ({
+  kind: "hp_bar", text: "", t, playerHp, playerMaxHp: 52000, enemyHp, enemyMaxHp: 180000,
+});
 const PRESENTATION_LOG: BattleLogEntry[] = [
   { kind: "player_attack", text: "낙성! 10471 피해를 입혔다.", turn: "player", t: 10 },
   { kind: "info", text: "[강화] 내 공격력 +20% (3행동)", turn: "player", t: 10 },
   { kind: "info", text: "[약화] 상대 방어력 -15% (2행동)", turn: "player", t: 10 },
   { kind: "info", text: "[교차·포획] 행동 가속 15%", turn: "player", t: 10 },
+  hpBar(20, 52000, 169529),
   { kind: "enemy_attack", text: "그림자 베기! 4280 피해를 입혔다.", turn: "enemy", t: 20 },
   { kind: "info", effect: "status", text: "[출혈] Soo 출혈 (2행동)", turn: "enemy", t: 20 },
   { kind: "info", text: "[강화] 상대 공격력 +15% (2행동)", turn: "enemy", t: 20 },
+  hpBar(30, 47720, 169529),
+  { kind: "info", text: "[수정 집속] 피해 +25%", turn: "player", t: 30 },
   { kind: "info", text: "", skillCast: { skillId: "v2c_skyascendant_voidbreak", skillName: "파공" }, turn: "player", t: 30 },
   { kind: "player_attack", effect: "extra_damage", text: "[교차·추격] 6499 추가 피해.", turn: "player", t: 30 },
   { kind: "player_attack", text: "파공! [치명타] 3472 피해를 입혔다.", turn: "player", t: 30 },
@@ -22,11 +28,15 @@ const PRESENTATION_LOG: BattleLogEntry[] = [
   ...[3472, 3472, 5831].map((damage): BattleLogEntry => ({ kind: "player_attack", text: `파공! [치명타] ${damage} 피해를 입혔다.`, turn: "player", t: 30 })),
   { kind: "info", text: "[강화] 내 공격력 +20% (2행동)", turn: "player", t: 30 },
   { kind: "info", text: "[약화] 상대 방어력 -15% (1행동)", turn: "player", t: 30 },
+  hpBar(40, 47720, 146783),
   { kind: "enemy_attack", text: "공격! Soo가 공격을 피했습니다.", turn: "enemy", t: 40 },
+  hpBar(50, 47720, 146783),
   { kind: "player_attack", text: "공격! [치명타] 12773 피해를 입혔다.", turn: "player", t: 50 },
+  hpBar(60, 47720, 134010),
   { kind: "info", text: "", skillCast: { skillId: "preview_regen", skillName: "재생" }, turn: "enemy", t: 60 },
   { kind: "info", text: "[재생] 그림자 기사 HP +3200", turn: "enemy", t: 60 },
   { kind: "info", text: "[재생] 상대 행동마다 HP +5% (2행동)", turn: "enemy", t: 60 },
+  hpBar(70, 47720, 137210),
 ];
 
 // #502 전투 시작 로그의 전술 안내 한 줄을 로그인 없이 확인.

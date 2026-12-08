@@ -1479,6 +1479,7 @@ describe("다음 공격을 강화하는 고유 효과 표시", () => {
     "[별궤 조준] 피해 +15%",
     "[빙결 일격] 빙결된 적에게 피해 +30%",
     "[궤도 절단] 방어·마법방어 50% 무시, 피해 +100%",
+    "[수정 집속] 피해 +25%",
   ])("%s 는 앞 행동 아래가 아니라 강화된 행동 카드에 표시한다", (text) => {
     const items = groupBattleLogActions(boostedCast(text)).filter(
       (item) => item.kind !== "entry" || item.entry.kind !== "hp_bar",
@@ -1487,6 +1488,20 @@ describe("다음 공격을 강화하는 고유 효과 표시", () => {
     expect(items).toMatchObject([
       { kind: "action", main: { text: "원시 포식! 180033 피해를 입혔다." }, effects: [] },
       { kind: "action", main: { text: "원시 포식! 225041 피해를 입혔다." }, effects: [{ text }] },
+    ]);
+  });
+
+  it("수정 집속 줄은 뒤따르는 스킬 시전 카드에 붙는다", () => {
+    const items = groupBattleLogActions([
+      { kind: "player_attack", text: "만뢰 강림! 1200 피해를 입혔다.", turn: "player", t: 100 },
+      { kind: "info", text: "[수정 집속] 피해 +25%", turn: "player", t: 200 },
+      { kind: "info", text: "", turn: "player", t: 200, skillCast: { skillId: "v2c_x", skillName: "만뢰 강림" } },
+      { kind: "player_attack", text: "만뢰 강림! 1500 피해를 입혔다.", turn: "player", t: 200 },
+    ]);
+
+    expect(items).toMatchObject([
+      { kind: "action", main: { text: "만뢰 강림! 1200 피해를 입혔다." }, effects: [] },
+      { kind: "action", main: { text: "만뢰 강림! 1500 피해를 입혔다." }, effects: [{ text: "[수정 집속] 피해 +25%" }] },
     ]);
   });
 

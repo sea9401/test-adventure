@@ -1087,7 +1087,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       castSkillName: null,
     };
   }
-  const def = skillSecretDefinition(V2_SKILLS[id], input.attacker.skillSecrets, input.attacker.skillSecretRuntime);
+  const def = skillSecretDefinition(V2_SKILLS[id], input.attacker.skillSecrets, input.attacker.skillSecretRuntime, equippedSet);
   const painEnabled = equippedSet.has(PAIN_CORE) && input.attacker.pain != null;
   const painCast = def.painRitual ? castPainRitual(
     painEnabled ? input.attacker.pain! : createPain(input.attacker.maxHp),

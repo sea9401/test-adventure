@@ -180,3 +180,10 @@ describe("WarTicker adaptive polling", () => {
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 });
+
+describe("WarTicker 극의 비결", () => {
+  it("얻은 사람과 비결 이름을 표시한다", () => {
+    const apex = entry(6, "skill_secret_apex", { kindId: "samchim" }, NOW);
+    expect(warTickerText(apex, NOW)).toBe("모험가6 님이 삼침 비결(극의)을 얻었습니다");
+  });
+});

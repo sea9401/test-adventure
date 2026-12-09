@@ -279,3 +279,9 @@ export function skillSecretKindsForPool(poolId: UnexploredPoolId): readonly Skil
 export function isSkillSecretGrade(value: unknown): value is SkillSecretGrade {
   return typeof value === "string" && (SKILL_SECRET_GRADES as readonly string[]).includes(value);
 }
+
+/** `삼침 비결`, 등급을 주면 `삼침 비결(극의)`. 모르는 종류는 ID를 그대로 쓴다. */
+export function skillSecretDisplayName(kindId: string, grade?: SkillSecretGrade): string {
+  const base = `${skillSecretKind(kindId)?.name ?? kindId} 비결`;
+  return grade ? `${base}(${SKILL_SECRET_GRADE_LABEL[grade]})` : base;
+}

@@ -298,7 +298,7 @@ function computeAttackDamage(
   const comboFinisherPct = player.comboFinisherBonusPct ?? 0;
   const comboFinisherFires =
     comboFinisherPct > 0 &&
-    (state.stacks.comboHitCount + 1) % COMBO_FINISHER_PERIOD === 0;
+    (state.stacks.comboHitCount + 1) % (player.comboFinisherPeriod ?? COMBO_FINISHER_PERIOD) === 0;
   const dmgBeforeVuln = comboFinisherFires
     ? Math.max(1, Math.floor(dmgAfterExtraHit * (1 + comboFinisherPct / 100)))
     : dmgAfterExtraHit;

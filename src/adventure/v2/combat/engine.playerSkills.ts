@@ -25,7 +25,7 @@ import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio } from "./skillSecretEffects";
+import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -569,6 +569,7 @@ export function applyPlayerV2SkillCast(
     tier7FinalDamagePct += crossover.damagePct;
   }
   if (formulaPreview?.completes) tier7FinalDamagePct += 50;
+  tier7FinalDamagePct += skillSecretCastDamagePct(player.skillSecrets, state.stacks.skillSecretRuntime, castDefinition);
   const shadowFollowUp = consumeShadowFollowUp({
     pendingPct: state.stacks.tier7?.shadowFollowUpPct ?? 0,
     isSinglePhysical: Boolean(isSinglePhysicalSkill),
@@ -711,7 +712,7 @@ export function applyPlayerV2SkillCast(
     const comboResult = applyComboFinisherToHits(
       repeatedHits,
       state.stacks.comboHitCount,
-      player.comboFinisherBonusPct,
+      player.comboFinisherBonusPct, player.comboFinisherPeriod,
     );
     const perHitBeforeEvasion = comboResult.hitDamages;
     const perHitAfterEvasion = perHitBeforeEvasion.map((hit) =>

@@ -823,6 +823,8 @@ export type PlayerCombat = {
   comboAtkPctPerHit?: number;
   // 연환 절초 — COMBO_FINISHER_PERIOD 타째 본타에 데미지 +%(마무리 강타). 0/undefined=미보유.
   comboFinisherBonusPct?: number;
+  /** 절초 주기. 사연 비결이 있으면 3, 없으면 COMBO_FINISHER_PERIOD(4). */
+  comboFinisherPeriod?: number;
   // 워메이지 주문 중첩 — 스킬 시전마다 그 이후 스킬 데미지 +%(state.stacks.spellCastCount × pct). 0/undefined=미보유.
   skillDmgPctPerCast?: number;
   // 마도사 약점 노출 — 스킬 적중 시 적 마법취약 +1스택, 스택당 받는 마법피해 +%. 0/undefined=미보유.

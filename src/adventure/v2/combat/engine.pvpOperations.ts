@@ -32,7 +32,7 @@ import { healToShield, onDodgeSpeedBuff, resolveTrackedShieldAbsorption, rollEva
 import { applyTier6UniquePvpEvent } from "./tier6UniquePvpAdapter";
 import { consumePurificationWard } from "./tripleWard";
 import { finishUnexploredActionPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
-import { omenDotDamage } from "./skillSecretEffects";
+import { omenDotDamage, withSkillSecretDodge } from "./skillSecretEffects";
 export { buildSide, initialBattleStatePvP } from "./engine.pvpInitialState";
 export { releaseSwordShadowAfterPvPAction } from "./engine.pvpShadow";
 export { actorKeys, setSide } from "./engine.pvpSide";
@@ -526,7 +526,7 @@ export function applyDodgeEffects(
   const berserkerAtAttackStart = state[atkKey].berserker;
   let st: PvPBattleState = {
     ...state,
-    [defKey]: markBossUniqueDodgePvp(state[defKey]),
+    [defKey]: withSkillSecretDodge(markBossUniqueDodgePvp(state[defKey]), state[defKey].player.skillSecrets),
     log: appendLog(state.log, { kind: "info", text: dodgeLogText }),
   };
   if (st[defKey].stacks.tier6Uniques) {

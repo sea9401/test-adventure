@@ -2,7 +2,7 @@
 //   값이 없으면(비결 없음·대상 스킬 미장착) 지금 동작 그대로다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
-import type { V2SkillDefinition, V2SkillId } from "@/adventure/data/v2/v2Skills";
+import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { PlayerCombat } from "./engineState";
 
 export function skillSecretValue(
@@ -24,19 +24,61 @@ export function limitStrikeLowHpRatio(
  *   간파: 갑주 간파 I의 방어 감소가 마법 공격에도 걸린다(마법 방어 n% 감소).
  */
 export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
+  let next = player;
   const ganpa = skillSecretValue(player.skillSecrets, "ganpa");
-  if (ganpa === undefined) return player;
-  return {
-    ...player,
-    enemyMagicDefReductionPct: (player.enemyMagicDefReductionPct ?? 0) + ganpa,
-  };
+  if (ganpa !== undefined) {
+    next = { ...next, enemyMagicDefReductionPct: (next.enemyMagicDefReductionPct ?? 0) + ganpa };
+  }
+  // 사연: 천룡의 호흡 절초가 셋째 적중마다, 폭발 피해 30% → n%.
+  const sayeon = skillSecretValue(player.skillSecrets, "sayeon");
+  if (sayeon !== undefined) {
+    const breathPct = V2_SKILLS.v2c_celestialdragon_breath.passive?.comboFinisherBonusPct ?? 0;
+    next = {
+      ...next,
+      comboFinisherBonusPct: (next.comboFinisherBonusPct ?? 0) - breathPct + sayeon,
+      comboFinisherPeriod: SAYEON_COMBO_PERIOD,
+    };
+  }
+  return next;
 }
+
+/** 사연: 절초 주기. */
+export const SAYEON_COMBO_PERIOD = 3;
 
 /** 전투 안에서만 쓰는 비결 상태. 전투가 끝나면 버린다. */
 export type SkillSecretRuntime = {
   /** 전투당 한 번 스킬을 이번 전투에 쓴 횟수(두 번 쓰게 하는 비결이 있을 때만 센다). */
   onceUses?: Partial<Record<V2SkillId, number>>;
+  /** 허보: 회피한 뒤 다음 물리 스킬 피해 보너스 대기. */
+  heoboReady?: boolean;
 };
+
+function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {
+  const damage = def.effects.filter((effect) => effect.kind === "damage");
+  return damage.length > 0 && damage.every((effect) => effect.kind === "damage" && effect.scaling !== "magic");
+}
+
+/** 회피에 성공했을 때 켜지는 비결 상태. 해당 비결이 없으면 같은 객체를 돌려준다. */
+export function skillSecretRuntimeAfterDodge(
+  runtime: SkillSecretRuntime | undefined,
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+): SkillSecretRuntime | undefined {
+  if (skillSecretValue(effects, "heobo") === undefined) return runtime;
+  return { ...runtime, heoboReady: true };
+}
+
+/** 이번 스킬의 최종 피해 +%(판정형 비결). 엔진의 스킬 최종 피해 보정에 더한다. */
+export function skillSecretCastDamagePct(
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+  runtime: SkillSecretRuntime | undefined,
+  def: V2SkillDefinition | undefined,
+): number {
+  if (!effects || !def) return 0;
+  let pct = 0;
+  const heobo = skillSecretValue(effects, "heobo");
+  if (heobo !== undefined && runtime?.heoboReady && isPhysicalDamageSkill(def)) pct += heobo;
+  return pct;
+}
 
 /** 전투당 한 번 스킬을 두 번 쓰게 하는 종류. */
 const SECOND_USE_KINDS: Partial<Record<V2SkillId, SkillSecretKindId>> = {
@@ -81,15 +123,15 @@ export function skillSecretCastRuntime(
   def: V2SkillDefinition,
   attacker: OnceCastAttacker,
 ): { skillSecretRuntime?: SkillSecretRuntime } {
-  if (!def.oncePerBattle) return {};
-  if (onceSkillSecondUseValue(def.id, attacker.skillSecrets) === undefined) return {};
-  const runtime = attacker.skillSecretRuntime ?? {};
-  return {
-    skillSecretRuntime: {
+  let runtime = attacker.skillSecretRuntime;
+  if (def.oncePerBattle && onceSkillSecondUseValue(def.id, attacker.skillSecrets) !== undefined) {
+    runtime = {
       ...runtime,
-      onceUses: { ...runtime.onceUses, [def.id]: onceSkillUses(runtime, def.id) + 1 },
-    },
-  };
+      onceUses: { ...runtime?.onceUses, [def.id]: onceSkillUses(runtime, def.id) + 1 },
+    };
+  }
+  if (runtime?.heoboReady && isPhysicalDamageSkill(def)) runtime = { ...runtime, heoboReady: false };
+  return runtime === attacker.skillSecretRuntime ? {} : { skillSecretRuntime: runtime };
 }
 
 /** 흉음: 마법 취약 중첩마다 중독·화상·출혈 피해 +n%. */
@@ -101,4 +143,14 @@ export function omenDotDamage(
   const pct = skillSecretValue(effects, "heungeum");
   if (pct === undefined || damage <= 0 || magicVulnStacks <= 0) return damage;
   return Math.floor(damage * (1 + (magicVulnStacks * pct) / 100));
+}
+
+/** 회피 지점(PvE 적 공격 회피·PvP 회피)에서 부른다. 바뀐 게 없으면 같은 객체. */
+export function withSkillSecretDodge<T extends { stacks: { skillSecretRuntime?: SkillSecretRuntime } }>(
+  holder: T,
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+): T {
+  const runtime = skillSecretRuntimeAfterDodge(holder.stacks.skillSecretRuntime, effects);
+  if (runtime === holder.stacks.skillSecretRuntime) return holder;
+  return { ...holder, stacks: { ...holder.stacks, skillSecretRuntime: runtime } };
 }

@@ -27,7 +27,7 @@ import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio } from "./skillSecretEffects";
+import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -539,6 +539,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     tier7FinalDamagePct += crossover.damagePct;
   }
   if (formulaPreview?.completes) tier7FinalDamagePct += 30;
+  tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition);
   const shadowFollowUp = consumeShadowFollowUp({
     pendingPct: side.stacks.tier7?.shadowFollowUpPct ?? 0,
     isSinglePhysical: Boolean(isSinglePhysicalSkill),
@@ -585,7 +586,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     const comboResult = applyComboFinisherToHits(
       repeatedHits,
       side.stacks.comboHitCount,
-      side.player.comboFinisherBonusPct,
+      side.player.comboFinisherBonusPct, side.player.comboFinisherPeriod,
     );
     const pursuitRawDamage =
       crossover?.bonus === "pursuit"

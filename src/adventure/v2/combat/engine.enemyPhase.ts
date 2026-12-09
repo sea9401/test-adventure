@@ -1,5 +1,6 @@
 import type { Monster } from "@/adventure/data/monsters";
 import { markBossUniqueDodgePve } from "./unexploredBossUniquePveAdapter";
+import { withSkillSecretDodge } from "./skillSecretEffects";
 import { applyEvasionDamageReduction } from "@/adventure/data/v2/v2CombatConstants";
 import { martialCounterVitality, canMartialCounterHit } from "./martialCounter";
 import { deferPain } from "./darkPriest";
@@ -313,7 +314,7 @@ function resolveEnemyPhaseHit(
       ? basePlayer
       : { ...basePlayer, def: effectiveDef };
   const applyTier6Dodge = (next: BattleState): BattleState => {
-    next = markBossUniqueDodgePve(next);
+    next = withSkillSecretDodge(markBossUniqueDodgePve(next), player.skillSecrets);
     return next.stacks.tier6Uniques
       ? applyTier6UniquePveEvent(next, player, {
           kind: "dodge",

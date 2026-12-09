@@ -16,6 +16,7 @@ import {
 } from "./engineState";
 import { appendLog, playerPveEvasionReductionPct } from "./engineSupport";
 import { ironWallDamageReductionPct } from "./fortressKnight";
+import { withSkillSecretDodge } from "./skillSecretEffects";
 import {
   resolveMagicBarrierDamage,
   type MagicBarrierDamageResult,
@@ -480,7 +481,7 @@ export function evadeIncomingEnemySkill(
     log: nextLog,
   };
   const counter = applyCounterIfAny(nextState, player);
-  nextState = counter.state;
+  nextState = withSkillSecretDodge(counter.state, player.skillSecrets);
 
   return {
     state: nextState,

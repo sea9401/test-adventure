@@ -8,6 +8,7 @@ export function applyComboFinisherToHits(
   rawHits: readonly number[],
   comboHitCount: number,
   bonusPct: number | undefined,
+  period = COMBO_FINISHER_PERIOD,
 ): { hitDamages: number[]; nextComboHitCount: number } {
   const pct = bonusPct ?? 0;
   if (pct <= 0) {
@@ -17,7 +18,7 @@ export function applyComboFinisherToHits(
   const hitDamages = rawHits.map((hit) => {
     if (hit <= 0) return hit;
     nextComboHitCount += 1;
-    if (nextComboHitCount % COMBO_FINISHER_PERIOD !== 0) return hit;
+    if (nextComboHitCount % period !== 0) return hit;
     return Math.max(1, Math.floor(hit * (1 + pct / 100)));
   });
   return { hitDamages, nextComboHitCount };

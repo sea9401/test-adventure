@@ -74,6 +74,28 @@ export function skillSecretDefinition(
       if (pct === undefined || !equipped || equipped.has("v2c_infernomancer_heart")) return def;
       return { ...def, effects: [...def.effects, scaleDot({ kind: "dot", ...V2_DOT_PRESETS.연소 }, pct)] };
     }
+    case "v2c_celestialdragon_combo": {
+      const pct = skillSecretValue(secrets, "yeongnin");
+      if (pct === undefined) return def;
+      const lastHit = def.effects.map((effect) => effect.kind).lastIndexOf("damage");
+      const mult = 1 + pct / 100;
+      return {
+        ...def,
+        effects: def.effects
+          .map((effect, index) =>
+            index === lastHit && effect.kind === "damage"
+              ? {
+                  ...effect,
+                  statCoef: effect.statCoef * mult,
+                  ...(effect.baseFlat != null ? { baseFlat: effect.baseFlat * mult } : {}),
+                  ...(effect.attackCoef != null ? { attackCoef: effect.attackCoef * mult } : {}),
+                  ...(effect.primaryStatCoef != null ? { primaryStatCoef: effect.primaryStatCoef * mult } : {}),
+                }
+              : effect,
+          )
+          .filter((effect) => effect.kind !== "enemyDelay"),
+      };
+    }
     case "v2c_lawguardian_inviolable": {
       const pct = onceSkillSecondUseValue(def.id, secrets);
       if (pct === undefined || onceSkillUses(runtime, def.id) !== 1) return def;

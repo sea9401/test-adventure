@@ -10,6 +10,8 @@ import {
   type SkillSecretRuntime,
 } from "./skillSecretEffects";
 
+/** 오행: 개벽 변형의 장착 요구 주문 수. */
+export const OHAENG_SPELL_COUNT = 5;
 /** 겁염: 홍련술 연소 최대 중첩. */
 export const GEOBYEOM_BURN_MAX_STACKS = 2;
 /** 화흔: 홍염의 낙인 지속 피해 취약 행동 수. */
@@ -25,6 +27,30 @@ function scaleDot(effect: V2SkillEffect, pct: number): V2SkillEffect {
     flatPerStack: (effect.flatPerStack * pct) / 100,
     atkCoefPerStack: (effect.atkCoefPerStack * pct) / 100,
     pctMaxHpPerStack: (effect.pctMaxHpPerStack * pct) / 100,
+  };
+}
+
+/** 직접 피해 효과의 최종 피해를 그 효과 몫의 pct%로(패턴 보정 뒤 반영). */
+function withDamagePct(effect: V2SkillEffect, pct: number): V2SkillEffect {
+  return effect.kind === "damage" ? { ...effect, damagePct: pct } : effect;
+}
+
+/** 오행: 개벽 변형(장착 요구 주문 다섯)에서 하나가 빠졌을 때만 장착 요구를 낮추고 피해를 pct%로. */
+function ohaengDefinition(def: V2SkillDefinition, pct: number, equipped: ReadonlySet<string>): V2SkillDefinition {
+  const variants = def.castVariants;
+  if (!variants?.length) return def;
+  return {
+    ...def,
+    castVariants: variants.map((variant) => {
+      const required = variant.requiredEquippedSkillIds ?? [];
+      const present = required.filter((id) => equipped.has(id));
+      if (required.length < OHAENG_SPELL_COUNT || present.length !== required.length - 1) return variant;
+      return {
+        ...variant,
+        requiredEquippedSkillIds: present,
+        effects: variant.effects.map((effect) => withDamagePct(effect, pct)),
+      };
+    }),
   };
 }
 
@@ -78,23 +104,28 @@ export function skillSecretDefinition(
       const pct = skillSecretValue(secrets, "yeongnin");
       if (pct === undefined) return def;
       const lastHit = def.effects.map((effect) => effect.kind).lastIndexOf("damage");
-      const mult = 1 + pct / 100;
       return {
         ...def,
         effects: def.effects
-          .map((effect, index) =>
-            index === lastHit && effect.kind === "damage"
-              ? {
-                  ...effect,
-                  statCoef: effect.statCoef * mult,
-                  ...(effect.baseFlat != null ? { baseFlat: effect.baseFlat * mult } : {}),
-                  ...(effect.attackCoef != null ? { attackCoef: effect.attackCoef * mult } : {}),
-                  ...(effect.primaryStatCoef != null ? { primaryStatCoef: effect.primaryStatCoef * mult } : {}),
-                }
-              : effect,
-          )
+          .map((effect, index) => (index === lastHit ? withDamagePct(effect, 100 + pct) : effect))
           .filter((effect) => effect.kind !== "enemyDelay"),
       };
+    }
+    case "v2c_elementallord_surge": {
+      const pct = skillSecretValue(secrets, "ohaeng");
+      return pct === undefined || !equipped ? def : ohaengDefinition(def, pct, equipped);
+    }
+    case "v2c_mage_boltcast": {
+      const pct = skillSecretValue(secrets, "ssangtan");
+      if (pct === undefined) return def;
+      // 피해 효과가 둘이 되면 엔진이 한 발 피해를 두 효과에 나눈다. 효과 몫(반 발) 대비 2n%면 한 발 대비 n%.
+      const shots = def.effects.map((effect) => withDamagePct(effect, pct * 2));
+      return { ...def, effects: [...shots, ...shots] };
+    }
+    case "v2c_stormbringer_burst": {
+      const pct = skillSecretValue(secrets, "eungchuk");
+      if (pct === undefined || def.windCurrent?.kind !== "release") return def;
+      return { ...def, windCurrent: { ...def.windCurrent, damagePctPerStack: pct, hastePctPerStack: 0 } };
     }
     case "v2c_lawguardian_inviolable": {
       const pct = onceSkillSecondUseValue(def.id, secrets);

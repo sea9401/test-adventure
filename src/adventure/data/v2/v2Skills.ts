@@ -399,6 +399,8 @@ export type V2SkillEffect =
       //   방어로 감산되지 않는 추가 데미지로 더한다(같은 타에 합산). 미지정=0(관통 없음).
       //   고방어 적일수록 본타는 줄지만 관통분은 그대로라 "꿰뚫는" 페이오프(관통사).
       pierceDamagePct?: number;
+      /** 이 효과 몫 대비 최종 피해 %(기본 100). 패턴 보정 뒤 시전 피해와 타별 분배에 반영한다(비결 정의 전용). */
+      damagePct?: number;
     }
   // pctLostHp: 잃은 체력 비례 회복. statCoef/baseFlatByTier/scaling: 스탯 계수 회복.
   | {

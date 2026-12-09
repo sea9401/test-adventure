@@ -154,3 +154,22 @@ export function withSkillSecretDodge<T extends { stacks: { skillSecretRuntime?: 
   if (runtime === holder.stacks.skillSecretRuntime) return holder;
   return { ...holder, stacks: { ...holder.stacks, skillSecretRuntime: runtime } };
 }
+
+/** 피해 효과별 damagePct를 모은다. 타별 분배 값은 바로 고치고, 시전 총피해는 패턴 보정 뒤 scale로 맞춘다. */
+export function skillSecretHitWeights() {
+  let raw = 0;
+  let weighted = 0;
+  return {
+    weigh(hitDamages: number[], damagePct: number | undefined): void {
+      const last = hitDamages.length - 1;
+      const hit = hitDamages[last] ?? 0;
+      const scaled = (hit * (damagePct ?? 100)) / 100;
+      raw += hit;
+      weighted += scaled;
+      if (damagePct != null) hitDamages[last] = scaled;
+    },
+    scale(damage: number): number {
+      return raw > 0 && weighted !== raw ? Math.round((damage * weighted) / raw) : damage;
+    },
+  };
+}

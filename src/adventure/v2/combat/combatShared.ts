@@ -22,7 +22,7 @@ import { V2_ELEMENT_LABEL, type V2Element } from "@/adventure/data/v2/elements";
 import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/data/v2/skillRitual";
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
-import { skillSecretCastRuntime, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretEffects";
+import { skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretEffects";
 import {
 BLEED_MAX_STACKS,
 DEFAULT_MAGIC_PENETRATION,
@@ -1493,6 +1493,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   // 중독 스택당 +고정 피해는 방어에 다시 먹히거나 패턴 빈도 보정에 사라지지 않는 회수 보상이다.
   // 최종 패턴 피해를 계산할 때 평타 바닥/초과분과 분리해 그대로 더한다.
   let stackPayoffBonusDamage = 0;
+  const secretHits = skillSecretHitWeights();
   for (const effect of castEffects) {
     if (effect.kind === "damage") {
       const base = damageWith(
@@ -1524,6 +1525,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
           )
         : 0;
       dealDamage(base + pierceBonus, effect.scaling);
+      secretHits.weigh(hitDamages, effect.damagePct);
     } else if (effect.kind === "heal") {
       let amount = 0;
       if (effect.pctLostHp != null) {
@@ -1848,7 +1850,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   // 법칙 각인 해방은 앞선 시전으로 모은 각인을 전부 소비해야 나가는 마무리다. 발동률이 100%여도
   //   매 턴 나가는 스킬이 아니므로 확정 발동 빈도 감쇠를 걸면 표기 계수의 초과분이 32%만 남는다.
   const resourceFinisher = def.consumesLawInscriptions === true;
-  const scaledEnemyDamage = ((): number => {
+  const scaledEnemyDamage = secretHits.scale(((): number => {
     if (!viaPattern || enemyDamage <= 0 || ambushOpener || missingHpFinisher || resourceFinisher || def.holyPower === "judgment") {
       return enemyDamage;
     }
@@ -1894,7 +1896,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
         basicFloor * V2_PATTERN_SKILL_MIN_BASIC_MULT_BY_TIER[def.tier],
       ) + preservedPayoff;
     return Math.max(throttled, minimum);
-  })();
+  })());
   const scaledMagicEnemyDamage =
     magicEnemyDamage <= 0
       ? 0

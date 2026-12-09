@@ -1006,12 +1006,19 @@ export function V2UnexploredTreeView({
                       <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
                         {pool.weaponName} · 무기 {pool.weaponRateText}
                       </p>
-                    ) : null}
+                    ) : (
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">무기 없음</p>
+                    )}
                   </li>
                 ))}
                 <li className={`${SURFACE_INSET} flex justify-between gap-2 px-3 py-2`}>
                   <span>기본 몬스터</span><strong>{model.baseShare}%</strong>
                 </li>
+                {model.weaponPoolNames.length > 0 ? (
+                  <li className="px-1 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+                    무기는 {model.weaponPoolNames.join("·")}에서 나옵니다.
+                  </li>
+                ) : null}
               </ul>
             ) : (
               <p className="text-sm text-zinc-500 dark:text-zinc-400">기본 몬스터 풀 100%</p>

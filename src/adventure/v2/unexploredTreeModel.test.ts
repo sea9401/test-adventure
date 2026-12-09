@@ -278,6 +278,40 @@ describe("unexplored tree model", () => {
     ]);
   });
 
+  it("켜 둔 특화 풀이 모두 무기를 주지 않으면 무기를 주는 군 이름을 알려 준다", () => {
+    const noWeapon = buildUnexploredTreeModel(
+      snapshot({
+        encounterShares: [
+          { kind: "base", share: 40 },
+          { kind: "pool", poolId: "venom_colony", share: 30 },
+          { kind: "pool", poolId: "bloodstained_dead", share: 30 },
+        ],
+      }),
+      null,
+    );
+    const withWeapon = buildUnexploredTreeModel(
+      snapshot({
+        encounterShares: [
+          { kind: "base", share: 40 },
+          { kind: "pool", poolId: "venom_colony", share: 30 },
+          { kind: "pool", poolId: "iron_legion", share: 30 },
+        ],
+      }),
+      null,
+    );
+
+    expect(noWeapon.poolSummary.map((pool) => pool.weaponName)).toEqual([null, null]);
+    expect(noWeapon.weaponPoolNames).toEqual([
+      "철갑 군단",
+      "마력 방벽체",
+      "재생 군체",
+      "붉은 광전대",
+      "수정 포격대",
+      "정밀 사냥단",
+    ]);
+    expect(withWeapon.weaponPoolNames).toEqual([]);
+  });
+
   it("집중 강화를 찍은 앞쪽 풀은 개척자 무기도 집중 확률로 표시한다", () => {
     const model = buildUnexploredTreeModel(
       snapshot({

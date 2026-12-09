@@ -226,7 +226,7 @@ export function buildProfileHistory(src: ProfileHistorySources): ProfileHistory 
   );
   const towerRecorded = src.milestones.some((m) => m.kind === "mastery_tower_100");
 
-  const milestoneEntries: ProfileHistoryEntry[] = src.milestones.flatMap((m) => {
+  const milestoneEntries = src.milestones.flatMap((m): ProfileHistoryEntry[] => {
     if (m.kind === "tier7_job") {
       return [
         {

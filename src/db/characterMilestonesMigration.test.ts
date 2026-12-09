@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { recordCharacterMilestone } from "@/lib/server/characterMilestones";
+import type { DbExecutor } from "@/lib/server/savesKv";
 
 const databaseUrl = process.env.CHARACTER_MILESTONES_MIGRATION_TEST_DATABASE_URL;
 const describeWithDatabase = databaseUrl ? describe : describe.skip;
@@ -77,7 +78,8 @@ describeWithDatabase("character milestones migration", () => {
   });
 
   it("기록 함수는 같은 사건을 두 번 불러도 한 행만 남긴다", async () => {
-    const tx = drizzle(client);
+    // 운영은 Pool 위의 drizzle 이지만 이 함수가 쓰는 insert 는 같다.
+    const tx = drizzle(client) as unknown as DbExecutor;
     await recordCharacterMilestone(tx, "newbie", "tier7_job", "shadowblade");
     await recordCharacterMilestone(tx, "newbie", "tier7_job", "shadowblade");
     await recordCharacterMilestone(tx, "newbie", "mastery_tower_100");

@@ -197,6 +197,27 @@ describe("집계", () => {
     expect(third.state.coins).toBe(3 * BINGO_CELL_COINS);
   });
 
+  it("농장 칸은 수확 300회로 끝난다", () => {
+    const state = started({ farm: 40 });
+    const before = sync(state, { totals: totals({ farm: 339 }) });
+    expect(before.newlyDone).not.toContain(cellOf("farm"));
+    const after = sync(before.state, { totals: totals({ farm: 340 }) });
+    expect(after.newlyDone).toEqual([cellOf("farm")]);
+  });
+
+  it("목표가 낮아지면 이미 넘긴 진행도는 다음 집계에서 칸을 끝낸다", () => {
+    // 600회 목표일 때 저장된 판: 진행도 450, 농장 칸은 아직 안 끝남.
+    const saved = sync(started(), { totals: totals({ farm: 250 }) }).state;
+    const board = saved.boards.christmas;
+    const old: ChristmasBingoState = {
+      ...saved,
+      boards: { ...saved.boards, christmas: { ...board, progress: { ...board.progress, farm: 450 } } },
+    };
+    const result = sync(old, { totals: totals({ farm: 450 }) });
+    expect(result.newlyDone).toEqual([cellOf("farm")]);
+    expect(result.state.coins).toBe(old.coins + BINGO_CELL_COINS);
+  });
+
   it("끝난 칸과 진행도는 값이 줄어도 되돌아가지 않는다", () => {
     const done = sync(started(), {
       totals: totals({ cooking: 30 }),

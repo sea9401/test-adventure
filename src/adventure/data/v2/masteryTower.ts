@@ -267,7 +267,7 @@ function towerGuardianBossGimmick(floor: number):
       name: "추격의 환영",
       gimmickName: "끝없는 추격",
       gimmickDescription:
-        "높은 속도와 명중, 반복 행동으로 느리거나 명중이 낮은 도전자를 압박합니다.",
+        "높은 속도와 적중도, 반복 행동으로 느리거나 적중도가 낮은 도전자를 압박합니다.",
       hpMult: 1.3,
       atkMult: 1.3,
       defMult: 1.1,

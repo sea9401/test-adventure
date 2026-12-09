@@ -942,7 +942,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     // 2차 마법사 생존 패시브. 기존 id와 INT +20%는 세이브·선행 조건 호환을 위해 유지하고,
     //   전 캐릭터에게 열려 있던 INT 마력 장벽을 이 패시브 장착 효과로 이동한다.
     id: "v2c_caster_acumen", name: "마나 실드", stat: "int", category: "passive", tier: 2,
-    description: "지능이 크게 비례해 오른다. 전투 시작 시 INT와 최대 MP로 내구도·흡수율·경감률을 정해 마나 실드를 전개한다. 방어 전 적대 피해 일부를 막으며 현재 MP는 소모하지 않는다. DoT·반사·반격·일반 상태 피해에도 적용되지만 고정·처형·보호막 무시·자해·HP 비용은 막지 않는다. 일반 보호막은 HP에 들어오기 직전에 별도로 적용된다.", mpCost: 0, cooldown: 0,
+    description: "지능이 크게 비례해 오른다. 전투 시작 시 지능과 최대 MP로 내구도·흡수율·경감률을 정해 마나 실드를 전개한다. 방어 전 적대 피해 일부를 막으며 현재 MP는 소모하지 않는다. DoT·반사·반격·일반 상태 피해에도 적용되지만 고정·처형·보호막 무시·자해·HP 비용은 막지 않는다. 일반 보호막은 HP에 들어오기 직전에 별도로 적용된다.", mpCost: 0, cooldown: 0,
     effects: [],
     passive: { statPct: { int: 20 }, magicBarrier: true },
   },
@@ -1755,7 +1755,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     // 도적 심화(궁수 라인 정점) — 명중(매의 눈). 궁사가 민첩 II 로 바뀌며 비운 명중 축을
     //   라인 정점으로 끌어올린 정조준. id 유지(세이브 호환). 명중은 PvE/PvP 양쪽 소비(회피 대결).
     id: "v2c_chief_afterimage", name: "매의 눈", stat: "dex", category: "passive", tier: 3,
-    description: "매처럼 날카로운 눈. 명중이 크게 오른다.", mpCost: 0, cooldown: 0,
+    description: "매처럼 날카로운 눈. 적중도가 크게 오른다.", mpCost: 0, cooldown: 0,
     effects: [],
     passive: { accuracyPct: 30 },
   },
@@ -2351,7 +2351,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_marksman_aim: {
     id: "v2c_marksman_aim", name: "조준", stat: "dex", category: "passive", tier: 3,
-    description: "흔들림 없는 조준으로 민첩과 명중이 오른다.",
+    description: "흔들림 없는 조준으로 민첩과 적중도가 오른다.",
     mpCost: 0, cooldown: 0, learnCost: 8000,
     effects: [],
     passive: { statPct: { dex: 18 }, accuracyPct: 24 },
@@ -2378,7 +2378,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_nightshade_cloak: {
     id: "v2c_nightshade_cloak", name: "은신 II", stat: "luk", category: "passive", tier: 3,
-    description: "어둠 속에서 몸을 숨기고 급소를 정확히 찌른다. 회피와 명중, 치명타 확률, 기본 공격의 치명타 피해가 오른다.",
+    description: "어둠 속에서 몸을 숨기고 급소를 정확히 찌른다. 회피도와 적중도, 치명타 확률, 기본 공격의 치명타 피해가 오른다.",
     mpCost: 0, cooldown: 0, learnCost: 8000,
     effects: [],
     passive: { evasionPct: 18, critPct: 8, critDmgPct: 20, accuracyPct: 15 },
@@ -2463,7 +2463,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_dragonfist_footwork: {
     id: "v2c_dragonfist_footwork", name: "무극보법", stat: "str", category: "passive", tier: 3,
-    description: "힘을 실으면서도 발이 멈추지 않는다. 힘, 회피, 명중이 함께 오른다.",
+    description: "힘을 실으면서도 발이 멈추지 않는다. 힘, 회피도, 적중도가 함께 오른다.",
     mpCost: 0, cooldown: 0, learnCost: 8000,
     effects: [],
     passive: { statPct: { str: 18 }, evasionPct: 16, accuracyPct: 12 },
@@ -2965,7 +2965,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_heavenlybow_starpath: {
     id: "v2c_heavenlybow_starpath", name: "성도 조준", stat: "dex", category: "passive", tier: 3,
-    description: "화살이 별자리처럼 이어진다. 민첩과 명중, 스킬 치명타의 위력이 오르고, 속도에 비례해 공격력이 증가한다.",
+    description: "화살이 별자리처럼 이어진다. 민첩과 적중도, 스킬 치명타의 위력이 오르고, 속도에 비례해 공격력이 증가한다.",
     detail: {
       mechanics: ["치명타 확률과 직접 스킬의 치명타 피해를 높이고, 현재 속도를 공격력 증가로 전환한다."],
       limitations: ["속도 보정은 무한히 선형 증가하지 않고 점차 효율이 줄어든다."],
@@ -2985,7 +2985,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   v2c_blackmoon_flurry: {
     id: "v2c_blackmoon_flurry", name: "암월난무", stat: "luk", category: "attack", tier: 3,
     description: "검은 달빛 아래서 연격을 흩뿌린다. 적의 조준을 흐트러뜨리고 다시 어둠 속으로 미끄러진다.",
-    detail: { mechanics: ["세 번의 직접 타격을 모두 처리한 뒤 대상의 명중을 낮추고 자신에게 회피 증가를 적용한다."] },
+    detail: { mechanics: ["세 번의 직접 타격을 모두 처리한 뒤 대상의 적중도를 낮추고 자신의 회피도를 높인다."] },
     mpCost: 60, cooldown: 0, procChance: 35, learnCost: 12000,
     effects: [
       { kind: "damage", statCoef: 0.55, baseFlat: 185, scaling: "luk", pierceDamagePct: 12 },
@@ -3317,10 +3317,10 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_skyascendant_fallingstar: {
     id: "v2c_skyascendant_fallingstar", name: "낙성", stat: "dex", category: "attack", tier: 3,
-    description: "별처럼 떨어지는 화살로 적을 꿰뚫는다. 체술 뒤 사용하면 포획이 발동해 피해·명중·관통이 강화된다.",
+    description: "별처럼 떨어지는 화살로 적을 꿰뚫는다. 체술 뒤 사용하면 포획이 발동해 피해·적중도·관통이 강화된다.",
     detail: {
       mechanics: ["자체 관통 35%를 갖는 원거리 계열 단일 공격이다. 교차를 장착하고 체술 계열 기술 다음에 적중하면 포획을 발동한다."],
-      synergies: ["포획은 최종 피해 20%, 적중 25%, 관통 45%를 더하고 적중 뒤 다음 행동을 15% 앞당긴다."],
+      synergies: ["포획은 최종 피해 20%, 적중도 25%, 관통 45%를 더하고 적중 뒤 다음 행동을 15% 앞당긴다."],
       limitations: ["같은 원거리 계열을 연속 사용하면 포획이 발동하지 않는다. 직전 체술 기술은 시전만 하면 되며 적중 여부는 무관하다."],
       pvp: ["PvP 포획은 최종 피해 12%, 관통 10%, 행동 가속 10%로 조정된다."],
     },

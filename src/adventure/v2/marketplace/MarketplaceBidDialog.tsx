@@ -4,9 +4,21 @@ import { MarketplaceFoodEffect } from "./MarketplaceFoodEffect";
 
 import { remainingLabel } from "./listingPresentation";
 import { type Listing } from "./marketplaceShared";
-import { NumberInput } from "@/components/ui/NumberInput";
+import { NumberInput, parseAmount } from "@/components/ui/NumberInput";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 import { timeAgoKo as timeAgo } from "@/lib/timeFormat";
+
+/** 입찰하기 전에 알아야 할 보관 규칙. 서버 입찰 처리(bid/route.ts)와 같은 규칙이다. */
+function bidNote(listing: Listing, amount: string): string {
+  if (listing.isMine) return "내 매물에는 입찰할 수 없습니다.";
+  if (listing.isHighestBidder && listing.highestBid != null) {
+    const extra = parseAmount(amount) - listing.highestBid;
+    return extra > 0
+      ? `지금 최고 입찰자라 다시 입찰하면 차액 ${extra.toLocaleString()}G만 더 보관됩니다.`
+      : "지금 최고 입찰자라 다시 입찰하면 차액만 더 보관됩니다.";
+  }
+  return "입찰금은 바로 보관되고, 더 높은 입찰이 들어오면 우편함으로 돌려받습니다.";
+}
 
 export function BidDialog({
   listing,
@@ -84,8 +96,13 @@ export function BidDialog({
           )}
         </div>
 
+        {bidding ? (
+          <p className="mt-4 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+            {bidNote(listing, amount)}
+          </p>
+        ) : null}
         {bidding && !listing.isMine ? (
-          <div className="mt-4 flex gap-2">
+          <div className="mt-2 flex gap-2">
             <NumberInput
               value={amount}
               onValueChange={onAmountChange}

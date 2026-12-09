@@ -345,7 +345,7 @@ describe("V2ItemCompareCard 읽기 전용", () => {
     expect(html).toContain("서리 표식");
     expect(html).toContain("대상의 속도를 12% 낮춥니다");
     expect(html).toContain("3세트");
-    expect(html).toContain("대상의 명중이 12 감소합니다");
+    expect(html).toContain("대상의 적중도가 12 감소합니다");
   });
 
   it("비교 화면의 삼재 침식 2·3세트에도 지속 피해 적용 경계를 설명한다", () => {

@@ -159,11 +159,13 @@ export function PlazaContent() {
         </li>
         <li>
           첫 입찰은 판매자가 정한 시작 입찰가 이상이어야 하며, 다음 입찰은 현재
-          최고가보다 최소 {MARKETPLACE_V2_MIN_BID_RAISE_RATE * 100}% 높아야 합니다.
+          최고가보다 최소 {MARKETPLACE_V2_MIN_BID_RAISE_RATE * 100}% 높아야 합니다. 내가
+          올린 매물에는 입찰할 수 없습니다.
         </li>
         <li>
           입찰금은 즉시 보관되며 더 높은 입찰이 들어오면 밀려난 금액이 우편함으로
-          반환됩니다. 경매가 끝났을 때 최고 입찰자에게 전체 매물이 낙찰됩니다.
+          반환됩니다. 이미 최고 입찰자인 사람이 금액을 올리면 차액만 더 보관됩니다.
+          경매가 끝났을 때 최고 입찰자에게 전체 매물이 낙찰됩니다.
         </li>
         <li>
           마감까지 <Em>{MARKETPLACE_V2_BID_EXTENSION_WINDOW_MINUTES}분 미만</Em> 남았을 때

@@ -22,6 +22,7 @@ import { V2_ELEMENT_LABEL, type V2Element } from "@/adventure/data/v2/elements";
 import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/data/v2/skillRitual";
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
+import { skillSecretCastRuntime, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretEffects";
 import {
 BLEED_MAX_STACKS,
 DEFAULT_MAGIC_PENETRATION,
@@ -568,6 +569,7 @@ export type V2SkillCastResult = {
   lawInscriptionComplete: boolean;
   /** 철벽 태세 시전 시 전투 엔진이 갱신할 전용 반사 상태. */
   ironWallReflectToApply?: NonNullable<V2SkillDefinition["ironWallReflect"]>;
+  skillSecretRuntime?: SkillSecretRuntime;
   /** 만법불침 시전 성공 시 삼중 결계를 최대 횟수로 갱신한다. */
   refreshTripleWards?: boolean;
   /** 시전 성공으로 확정된 중량 변화. 대상 회피와 무관하게 적용한다. */
@@ -681,6 +683,7 @@ export type V2SkillCastInput = {
     atk: number;
     /** 대상 스킬을 장착한 비결. 정의를 바꾸는 종류는 skillSecretDefinition이 적용한다. */
     skillSecrets?: readonly SkillSecretCombatEffect[];
+    skillSecretRuntime?: SkillSecretRuntime;
     // 한 턴 평타 횟수(>=1). 패턴 경로 "평타 기준 보너스" 모델의 평타 바닥 = 단타 평타 × 이 값.
     // 미지정=1(구 호출·테스트 호환). 패턴 경로(viaPattern)에서만 쓰인다.
     attackCount?: number;
@@ -1084,7 +1087,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       castSkillName: null,
     };
   }
-  const def = skillSecretDefinition(V2_SKILLS[id], input.attacker.skillSecrets);
+  const def = skillSecretDefinition(V2_SKILLS[id], input.attacker.skillSecrets, input.attacker.skillSecretRuntime);
   const painEnabled = equippedSet.has(PAIN_CORE) && input.attacker.pain != null;
   const painCast = def.painRitual ? castPainRitual(
     painEnabled ? input.attacker.pain! : createPain(input.attacker.maxHp),
@@ -2006,9 +2009,10 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       ...ticked,
       [id]:
         def.oncePerBattle && !(id === "v2c_hegemon_annihilation" && input.berserker != null)
-          ? ONCE_PER_BATTLE_COOLDOWN
+          ? skillSecretOnceCooldown(def, input.attacker) ?? ONCE_PER_BATTLE_COOLDOWN
           : def.cooldown + 1,
     },
+    ...skillSecretCastRuntime(def, input.attacker),
     castSkillId: id,
     // 원소술사 "속성 마법" → 로그에 시전자 속성으로 동적 표기("불 마법" 등). 그 외=정적 def.name.
     castSkillName:

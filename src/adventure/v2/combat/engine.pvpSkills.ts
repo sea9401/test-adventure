@@ -28,6 +28,7 @@ import { advancePatternAlternateState, preservePatternAlternateTransition } from
 import { combatRandom } from "./combatRandom";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio } from "./skillSecretEffects";
+import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
 import { computeCritOverflowBonus, computeDirectSkillDamage, resolveCriticalChanceAfterResistance } from "./engine.damageHelpers";
@@ -212,7 +213,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     };
   }
   const castDefinition = result.castSkillId
-    ? V2_SKILLS[result.castSkillId]
+    ? skillSecretDefinition(V2_SKILLS[result.castSkillId], side.player.skillSecrets)
     : undefined;
   const directDamageEffects = castDefinition?.effects.filter(
     (effect) => effect.kind === "damage",
@@ -1591,6 +1592,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ironWallReflectCharges:
       result.ironWallReflectToApply?.charges ??
       side.stacks.ironWallReflectCharges,
+    ...(result.skillSecretRuntime ? { skillSecretRuntime: result.skillSecretRuntime } : {}),
     ...((side.stacks.lawInscriptions != null ||
       side.player.lawInscription ||
       result.lawInscriptionsToConsume != null)

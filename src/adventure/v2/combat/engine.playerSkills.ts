@@ -26,6 +26,7 @@ import { advancePatternAlternateState, preservePatternAlternateTransition, V2_CO
 import { combatRandom } from "./combatRandom";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio } from "./skillSecretEffects";
+import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
 import { beginUnexploredPlayerAttack, finishUnexploredPlayerAttack, hasUnexploredEffect, unexploredDefensePve } from "./unexploredSetPveAdapter";
@@ -156,6 +157,7 @@ export function applyPlayerV2SkillCast(
       : undefined,
     attacker: {
       skillSecrets: player.skillSecrets,
+      skillSecretRuntime: state.stacks.skillSecretRuntime,
       mp: state.playerMp,
       atk: tier6Cast.tier6UnityAtk,
       attackCount: player.attackCount,
@@ -367,7 +369,7 @@ export function applyPlayerV2SkillCast(
     };
   }
   const castDefinition = result.castSkillId
-    ? V2_SKILLS[result.castSkillId]
+    ? skillSecretDefinition(V2_SKILLS[result.castSkillId], player.skillSecrets)
     : undefined;
   const directDamageEffects = castDefinition?.effects.filter(
     (effect) => effect.kind === "damage",
@@ -1539,6 +1541,7 @@ export function applyPlayerV2SkillCast(
       ironWallReflectCharges:
         result.ironWallReflectToApply?.charges ??
         state.stacks.ironWallReflectCharges,
+      ...(result.skillSecretRuntime ? { skillSecretRuntime: result.skillSecretRuntime } : {}),
       ...((state.stacks.lawInscriptions != null ||
         player.lawInscription ||
         result.lawInscriptionsToConsume != null)

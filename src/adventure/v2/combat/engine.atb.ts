@@ -40,6 +40,7 @@ import { recordChargeHpLoss } from "./ruinBladeCombat";
 import { enterShockAction } from "./shockAction";
 import { advanceSkywardCrystalEyeTimers, normalizeSkywardCrystalEyeState } from "./skywardCrystalEyeMechanic";
 import { accumulateTrackingThreat } from "./trackingWeaponMechanic";
+import { omenDotDamage } from "./skillSecretEffects";
 export { skywardCrystalEyeStackGainFromLogs } from "./engine.atbCrystal";
 export { activeFrostSpeedReduction,effectiveEnemyTimelineSpd,effectivePlayerSpd,rollEnemyAttackCount } from "./engine.atbSpeed";
 export const ATB_TICK_CAP = ATB_TIMELINE_TICK_CAP;
@@ -217,7 +218,7 @@ export function tickPlayerDotsOnAction(
 }
 
 // 적 행동 시작 — 적에게 걸린 DoT 가 먼저 틱한다. 로그는 적 행동 묶음(tick)에 붙인다.
-function tickEnemyDotsOnAction(
+export function tickEnemyDotsOnAction(
   state: BattleState,
   player: PlayerCombat,
 ): BattleState {
@@ -230,12 +231,12 @@ function tickEnemyDotsOnAction(
     state.maxHpDamageMult ??
       (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
   );
-  const damageBeforeReduction =
+  const damageBeforeReduction = omenDotDamage(
     eTick.totalDmg > 0 && state.stacks.enemyDotVulnTurns > 0
       ? Math.floor(
           eTick.totalDmg * (1 + state.stacks.enemyDotVulnPct / 100),
         )
-      : eTick.totalDmg;
+      : eTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks);
   const damage = statusDamageAfterReduction(
     damageBeforeReduction,
     state.enemy.statusDamageReductionPct,

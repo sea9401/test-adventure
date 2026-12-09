@@ -277,6 +277,8 @@ export type BattleBuffs = {
 
 // 가변 자원 스택 / 잔량 카운트.
 export type BattleStacks = {
+  /** 비결의 전투 중 상태(두 번째 사용 횟수 등). 비결이 없으면 없다. */
+  skillSecretRuntime?: import("./skillSecretEffects").SkillSecretRuntime;
   /** 전투 패턴 교대 행동의 정렬된 A/B 순서쌍별 마지막 실제 발동 스킬. */
   patternAlternateLastSkillByPair?: Record<string, string>;
   /** 대결계사·만법수호자 전용 삼중 결계와 영역 안정 상태. */

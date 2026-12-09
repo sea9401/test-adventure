@@ -94,6 +94,7 @@ export type PvPSideStacks = {
   windCurrentReboundReady?: boolean;
   fortressImpact: number;
   ironWallReflectCharges: number;
+  skillSecretRuntime?: import("./skillSecretEffects").SkillSecretRuntime;
   /** 골렘 변이 — 전투 한정 중량(0..3). */
   mutationWeight: number;
   lawInscriptions?: LawInscriptionState;

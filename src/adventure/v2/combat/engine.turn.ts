@@ -4,6 +4,7 @@ import { recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
 import { distributeV2DotTicks, healingAfterReceivedMultiplier, statusDamageAfterReduction, tickV2Dots, v2DotLogCause } from "./combatShared";
 import { resolveEnemyPhase } from "./engine.enemyPhase";
 import { resolvePlayerPhase } from "./engine.playerPhase";
+import { omenDotDamage } from "./skillSecretEffects";
 import { applyEnemyDamage, applyPhaseTriggerIfAny, decrementTimedEffects, rollEnemyAttackCount } from "./engine.pveOperations";
 import { BOSS_MAX_HP_DAMAGE_MULT, type BattleState, type PlayerAction, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
@@ -41,10 +42,10 @@ export function advanceTurn(
       state.maxHpDamageMult ??
         (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
     );
-    const enemyDotDamageBeforeReduction =
+    const enemyDotDamageBeforeReduction = omenDotDamage(
       enemyDotTick.totalDmg > 0 && state.stacks.enemyDotVulnTurns > 0
         ? Math.floor(enemyDotTick.totalDmg * (1 + state.stacks.enemyDotVulnPct / 100))
-        : enemyDotTick.totalDmg;
+        : enemyDotTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks);
     const enemyDotDamage = statusDamageAfterReduction(
       enemyDotDamageBeforeReduction,
       state.enemy.statusDamageReductionPct,

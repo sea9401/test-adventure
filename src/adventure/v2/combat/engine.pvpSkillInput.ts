@@ -84,6 +84,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
       : undefined,
     attacker: {
       skillSecrets: side.player.skillSecrets,
+      skillSecretRuntime: side.stacks.skillSecretRuntime,
       mp: side.mp,
       atk: tier6UnityAtk,
       attackCount: side.player.attackCount,

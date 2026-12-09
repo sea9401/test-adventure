@@ -32,6 +32,7 @@ import { healToShield, onDodgeSpeedBuff, resolveTrackedShieldAbsorption, rollEva
 import { applyTier6UniquePvpEvent } from "./tier6UniquePvpAdapter";
 import { consumePurificationWard } from "./tripleWard";
 import { finishUnexploredActionPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
+import { omenDotDamage } from "./skillSecretEffects";
 export { buildSide, initialBattleStatePvP } from "./engine.pvpInitialState";
 export { releaseSwordShadowAfterPvPAction } from "./engine.pvpShadow";
 export { actorKeys, setSide } from "./engine.pvpSide";
@@ -1338,10 +1339,10 @@ export function tickPvPSideDotsOnAction(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );
   const dotTick = tickV2Dots(target.v2Dots, target.maxHp);
-  const rawDotDamage =
+  const rawDotDamage = omenDotDamage(
     dotTick.totalDmg > 0 && target.stacks.dotVulnTurns > 0
       ? Math.floor(dotTick.totalDmg * (1 + target.stacks.dotVulnPct / 100))
-      : dotTick.totalDmg;
+      : dotTick.totalDmg, source.player.skillSecrets, target.stacks.magicVulnStacks);
   let barrier = resolveMagicBarrierDamage({
     rawDamage: rawDotDamage,
     durability: target.magicBarrier ?? 0,

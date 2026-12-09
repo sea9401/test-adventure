@@ -3441,18 +3441,22 @@ export function smartDefaultPatternFromEquipped(
   const orderedSkillIds = [...openerSkillIds, ...remainingSkillIds];
 
   return {
-    blocks: orderedSkillIds.map((skillId) => {
-      const def = V2_SKILLS[skillId as V2SkillId];
-      return {
-        condition: def?.duelistDeclaration
-          ? ({ kind: "self_buff_pct", target: "duelistDeclaration", active: false } as const)
-          : def
-            ? (def.defaultPattern?.condition ?? smartDefaultConditionForSkill(def))
-          : ({ kind: "always" } as V2CombatCondition),
-        action: { kind: "skill" as const, skillId },
-      };
-    }),
+    blocks: orderedSkillIds.map((skillId) => ({
+      condition: defaultCombatConditionForSkill(skillId),
+      action: { kind: "skill" as const, skillId },
+    })),
   };
+}
+
+// 기본 패턴이 그 스킬에 까는 조건. 패턴 편집에서 스킬을 고를 때도 같은 조건을 채운다(건의 #935).
+//   카탈로그에 없는 id 는 안전하게 "항상".
+export function defaultCombatConditionForSkill(skillId: string): V2CombatCondition {
+  const def = V2_SKILLS[skillId as V2SkillId];
+  if (!def) return { kind: "always" };
+  if (def.duelistDeclaration) {
+    return { kind: "self_buff_pct", target: "duelistDeclaration", active: false };
+  }
+  return def.defaultPattern?.condition ?? smartDefaultConditionForSkill(def);
 }
 
 // 저장된 사용자 패턴의 조건과 순서를 보존한다. 미설정·빈 패턴만 기본 패턴으로 보완하고,

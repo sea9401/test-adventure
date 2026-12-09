@@ -20,6 +20,7 @@ import type {
   V2EquipSlot,
 } from "@/adventure/data/v2/v2Equipment";
 import { V2CharacterBasics } from "./V2CharacterBasics";
+import { ProfileHistoryCard } from "./ProfileHistoryCard";
 import type { MuseunCosmeticAppearance } from "@/adventure/data/v2/museunCosmetics";
 import type {
   ProfileMasteryTrophyDisplay,
@@ -283,6 +284,8 @@ export function V2CharacterScreen({
           buildAdvisory={playerName ? null : state?.buildAdvisory}
         />
       )}
+
+      {character && <ProfileHistoryCard name={character.name} />}
 
       {character && lifeSummary && !playerName ? (
         <LifeMasterySummaryCard

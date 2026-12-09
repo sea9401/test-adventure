@@ -98,7 +98,7 @@ export const V2_CLASS_DEFS: Record<V2Class, V2ClassDef> = {
     group: "마법사",
     anchorStat: "int",
     description:
-      "지능(INT)·정신(SPI) 기반 마법. 공격 마법(INT)과 신성·치유(SPI) 갈래로 나뉜다.",
+      "지능(INT)·정신(SPI) 기반 마법. 공격 마법(지능)과 신성·치유(정신) 갈래로 나뉜다.",
   },
   rogue: {
     id: "rogue",
@@ -106,7 +106,7 @@ export const V2_CLASS_DEFS: Record<V2Class, V2ClassDef> = {
     group: "도적",
     anchorStat: "dex",
     description:
-      "민첩(DEX)·행운(LUK) 기반. 원거리 궁술(DEX)과 치명타 암살(LUK) 갈래로 나뉜다.",
+      "민첩(DEX)·행운(LUK) 기반. 원거리 궁술(민첩)과 치명타 암살(행운) 갈래로 나뉜다.",
   },
   survivor: {
     id: "survivor",

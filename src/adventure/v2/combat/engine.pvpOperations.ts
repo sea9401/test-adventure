@@ -1263,7 +1263,7 @@ export function finishAttackerTurn(
       ...st,
       log: appendLog(st.log, {
         kind: "info",
-        text: `[막다른 격노] ${side.name} ATK +${rampage} (누적 +${nextBonus})`,
+        text: `[막다른 격노] ${side.name} 공격력 +${rampage} (누적 +${nextBonus})`,
       }),
     };
   }
@@ -1285,7 +1285,7 @@ export function finishAttackerTurn(
       ...st,
       log: appendLog(st.log, {
         kind: "info",
-        text: `[약점 분석] ${st[defKey].name} ATK·DEF -${analysis} (누적 -${nextAtkPen}/-${nextDefPen})`,
+        text: `[약점 분석] ${st[defKey].name} 공격력·방어력 -${analysis} (누적 -${nextAtkPen}/-${nextDefPen})`,
       }),
     };
   }

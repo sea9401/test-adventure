@@ -2469,9 +2469,9 @@ function describeV2Effect(
     case "enemyVuln":
       return `적 받는 피해 +${e.pct}% (${targetActionsChip(e.turns)})`;
     case "enemyEvasionDown":
-      return `적 회피 −${e.pct}%p (${targetActionsChip(e.turns)})`;
+      return `적 회피도 −${e.pct}% (${targetActionsChip(e.turns)})`;
     case "enemyAccuracyDown":
-      return `적 명중 −${e.pct}%p (${targetActionsChip(e.turns)})`;
+      return `적 적중도 −${e.pct}% (${targetActionsChip(e.turns)})`;
     case "selfHaste":
       return `내 다음 행동 속도 +${e.pct}% (1회)`;
     case "enemyDelay":
@@ -2744,7 +2744,7 @@ function describeTier7Mechanic(mechanic: Tier7Mechanic): string[] {
       return [`교차 계열: ${mechanic.family === "ranged" ? "원거리" : "체술"}`];
     case "crossCore":
       return [
-        `포획: 최종 피해 +${mechanic.captureDamagePct}% · 적중 +${mechanic.captureAccuracyPct}% · 관통 ${mechanic.capturePenetrationPct}%`,
+        `포획: 최종 피해 +${mechanic.captureDamagePct}% · 적중도 +${mechanic.captureAccuracyPct}% · 관통 ${mechanic.capturePenetrationPct}%`,
         `추격: 추가 피해 ${mechanic.pursuitDamagePct}% · 적 행동 지연 ${mechanic.pursuitEnemyDelayPct}%`,
         `PvP 포획: 최종 피해 +${mechanic.pvpCaptureDamagePct}% · 관통 ${mechanic.pvpCapturePenetrationPct}%`,
         `PvP 추격: 추가 피해 ${mechanic.pvpPursuitDamagePct}% · 적 행동 지연 ${mechanic.pvpPursuitEnemyDelayPct}%`,

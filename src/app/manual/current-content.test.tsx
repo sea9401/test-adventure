@@ -1129,6 +1129,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("연장 횟수에는 제한이 없습니다");
     expect(html).toContain("최고 입찰자에게 전체 매물이 낙찰");
     expect(html).toContain("판매자가 취소할 수 없습니다");
+    expect(html).toContain("이미 최고 입찰자인 사람이 금액을 올리면 차액만 더 보관됩니다");
+    expect(html).toContain("올린 매물에는 입찰할 수 없습니다");
   });
 
   it("현재 홈·메인 탭 구조와 홈 위젯·콘텐츠 알림 설정을 안내한다", () => {

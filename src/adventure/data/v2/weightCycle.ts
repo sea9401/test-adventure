@@ -176,7 +176,7 @@ export function describeWeightCycle(mechanic: WeightCycleMechanic): string[] {
   }
   if (mechanic.speedPenaltyPctPerStack != null) {
     chips.push(
-      `중량당 SPD 감소 ${WEIGHT_BASE_SPEED_PENALTY_PCT}% → ${mechanic.speedPenaltyPctPerStack}%`,
+      `중량당 속도 감소 ${WEIGHT_BASE_SPEED_PENALTY_PCT}% → ${mechanic.speedPenaltyPctPerStack}%`,
     );
   }
   if (mechanic.fullWeightDirectPhysicalDamagePct) {

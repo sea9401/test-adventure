@@ -660,6 +660,27 @@ describe("V2UnexploredTreeView", () => {
     expect(html).toMatch(/기본 몬스터 보상<\/span><strong[^>]*>-25%/);
   });
 
+  it("무기를 주지 않는 특화 풀에는 무기 없음을, 모두 그렇다면 무기를 주는 군을 표시한다", () => {
+    const html = renderToStaticMarkup(
+      <V2UnexploredTreeView
+        initialSnapshot={{
+          ...SNAPSHOT,
+          encounterShares: [
+            { kind: "base", share: 40 },
+            { kind: "pool", poolId: "venom_colony", share: 30 },
+            { kind: "pool", poolId: "bloodstained_dead", share: 30 },
+          ],
+        }}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(html.match(/무기 없음/g)).toHaveLength(2);
+    expect(html).toContain(
+      "무기는 철갑 군단·마력 방벽체·재생 군체·붉은 광전대·수정 포격대·정밀 사냥단에서 나옵니다.",
+    );
+  });
+
   it("기본 몬스터 보상 감소가 없으면 그 줄을 숨긴다", () => {
     const html = renderToStaticMarkup(
       <V2UnexploredTreeView initialSnapshot={SNAPSHOT} onBack={vi.fn()} />,

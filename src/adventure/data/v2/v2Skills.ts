@@ -2469,9 +2469,9 @@ function describeV2Effect(
     case "enemyVuln":
       return `적 받는 피해 +${e.pct}% (${targetActionsChip(e.turns)})`;
     case "enemyEvasionDown":
-      return `적 회피 −${e.pct}%p (${targetActionsChip(e.turns)})`;
+      return `적 회피도 −${e.pct}% (${targetActionsChip(e.turns)})`;
     case "enemyAccuracyDown":
-      return `적 명중 −${e.pct}%p (${targetActionsChip(e.turns)})`;
+      return `적 적중도 −${e.pct}% (${targetActionsChip(e.turns)})`;
     case "selfHaste":
       return `내 다음 행동 속도 +${e.pct}% (1회)`;
     case "enemyDelay":
@@ -2744,7 +2744,7 @@ function describeTier7Mechanic(mechanic: Tier7Mechanic): string[] {
       return [`교차 계열: ${mechanic.family === "ranged" ? "원거리" : "체술"}`];
     case "crossCore":
       return [
-        `포획: 최종 피해 +${mechanic.captureDamagePct}% · 적중 +${mechanic.captureAccuracyPct}% · 관통 ${mechanic.capturePenetrationPct}%`,
+        `포획: 최종 피해 +${mechanic.captureDamagePct}% · 적중도 +${mechanic.captureAccuracyPct}% · 관통 ${mechanic.capturePenetrationPct}%`,
         `추격: 추가 피해 ${mechanic.pursuitDamagePct}% · 적 행동 지연 ${mechanic.pursuitEnemyDelayPct}%`,
         `PvP 포획: 최종 피해 +${mechanic.pvpCaptureDamagePct}% · 관통 ${mechanic.pvpCapturePenetrationPct}%`,
         `PvP 추격: 추가 피해 ${mechanic.pvpPursuitDamagePct}% · 적 행동 지연 ${mechanic.pvpPursuitEnemyDelayPct}%`,
@@ -3441,18 +3441,22 @@ export function smartDefaultPatternFromEquipped(
   const orderedSkillIds = [...openerSkillIds, ...remainingSkillIds];
 
   return {
-    blocks: orderedSkillIds.map((skillId) => {
-      const def = V2_SKILLS[skillId as V2SkillId];
-      return {
-        condition: def?.duelistDeclaration
-          ? ({ kind: "self_buff_pct", target: "duelistDeclaration", active: false } as const)
-          : def
-            ? (def.defaultPattern?.condition ?? smartDefaultConditionForSkill(def))
-          : ({ kind: "always" } as V2CombatCondition),
-        action: { kind: "skill" as const, skillId },
-      };
-    }),
+    blocks: orderedSkillIds.map((skillId) => ({
+      condition: defaultCombatConditionForSkill(skillId),
+      action: { kind: "skill" as const, skillId },
+    })),
   };
+}
+
+// 기본 패턴이 그 스킬에 까는 조건. 패턴 편집에서 스킬을 고를 때도 같은 조건을 채운다(건의 #935).
+//   카탈로그에 없는 id 는 안전하게 "항상".
+export function defaultCombatConditionForSkill(skillId: string): V2CombatCondition {
+  const def = V2_SKILLS[skillId as V2SkillId];
+  if (!def) return { kind: "always" };
+  if (def.duelistDeclaration) {
+    return { kind: "self_buff_pct", target: "duelistDeclaration", active: false };
+  }
+  return def.defaultPattern?.condition ?? smartDefaultConditionForSkill(def);
 }
 
 // 저장된 사용자 패턴의 조건과 순서를 보존한다. 미설정·빈 패턴만 기본 패턴으로 보완하고,

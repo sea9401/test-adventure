@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/surfaces";
 import {
   V2_SKILLS,
+  defaultCombatConditionForSkill,
   describeV2Skill,
   smartDefaultPatternFromEquipped,
   type V2SkillId,
@@ -762,6 +763,53 @@ export function SkillPatternPicker({
   );
 }
 
+// 블록의 행동을 특정 스킬로 정한다. 조건을 아직 손대지 않았으면(항상, 또는 직전 스킬의 기본
+// 조건 그대로) 새 스킬의 기본 조건을 채운다. 직접 고친 조건은 그대로 둔다(건의 #935: 무저갱
+// 개방을 "항상"으로 넣어 중독 없이 발동).
+export function blockWithSkillAction(
+  block: V2CombatBlock,
+  skillId: string,
+): V2CombatBlock {
+  const action = { kind: "skill" as const, skillId };
+  if (!skillId) return { ...block, action };
+  const previousSkillId =
+    block.action.kind === "skill" ? block.action.skillId : "";
+  const untouched =
+    block.condition.kind === "always" ||
+    (previousSkillId !== "" &&
+      sameConditionValue(
+        block.condition,
+        defaultCombatConditionForSkill(previousSkillId),
+      ));
+  return {
+    condition: untouched
+      ? defaultCombatConditionForSkill(skillId)
+      : block.condition,
+    action,
+  };
+}
+
+// 저장된 조건은 DB(jsonb)를 거치며 키 순서가 바뀌므로 순서와 무관하게 비교한다.
+function sameConditionValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (
+    typeof left !== "object" ||
+    typeof right !== "object" ||
+    left === null ||
+    right === null ||
+    Array.isArray(left) !== Array.isArray(right)
+  ) {
+    return false;
+  }
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftRecord);
+  if (leftKeys.length !== Object.keys(rightRecord).length) return false;
+  return leftKeys.every((key) =>
+    sameConditionValue(leftRecord[key], rightRecord[key]),
+  );
+}
+
 // 조건 종류를 바꿀 때 쓰던 조건을 버리지 않는다(건의 #920).
 // 단일 → AND/OR: 쓰던 조건을 첫 하위 조건으로. AND ↔ OR: 하위 조건 그대로.
 // AND/OR → 단일: 같은 종류의 하위 조건이 있으면 그것을 되살린다.
@@ -1398,25 +1446,26 @@ export function V2CombatPatternView({
                     options={ACTION_KIND_OPTIONS}
                     label="행동 방식"
                     onChange={(kind) => {
+                      if (kind === "skill") {
+                        update(
+                          i,
+                          blockWithSkillAction(b, activeCastableEquipped[0] ?? ""),
+                        );
+                        return;
+                      }
                       update(i, {
                         action:
                           kind === "basic_attack"
                             ? { kind: "basic_attack" }
                             : kind === "role"
                               ? { kind: "role", role: "main_attack" }
-                              : kind === "alternate"
-                                ? {
-                                    kind: "alternate",
-                                    firstSkillId:
-                                      activeCastableEquipped[0] ?? "",
-                                    secondSkillId:
-                                      activeCastableEquipped[1] ?? "",
-                                  }
-                                : {
-                                    kind: "skill",
-                                    skillId:
-                                      activeCastableEquipped[0] ?? "",
-                                  },
+                              : {
+                                  kind: "alternate",
+                                  firstSkillId:
+                                    activeCastableEquipped[0] ?? "",
+                                  secondSkillId:
+                                    activeCastableEquipped[1] ?? "",
+                                },
                       });
                     }}
                   />
@@ -1457,7 +1506,7 @@ export function V2CombatPatternView({
                       }
                       className="w-full sm:w-64"
                       onChange={(skillId) =>
-                        update(i, { action: { kind: "skill", skillId } })
+                        update(i, blockWithSkillAction(b, skillId))
                       }
                     />
                   )}

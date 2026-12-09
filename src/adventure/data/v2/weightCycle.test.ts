@@ -111,7 +111,7 @@ describe("describeWeightCycle", () => {
 
   it("SPD 완화를 표시한다", () => {
     expect(describeWeightCycle({ speedPenaltyPctPerStack: 3 })).toEqual([
-      "중량당 SPD 감소 5% → 3%",
+      "중량당 속도 감소 5% → 3%",
     ]);
   });
 

@@ -1084,22 +1084,22 @@ function advanceTurnPvPBody(
     } else if (effect.kind === "enemy_def_debuff_pct_turns") {
       log = appendLog(log, {
         kind: "info",
-        text: `[${skill.name}] ${effect.turns}행동 동안 ${defender.name}의 DEF -${effect.pct}%`,
+        text: `[${skill.name}] ${effect.turns}행동 동안 ${defender.name}의 방어력 -${effect.pct}%`,
       });
     } else if (effect.kind === "player_atk_buff_def_debuff_pct_turns") {
       log = appendLog(log, {
         kind: "info",
-        text: `[${skill.name}] ${effect.turns}행동 동안 ATK +${effect.atkPct}%, DEF -${effect.defPct}%`,
+        text: `[${skill.name}] ${effect.turns}행동 동안 공격력 +${effect.atkPct}%, 방어력 -${effect.defPct}%`,
       });
     } else if (effect.kind === "enemy_spd_mult_turns") {
       log = appendLog(log, {
         kind: "info",
-        text: `[${skill.name}] ${effect.turns}행동 동안 ${defender.name}의 SPD ×${effect.mult}`,
+        text: `[${skill.name}] ${effect.turns}행동 동안 ${defender.name}의 속도 ×${effect.mult}`,
       });
     } else if (effect.kind === "player_spd_mult_turns") {
       log = appendLog(log, {
         kind: "info",
-        text: `[${skill.name}] ${effect.turns}행동 동안 SPD ×${effect.mult}`,
+        text: `[${skill.name}] ${effect.turns}행동 동안 속도 ×${effect.mult}`,
       });
     } else if (effect.kind === "atk_multiplier_with_silence") {
       log = appendLog(log, {

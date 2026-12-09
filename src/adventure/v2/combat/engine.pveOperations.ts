@@ -592,7 +592,7 @@ export function finishPlayerTurn(
       buffs: { ...st.buffs, rampageAtkBonus: nextBonus },
       log: appendLog(st.log, {
         kind: "info",
-        text: `[막다른 격노] ATK +${rampage} (누적 +${nextBonus})`,
+        text: `[막다른 격노] 공격력 +${rampage} (누적 +${nextBonus})`,
       }),
     };
   }
@@ -618,7 +618,7 @@ export function finishPlayerTurn(
         },
         log: appendLog(st.log, {
           kind: "info",
-          text: `[약점 분석] ${st.enemy.name} ATK·DEF -${analysis} (누적 -${nextAtkPen}/-${nextDefPen})`,
+          text: `[약점 분석] ${st.enemy.name} 공격력·방어력 -${analysis} (누적 -${nextAtkPen}/-${nextDefPen})`,
         }),
       };
     }

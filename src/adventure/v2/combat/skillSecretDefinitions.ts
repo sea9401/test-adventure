@@ -12,6 +12,8 @@ import {
 
 /** 오행: 개벽 변형의 장착 요구 주문 수. */
 export const OHAENG_SPELL_COUNT = 5;
+/** 탐식: 원시 포식 사냥 효과 출혈 조건. */
+export const TAMSIK_BLEED_MIN_STACKS = 8;
 /** 결박: 속박 사격 취약 행동 수. */
 export const GYEOLBAK_VULN_TURNS = 5;
 /** 겁염: 홍련술 연소 최대 중첩. */
@@ -145,6 +147,22 @@ export function skillSecretDefinition(
       return {
         ...def,
         effects: def.effects.map((effect) => (effect.kind === "guaranteedEvade" ? { ...effect, chancePct } : effect)),
+      };
+    }
+    case "v2c_primalpredator_primalfeast": {
+      const pct = skillSecretValue(secrets, "tamsik");
+      const hunt = def.bleedHunt;
+      if (pct === undefined || !hunt) return def;
+      const scale = (value: number | undefined) => (value == null ? undefined : (value * pct) / 100);
+      return {
+        ...def,
+        bleedHunt: {
+          ...hunt,
+          minStacks: TAMSIK_BLEED_MIN_STACKS,
+          skillPenetrationPct: scale(hunt.skillPenetrationPct),
+          skillActualDamageHealPct: scale(hunt.skillActualDamageHealPct),
+          castHastePct: scale(hunt.castHastePct),
+        },
       };
     }
     case "v2c_lawguardian_inviolable": {

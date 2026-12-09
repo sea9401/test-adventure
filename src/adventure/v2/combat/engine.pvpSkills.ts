@@ -27,7 +27,7 @@ import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
-import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
+import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -1778,11 +1778,13 @@ export function castV2SkillOnAttackerTurnPvPBody(
         applyStatusDotDamageBonus(sigSkillTargetDots, side.player.statusDotDamagePct),
         opp.maxHp,
       );
+  const yeolsang = yeolsangBleedChange(result.bleedChangeToApply, result.castSkillId, side.player.skillSecrets);
+  if (yeolsang.note) nextLog = appendLog(nextLog, { kind: "info", text: yeolsang.note, side: who });
   const nextOppDots = blockHostileStatus
     ? dotsBeforeBleedHunt
     : applyBleedChangeToDots(
         dotsBeforeBleedHunt,
-        result.bleedChangeToApply,
+        yeolsang.change,
       );
   const baldok = baldokBurstDamage({ castSkillId: result.castSkillId, effects: side.player.skillSecrets, landed: landedSkillHits > 0 && !blockHostileStatus, targetDots: nextOppDots, targetMaxHp: opp.maxHp, dotVulnPct: result.enemyDotVulnToApply?.pct ?? (opp.stacks.dotVulnTurns > 0 ? opp.stacks.dotVulnPct : 0), magicVulnStacks: opp.stacks.magicVulnStacks, statusDamageReductionPct: opp.player.statusDamageReductionPct });
   if (baldok > 0) { nextOppHp = Math.max(0, nextOppHp - scalePvPDamage(st, baldok)); nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(scalePvPDamage(st, baldok)), side: who }); }
@@ -1794,7 +1796,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   );
   if (
     !blockHostileStatus &&
-    result.bleedChangeToApply &&
+    yeolsang.change &&
     bleedBeforeChange &&
     bleedAfterChange &&
     (bleedBeforeChange.stacks !== bleedAfterChange.stacks ||
@@ -1803,7 +1805,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     nextLog = appendLog(nextLog, {
       kind: "info",
       text: bleedChangeLogText(
-        result.bleedChangeToApply,
+        yeolsang.change,
         { previousStacks: bleedBeforeChange.stacks, resultingStacks: bleedAfterChange.stacks, resultingTurns: bleedAfterChange.turns },
       ),
       side: who,

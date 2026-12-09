@@ -2,6 +2,7 @@
 //   비결이 없으면 0·{}를 돌려주고 난수도 굴리지 않는다(기존 난수 흐름 보존).
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
+import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { onceSkillUses, skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
 
@@ -90,4 +91,34 @@ export function gwajeonMagicDamagePct(
 ): number {
   const pct = skillSecretValue(effects, "gwajeon");
   return pct !== undefined && maxMp > 0 && mp * 100 >= maxMp * GWAJEON_MP_THRESHOLD_PCT ? pct : 0;
+}
+
+/** 혈향: 기본 공격 출혈 보너스 상한(피 냄새 직접 물리 스킬 보너스와 같은 20%). */
+export const HYEOLHYANG_MAX_PCT = 20;
+
+/** 혈향: 대상 출혈 중첩당 기본 공격 피해 +n%(배율). 비결 없음·출혈 없음이면 1. */
+export function hyeolhyangBasicAttackMult(
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+  targetDots: readonly V2Dot[],
+): number {
+  const pct = skillSecretValue(effects, "hyeolhyang");
+  if (pct === undefined) return 1;
+  const stacks = targetDots.find((dot) => dot.tag === "bleed" && dot.turns > 0)?.stacks ?? 0;
+  return 1 + Math.min(HYEOLHYANG_MAX_PCT, stacks * pct) / 100;
+}
+
+export const YEOLSANG_LOG_TEXT = "[열상 비결] 출혈을 1중첩 더 덧냈다.";
+
+/** 열상: 상처 덧내기가 출혈을 덧낼 때 n% 확률로 1중첩 더. 실패·비결 없음이면 그대로. */
+export function yeolsangBleedChange(
+  change: BleedChangeIntent | undefined,
+  castSkillId: V2SkillId | null | undefined,
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+): { change: BleedChangeIntent | undefined; note?: string } {
+  if (castSkillId !== "v2c_beastwarrior_reopen" || !change || change.reason !== "refresh" || change.stacksToAdd <= 0) {
+    return { change };
+  }
+  const chance = skillSecretValue(effects, "yeolsang");
+  if (chance === undefined || combatRandom() * 100 >= chance) return { change };
+  return { change: { ...change, stacksToAdd: change.stacksToAdd + 1 }, note: YEOLSANG_LOG_TEXT };
 }

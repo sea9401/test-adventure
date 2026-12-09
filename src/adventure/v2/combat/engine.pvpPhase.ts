@@ -18,6 +18,7 @@ pvpEvasionDamageReductionPct,
 import { finishBerserkerCurrentActionGuard } from "./berserkerCombat";
 import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { combatRandom } from "./combatRandom";
+import { hyeolhyangBasicAttackMult } from "./skillSecretJudgements";
 import { applyV2DotsToTarget, damageBetween, extractApEffect, healingAfterReceivedMultiplier, v2AtkBuffMult, v2DefBuffMult } from "./combatShared";
 import { distributeBoostedHits } from "./hitDistribution";
 import { consumeDuelistBasicHit, duelistDeclarationProgress, interruptDuelistRamp, type DuelistBasicHitModifiers } from "./duelistCombat";
@@ -558,7 +559,7 @@ function advanceTurnPvPBody(
     unexploredAttack.context.kind === "manual_basic"
       ? attacker.player.basicAttackDamagePct ?? 0 : attacker.player.extraBasicAttackDamagePct ?? 0
   ) / 100);
-  const finalDirectMult = basicDamageMult * unexploredAttack.damageMult;
+  const finalDirectMult = basicDamageMult * unexploredAttack.damageMult * hyeolhyangBasicAttackMult(attacker.player.skillSecrets, defender.v2Dots);
   const dmg = Math.floor(applyEvasionDamageReduction(
     dmgBeforeEvasion,
     evasionReductionPct,

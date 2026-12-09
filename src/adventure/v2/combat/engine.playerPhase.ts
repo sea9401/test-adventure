@@ -15,6 +15,7 @@ import { COMBO_FINISHER_PERIOD } from "../../data/v2/v2CombatConstants";
 import { finishBerserkerPlayerAttack } from "./berserkerCombat";
 import { recordCombatMetric } from "./combatDiagnostics";
 import { combatRandom } from "./combatRandom";
+import { hyeolhyangBasicAttackMult } from "./skillSecretJudgements";
 import { applyV2DotsToTarget, damageBetween, extractApEffect, healingAfterReceivedMultiplier, v2AtkBuffMult, v2DefBuffMult } from "./combatShared";
 import { consumeDuelistBasicHit, duelistDeclarationProgress, interruptDuelistRamp, type DuelistBasicHitModifiers } from "./duelistCombat";
 import { beginUnexploredPlayerAttack, finishUnexploredPlayerAttack, unexploredDefensePve } from "./unexploredSetPveAdapter";
@@ -532,7 +533,7 @@ export function resolvePlayerPhase(
     unexploredAttack.context.kind === "manual_basic"
       ? player.basicAttackDamagePct ?? 0 : player.extraBasicAttackDamagePct ?? 0
   ) / 100);
-  const dmg = Math.floor(directDamageAfterEvasion * basicDamageMult * unexploredAttack.damageMult + 1e-9);
+  const dmg = Math.floor(directDamageAfterEvasion * basicDamageMult * unexploredAttack.damageMult * hyeolhyangBasicAttackMult(player.skillSecrets, state.enemyV2Dots) + 1e-9);
   // Independent equipment/AP damage is outside the direct-body multipliers.
   const totalDmg = totalDamageAfterEvasion - directDamageAfterEvasion + dmg;
   const labels: string[] = [];

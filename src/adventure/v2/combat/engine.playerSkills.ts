@@ -25,7 +25,7 @@ import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
-import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
+import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -1181,9 +1181,11 @@ export function applyPlayerV2SkillCast(
     state.enemy.hp,
     state.maxHpDamageMult ?? (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
   );
+  const yeolsang = yeolsangBleedChange(result.bleedChangeToApply, result.castSkillId, player.skillSecrets);
+  if (yeolsang.note) nextLog = appendLog(nextLog, { kind: "info", text: yeolsang.note, turn: "player" });
   const nextEnemyDots = applyBleedChangeToDots(
     dotsBeforeBleedHunt,
-    result.bleedChangeToApply,
+    yeolsang.change,
   );
   const baldok = baldokBurstDamage({
     castSkillId: result.castSkillId, effects: player.skillSecrets, landed: landedSkillHits > 0, targetDots: nextEnemyDots,
@@ -1204,7 +1206,7 @@ export function applyPlayerV2SkillCast(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );
   if (
-    result.bleedChangeToApply &&
+    yeolsang.change &&
     bleedBeforeChange &&
     bleedAfterChange &&
     (bleedBeforeChange.stacks !== bleedAfterChange.stacks ||
@@ -1213,7 +1215,7 @@ export function applyPlayerV2SkillCast(
     nextLog = appendLog(nextLog, {
       kind: "info",
       text: bleedChangeLogText(
-        result.bleedChangeToApply,
+        yeolsang.change,
         { previousStacks: bleedBeforeChange.stacks, resultingStacks: bleedAfterChange.stacks, resultingTurns: bleedAfterChange.turns },
       ),
       turn: "player",

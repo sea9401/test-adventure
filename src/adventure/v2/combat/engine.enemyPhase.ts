@@ -1041,7 +1041,7 @@ function resolveEnemyPhaseHit(
   const buffReducePct =
     state.stacks.skillDmgReduceTurns > 0 ? state.stacks.skillDmgReducePct : 0;
   const ironWallReducePct = ironWallDamageReductionPct(
-    state.stacks.ironWallReflectCharges,
+    state.stacks.ironWallReflectCharges, player.skillSecrets,
   );
   // 고유 시그니처(성물·Phase 2) — 저체력(HP≤임계%) 시 받피감 추가. 미장착/조건미충족=0 → byte-identical.
   const sigReducePct = lowHpDamageReductionPct(

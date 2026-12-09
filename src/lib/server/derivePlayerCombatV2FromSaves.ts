@@ -9,6 +9,7 @@ import { jobPassive } from "@/adventure/data/v2/v2JobPassives";
 import { aggregateEquippedPassives, parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { activeSkillSecretEffects } from "@/adventure/data/v2/skillSecretLoadout";
 import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import { withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretEffects";
 import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import { duelistStanceSnapshot } from "@/adventure/v2/combat/duelistCombat";
 import { activeBattlePreps, battlePrepCombatFlat } from "@/adventure/data/v2/battlePrep";
@@ -41,7 +42,7 @@ export function derivePlayerCombatV2FromSaves(saves: {
     parseV2SkillsState(saves.skillsRaw).equipped,
   );
   return skillSecrets.length > 0
-    ? { ...derived, player: { ...derived.player, skillSecrets } }
+    ? { ...derived, player: withSkillSecretPassives({ ...derived.player, skillSecrets }) }
     : derived;
 }
 

@@ -27,6 +27,7 @@ import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
+import { limitStrikeLowHpRatio } from "./skillSecretEffects";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
 import { computeCritOverflowBonus, computeDirectSkillDamage, resolveCriticalChanceAfterResistance } from "./engine.damageHelpers";
@@ -1447,7 +1448,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   ) {
     const gain =
       result.castSkillId === "v2c_ruinblade_limitstrike" &&
-      side.hp / Math.max(1, side.maxHp) <= 0.4
+      side.hp / Math.max(1, side.maxHp) <= limitStrikeLowHpRatio(side.player.skillSecrets)
         ? 2
         : 1;
     nextTier7.swordIntent = gainSwordIntent(

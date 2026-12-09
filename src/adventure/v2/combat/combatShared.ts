@@ -20,9 +20,10 @@ import type { StatKey } from "@/adventure/data/stats";
 import { resolveElementalResonanceCombat, selectV2CastVariant } from "@/adventure/data/v2/elementalResonance";
 import { V2_ELEMENT_LABEL, type V2Element } from "@/adventure/data/v2/elements";
 import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/data/v2/skillRitual";
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { skillSecretDefinition } from "./skillSecretDefinitions";
 import {
 BLEED_MAX_STACKS,
-COMBO_FINISHER_PERIOD,
 DEFAULT_MAGIC_PENETRATION,
 magicDefenseDamageReductionPct,
 PHYSICAL_DEF_MITIGATION_MAX_PCT,
@@ -678,6 +679,8 @@ export type V2SkillCastInput = {
   attacker: {
     mp: number;
     atk: number;
+    /** 대상 스킬을 장착한 비결. 정의를 바꾸는 종류는 skillSecretDefinition이 적용한다. */
+    skillSecrets?: readonly SkillSecretCombatEffect[];
     // 한 턴 평타 횟수(>=1). 패턴 경로 "평타 기준 보너스" 모델의 평타 바닥 = 단타 평타 × 이 값.
     // 미지정=1(구 호출·테스트 호환). 패턴 경로(viaPattern)에서만 쓰인다.
     attackCount?: number;
@@ -1081,7 +1084,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       castSkillName: null,
     };
   }
-  const def = V2_SKILLS[id];
+  const def = skillSecretDefinition(V2_SKILLS[id], input.attacker.skillSecrets);
   const painEnabled = equippedSet.has(PAIN_CORE) && input.attacker.pain != null;
   const painCast = def.painRitual ? castPainRitual(
     painEnabled ? input.attacker.pain! : createPain(input.attacker.maxHp),
@@ -2072,39 +2075,4 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   };
 }
 
-// 절초 — 평타와 액티브 다단타가 같은 누적 적중 카운터를 공유한다.
-// 피해가 0 이하인 분배 타격은 로그에도 표시되지 않으므로 카운터에서도 제외한다.
-export function applyComboFinisherToHits(
-  rawHits: readonly number[],
-  comboHitCount: number,
-  bonusPct: number | undefined,
-): { hitDamages: number[]; nextComboHitCount: number } {
-  const pct = bonusPct ?? 0;
-  if (pct <= 0) {
-    return { hitDamages: [...rawHits], nextComboHitCount: comboHitCount };
-  }
-  let nextComboHitCount = comboHitCount;
-  const hitDamages = rawHits.map((hit) => {
-    if (hit <= 0) return hit;
-    nextComboHitCount += 1;
-    if (nextComboHitCount % COMBO_FINISHER_PERIOD !== 0) return hit;
-    return Math.max(1, Math.floor(hit * (1 + pct / 100)));
-  });
-  return { hitDamages, nextComboHitCount };
-}
-
-// V2BuffMap 갱신 — selfBuff/enemyDebuff effect 의 결과를 stat 키에 박는다.
-// 같은 stat 키에 새 entry 박히면 덮어쓰기 (refresh): pct/turns 새 값으로.
-// turns 는 +1 박는다 — 다음 턴의 tickV2BuffMap 이 -1 하므로 정확히 N 턴 활성이 되려면 N+1 시드.
-// (cd off-by-one 과 같은 패턴 — 매 player turn 진입 시 tick 후 cast/damage 계산.)
-export function applyV2BuffsToMap(
-  map: V2BuffMap,
-  buffs: readonly V2SkillBuffApply[],
-): V2BuffMap {
-  if (buffs.length === 0) return map;
-  const next: V2BuffMap = { ...map };
-  for (const b of buffs) {
-    next[b.stat] = { pct: b.pct, turns: b.turns + 1 };
-  }
-  return next;
-}
+export { applyComboFinisherToHits, applyV2BuffsToMap } from "./castResultHelpers";

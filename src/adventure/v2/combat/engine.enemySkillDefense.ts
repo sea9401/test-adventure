@@ -131,7 +131,7 @@ export function reduceIncomingEnemySkillDamage(
   const generalReductionPct =
     (player.passiveDamageTakenReductionPct ?? 0) +
     activeReductionPct +
-    ironWallDamageReductionPct(state.stacks.ironWallReflectCharges) +
+    ironWallDamageReductionPct(state.stacks.ironWallReflectCharges, player.skillSecrets) +
     lowHpReductionPct + weightFullDamageTakenReductionPct(state.stacks.mutationWeight, state.v2Skills?.equipped);
   const openingMagicReductionPct =
     result.magicEnemyDamage > 0 &&

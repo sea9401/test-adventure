@@ -1,9 +1,17 @@
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { skillSecretValue } from "./skillSecretEffects";
+
 export const FORTRESS_IMPACT_MAX = 3;
 export const IRON_WALL_DAMAGE_REDUCTION_PCT = 30;
 export const IRON_WALL_REFLECT_DEF_PCT = 180;
 
-export function ironWallDamageReductionPct(charges: number): number {
-  return charges > 0 ? IRON_WALL_DAMAGE_REDUCTION_PCT : 0;
+/** 철벽 반사가 남아 있으면 받는 피해 감소. 철옹 비결이 있으면 그 수치. */
+export function ironWallDamageReductionPct(
+  charges: number,
+  secrets?: readonly SkillSecretCombatEffect[],
+): number {
+  if (charges <= 0) return 0;
+  return skillSecretValue(secrets, "cheolong") ?? IRON_WALL_DAMAGE_REDUCTION_PCT;
 }
 
 export type FortressReactionInput = {

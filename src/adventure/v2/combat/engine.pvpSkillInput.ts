@@ -6,20 +6,13 @@ import { V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { tickV2BuffMap, type V2SkillCastInput } from "./combatShared";
 import { type PvPSide } from "./engine.pvpState";
+import { pvpTier6UnityAttack } from "./engine.pvpUnityAttack";
 import { skillTargetDef, skillTargetMagicDef } from "./engine.pvpStats";
 import { effectiveMutationDef } from "./mutationCombat";
 import { formulaCompletionOverdraftSkillIds } from "./primordialSageCombat";
 import { isBleedBurstReady } from "./tier6UniqueEffects";
 export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor?: V2SkillCastInput["diagnosticActor"]) {
-  const tier6UnityPct =
-    (side.buffs.tier6UnityTurnsLeft ?? 0) > 0
-      ? side.buffs.tier6UnityHealPct ?? 0
-      : 0;
-  const tier6UnityMult = 1 + tier6UnityPct / 100;
-  const tier6UnityAtk = Math.floor(side.player.atk * tier6UnityMult);
-  const tier6UnityMagicAtk = Math.floor(
-    (side.player.magicAtk ?? side.player.atk) * tier6UnityMult,
-  );
+  const { tier6UnityMult, tier6UnityAtk, tier6UnityMagicAtk } = pvpTier6UnityAttack(side);
   const tickedSelfBuffs = tickV2BuffMap(side.v2SelfBuffs);
   const tickedSelfDebuffs = tickV2BuffMap(side.v2SelfDebuffs);
   const shadowCoreEquipped = side.v2Skills.equipped.includes(
@@ -90,6 +83,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
         )
       : undefined,
     attacker: {
+      skillSecrets: side.player.skillSecrets,
       mp: side.mp,
       atk: tier6UnityAtk,
       attackCount: side.player.attackCount,

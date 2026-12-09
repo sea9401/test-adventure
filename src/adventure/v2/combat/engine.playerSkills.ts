@@ -25,6 +25,7 @@ import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
+import { limitStrikeLowHpRatio } from "./skillSecretEffects";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
 import { beginUnexploredPlayerAttack, finishUnexploredPlayerAttack, hasUnexploredEffect, unexploredDefensePve } from "./unexploredSetPveAdapter";
@@ -154,6 +155,7 @@ export function applyPlayerV2SkillCast(
         )
       : undefined,
     attacker: {
+      skillSecrets: player.skillSecrets,
       mp: state.playerMp,
       atk: tier6Cast.tier6UnityAtk,
       attackCount: player.attackCount,
@@ -1439,7 +1441,7 @@ export function applyPlayerV2SkillCast(
   ) {
     const gain =
       result.castSkillId === "v2c_ruinblade_limitstrike" &&
-      state.playerHp / Math.max(1, state.playerMaxHp) <= 0.4
+      state.playerHp / Math.max(1, state.playerMaxHp) <= limitStrikeLowHpRatio(player.skillSecrets)
         ? 2
         : 1;
     nextTier7.swordIntent = gainSwordIntent(

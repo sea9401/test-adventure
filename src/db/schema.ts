@@ -949,6 +949,34 @@ export const serverFeed = pgTable(
   ],
 );
 
+// 프로필 모험 이력 중 다른 기록 어디에도 시각이 남지 않는 사건만 그 순간 적는다.
+// 나머지(칭호·트로피·아레나 순위·가입일)는 읽을 때 원래 자리에서 모은다
+// (src/adventure/data/v2/profileHistory.ts). 같은 (user_id, kind, ref)는 한 번만.
+// ref: tier7_job 은 직업 id, 나머지는 ''.
+export const characterMilestones = pgTable(
+  "character_milestones",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    ref: text("ref").notNull().default(""),
+    occurredAt: timestamp("occurred_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("character_milestones_user_kind_ref_uq").on(
+      t.userId,
+      t.kind,
+      t.ref,
+    ),
+    check(
+      "character_milestones_kind_check",
+      sql`${t.kind} in ('character_created', 'tier7_job', 'mastery_tower_100')`,
+    ),
+  ],
+);
+
 // 현재 접속 중인 유저 — 클라이언트가 주기적으로 하트비트(POST /api/presence)
 // 보내 last_seen_at 갱신. "최근 X 초 이내 본 유저"가 온라인으로 간주된다.
 // 행은 누적되지만 GET 시 시간 필터로 제외 — 별도 cleanup 불필요.

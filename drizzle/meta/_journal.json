@@ -1387,6 +1387,13 @@
       "when": 1796618309725,
       "tag": "0197_economy_events_user_delete_decouple",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1796850023746,
+      "tag": "0198_character_milestones",
+      "breakpoints": true
     }
   ]
 }

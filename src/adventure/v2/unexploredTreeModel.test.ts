@@ -91,9 +91,9 @@ describe("unexplored tree model", () => {
     expect(model.routePointPreview).toEqual({ required: 1, available: 0, shortfall: 1 });
   });
 
-  it("maps all 160 nodes to active, available or locked states", () => {
+  it("maps all 172 nodes to active, available or locked states", () => {
     const model = buildUnexploredTreeModel(snapshot(), "inner-0-1");
-    expect(model.nodes).toHaveLength(160);
+    expect(model.nodes).toHaveLength(172);
     expect(model.nodes.filter((node) => node.state === "active")).toHaveLength(2);
     expect(model.nodes.some((node) => node.state === "available")).toBe(true);
     expect(model.nodes.some((node) => node.state === "locked")).toBe(true);

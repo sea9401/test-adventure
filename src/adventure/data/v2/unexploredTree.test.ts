@@ -9,15 +9,19 @@ import {
   deriveUnexploredEffects,
   isUnexploredDifficultyCap,
   shortestUnexploredPath,
+  shortestUnexploredPathFromActive,
   unexploredActivationPath,
   unexploredActivationError,
   unexploredDifficultyReorder,
   unexploredRefundPath,
   unexploredRefundError,
 } from "./unexploredTree";
+import { skillSecretKindsForPool } from "./skillSecrets";
+import { UNEXPLORED_MONSTER_POOLS } from "./unexploredMonsterPools";
+import LAYOUT_160 from "./unexploredTreeLayout160.fixture.json";
 
 describe("unexplored tree catalogue", () => {
-  it("keeps the approved 160-node composition", () => {
+  it("keeps the approved 172-node composition", () => {
     const counts = Object.fromEntries(
       ["start", "small", "medium", "pool", "enhancer", "deep"].map(
         (kind) => [
@@ -27,16 +31,58 @@ describe("unexplored tree catalogue", () => {
       ),
     );
 
-    expect(UNEXPLORED_NODES).toHaveLength(160);
+    expect(UNEXPLORED_NODES).toHaveLength(172);
     expect(counts).toEqual({
       start: 1,
       small: 72,
       medium: 21,
       pool: 12,
-      enhancer: 48,
+      enhancer: 60,
       deep: 6,
     });
-    expect(new Set(UNEXPLORED_NODES.map((node) => node.id)).size).toBe(160);
+    expect(new Set(UNEXPLORED_NODES.map((node) => node.id)).size).toBe(172);
+  });
+
+  it("무리마다 비결 탐색 노드가 하나 있고 효과가 모인다", () => {
+    const secretNodes = UNEXPLORED_NODES.filter((node) => node.id.endsWith("-secret"));
+    expect(secretNodes).toHaveLength(12);
+    for (const pool of UNEXPLORED_MONSTER_POOLS) {
+      const node = UNEXPLORED_NODES.find((entry) => entry.id === `enh-${pool.id}-secret`);
+      expect(node?.name).toBe(`${pool.name} · 비결 탐색`);
+      expect(node?.effects).toEqual([{ kind: "pool_secret", poolId: pool.id }]);
+      expect(node?.region).toBe("풀 강화");
+      expect(node?.description).toContain("1/1,500");
+      for (const kind of skillSecretKindsForPool(pool.id)) {
+        expect(node?.description).toContain(kind.name);
+      }
+    }
+    const path = shortestUnexploredPath("enh-iron_legion-secret");
+    expect(path.length).toBeGreaterThan(1);
+    expect(deriveUnexploredEffects(path).secretPoolIds).toEqual(["iron_legion"]);
+    expect(deriveUnexploredEffects(["start"]).secretPoolIds).toEqual([]);
+  });
+
+  it("비결 탐색 노드는 재료 탐색과 집중 강화 양쪽에서 닿는다", () => {
+    for (const pool of UNEXPLORED_MONSTER_POOLS) {
+      const path = shortestUnexploredPathFromActive(
+        [...shortestUnexploredPath(`enh-${pool.id}-material`)],
+        `enh-${pool.id}-secret`,
+      );
+      expect(path).toHaveLength(2);
+      const fromFocus = shortestUnexploredPathFromActive(
+        [...shortestUnexploredPath(`enh-${pool.id}-focus`)],
+        `enh-${pool.id}-secret`,
+      );
+      expect(fromFocus).toHaveLength(2);
+    }
+  });
+
+  it("비결 탐색 노드는 기존 노드 자리를 바꾸지 않는다", () => {
+    for (const [id, [x, y]] of Object.entries(LAYOUT_160)) {
+      const node = UNEXPLORED_NODES.find((entry) => entry.id === id);
+      expect(node, id).toBeDefined();
+      expect([node!.x, node!.y], id).toEqual([x, y]);
+    }
   });
 
   it("집중 추적 설명에 비중 하한이 걸리는 조건과 기본 몬스터 보상 감소를 적는다", () => {

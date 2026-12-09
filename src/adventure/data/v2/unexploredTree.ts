@@ -4,6 +4,7 @@ import {
   type UnexploredPoolId,
 } from "./unexploredMonsterPools";
 import type { UnexploredPoolSelection } from "./unexploredEncounters";
+import { SKILL_SECRET_DROP_CHANCE, skillSecretKindsForPool } from "./skillSecrets";
 
 /** 난이도 노드를 하나도 찍지 않았을 때의 미개척지 난이도. */
 export const UNEXPLORED_BASE_DIFFICULTY = 95;
@@ -94,6 +95,7 @@ export type UnexploredNodeEffect =
       extraChancePct: 20;
     }
   | { kind: "pool_focus"; poolId: UnexploredPoolId }
+  | { kind: "pool_secret"; poolId: UnexploredPoolId }
   | { kind: "deep"; effect: UnexploredDeepEffect };
 
 export type UnexploredNodeKind =
@@ -609,6 +611,24 @@ UNEXPLORED_MONSTER_POOLS.forEach((pool, index) => {
   });
   addEdge(enhancerIds[0], enhancerIds[1]);
   addEdge(enhancerIds[2], enhancerIds[3]);
+  // 비결 탐색: 재료 탐색(왼쪽 바깥)과 집중 강화(오른쪽 바깥) 사이. 기존 노드 자리는 그대로 둔다.
+  const secretPosition = polar(745, baseAngle);
+  const secretId = `enh-${pool.id}-secret`;
+  addNode({
+    id: secretId,
+    kind: "enhancer",
+    name: `${pool.name} · 비결 탐색`,
+    description: `${pool.name} 특화 몬스터를 이기면 1/${Math.round(1 / SKILL_SECRET_DROP_CHANCE).toLocaleString("ko-KR")} 확률로 비결을 얻습니다. 종류: ${skillSecretKindsForPool(pool.id).map((kind) => kind.name).join("·")}.`,
+    icon: "secret",
+    x: secretPosition.x,
+    y: secretPosition.y,
+    angle: baseAngle,
+    region: "풀 강화",
+    effects: [{ kind: "pool_secret", poolId: pool.id }],
+    poolId: pool.id,
+  });
+  addEdge(enhancerIds[1], secretId);
+  addEdge(enhancerIds[3], secretId);
 
   const mediumPosition = polar(805, baseAngle);
   const medium = addMedium(
@@ -747,7 +767,7 @@ addNode({
 addEdge(outerMediumIds[8], "deep-boss");
 addEdge("deep-tracking", "deep-boss");
 
-if (nodes.length !== 160 || smallIndex !== 72 || mediumIndex !== 21) {
+if (nodes.length !== 172 || smallIndex !== 72 || mediumIndex !== 21) {
   throw new Error(
     `Invalid unexplored tree: nodes=${nodes.length}, small=${smallIndex}, medium=${mediumIndex}`,
   );
@@ -818,6 +838,8 @@ export type UnexploredEffects = {
   traceExtraChancePct: number;
   traceExtraChancePctByPool: Partial<Record<UnexploredPoolId, number>>;
   focusedPoolIds: UnexploredPoolId[];
+  /** 비결 탐색 노드를 찍은 무리. 이 무리 특화 몬스터를 이기면 비결 드롭을 굴린다. */
+  secretPoolIds: UnexploredPoolId[];
   poolMaterialPctByPool: Partial<Record<UnexploredPoolId, number>>;
   poolLootPctByPool: Partial<Record<UnexploredPoolId, number>>;
   basePoolRewardPct: number;
@@ -857,6 +879,7 @@ export function deriveUnexploredEffects(
   const poolLootPctByPool: Partial<Record<UnexploredPoolId, number>> = {};
   const traceExtraChancePctByPool: Partial<Record<UnexploredPoolId, number>> = {};
   const focusedPoolIds: UnexploredPoolId[] = [];
+  const secretPoolIds: UnexploredPoolId[] = [];
   let difficultyIncrease = 0;
   let rareCopyChancePct = 0;
   let traceEnabled = false;
@@ -920,6 +943,9 @@ export function deriveUnexploredEffects(
           break;
         case "pool_focus":
           focusedPoolIds.push(effect.poolId);
+          break;
+        case "pool_secret":
+          secretPoolIds.push(effect.poolId);
           break;
         case "deep":
           if (effect.effect === "gold") {
@@ -997,6 +1023,7 @@ export function deriveUnexploredEffects(
     traceExtraChancePct: Math.min(95, Math.max(0, traceExtraChancePct)),
     traceExtraChancePctByPool,
     focusedPoolIds,
+    secretPoolIds,
     poolMaterialPctByPool,
     poolLootPctByPool,
     basePoolRewardPct,

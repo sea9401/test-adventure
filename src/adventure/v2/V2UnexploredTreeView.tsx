@@ -49,6 +49,7 @@ import { UNEXPLORED_ACHIEVEMENTS } from "@/adventure/data/v2/unexploredProgressi
 import {
   UNEXPLORED_MAX_DIFFICULTY,
   UNEXPLORED_MIN_DIFFICULTY_CAP,
+  UNEXPLORED_NODES,
 } from "@/adventure/data/v2/unexploredTree";
 import type { V2EquipmentId } from "@/adventure/data/v2/v2Equipment";
 import {
@@ -123,6 +124,7 @@ function nodeGlyph(node: UnexploredTreeNodeModel): string {
   if (node.icon.includes("material")) return "◆";
   if (node.icon.includes("equipment")) return "🛡";
   if (node.icon.includes("quality")) return "✧";
+  if (node.icon === "secret") return "◈";
   if (node.kind === "medium") return "▲";
   if (node.kind === "enhancer") return "+";
   return "•";
@@ -725,7 +727,7 @@ export function V2UnexploredTreeView({
               </p>
             )}
           </div>
-          <UnexploredTreeViewport ariaLabel="미개척지 160노드 탐사망">
+          <UnexploredTreeViewport ariaLabel={`미개척지 ${UNEXPLORED_NODES.length}노드 탐사망`}>
               {model.edges.map((edge) => {
                 const stroke = edge.state === "active"
                   ? "#f59e0b"

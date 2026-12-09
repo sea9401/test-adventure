@@ -544,12 +544,12 @@ describe("V2UnexploredTreeView", () => {
     expect(html).toContain("각 장비 독립 판정");
   });
 
-  it("renders the 160-node graph, point progress and opaque panels", () => {
+  it("renders the 172-node graph, point progress and opaque panels", () => {
     const html = renderToStaticMarkup(
       <V2UnexploredTreeView initialSnapshot={SNAPSHOT} onBack={vi.fn()} />,
     );
 
-    expect(html.match(/data-unexplored-node=/g)).toHaveLength(160);
+    expect(html.match(/data-unexplored-node=/g)).toHaveLength(172);
     expect(html).toContain("탐사 포인트");
     expect(html).toContain("2 / 3");
     expect(html).toContain("난이도 95");

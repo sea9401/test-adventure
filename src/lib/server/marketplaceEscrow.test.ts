@@ -291,6 +291,36 @@ describe("거래소 에스크로 취소", () => {
     );
   });
 
+  it("비결 매물은 판매자 비결 저장에 원래 iid·등급·수치로 돌려준다", async () => {
+    const { tx } = transactionRecorder();
+    mocks.lockSaveForUpdate.mockImplementation(async (_tx: unknown, _userId: string, key: string) =>
+      key === "skill-secrets.v1"
+        ? { items: [], fragments: 3, slots: [null, null, null] }
+        : { rareMaps: [] },
+    );
+
+    await cancelMarketplaceListingEscrow(
+      tx as never,
+      listing({
+        kind: "consumable",
+        itemId: "skill_secret:gyeolsa:high",
+        quantity: 1,
+        instancePayload: { kind: "skill_secret", iid: "orig", grade: "high", value: 58, obtainedAt: "t" },
+      }),
+      { now, refundHighestBid: false, reason: "expired" },
+    );
+
+    expect(mocks.restoreMarketplaceRareMap).not.toHaveBeenCalled();
+    expect(mocks.upsertSave).toHaveBeenCalledWith(tx, "seller-1", "skill-secrets.v1", {
+      items: [{
+        iid: "orig", kindId: "gyeolsa", grade: "high", value: 58,
+        bound: false, locked: false, obtainedAt: "t", seen: false,
+      }],
+      fragments: 3,
+      slots: [null, null, null],
+    });
+  });
+
   it("구매 주문 골드를 한 번만 반환하며 사용자 취소 문구와 상태 전이를 보존한다", async () => {
     const { tx, insertedInbox, buyOrderUpdates } = transactionRecorder();
     const activeOrder = buyOrder();

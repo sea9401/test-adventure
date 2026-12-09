@@ -413,3 +413,63 @@ describe("경매 등록 기간 검증", () => {
     expect(insertValues).toHaveLength(0);expect(upsertSave).not.toHaveBeenCalled();
   });
 });
+
+describe("거래소 비결 등록", () => {
+  beforeEach(() => {
+    insertValues.length = 0;
+    store.clear();
+    vi.clearAllMocks();
+    store.set("character.v2", { rareMaps: [] });
+  });
+
+  function secret(iid: string, patch: Record<string, unknown> = {}) {
+    return {
+      iid, kindId: "samchim", grade: "high", value: 66,
+      bound: false, locked: false, obtainedAt: "2026-12-10T00:00:00.000Z", seen: true,
+      ...patch,
+    };
+  }
+
+  function listSecret(skillSecretIid: string): Request {
+    return new Request("http://test/api/v2/marketplace/list", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "consumable", skillSecretIid, price: 5_000 }),
+    });
+  }
+
+  it("묶이지 않은 비결을 등록하면 저장에서 빼고 개체를 매물에 보관한다", async () => {
+    store.set("skill-secrets.v1", { items: [secret("a"), secret("b")], fragments: 2, slots: [null, null, null] });
+
+    const response = await POST(listSecret("a"));
+
+    expect(response.status).toBe(200);
+    expect(insertValues).toHaveLength(1);
+    expect(insertValues[0]).toMatchObject({
+      kind: "consumable",
+      itemId: "skill_secret:samchim:high",
+      itemName: "삼침 비결(상급)",
+      quantity: 1,
+      price: 5_000,
+      instancePayload: { kind: "skill_secret", iid: "a", grade: "high", value: 66 },
+    });
+    expect(store.get("skill-secrets.v1")).toMatchObject({ items: [{ iid: "b" }], fragments: 2 });
+    expect(store.get("character.v2")).toEqual({ rareMaps: [] });
+  });
+
+  it("묶인·잠긴·장착한 비결은 등록을 거부하고 아무것도 바꾸지 않는다", async () => {
+    store.set("skill-secrets.v1", {
+      items: [secret("bound", { bound: true }), secret("locked", { locked: true }), secret("worn")],
+      fragments: 0,
+      slots: ["worn", null, null],
+    });
+
+    for (const [iid, error] of [["bound", "bound"], ["locked", "locked"], ["worn", "equipped"], ["none", "not_owned"]]) {
+      const response = await POST(listSecret(iid));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ ok: false, error });
+    }
+    expect(insertValues).toHaveLength(0);
+    expect(upsertSave).not.toHaveBeenCalled();
+  });
+});

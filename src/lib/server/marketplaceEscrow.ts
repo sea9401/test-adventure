@@ -20,6 +20,7 @@ import { restoreMarketplaceRareMap } from "@/lib/server/marketplaceV2";
 import { deliverFishSpecimenStack } from "@/lib/server/marketplaceV2Fulfillment";
 import { deliverMarketplaceLifeItem } from "@/lib/server/marketplaceLifeInventory";
 import { inboxValues } from "@/lib/server/inboxPayload";
+import { grantMarketplaceSkillSecret } from "@/lib/server/marketplaceSkillSecrets";
 
 export type MarketplaceListingRow = typeof marketplaceListingsV2.$inferSelect;
 export type MarketplaceBuyOrderRow = typeof marketplaceBuyOrdersV2.$inferSelect;
@@ -135,6 +136,12 @@ async function restoreMarketplaceListingEscrow(
           listing.quantity,
         ),
       });
+      return;
+    }
+    if (
+      (await grantMarketplaceSkillSecret(tx, listing.sellerId, listing, "seller_return")) !==
+      "not_skill_secret"
+    ) {
       return;
     }
     const restored = restoreMarketplaceRareMap(

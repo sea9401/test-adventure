@@ -10,6 +10,7 @@ import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 import { recordEconomyEventSoon } from "@/lib/server/economyLog";
 import { inboxValues } from "@/lib/server/inboxPayload";
 import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
+import { skillSecretBidBlocked } from "@/lib/server/marketplaceSkillSecrets";
 import { spendGold } from "@/adventure/data/v2/coreLoopConfig";
 import { listedEquipBound } from "@/adventure/data/v2/v2EquipMint";
 import {
@@ -147,6 +148,14 @@ export async function POST(req: Request) {
           error: "bid_too_low",
           nextBid,
         },
+      };
+    }
+
+    // 비결 보유 한도 500. 골드를 잡기 전에 막는다(낙찰 배달은 한도와 상관없이 들어간다).
+    if (await skillSecretBidBlocked(tx, userId, listing.itemId)) {
+      return {
+        status: 409,
+        body: { ok: false as const, error: "skill_secret_cap" },
       };
     }
 

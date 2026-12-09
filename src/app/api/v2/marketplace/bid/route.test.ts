@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
     bidWrites: [] as Array<Record<string, unknown>>,
     inboxWrites: [] as Array<Record<string, unknown>>,
     wallet: { gold: 10_000, bankedGold: 0 } as Record<string, unknown>,
+    secrets: null as unknown,
     upsertSave: vi.fn(async (_tx, _userId, _key, value: unknown) => {
       mocks.wallet = structuredClone(value as Record<string, unknown>);
     }),
@@ -34,6 +35,9 @@ vi.mock("@/lib/server/economyLog", () => ({
 
 vi.mock("@/lib/server/savesKv", () => ({
   lockSaveForUpdate: vi.fn(async () => structuredClone(mocks.wallet)),
+  readSave: vi.fn(async (_tx: unknown, _userId: string, key: string, fallback: unknown) =>
+    key === "skill-secrets.v1" && mocks.secrets ? mocks.secrets : fallback,
+  ),
   upsertSave: mocks.upsertSave,
 }));
 
@@ -139,6 +143,7 @@ beforeEach(() => {
   mocks.bidWrites.length = 0;
   mocks.inboxWrites.length = 0;
   mocks.wallet = { gold: 10_000, bankedGold: 0 };
+  mocks.secrets = null;
 });
 
 afterEach(() => {
@@ -194,5 +199,50 @@ describe("전 품목 입찰", () => {
       error: "not_available",
     });
     expect(mocks.bidWrites).toHaveLength(0);
+  });
+});
+
+describe("비결 입찰", () => {
+  function secretListing() {
+    return {
+      ...listing(),
+      kind: "consumable",
+      itemId: "skill_secret:samchim:high",
+      itemName: "삼침 비결(상급)",
+      quantity: 1,
+      instancePayload: { kind: "skill_secret", iid: "x", grade: "high", value: 66, obtainedAt: "" },
+    };
+  }
+
+  function owned(count: number) {
+    return {
+      items: Array.from({ length: count }, (_, index) => ({
+        iid: `s${index}`, kindId: "samchim", grade: "low", value: 27,
+        bound: false, locked: false, obtainedAt: "", seen: true,
+      })),
+      fragments: 0,
+      slots: [null, null, null],
+    };
+  }
+
+  it("비결 500개를 가진 사람은 입찰할 수 없고 골드가 빠지지 않는다", async () => {
+    mocks.listing = secretListing();
+    mocks.secrets = owned(500);
+
+    const response = await POST(bidRequest(500));
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ ok: false, error: "skill_secret_cap" });
+    expect(mocks.upsertSave).not.toHaveBeenCalled();
+    expect(mocks.bidWrites).toHaveLength(0);
+  });
+
+  it("499개면 입찰할 수 있다", async () => {
+    mocks.listing = secretListing();
+    mocks.secrets = owned(499);
+
+    const response = await POST(bidRequest(500));
+
+    expect(response.status).toBe(200);
   });
 });

@@ -32,6 +32,8 @@ import {
   type V2ProficiencyState,
 } from "@/adventure/data/v2/proficiency";
 import { validateLoadout } from "@/adventure/data/v2/v2Loadout";
+import { applyPresetSkillSecrets } from "@/adventure/data/v2/skillSecretLoadout";
+import { SKILL_SECRETS_SAVE_KEY, parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { adventureSupportTier } from "@/adventure/data/v2/adventureSupport";
 import {
   currentJobSpBudget,
@@ -239,6 +241,9 @@ export async function POST(req: Request) {
       );
       const skills = parseV2SkillsState(skillsRaw);
       const { equipped } = parseEquipmentSave(equipmentRaw);
+      const secrets = parseSkillSecretSave(
+        await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
+      );
       const next = [...presets];
       next[slot] = {
         name: presetName(body.name, presets[slot], slot),
@@ -246,6 +251,7 @@ export async function POST(req: Request) {
         skills: skills.equipped,
         pattern: skills.pattern ?? null,
         equipment: equipped,
+        skillSecrets: [...secrets.slots],
       };
       const parsedNext = parseCombatLoadoutPresets(next);
       await upsertSave(tx, userId, COMBAT_LOADOUT_PRESETS_KEY, parsedNext);
@@ -381,6 +387,19 @@ export async function POST(req: Request) {
       await upsertSave(tx, userId, "character.v2", nextCharacter);
     }
 
+    // 비결 칸은 프리셋에 저장돼 있을 때만 바꾼다. 잠금 순서는 character.v2 다음(비결 API·사냥과 같음).
+    let excludedSkillSecretIids: string[] | null = null;
+    if (preset.skillSecrets) {
+      const secrets = parseSkillSecretSave(
+        await lockSaveForUpdate<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
+      );
+      const appliedSecrets = applyPresetSkillSecrets(secrets, preset.skillSecrets);
+      excludedSkillSecretIids = preset.skillSecrets.filter(
+        (iid): iid is string => iid !== null && !appliedSecrets.slots.includes(iid),
+      );
+      await upsertSave(tx, userId, SKILL_SECRETS_SAVE_KEY, appliedSecrets);
+    }
+
     return {
       status: 200,
       body: {
@@ -399,6 +418,7 @@ export async function POST(req: Request) {
         excluded: {
           skillIds: [...new Set(excludedSkillIds)],
           equipmentIids: eligibleEquipment.unavailableEquipmentIids,
+          ...(excludedSkillSecretIids ? { skillSecretIids: excludedSkillSecretIids } : {}),
         },
       },
     };

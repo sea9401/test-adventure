@@ -149,3 +149,14 @@ describe("통합 전투 프리셋 적용 판정", () => {
     });
   });
 });
+
+describe("전투 프리셋 비결 칸", () => {
+  it("비결 칸 3개를 읽고 옛 프리셋에는 필드를 두지 않는다", () => {
+    const [withSecrets, legacy] = parseCombatLoadoutPresets([
+      { name: "a", skills: [], equipment: {}, skillSecrets: ["s1", null, 5, "extra"] },
+      { name: "b", skills: [], equipment: {} },
+    ]);
+    expect(withSecrets?.skillSecrets).toEqual(["s1", null, null]);
+    expect(legacy).not.toHaveProperty("skillSecrets");
+  });
+});

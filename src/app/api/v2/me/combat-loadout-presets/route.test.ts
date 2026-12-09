@@ -597,4 +597,54 @@ describe("통합 전투 프리셋 API", () => {
     expect(mocks.saves.get("skills.v2")).toEqual(currentSkills);
     expect(mocks.saves.get("equipment.v2")).toEqual(currentEquipment);
   });
+
+  it("저장할 때 지금 낀 비결 칸을 함께 넣는다", async () => {
+    mocks.saves.set("skill-secrets.v1", {
+      items: [secretItem("s1")],
+      slots: [null, "s1", null],
+    });
+    const response = await POST(request({ action: "save", slot: 1, name: "비결" }));
+    expect(response.status).toBe(200);
+    const stored = mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY) as Array<Record<string, unknown> | null>;
+    expect(stored[1]?.skillSecrets).toEqual([null, "s1", null]);
+  });
+
+  it("불러올 때 없어진 비결 칸만 비우고 나머지는 끼운다", async () => {
+    mocks.saves.set("skill-secrets.v1", {
+      items: [secretItem("s1"), secretItem("s2", "gyeolsa")],
+      slots: [null, null, null],
+    });
+    mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [
+      {
+        name: "비결",
+        savedAt: "2026-12-10T00:00:00.000Z",
+        skills: [STRIKE],
+        pattern: null,
+        equipment: { weapon: weapon.iid },
+        skillSecrets: ["gone", "s1", "s2"],
+      },
+    ]);
+    const response = await POST(request({ action: "apply", slot: 0 }));
+    const json = await response.json();
+    expect(response.status).toBe(200);
+    expect(json.excluded.skillSecretIids).toEqual(["gone"]);
+    expect(mocks.saves.get("skill-secrets.v1")).toMatchObject({
+      slots: [null, "s1", "s2"],
+      items: [{ iid: "s1", bound: true }, { iid: "s2", bound: true }],
+    });
+    expect(mocks.lockOrder.at(-1)).toBe("skill-secrets.v1");
+  });
 });
+
+function secretItem(iid: string, kindId = "samchim") {
+  return {
+    iid,
+    kindId,
+    grade: "low",
+    value: kindId === "samchim" ? 27 : 45,
+    bound: false,
+    locked: false,
+    obtainedAt: "2026-12-10T00:00:00.000Z",
+    seen: true,
+  };
+}

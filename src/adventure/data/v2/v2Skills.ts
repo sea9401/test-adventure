@@ -429,7 +429,12 @@ export type V2SkillEffect =
   // 마나 회복(명상).
   | { kind: "manaRestore"; pctMaxMp: number }
   // 다음에 받는 공격을 count회 반드시 회피. 기존 보장 회피 스택과 합산해 피격 직전에 소비한다.
-  | { kind: "guaranteedEvade"; count: number }
+  | {
+      kind: "guaranteedEvade";
+      count: number;
+      /** 이 확률(%)로만 얻는다(분영 비결의 두 번째 그림자 도약). 없으면 항상. */
+      chancePct?: number;
+    }
   | { kind: "enemyDebuff"; stat: StatKey; pct: number; turns: number }
   // 취약 — 적 받는 피해 +%(속박 사격). 스턴 금지 룰 대체.
   | { kind: "enemyVuln"; pct: number; turns: number }

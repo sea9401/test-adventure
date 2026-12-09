@@ -1572,7 +1572,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     } else if (effect.kind === "manaRestore") {
       manaRestore += Math.floor(((input.attacker.maxMp ?? 0) * effect.pctMaxMp) / 100);
     } else if (effect.kind === "guaranteedEvade") {
-      guaranteedEvadesToAdd += Math.max(0, Math.floor(effect.count));
+      if (effect.chancePct == null || combatRandom() * 100 < effect.chancePct) guaranteedEvadesToAdd += Math.max(0, Math.floor(effect.count));
     } else if (effect.kind === "enemyDebuff") {
       enemyDebuffsToApply.push({ stat: effect.stat, pct: effect.pct, turns: effect.turns });
     } else if (effect.kind === "enemyVuln") {

@@ -139,6 +139,14 @@ export function skillSecretDefinition(
         ),
       };
     }
+    case "v2c_shadow_shadowstep": {
+      const chancePct = onceSkillSecondUseValue(def.id, secrets);
+      if (chancePct === undefined || onceSkillUses(runtime, def.id) !== 1) return def;
+      return {
+        ...def,
+        effects: def.effects.map((effect) => (effect.kind === "guaranteedEvade" ? { ...effect, chancePct } : effect)),
+      };
+    }
     case "v2c_lawguardian_inviolable": {
       const pct = onceSkillSecondUseValue(def.id, secrets);
       if (pct === undefined || onceSkillUses(runtime, def.id) !== 1) return def;

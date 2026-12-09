@@ -3,7 +3,7 @@
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
 import { combatRandom } from "./combatRandom";
-import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
+import { onceSkillUses, skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
 
 /** 연뢰: 낙뢰 피해(한 번 시전 피해 대비 %). */
 export const YEONROE_BOLT_PCT = 30;
@@ -26,16 +26,46 @@ export function yeonroeBoltDamage(
   return Math.max(1, Math.round((singleSkillDamage * YEONROE_BOLT_PCT) / 100));
 }
 
-/** 방전: 이번 스킬 치명타에 더할 치명타 피해 %(전류 × n). */
-export function bangjeonCritDmgPct(
+/** 이번 스킬 치명타에 더할 치명타 피해 %. 방전(전류 × n) + 월영(회피 뒤 대기면 n). */
+export function skillSecretCritDmgPct(
   effects: readonly SkillSecretCombatEffect[] | undefined,
   runtime: SkillSecretRuntime | undefined,
 ): number {
-  const pct = skillSecretValue(effects, "bangjeon");
-  return pct === undefined ? 0 : (runtime?.bangjeonCharge ?? 0) * pct;
+  const bangjeon = skillSecretValue(effects, "bangjeon");
+  const wolyeong = skillSecretValue(effects, "wolyeong");
+  return (
+    (bangjeon === undefined ? 0 : (runtime?.bangjeonCharge ?? 0) * bangjeon) +
+    (wolyeong !== undefined && runtime?.wolyeongReady ? wolyeong : 0)
+  );
 }
 
-/** 시전 뒤 비결 상태. 시전 정의가 바꾼 상태(재림·분영·허보)에 방전 전류를 더한다. 그대로면 {}. */
+/** 잠영: 회피 중첩만큼 적(상대) 적중도에서 뺄 값. */
+export function jamyeongAccuracyPenalty(
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+  runtime: SkillSecretRuntime | undefined,
+): number {
+  const value = skillSecretValue(effects, "jamyeong");
+  return value === undefined ? 0 : (runtime?.jamyeongStacks ?? 0) * value;
+}
+
+export const BUNYEONG_MISS_LOG_TEXT = "[분영 비결] 두 번째 그림자 도약은 회피를 얻지 못했다.";
+
+/** 분영: 두 번째 그림자 도약이 회피를 얻지 못했는지(시전 전 사용 횟수 1). */
+export function bunyeongMissed(
+  castSkillId: V2SkillId | null | undefined,
+  before: SkillSecretRuntime | undefined,
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+  evadesAdded: number,
+): boolean {
+  return (
+    castSkillId === "v2c_shadow_shadowstep" &&
+    evadesAdded === 0 &&
+    skillSecretValue(effects, "bunyeong") !== undefined &&
+    onceSkillUses(before, castSkillId) === 1
+  );
+}
+
+/** 시전 뒤 비결 상태. 시전 정의가 바꾼 상태(재림·분영·허보)에 방전 전류·월영 소비를 더한다. 그대로면 {}. */
 export function skillSecretRuntimeAfterCast(
   before: SkillSecretRuntime | undefined,
   castRuntime: SkillSecretRuntime | undefined,
@@ -44,6 +74,7 @@ export function skillSecretRuntimeAfterCast(
   critical: boolean,
 ): { skillSecretRuntime?: SkillSecretRuntime } {
   let runtime = castRuntime ?? before;
+  if (damaged && runtime?.wolyeongReady) runtime = { ...runtime, wolyeongReady: false };
   if (damaged && skillSecretValue(effects, "bangjeon") !== undefined) {
     const charge = runtime?.bangjeonCharge ?? 0;
     runtime = { ...runtime, bangjeonCharge: critical ? 0 : Math.min(BANGJEON_MAX_CHARGE, charge + 1) };

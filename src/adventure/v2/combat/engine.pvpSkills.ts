@@ -26,7 +26,7 @@ import { healingReductionPct } from "./burnHealing";
 import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
-import { bangjeonCritDmgPct, gwajeonMagicDamagePct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
+import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -297,7 +297,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       EVASION_DAMAGE_REDUCTION_MAX_PCT,
       pvpEvasionDamageReductionPct(
         sDefenderEvaR,
-        effectivePvPAccuracyRating(side) +
+        effectivePvPAccuracyRating(side, opp) +
           (castDefinition?.accuracyBonusPct ?? 0) +
           result.skillAccuracyBonusPct +
           (potentialCrossover?.accuracyBonusPct ?? 0),
@@ -493,7 +493,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const skillCriticalMultiplier = skillCritFired
     ? SKILL_CRIT_MULT +
       Math.max(0, side.player.skillCritDmgPct ?? 0) / 100 +
-      bangjeonCritDmgPct(side.player.skillSecrets, side.stacks.skillSecretRuntime) / 100 +
+      skillSecretCritDmgPct(side.player.skillSecrets, side.stacks.skillSecretRuntime) / 100 +
       result.berserkerTransition.bonusSkillCritDamagePct / 100 +
       (side.player.skillCritOverflow
         ? guaranteedSkillCrit
@@ -1325,6 +1325,9 @@ export function castV2SkillOnAttackerTurnPvPBody(
           : `${result.castSkillName}! ${side.name} 마나 ${result.manaRestored} 회복했다.`,
       side: who,
     });
+  }
+  if (bunyeongMissed(result.castSkillId, side.stacks.skillSecretRuntime, side.player.skillSecrets, result.guaranteedEvadesToAdd)) {
+    nextLog = appendLog(nextLog, { kind: "info", text: BUNYEONG_MISS_LOG_TEXT, side: who });
   }
   if (result.guaranteedEvadesToAdd > 0 && result.castSkillName) {
     nextLog = appendLog(nextLog, {

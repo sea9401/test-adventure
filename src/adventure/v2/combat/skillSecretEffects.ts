@@ -52,6 +52,8 @@ export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
   return next;
 }
 
+/** 잠영: 적 적중도 감소 최대 중첩. */
+export const JAMYEONG_MAX_STACKS = 3;
 /** 사연: 절초 주기. */
 export const SAYEON_COMBO_PERIOD = 3;
 
@@ -63,6 +65,10 @@ export type SkillSecretRuntime = {
   heoboReady?: boolean;
   /** 방전: 치명타가 아닌 스킬로 쌓은 전류(최대 3). */
   bangjeonCharge?: number;
+  /** 월영: 회피한 뒤 다음 피해 스킬 치명타 피해 보너스 대기. */
+  wolyeongReady?: boolean;
+  /** 잠영: 회피로 쌓은 적 적중도 감소 중첩(최대 3, 전투 동안). */
+  jamyeongStacks?: number;
 };
 
 function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {
@@ -75,8 +81,13 @@ export function skillSecretRuntimeAfterDodge(
   runtime: SkillSecretRuntime | undefined,
   effects: readonly SkillSecretCombatEffect[] | undefined,
 ): SkillSecretRuntime | undefined {
-  if (skillSecretValue(effects, "heobo") === undefined) return runtime;
-  return { ...runtime, heoboReady: true };
+  let next = runtime;
+  if (skillSecretValue(effects, "heobo") !== undefined) next = { ...next, heoboReady: true };
+  if (skillSecretValue(effects, "wolyeong") !== undefined) next = { ...next, wolyeongReady: true };
+  if (skillSecretValue(effects, "jamyeong") !== undefined) {
+    next = { ...next, jamyeongStacks: Math.min(JAMYEONG_MAX_STACKS, (next?.jamyeongStacks ?? 0) + 1) };
+  }
+  return next;
 }
 
 /** 이번 스킬의 최종 피해 +%(판정형 비결). 엔진의 스킬 최종 피해 보정에 더한다. */

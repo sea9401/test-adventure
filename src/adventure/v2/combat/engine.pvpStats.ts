@@ -9,8 +9,10 @@ import { reducedMagicDefense } from "./engine.damageHelpers";
 import { type PvPBattleState, type PvPSide, type PvPSideBuffs } from "./engine.pvpState";
 import { type PlayerCombat } from "./engineState";
 import { effectiveMutationDef } from "./mutationCombat";
+import { jamyeongAccuracyPenalty } from "./skillSecretJudgements";
 
-export function effectivePvPAccuracyRating(side: PvPSide): number {
+/** defender를 주면 그쪽 잠영 비결(회피 중첩만큼 적중도 −n)을 반영한다. */
+export function effectivePvPAccuracyRating(side: PvPSide, defender?: PvPSide): number {
   const baseAccuracy = side.player.accRating ?? side.player.accuracyPct ?? 0;
   const accuracyDownPct =
     side.stacks.accuracyDownTurns > 0 ? side.stacks.accuracyDownPct : 0;
@@ -18,7 +20,8 @@ export function effectivePvPAccuracyRating(side: PvPSide): number {
     0,
     baseAccuracy *
       (1 - Math.min(100, Math.max(0, accuracyDownPct)) / 100) -
-      (side.unexploredDebuffs?.accuracyPenalty ?? 0),
+      (side.unexploredDebuffs?.accuracyPenalty ?? 0) -
+      (defender ? jamyeongAccuracyPenalty(defender.player.skillSecrets, defender.stacks.skillSecretRuntime) : 0),
   );
 }
 
@@ -49,7 +52,7 @@ export function playerPvpEvasionReductionPct(
     EVASION_DAMAGE_REDUCTION_MAX_PCT,
     pvpEvasionDamageReductionPct(
       evasionRating,
-      effectivePvPAccuracyRating(opponent),
+      effectivePvPAccuracyRating(opponent, actor),
     ) + Math.max(0, actor.player.finalEvasionReductionPctAdd ?? 0),
   );
 }

@@ -516,7 +516,7 @@ function advanceTurnPvPBody(
         precisionMult *
         (1 + Math.max(0, temporaryEvasionIncreasePct) / 100),
     );
-    const attackerAccR = effectivePvPAccuracyRating(attacker);
+    const attackerAccR = effectivePvPAccuracyRating(attacker, defender);
     evasionReductionPct = pvpEvasionDamageReductionPct(
       defenderEvaR,
       attackerAccR,

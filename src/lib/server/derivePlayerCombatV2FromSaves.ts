@@ -7,6 +7,8 @@ import { parseEquipmentSave, resolveEquippedForAggregate } from "@/adventure/dat
 import { V2_JOB_CATALOG, jobIdFromLegacy } from "@/adventure/data/v2/v2JobCatalog";
 import { jobPassive } from "@/adventure/data/v2/v2JobPassives";
 import { aggregateEquippedPassives, parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
+import { activeSkillSecretEffects } from "@/adventure/data/v2/skillSecretLoadout";
+import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import { duelistStanceSnapshot } from "@/adventure/v2/combat/duelistCombat";
 import { activeBattlePreps, battlePrepCombatFlat } from "@/adventure/data/v2/battlePrep";
@@ -27,9 +29,25 @@ export function derivePlayerCombatV2FromSaves(saves: {
   equipmentSave: unknown;
   proficiencyRaw: unknown;
   skillsRaw: unknown;
+  /** `skill-secrets.v1`. 없으면 비결 효과 없음. 아레나 포함 모든 전투에 적용한다. */
+  skillSecretsRaw?: unknown;
   /** 아레나·유저 친선전처럼 음식 효과와 전투 준비물을 함께 제외할 때 false. 기본은 PvE 적용(허수아비 대련 포함). */
   includeCookingBuff?: boolean;
 }): DerivedPlayerCombatV2 | null {
+  const derived = deriveWithoutSkillSecrets(saves);
+  if (!derived) return null;
+  const skillSecrets = activeSkillSecretEffects(
+    parseSkillSecretSave(saves.skillSecretsRaw),
+    parseV2SkillsState(saves.skillsRaw).equipped,
+  );
+  return skillSecrets.length > 0
+    ? { ...derived, player: { ...derived.player, skillSecrets } }
+    : derived;
+}
+
+function deriveWithoutSkillSecrets(
+  saves: Parameters<typeof derivePlayerCombatV2FromSaves>[0],
+): DerivedPlayerCombatV2 | null {
   const { character, equipmentSave, proficiencyRaw, skillsRaw } = saves;
   if (!character) return null;
 

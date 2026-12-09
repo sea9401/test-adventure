@@ -27,6 +27,7 @@ describe("v2 전투 준비", () => {
         if (key === "equipment.v2") return { weapon: "practice-sword" };
         if (key === "skills.v2") return { equipped: [] };
         if (key === "proficiency.v2") return { groups: {} };
+        if (key === "skill-secrets.v1") return { slots: [null, null, null] };
         return fallback;
       },
     );
@@ -52,12 +53,14 @@ describe("v2 전투 준비", () => {
       "equipment.v2",
       "skills.v2",
       "proficiency.v2",
+      "skill-secrets.v1",
     ]);
     expect(derivePlayerCombatV2).toHaveBeenCalledWith("u1", tx, {
       character: { level: 80 },
       equipmentSave: { weapon: "practice-sword" },
       proficiencyRaw: { groups: {} },
       skillsRaw: { equipped: [] },
+      skillSecretsRaw: { slots: [null, null, null] },
       includeCookingBuff: true,
     });
   });

@@ -5,6 +5,7 @@ import type { Potion,PotionId } from "@/adventure/data/potions";
 import type { V2Element } from "@/adventure/data/v2/elements";
 import { type UnexploredSetEffect } from "@/adventure/data/v2/unexploredSpecialtyEquipment";
 import { type UnexploredBossEffectKind } from "@/adventure/data/v2/unexploredBossUniqueEffects";
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SignatureEffect } from "@/adventure/data/v2/v2Equipment";
 import { type DreadnoughtState } from "./dreadnought";
 import { type HolyPowerState } from "./holyPower";
@@ -514,6 +515,8 @@ export { COMBO_FINISHER_PERIOD } from "@/adventure/data/v2/v2CombatConstants";
 export type PlayerCombat = {
   hp: number;
   maxHp: number;
+  /** 낀 비결 가운데 대상 스킬을 장착한 것만. 엔진은 skillSecretValue로 읽는다. */
+  skillSecrets?: readonly SkillSecretCombatEffect[];
   /** 장착한 광기 배타 패시브의 최고 단계. */
   berserkerMadnessRank?: 1 | 2 | 3 | 4;
   // v2 마법 시스템 — derive 에서 INT × MP_PER_INT + V2_BASE_MP 로 계산.

@@ -9,6 +9,7 @@ import {
 } from "@/adventure/data/v2/v2Skills";
 import type { JobUnlockContext } from "@/adventure/data/v2/v2JobCatalog";
 import { V2_CORE_LOOP_V2 } from "@/adventure/data/v2/coreLoopConfig";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 import { readCodexSpBonus } from "@/lib/server/codexSpBonus";
 import { readJobUnlockContext } from "@/lib/server/jobUnlockContext";
 import {
@@ -42,6 +43,7 @@ export type PreparedV2BattleActor = {
 export type V2BattlePrepCache = {
   skillsRaw?: unknown;
   proficiencyRaw?: V2ProficiencyState;
+  skillSecretsRaw?: unknown;
   codexBonus?: Awaited<ReturnType<typeof readCodexSpBonus>>;
   jobUnlockCtx?: JobUnlockContext;
 };
@@ -89,9 +91,16 @@ export async function prepareV2BattleActor({
           "proficiency.v2",
           emptyProficiency(),
         );
+  // 비결 저장은 잠그지 않고 읽는다. 사냥 드롭이 같은 트랜잭션 끝에서 잠그므로(character.v2 다음)
+  // 여기서 먼저 잠그면 비결 API와 잠금 순서가 어긋난다. 칸은 전투 중에 바뀌지 않는다.
+  const skillSecretsRaw =
+    cache?.skillSecretsRaw !== undefined
+      ? cache.skillSecretsRaw
+      : await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {});
   if (cache) {
     cache.skillsRaw = skillsRaw;
     cache.proficiencyRaw = proficiencyRaw;
+    cache.skillSecretsRaw = skillSecretsRaw;
   }
   const storedSkills = parseV2SkillsState(skillsRaw);
   const codexBonus = V2_CORE_LOOP_V2
@@ -120,6 +129,7 @@ export async function prepareV2BattleActor({
     equipmentSave,
     proficiencyRaw,
     skillsRaw: deriveSkillsRaw,
+    skillSecretsRaw,
     includeCookingBuff,
   });
   if (!player) return null;

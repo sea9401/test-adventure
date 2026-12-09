@@ -44,6 +44,11 @@ export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
     const starpathPct = V2_SKILLS.v2c_heavenlybow_starpath.passive?.skillCritDmgPct ?? 0;
     next = { ...next, skillCritDmgPct: (next.skillCritDmgPct ?? 0) - starpathPct };
   }
+  // 과전: 과충전의 마법 스킬 피해 +5%를 빼고 MP 50% 이상일 때만 +n%(엔진 판정).
+  if (skillSecretValue(player.skillSecrets, "gwajeon") !== undefined) {
+    const overchargePct = V2_SKILLS.v2c_lightningmage_overcharge.passive?.magicSkillDamagePct ?? 0;
+    next = { ...next, magicSkillDamagePct: (next.magicSkillDamagePct ?? 0) - overchargePct };
+  }
   return next;
 }
 
@@ -56,6 +61,8 @@ export type SkillSecretRuntime = {
   onceUses?: Partial<Record<V2SkillId, number>>;
   /** 허보: 회피한 뒤 다음 물리 스킬 피해 보너스 대기. */
   heoboReady?: boolean;
+  /** 방전: 치명타가 아닌 스킬로 쌓은 전류(최대 3). */
+  bangjeonCharge?: number;
 };
 
 function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {

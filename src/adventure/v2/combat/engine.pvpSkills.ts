@@ -26,6 +26,7 @@ import { healingReductionPct } from "./burnHealing";
 import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
+import { bangjeonCritDmgPct, gwajeonMagicDamagePct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -423,7 +424,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const magicSkillDamageBonus = directMagicSkillDamageBonus({
     damage: result.magicEnemyDamage,
     shield: side.stacks.playerShield,
-    basePct: side.player.magicSkillDamagePct,
+    basePct: (side.player.magicSkillDamagePct ?? 0) + gwajeonMagicDamagePct(side.player.skillSecrets, side.mp, side.maxMp),
     passivePct: side.player.shieldedMagicSkillDamagePct,
     skillPct: result.castSkillId ? V2_SKILLS[result.castSkillId]?.shieldedDirectMagicDamagePct : undefined,
   });
@@ -492,6 +493,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const skillCriticalMultiplier = skillCritFired
     ? SKILL_CRIT_MULT +
       Math.max(0, side.player.skillCritDmgPct ?? 0) / 100 +
+      bangjeonCritDmgPct(side.player.skillSecrets, side.stacks.skillSecretRuntime) / 100 +
       result.berserkerTransition.bonusSkillCritDamagePct / 100 +
       (side.player.skillCritOverflow
         ? guaranteedSkillCrit
@@ -582,6 +584,12 @@ export function castV2SkillOnAttackerTurnPvPBody(
     for (let h = 0; h < skillHitCount; h++) {
       repeatedHits.push(...singleHits);
       repeatedHitManaShieldEligible.push(...singleHitManaShieldEligible);
+    }
+    const yeonroeBolt = yeonroeBoltDamage(result.castSkillId, side.player.skillSecrets, singleSkillDamage);
+    if (yeonroeBolt > 0) {
+      repeatedHits.push(yeonroeBolt);
+      repeatedHitManaShieldEligible.push(true);
+      nextLog = appendLog(nextLog, { kind: "info", text: YEONROE_LOG_TEXT, side: who });
     }
     const comboResult = applyComboFinisherToHits(
       repeatedHits,
@@ -1593,7 +1601,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ironWallReflectCharges:
       result.ironWallReflectToApply?.charges ??
       side.stacks.ironWallReflectCharges,
-    ...(result.skillSecretRuntime ? { skillSecretRuntime: result.skillSecretRuntime } : {}),
+    ...skillSecretRuntimeAfterCast(side.stacks.skillSecretRuntime, result.skillSecretRuntime, side.player.skillSecrets, result.enemyDamage > 0, skillCritFired),
     ...((side.stacks.lawInscriptions != null ||
       side.player.lawInscription ||
       result.lawInscriptionsToConsume != null)

@@ -24,6 +24,7 @@ import { healingAfterBurn, healingReductionPct } from "./burnHealing";
 import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
+import { bangjeonCritDmgPct, gwajeonMagicDamagePct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -473,7 +474,7 @@ export function applyPlayerV2SkillCast(
   const magicSkillDamageBonus = directMagicSkillDamageBonus({
     damage: result.magicEnemyDamage,
     shield: state.stacks.playerShield,
-    basePct: player.magicSkillDamagePct,
+    basePct: (player.magicSkillDamagePct ?? 0) + gwajeonMagicDamagePct(player.skillSecrets, state.playerMp, state.playerMaxMp),
     passivePct: player.shieldedMagicSkillDamagePct,
     skillPct: result.castSkillId ? V2_SKILLS[result.castSkillId]?.shieldedDirectMagicDamagePct : undefined,
   });
@@ -516,6 +517,7 @@ export function applyPlayerV2SkillCast(
   const skillCriticalMultiplier = skillCritFired
     ? SKILL_CRIT_MULT +
       Math.max(0, player.skillCritDmgPct ?? 0) / 100 +
+      bangjeonCritDmgPct(player.skillSecrets, state.stacks.skillSecretRuntime) / 100 +
       result.berserkerTransition.bonusSkillCritDamagePct / 100 +
       (player.skillCritOverflow
         ? computeCritOverflowBonus(player.critChancePct ?? 0)
@@ -709,6 +711,11 @@ export function applyPlayerV2SkillCast(
         : [singleSkillDamage];
     const repeatedHits: number[] = [];
     for (let h = 0; h < skillHitCount; h++) repeatedHits.push(...singleHits);
+    const yeonroeBolt = yeonroeBoltDamage(result.castSkillId, player.skillSecrets, singleSkillDamage);
+    if (yeonroeBolt > 0) {
+      repeatedHits.push(yeonroeBolt);
+      nextLog = appendLog(nextLog, { kind: "info", text: YEONROE_LOG_TEXT });
+    }
     const comboResult = applyComboFinisherToHits(
       repeatedHits,
       state.stacks.comboHitCount,
@@ -1542,7 +1549,7 @@ export function applyPlayerV2SkillCast(
       ironWallReflectCharges:
         result.ironWallReflectToApply?.charges ??
         state.stacks.ironWallReflectCharges,
-      ...(result.skillSecretRuntime ? { skillSecretRuntime: result.skillSecretRuntime } : {}),
+      ...skillSecretRuntimeAfterCast(state.stacks.skillSecretRuntime, result.skillSecretRuntime, player.skillSecrets, result.enemyDamage > 0, skillCritFired),
       ...((state.stacks.lawInscriptions != null ||
         player.lawInscription ||
         result.lawInscriptionsToConsume != null)

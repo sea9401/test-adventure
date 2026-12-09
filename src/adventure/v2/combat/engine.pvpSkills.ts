@@ -26,6 +26,7 @@ import { healingReductionPct } from "./burnHealing";
 import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
+import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
@@ -1767,10 +1768,9 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ? opp.v2SelfDebuffs
     : applyV2BuffsToMap(opp.v2SelfDebuffs, result.enemyDebuffsToApply);
   // PR-8 — dot 결과는 상대 side 의 v2Dots 에 박힌다.
-  const dotsToApplyToTarget = applyDotDamageToDots(
-    result.dotsToApplyToTarget,
-    side.player,
-  );
+  const venom = venomSecretDots(result.dotsToApplyToTarget, result.castSkillId, side.player.skillSecrets, landedSkillHits > 0 && !blockHostileStatus, Math.max(side.player.atk, side.player.lukStat ?? 0));
+  for (const text of venom.notes) nextLog = appendLog(nextLog, { kind: "info", text, side: who });
+  const dotsToApplyToTarget = applyDotDamageToDots(venom.dots, side.player);
   const dotsBeforeBleedHunt = blockHostileStatus
     ? opp.v2Dots
     : applyV2DotsToTarget(
@@ -1784,6 +1784,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
         dotsBeforeBleedHunt,
         result.bleedChangeToApply,
       );
+  const baldok = baldokBurstDamage({ castSkillId: result.castSkillId, effects: side.player.skillSecrets, landed: landedSkillHits > 0 && !blockHostileStatus, targetDots: nextOppDots, targetMaxHp: opp.maxHp, dotVulnPct: result.enemyDotVulnToApply?.pct ?? (opp.stacks.dotVulnTurns > 0 ? opp.stacks.dotVulnPct : 0), magicVulnStacks: opp.stacks.magicVulnStacks, statusDamageReductionPct: opp.player.statusDamageReductionPct });
+  if (baldok > 0) { nextOppHp = Math.max(0, nextOppHp - scalePvPDamage(st, baldok)); nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(scalePvPDamage(st, baldok)), side: who }); }
   const bleedBeforeChange = dotsBeforeBleedHunt.find(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );

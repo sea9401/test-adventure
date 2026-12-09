@@ -24,6 +24,7 @@ import { healingAfterBurn, healingReductionPct } from "./burnHealing";
 import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
+import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
@@ -1167,10 +1168,9 @@ export function applyPlayerV2SkillCast(
   }
   const nextSelfBuffs = applyV2BuffsToMap(tickedSelfBuffs, result.selfBuffsToApply);
   const nextEnemyDebuffs = applyV2BuffsToMap(tickedEnemyDebuffs, result.enemyDebuffsToApply);
-  const dotsToApplyToTarget = applyDotDamageToDots(
-    result.dotsToApplyToTarget,
-    player,
-  );
+  const venom = venomSecretDots(result.dotsToApplyToTarget, result.castSkillId, player.skillSecrets, landedSkillHits > 0, Math.max(player.atk, player.lukStat ?? 0));
+  for (const text of venom.notes) nextLog = appendLog(nextLog, { kind: "info", text, turn: "player" });
+  const dotsToApplyToTarget = applyDotDamageToDots(venom.dots, player);
   // PR-8 — dot effect 결과를 적 측 v2Dots 에 박음. 같은 label refresh.
   const dotsBeforeBleedHunt = applyV2DotsToTarget(
     applyV2DotsToTarget(
@@ -1185,6 +1185,18 @@ export function applyPlayerV2SkillCast(
     dotsBeforeBleedHunt,
     result.bleedChangeToApply,
   );
+  const baldok = baldokBurstDamage({
+    castSkillId: result.castSkillId, effects: player.skillSecrets, landed: landedSkillHits > 0, targetDots: nextEnemyDots,
+    targetMaxHp: state.enemy.hp, maxHpDamageMult: state.maxHpDamageMult ?? (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
+    dotVulnPct: result.enemyDotVulnToApply?.pct ?? (state.stacks.enemyDotVulnTurns > 0 ? state.stacks.enemyDotVulnPct : 0),
+    magicVulnStacks: state.stacks.enemyMagicVulnStacks, statusDamageReductionPct: state.enemy.statusDamageReductionPct,
+  });
+  if (baldok > 0) {
+    damageMeterSkillTotal += baldok;
+    recordCombatDamage("skill_secret:baldok", "enemy", nextEnemyHp, baldok);
+    nextEnemyHp = Math.max(0, nextEnemyHp - baldok);
+    nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(baldok), turn: "player" });
+  }
   const bleedBeforeChange = dotsBeforeBleedHunt.find(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );

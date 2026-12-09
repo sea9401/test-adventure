@@ -39,6 +39,11 @@ export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
       comboFinisherPeriod: SAYEON_COMBO_PERIOD,
     };
   }
+  // 성로: 성도 조준의 스킬 치명타 피해 +30%를 버린다(대신 치명타가 아닌 스킬 타격 +n%, 엔진 판정).
+  if (skillSecretValue(player.skillSecrets, "seongno") !== undefined) {
+    const starpathPct = V2_SKILLS.v2c_heavenlybow_starpath.passive?.skillCritDmgPct ?? 0;
+    next = { ...next, skillCritDmgPct: (next.skillCritDmgPct ?? 0) - starpathPct };
+  }
   return next;
 }
 
@@ -72,9 +77,12 @@ export function skillSecretCastDamagePct(
   effects: readonly SkillSecretCombatEffect[] | undefined,
   runtime: SkillSecretRuntime | undefined,
   def: V2SkillDefinition | undefined,
+  critical: boolean,
 ): number {
   if (!effects || !def) return 0;
   let pct = 0;
+  const seongno = skillSecretValue(effects, "seongno");
+  if (seongno !== undefined && !critical) pct += seongno;
   const heobo = skillSecretValue(effects, "heobo");
   if (heobo !== undefined && runtime?.heoboReady && isPhysicalDamageSkill(def)) pct += heobo;
   return pct;

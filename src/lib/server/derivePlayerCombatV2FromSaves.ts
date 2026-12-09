@@ -7,9 +7,9 @@ import { parseEquipmentSave, resolveEquippedForAggregate } from "@/adventure/dat
 import { V2_JOB_CATALOG, jobIdFromLegacy } from "@/adventure/data/v2/v2JobCatalog";
 import { jobPassive } from "@/adventure/data/v2/v2JobPassives";
 import { aggregateEquippedPassives, parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
-import { activeSkillSecretEffects } from "@/adventure/data/v2/skillSecretLoadout";
+import { activeSkillSecretEffects, type SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
-import { withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretEffects";
+import { skillSecretValue, withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretEffects";
 import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import { duelistStanceSnapshot } from "@/adventure/v2/combat/duelistCombat";
 import { activeBattlePreps, battlePrepCombatFlat } from "@/adventure/data/v2/battlePrep";
@@ -35,12 +35,12 @@ export function derivePlayerCombatV2FromSaves(saves: {
   /** 아레나·유저 친선전처럼 음식 효과와 전투 준비물을 함께 제외할 때 false. 기본은 PvE 적용(허수아비 대련 포함). */
   includeCookingBuff?: boolean;
 }): DerivedPlayerCombatV2 | null {
-  const derived = deriveWithoutSkillSecrets(saves);
-  if (!derived) return null;
   const skillSecrets = activeSkillSecretEffects(
     parseSkillSecretSave(saves.skillSecretsRaw),
     parseV2SkillsState(saves.skillsRaw).equipped,
   );
+  const derived = deriveWithoutSkillSecrets(saves, skillSecrets);
+  if (!derived) return null;
   return skillSecrets.length > 0
     ? { ...derived, player: withSkillSecretPassives({ ...derived.player, skillSecrets }) }
     : derived;
@@ -48,6 +48,7 @@ export function derivePlayerCombatV2FromSaves(saves: {
 
 function deriveWithoutSkillSecrets(
   saves: Parameters<typeof derivePlayerCombatV2FromSaves>[0],
+  skillSecrets: readonly SkillSecretCombatEffect[],
 ): DerivedPlayerCombatV2 | null {
   const { character, equipmentSave, proficiencyRaw, skillsRaw } = saves;
   if (!character) return null;
@@ -170,6 +171,8 @@ function deriveWithoutSkillSecrets(
     passiveLawInscription: passiveAgg.lawInscription,
     passiveAccuracyPct: passiveAgg.accuracyPct,
     passiveAccuracyToAtkCoef: passiveAgg.accuracyToAtkCoef,
+    // 천양 비결: 공격력으로 바꾸는 적중도 기준(기본 50)을 낮춘다.
+    passiveAccuracyToAtkThreshold: skillSecretValue(skillSecrets, "cheonyang"),
     passiveHealPowerPct: passiveAgg.healPowerPct,
     passiveDamageTakenReductionPct: passiveAgg.damageTakenReductionPct,
     passiveStatusDamageReductionPct: passiveAgg.statusDamageReductionPct,

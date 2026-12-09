@@ -12,6 +12,8 @@ import {
 
 /** 오행: 개벽 변형의 장착 요구 주문 수. */
 export const OHAENG_SPELL_COUNT = 5;
+/** 결박: 속박 사격 취약 행동 수. */
+export const GYEOLBAK_VULN_TURNS = 5;
 /** 겁염: 홍련술 연소 최대 중첩. */
 export const GEOBYEOM_BURN_MAX_STACKS = 2;
 /** 화흔: 홍염의 낙인 지속 피해 취약 행동 수. */
@@ -126,6 +128,16 @@ export function skillSecretDefinition(
       const pct = skillSecretValue(secrets, "eungchuk");
       if (pct === undefined || def.windCurrent?.kind !== "release") return def;
       return { ...def, windCurrent: { ...def.windCurrent, damagePctPerStack: pct, hastePctPerStack: 0 } };
+    }
+    case "v2c_archer_volley": {
+      const pct = skillSecretValue(secrets, "gyeolbak");
+      if (pct === undefined) return def;
+      return {
+        ...def,
+        effects: def.effects.map((effect) =>
+          effect.kind === "enemyVuln" ? { ...effect, pct, turns: GYEOLBAK_VULN_TURNS } : effect,
+        ),
+      };
     }
     case "v2c_lawguardian_inviolable": {
       const pct = onceSkillSecondUseValue(def.id, secrets);

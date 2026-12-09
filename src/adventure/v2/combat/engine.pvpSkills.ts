@@ -539,7 +539,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     tier7FinalDamagePct += crossover.damagePct;
   }
   if (formulaPreview?.completes) tier7FinalDamagePct += 30;
-  tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition);
+  tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition, skillCritFired);
   const shadowFollowUp = consumeShadowFollowUp({
     pendingPct: side.stacks.tier7?.shadowFollowUpPct ?? 0,
     isSinglePhysical: Boolean(isSinglePhysicalSkill),

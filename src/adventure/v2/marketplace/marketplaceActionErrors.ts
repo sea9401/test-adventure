@@ -2,6 +2,7 @@ import {
   isTradeSuspensionMessagePayload,
   tradeSuspensionMessage,
 } from "@/lib/tradeSuspension";
+import { SKILL_SECRET_ITEM_CAP } from "@/adventure/data/v2/skillSecrets";
 import { MARKETPLACE_V2_PRICE_MAX_LABEL } from "./priceLimit";
 
 const ERROR_LABELS: Record<string, string> = {
@@ -26,6 +27,7 @@ const ERROR_LABELS: Record<string, string> = {
   has_bids: "입찰이 시작된 매물은 취소할 수 없어요.",
   alert_limit: "활성 가격 알림은 최대 20개까지 등록할 수 있어요.",
   marketplace_feature_retired: "이 거래 기능은 종료됐어요. 경매를 이용해 주세요.",
+  skill_secret_cap: `비결은 ${SKILL_SECRET_ITEM_CAP}개까지 가질 수 있어요. 분해하거나 합성해 수를 줄인 뒤 입찰하세요.`,
 };
 
 export type MarketplaceActionErrorPayload = {

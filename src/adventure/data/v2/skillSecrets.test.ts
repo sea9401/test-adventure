@@ -36,16 +36,9 @@ describe("비결 종류표", () => {
       for (let index = 1; index < SKILL_SECRET_GRADES.length; index += 1) {
         const lower = kind.ranges[SKILL_SECRET_GRADES[index - 1]];
         const higher = kind.ranges[SKILL_SECRET_GRADES[index]];
-        if (kind.lowerIsBetter) {
-          expect(lower[0], kind.id).toBeGreaterThan(higher[1]);
-        } else {
-          expect(lower[1], kind.id).toBeLessThan(higher[0]);
-        }
+        expect(lower[1], kind.id).toBeLessThan(higher[0]);
       }
     }
-    expect(
-      SKILL_SECRET_KINDS.filter((kind) => kind.lowerIsBetter).map((kind) => kind.id),
-    ).toEqual(["cheonyang"]);
   });
 
   it("이름이 겹치지 않는다", () => {

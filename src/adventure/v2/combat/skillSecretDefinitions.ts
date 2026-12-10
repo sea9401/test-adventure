@@ -24,8 +24,6 @@ export const GYEOLBAK_VULN_TURNS = 5;
 export const GEOBYEOM_BURN_MAX_STACKS = 2;
 /** 화흔: 홍염의 낙인 지속 피해 취약 행동 수. */
 export const HWAHEUN_DOT_VULN_TURNS = 5;
-/** 철옹: 막는 직접 공격 횟수. */
-export const CHEOLONG_IRON_WALL_CHARGES = 4;
 
 /** 지속 피해 효과의 중첩당 피해를 pct%로. */
 function scaleDot(effect: V2SkillEffect, pct: number): V2SkillEffect {
@@ -145,14 +143,6 @@ export function skillSecretDefinition(
         ),
       };
     }
-    case "v2c_shadow_shadowstep": {
-      const chancePct = onceSkillSecondUseValue(def.id, secrets);
-      if (chancePct === undefined || onceSkillUses(runtime, def.id) !== 1) return def;
-      return {
-        ...def,
-        effects: def.effects.map((effect) => (effect.kind === "guaranteedEvade" ? { ...effect, chancePct } : effect)),
-      };
-    }
     case "v2c_primalpredator_primalfeast": {
       const pct = skillSecretValue(secrets, "tamsik");
       const hunt = def.bleedHunt;
@@ -208,18 +198,6 @@ export function skillSecretDefinition(
               ? { ...effect, pct: (effect.pct * pct) / 100 }
               : effect,
         ),
-      };
-    }
-    case "v2c_ironknight_guard": {
-      const pct = skillSecretValue(secrets, "cheolong");
-      if (pct === undefined || !def.ironWallReflect) return def;
-      return {
-        ...def,
-        ironWallReflect: {
-          ...def.ironWallReflect,
-          charges: CHEOLONG_IRON_WALL_CHARGES,
-          damageReductionPct: pct,
-        },
       };
     }
     default:

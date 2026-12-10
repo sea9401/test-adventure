@@ -9,7 +9,7 @@ import { jobPassive } from "@/adventure/data/v2/v2JobPassives";
 import { aggregateEquippedPassives, parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { activeSkillSecretEffects, type SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
-import { skillSecretValue, withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretEffects";
+import { cheonyangAccuracyToAtkCoef, withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretEffects";
 import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import { duelistStanceSnapshot } from "@/adventure/v2/combat/duelistCombat";
 import { activeBattlePreps, battlePrepCombatFlat } from "@/adventure/data/v2/battlePrep";
@@ -170,9 +170,7 @@ function deriveWithoutSkillSecrets(
       passiveAgg.fortressDefSkillStatCoefPct,
     passiveLawInscription: passiveAgg.lawInscription,
     passiveAccuracyPct: passiveAgg.accuracyPct,
-    passiveAccuracyToAtkCoef: passiveAgg.accuracyToAtkCoef,
-    // 천양 비결: 공격력으로 바꾸는 적중도 기준(기본 50)을 낮춘다.
-    passiveAccuracyToAtkThreshold: skillSecretValue(skillSecrets, "cheonyang"),
+    passiveAccuracyToAtkCoef: cheonyangAccuracyToAtkCoef(passiveAgg.accuracyToAtkCoef, skillSecrets),
     passiveHealPowerPct: passiveAgg.healPowerPct,
     passiveDamageTakenReductionPct: passiveAgg.damageTakenReductionPct,
     passiveStatusDamageReductionPct: passiveAgg.statusDamageReductionPct,

@@ -78,7 +78,7 @@ export function filterSkillSecrets(
       const grade = GRADE_RANK[b.grade] - GRADE_RANK[a.grade];
       if (grade) return grade;
       if (a.kindId !== b.kindId) return a.kindId.localeCompare(b.kindId);
-      return skillSecretKind(a.kindId)?.lowerIsBetter ? a.value - b.value : b.value - a.value;
+      return b.value - a.value;
     });
 }
 

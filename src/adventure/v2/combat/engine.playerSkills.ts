@@ -25,7 +25,7 @@ import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
-import { budongMagicBonusInput, bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
+import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -1075,9 +1075,6 @@ export function applyPlayerV2SkillCast(
           ? `[근원공명] 태초회귀로 마나 ${result.manaRestored} 회복했다.`
           : `${result.castSkillName}! 마나 ${result.manaRestored} 회복했다.`,
     });
-  }
-  if (bunyeongMissed(result.castSkillId, state.stacks.skillSecretRuntime, player.skillSecrets, result.guaranteedEvadesToAdd)) {
-    nextLog = appendLog(nextLog, { kind: "info", text: BUNYEONG_MISS_LOG_TEXT });
   }
   if (result.guaranteedEvadesToAdd > 0 && result.castSkillName) {
     nextLog = appendLog(nextLog, {

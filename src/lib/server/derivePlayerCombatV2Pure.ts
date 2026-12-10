@@ -381,7 +381,7 @@ export function derivePlayerCombatV2Pure(
     baseAccuracyRating * (1 + Math.max(0, accuracyIncreasePct) / 100) +
     (liberation?.flat.accuracy ?? 0);
   if (input.passiveAccuracyToAtkCoef) {
-    const excessAccuracy = Math.max(0, accRating - (input.passiveAccuracyToAtkThreshold ?? MARKSMAN_INSIGHT_ACCURACY_THRESHOLD));
+    const excessAccuracy = Math.max(0, accRating - MARKSMAN_INSIGHT_ACCURACY_THRESHOLD);
     specAtk += Math.floor(excessAccuracy * input.passiveAccuracyToAtkCoef);
   }
   // 천궁 속도 전환 — 전체 SPD를 공격력으로 환원하되 SPD 무한에서 상한값으로 점근한다.

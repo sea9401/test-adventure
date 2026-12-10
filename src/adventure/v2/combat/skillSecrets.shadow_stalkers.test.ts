@@ -50,46 +50,56 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
 
 describe("분영 비결(그림자 도약)", () => {
   const skills = only("v2c_shadow_shadowstep");
-  // 기본 패턴은 보장 회피가 남아 있으면 다시 쓰지 않는다. 매 행동 적에게 회피를 쓴 상황.
-  const evadesPve = (player: PlayerCombat, roll: number) => {
+  const strike = { name: "허수아비", tags: [], hp: 10_000_000, atk: 100, def: 0, spd: 100, exp: 0, accuracy: 10_000 };
+  // 그림자 도약을 쓴 뒤 적 공격을 두 번 받는다. 확정 회피는 1개.
+  const pve = (player: PlayerCombat, roll: number) => {
     vi.spyOn(Math, "random").mockReturnValue(roll);
-    let state = initialBattleState(player, dummy, "그림자", skills);
-    const gained: number[] = [];
-    for (let action = 0; action < 8; action += 1) {
-      const out = applyPlayerV2SkillCast(state, player, buffs);
-      if (out.castFired) gained.push(out.state.stacks.evadesRemaining);
-      state = { ...out.state, stacks: { ...out.state.stacks, evadesRemaining: 0 } };
-    }
+    const cast = applyPlayerV2SkillCast(initialBattleState(player, strike, "그림자", skills), player, buffs).state;
+    const first = resolveEnemyPhase(cast, player, "그림자", true);
+    const second = resolveEnemyPhase(first, player, "그림자", true);
     vi.restoreAllMocks();
-    return { gained, state };
-  };
-  const evadesPvp = (player: PlayerCombat, roll: number) => {
-    vi.spyOn(Math, "random").mockReturnValue(roll);
-    let state = initialBattleStatePvP(player, base, "가", "나", skills, { learned: [], equipped: [] });
-    const gained: number[] = [];
-    for (let action = 0; action < 8; action += 1) {
-      const out = castV2SkillOnAttackerTurnPvP(state, "p1");
-      if (out.castFired) gained.push(out.state.p1.stacks.evadesRemaining);
-      state = { ...out.state, p1: { ...out.state.p1, stacks: { ...out.state.p1.stacks, evadesRemaining: 0 } } };
-    }
-    vi.restoreAllMocks();
-    return { gained, state };
+    return { cast, first, second };
   };
 
-  it("PvE: 두 번 쓰고 두 번째는 확률로 회피를 얻는다", () => {
-    expect(evadesPve(base, 0).gained).toEqual([1]);
-    expect(evadesPve(withSecret("bunyeong", 85), 0).gained).toEqual([1, 1]);
-    const miss = evadesPve(withSecret("bunyeong", 85), 0.9);
-    expect(miss.gained).toEqual([1, 0]);
-    expect(hasLog(miss.state.log, "[분영 비결]")).toBe(true);
+  it("PvE: 확정 회피가 발동하면 비결 확률로 한 번 더 얻고 전투당 한 번이다", () => {
+    const plain = pve(base, 0.99);
+    expect(plain.cast.stacks.evadesRemaining).toBe(1);
+    expect(plain.first.stacks.evadesRemaining).toBe(0);
+    const hit = pve(withSecret("bunyeong", 50), 0.49);
+    expect(hit.first.stacks.evadesRemaining).toBe(1);
+    expect(hasLog(hit.first.log, "[분영 비결]")).toBe(true);
+    expect(hit.second.stacks.evadesRemaining).toBe(0);
+    const miss = pve(withSecret("bunyeong", 50), 0.5);
+    expect(miss.first.stacks.evadesRemaining).toBe(0);
   });
 
-  it("PvP: 두 번 쓰고 두 번째는 확률로 회피를 얻는다", () => {
-    expect(evadesPvp(base, 0).gained).toEqual([1]);
-    expect(evadesPvp(withSecret("bunyeong", 85), 0).gained).toEqual([1, 1]);
-    const miss = evadesPvp(withSecret("bunyeong", 85), 0.9);
-    expect(miss.gained).toEqual([1, 0]);
-    expect(hasLog(miss.state.log, "[분영 비결]")).toBe(true);
+  it("그림자 도약은 비결이 있어도 전투당 한 번만 쓴다", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = withSecret("bunyeong", 50);
+    let state = initialBattleState(player, dummy, "그림자", skills);
+    let casts = 0;
+    for (let action = 0; action < 8; action += 1) {
+      const out = applyPlayerV2SkillCast(state, player, buffs);
+      if (out.castFired) casts += 1;
+      state = { ...out.state, stacks: { ...out.state.stacks, evadesRemaining: 0 } };
+    }
+    expect(casts).toBe(1);
+  });
+
+  it("PvP: 확정 회피가 발동하면 비결 확률로 한 번 더 얻는다", () => {
+    const run = (roll: number) => {
+      vi.spyOn(Math, "random").mockReturnValue(roll);
+      const cast = castV2SkillOnAttackerTurnPvP(
+        initialBattleStatePvP(withSecret("bunyeong", 50), base, "가", "나", skills, { learned: [], equipped: [] }),
+        "p1",
+      ).state;
+      const dodged = applyDodgeEffects(cast, "p2", "p1", "회피", true, false);
+      vi.restoreAllMocks();
+      return dodged;
+    };
+    expect(run(0.49).p1.stacks.evadesRemaining).toBe(1);
+    expect(hasLog(run(0.49).log, "[분영 비결]")).toBe(true);
+    expect(run(0.5).p1.stacks.evadesRemaining).toBe(0);
   });
 });
 

@@ -100,8 +100,6 @@ export type SkillSecretKind = {
   mode: "definition" | "judgement";
   ranges: Record<SkillSecretGrade, Range>;
   step: 1 | 0.1;
-  /** 수치가 낮을수록 좋은 종류(천양). */
-  lowerIsBetter?: true;
   effectText: (value: number) => string;
 };
 
@@ -113,7 +111,7 @@ function kind(
   mode: SkillSecretKind["mode"],
   ranges: readonly [Range, Range, Range, Range],
   effectText: (value: string) => string,
-  options: { step?: 0.1; lowerIsBetter?: true } = {},
+  options: { step?: 0.1 } = {},
 ): SkillSecretKind {
   const step = options.step ?? 1;
   return {
@@ -124,7 +122,6 @@ function kind(
     mode,
     ranges: { low: ranges[0], mid: ranges[1], high: ranges[2], apex: ranges[3] },
     step,
-    ...(options.lowerIsBetter ? { lowerIsBetter: true as const } : {}),
     effectText: (value) => effectText(formatSkillSecretValue(value, step)),
   };
 }
@@ -140,9 +137,9 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
   kind("gyeolsa", "iron_legion", "v2c_ruinblade_limitstrike", "결사", "definition",
     [one(45), one(50), [55, 58], [63, 66]],
     (n) => `극한일격의 검 두 개를 얻는 체력 기준이 ${n}% 이하가 됩니다.`),
-  kind("cheolong", "iron_legion", "v2c_ironknight_guard", "철옹", "definition",
-    [[20, 21], [22, 23], [25, 26], [28, 30]],
-    (n) => `철벽 태세가 직접 공격을 4번 막고, 막을 때마다 피해를 ${n}% 줄입니다.`),
+  kind("cheolong", "iron_legion", "v2c_ironknight_guard", "철옹", "judgement",
+    [[20, 25], [30, 35], [40, 45], [55, 60]],
+    (n) => `철벽 태세를 걸 때 ${n}% 확률로 직접 공격을 한 번 더(4번) 막습니다.`),
   kind("ganpa", "iron_legion", "v2c_veteran_armorinsight", "간파", "judgement",
     [one(3), one(4), [5, 6], [7, 8]],
     (n) => `갑주 간파 I이 마법 공격에도 걸려 적 마법 방어를 ${n}% 낮춥니다.`),
@@ -191,12 +188,11 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     [one(14), [15, 16], [17, 18], [20, 21]],
     (n) => `속박 사격의 취약이 5행동 동안 ${n}%로 걸립니다.`),
   kind("cheonyang", "precision_hunters", "v2c_marksman_insight", "천양", "definition",
-    [[45, 46], [40, 42], [35, 37], [28, 30]],
-    (n) => `명궁의 안목이 적중도 ${n} 초과분을 공격력으로 바꿉니다.`,
-    { lowerIsBetter: true }),
+    [[50, 52], [55, 58], [60, 64], [70, 75]],
+    (n) => `명궁의 안목이 적중도 50 초과분의 ${n}%를 공격력으로 바꿉니다.`),
   kind("seongno", "precision_hunters", "v2c_heavenlybow_starpath", "성로", "judgement",
-    [[8, 9], [10, 11], [12, 13], [15, 16]],
-    (n) => `성도 조준의 스킬 치명타 피해 증가 대신 치명타가 아닌 스킬 타격 피해가 ${n}% 늘어납니다.`),
+    [[2, 3], [4, 5], [6, 7], [9, 11]],
+    (n) => `성도 조준이 치명타가 아닌 스킬 타격 피해도 ${n}% 늘립니다.`),
   // 폭주 기계 · 전격
   kind("yeonroe", "runaway_machines", "v2c_lightningmage_thunderbolt", "연뢰", "judgement",
     [[20, 25], [30, 35], [40, 45], [55, 60]],
@@ -209,8 +205,8 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     (n) => `과충전의 마법 스킬 피해 증가가 MP 50% 이상일 때만 ${n}%로 걸립니다.`),
   // 그림자 추적자 · 암살
   kind("bunyeong", "shadow_stalkers", "v2c_shadow_shadowstep", "분영", "judgement",
-    [[40, 45], [50, 55], [62, 68], [80, 85]],
-    (n) => `그림자 도약이 전투당 두 번 발동하고, 두 번째는 ${n}% 확률로 회피합니다.`),
+    [[30, 35], [40, 45], [50, 55], [65, 70]],
+    (n) => `그림자 도약의 확정 회피가 발동하면 ${n}% 확률로 확정 회피를 한 번 더 얻습니다(전투당 한 번).`),
   kind("wolyeong", "shadow_stalkers", "v2c_blackmoon_dominion", "월영", "judgement",
     [[6, 8], [10, 12], [14, 16], [20, 24]],
     (n) => `흑월지배를 장착하면 회피한 뒤 다음 스킬이 치명타일 때 치명타 피해가 ${n}% 늘어납니다.`),

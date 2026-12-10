@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
 import type { V2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { derivePlayerCombatV2FromSaves } from "@/lib/server/derivePlayerCombatV2";
 import { applyPlayerV2SkillCast, initialBattleState, type PlayerCombat } from "./engine";
@@ -61,25 +62,29 @@ describe("결박 비결(속박 사격)", () => {
 });
 
 describe("천양 비결(명궁의 안목)", () => {
-  it("공격력으로 바꾸는 적중도 기준이 비결 수치로 낮아진다(능력치 단계라 PvE·PvP 공통)", () => {
-    const derive = (skillSecretsRaw?: unknown) =>
+  it("적중도 50 초과분을 공격력으로 바꾸는 비율이 45%에서 비결 수치가 된다(능력치 단계라 PvE·PvP 공통)", () => {
+    const derive = (skillIds: string[], skillSecretsRaw?: unknown) =>
       derivePlayerCombatV2FromSaves({
         character: { class: "archer", level: 100 },
         equipmentSave: {},
-        proficiencyRaw: {},
-        skillsRaw: only("v2c_marksman_insight"),
+        // 적중도가 50을 넘게 민첩을 키운다.
+        proficiencyRaw: { caps: { dex: 2000 }, grown: { dex: 2000 }, growthScaleVersion: 1 },
+        skillsRaw: only(...skillIds),
         skillSecretsRaw,
       })!.player;
-    const plain = derive();
-    const secret = derive(secretSave("cheonyang", 28));
-    expect(secret.atk).toBeGreaterThan(plain.atk);
+    const without = derive(["v2c_warrior_strike"]).atk;
+    const plain = derive(["v2c_marksman_insight"]).atk - without;
+    const top = skillSecretKind("cheonyang")!.ranges.apex[1];
+    const scaled = derive(["v2c_marksman_insight"], secretSave("cheonyang", top)).atk - without;
+    expect(plain).toBeGreaterThan(0);
+    expect(Math.abs(scaled - (plain * top) / 45)).toBeLessThanOrEqual(2);
   });
 });
 
 describe("성로 비결(성도 조준)", () => {
   const skills = only("v2c_warrior_strike");
 
-  it("스킬 치명타 피해 +30%를 버린다", () => {
+  it("스킬 치명타 피해 +30%는 그대로 둔다", () => {
     const derive = (skillSecretsRaw?: unknown) =>
       derivePlayerCombatV2FromSaves({
         character: { class: "archer", level: 100 },
@@ -88,7 +93,7 @@ describe("성로 비결(성도 조준)", () => {
         skillsRaw: only("v2c_heavenlybow_starpath"),
         skillSecretsRaw,
       })!.player;
-    expect((derive().skillCritDmgPct ?? 0) - (derive(secretSave("seongno", 16)).skillCritDmgPct ?? 0)).toBe(30);
+    expect(derive(secretSave("seongno", 11)).skillCritDmgPct).toBe(derive().skillCritDmgPct);
   });
 
   it("PvE: 치명타가 아닌 스킬 타격 피해가 늘고 치명타 타격은 그대로다", () => {

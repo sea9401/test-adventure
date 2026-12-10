@@ -33,6 +33,7 @@ import { applyTier6UniquePvpEvent } from "./tier6UniquePvpAdapter";
 import { consumePurificationWard } from "./tripleWard";
 import { finishUnexploredActionPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
 import { omenDotDamage, withSkillSecretDodge } from "./skillSecretEffects";
+import { BUNYEONG_REFILL_LOG_TEXT, consumeGuaranteedEvade } from "./skillSecretEvade";
 export { buildSide, initialBattleStatePvP } from "./engine.pvpInitialState";
 export { releaseSwordShadowAfterPvPAction } from "./engine.pvpShadow";
 export { actorKeys, setSide } from "./engine.pvpSide";
@@ -634,13 +635,11 @@ export function applyDodgeEffects(
   if (consumeEvade) {
     const d = st[defKey];
     if (d.stacks.evadesRemaining > 0) {
-      st = setSide(st, defKey, {
-        ...d,
-        stacks: {
-          ...d.stacks,
-          evadesRemaining: d.stacks.evadesRemaining - 1,
-        },
-      });
+      const evade = consumeGuaranteedEvade(d.stacks, d.player.skillSecrets);
+      st = setSide(st, defKey, { ...d, stacks: evade.stacks });
+      if (evade.refilled) {
+        st = { ...st, log: appendLog(st.log, { kind: "info", text: BUNYEONG_REFILL_LOG_TEXT, side: defKey }) };
+      }
     }
   }
   // 무한 가시 + 반사 회피 — 적 ATK 기반 / 추정 raw 데미지 기반 원량을 구한 뒤

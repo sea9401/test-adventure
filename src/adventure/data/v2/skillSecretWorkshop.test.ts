@@ -105,13 +105,6 @@ describe("비결 합성", () => {
     expect(pickMergeMaterials(save([item("z1")]), "venom_colony", "low")).toEqual(["z1"]);
   });
 
-  it("천양은 기준이 높은 것(나쁜 것)부터 넣는다", () => {
-    const items = [
-      item("c1", { kindId: "cheonyang", value: 45 }),
-      item("c2", { kindId: "cheonyang", value: 46 }),
-    ];
-    expect(pickMergeMaterials(save(items), "precision_hunters", "low")).toEqual(["c2", "c1"]);
-  });
 });
 
 describe("비결 분해와 제작", () => {

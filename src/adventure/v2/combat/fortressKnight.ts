@@ -1,17 +1,28 @@
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import type { V2SkillDefinition } from "@/adventure/data/v2/v2Skills";
+import { combatRandom } from "./combatRandom";
 import { skillSecretValue } from "./skillSecretEffects";
 
 export const FORTRESS_IMPACT_MAX = 3;
 export const IRON_WALL_DAMAGE_REDUCTION_PCT = 30;
 export const IRON_WALL_REFLECT_DEF_PCT = 180;
 
-/** 철벽 반사가 남아 있으면 받는 피해 감소. 철옹 비결이 있으면 그 수치. */
-export function ironWallDamageReductionPct(
-  charges: number,
-  secrets?: readonly SkillSecretCombatEffect[],
-): number {
-  if (charges <= 0) return 0;
-  return skillSecretValue(secrets, "cheolong") ?? IRON_WALL_DAMAGE_REDUCTION_PCT;
+/** 철벽 반사가 남아 있으면 받는 피해 감소. */
+export function ironWallDamageReductionPct(charges: number): number {
+  return charges > 0 ? IRON_WALL_DAMAGE_REDUCTION_PCT : 0;
+}
+
+/**
+ * 철옹: 철벽 태세를 걸 때 n% 확률로 한 번 더 막는다. 시전 해석에서 한 번만 부른다.
+ *   비결이 없으면 난수를 굴리지 않고 같은 객체를 돌려준다.
+ */
+export function cheolongIronWall(
+  wall: V2SkillDefinition["ironWallReflect"],
+  secrets: readonly SkillSecretCombatEffect[] | undefined,
+): V2SkillDefinition["ironWallReflect"] {
+  const chance = skillSecretValue(secrets, "cheolong");
+  if (!wall || chance === undefined || combatRandom() * 100 >= chance) return wall;
+  return { ...wall, charges: wall.charges + 1 };
 }
 
 export type FortressReactionInput = {

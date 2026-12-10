@@ -4,7 +4,7 @@ import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoa
 import { V2_SKILLS, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
-import { onceSkillUses, skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
+import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
 
 /** 연뢰: 낙뢰 피해(한 번 시전 피해 대비 %). */
 export const YEONROE_BOLT_PCT = 30;
@@ -47,23 +47,6 @@ export function jamyeongAccuracyPenalty(
 ): number {
   const value = skillSecretValue(effects, "jamyeong");
   return value === undefined ? 0 : (runtime?.jamyeongStacks ?? 0) * value;
-}
-
-export const BUNYEONG_MISS_LOG_TEXT = "[분영 비결] 두 번째 그림자 도약은 회피를 얻지 못했다.";
-
-/** 분영: 두 번째 그림자 도약이 회피를 얻지 못했는지(시전 전 사용 횟수 1). */
-export function bunyeongMissed(
-  castSkillId: V2SkillId | null | undefined,
-  before: SkillSecretRuntime | undefined,
-  effects: readonly SkillSecretCombatEffect[] | undefined,
-  evadesAdded: number,
-): boolean {
-  return (
-    castSkillId === "v2c_shadow_shadowstep" &&
-    evadesAdded === 0 &&
-    skillSecretValue(effects, "bunyeong") !== undefined &&
-    onceSkillUses(before, castSkillId) === 1
-  );
 }
 
 /** 시전 뒤 비결 상태. 시전 정의가 바꾼 상태(재림·분영·허보)에 방전 전류·월영 소비를 더한다. 그대로면 {}. */

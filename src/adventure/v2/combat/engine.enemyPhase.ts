@@ -1,6 +1,7 @@
 import type { Monster } from "@/adventure/data/monsters";
 import { markBossUniqueDodgePve } from "./unexploredBossUniquePveAdapter";
 import { withSkillSecretDodge } from "./skillSecretEffects";
+import { BUNYEONG_REFILL_LOG_TEXT, consumeGuaranteedEvade } from "./skillSecretEvade";
 import { applyEvasionDamageReduction } from "@/adventure/data/v2/v2CombatConstants";
 import { martialCounterVitality, canMartialCounterHit } from "./martialCounter";
 import { deferPain } from "./darkPriest";
@@ -720,10 +721,12 @@ function resolveEnemyPhaseHit(
   }
   if (state.stacks.evadesRemaining > 0) {
     const healedHp = healOnDodge(state.playerHp);
+    const evade = consumeGuaranteedEvade(state.stacks, player.skillSecrets);
     let log = appendLog(state.log, {
       kind: "info",
       text: `[회피 강화] ${state.enemy.name}의 공격을 회피했다!`,
     });
+    if (evade.refilled) log = appendLog(log, { kind: "info", text: BUNYEONG_REFILL_LOG_TEXT });
     log = appendDodgeSpeedBuffLog(log);
     if (player.skillCritAfterEvade && !state.flags.skillCritAfterEvadePending) {
       log = appendLog(log, {
@@ -744,10 +747,7 @@ function resolveEnemyPhaseHit(
         playerHp: healedHp,
         enemyHp: 0,
         flags: dodgeFlags,
-        stacks: {
-          ...state.stacks,
-          evadesRemaining: state.stacks.evadesRemaining - 1,
-        },
+        stacks: evade.stacks,
         turn: {
           ...state.turn,
           enemyPhasesCompleted: state.turn.enemyPhasesCompleted + 1,
@@ -766,10 +766,7 @@ function resolveEnemyPhaseHit(
       enemyHp: reflect.enemyHp,
       flags: dodgeFlags,
       buffs: dodgeBuffs, // on-dodge 속도 버프(미발동=state.buffs → byte-identical)
-      stacks: {
-        ...state.stacks,
-        evadesRemaining: state.stacks.evadesRemaining - 1,
-      },
+      stacks: evade.stacks,
       turn: {
         ...state.turn,
         enemyPhasesCompleted: state.turn.enemyPhasesCompleted + 1,
@@ -1042,7 +1039,7 @@ function resolveEnemyPhaseHit(
   const buffReducePct =
     state.stacks.skillDmgReduceTurns > 0 ? state.stacks.skillDmgReducePct : 0;
   const ironWallReducePct = ironWallDamageReductionPct(
-    state.stacks.ironWallReflectCharges, player.skillSecrets,
+    state.stacks.ironWallReflectCharges,
   );
   // 고유 시그니처(성물·Phase 2) — 저체력(HP≤임계%) 시 받피감 추가. 미장착/조건미충족=0 → byte-identical.
   const sigReducePct = lowHpDamageReductionPct(

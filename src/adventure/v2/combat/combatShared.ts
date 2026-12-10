@@ -21,6 +21,7 @@ import { resolveElementalResonanceCombat, selectV2CastVariant } from "@/adventur
 import { V2_ELEMENT_LABEL, type V2Element } from "@/adventure/data/v2/elements";
 import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/data/v2/skillRitual";
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { cheolongIronWall } from "./fortressKnight";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { ilseomTwoHitPct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretEffects";
 import {
@@ -2075,7 +2076,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       : {}),
     lawInscriptionComplete: lawRelease?.complete ?? false,
     fortressImpactToConsume,
-    ironWallReflectToApply: def.ironWallReflect,
+    ironWallReflectToApply: cheolongIronWall(def.ironWallReflect, input.attacker.skillSecrets),
     refreshTripleWards: def.refreshTripleWards,
     mutationTransition,
   };

@@ -84,10 +84,7 @@ export function pickMergeMaterials(
     ([kindA, itemsA], [kindB, itemsB]) =>
       itemsB.length - itemsA.length || KIND_ORDER.get(kindA)! - KIND_ORDER.get(kindB)!,
   );
-  const ordered = groups.flatMap(([kindId, items]) => {
-    const worseFirst = skillSecretKind(kindId)?.lowerIsBetter ? -1 : 1;
-    return [...items].sort((a, b) => (a.value - b.value) * worseFirst);
-  });
+  const ordered = groups.flatMap(([, items]) => [...items].sort((a, b) => a.value - b.value));
   return ordered.slice(0, 3).map((entry) => entry.iid);
 }
 

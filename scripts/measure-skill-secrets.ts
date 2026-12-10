@@ -219,9 +219,8 @@ function sampledMonsters(difficulty: UnexploredSimulationDifficulty) {
 type Variant = { label: string; grade?: SkillSecretGrade; value?: number; seedShift?: number };
 
 function variantsOf(kind: SkillSecretKind): Variant[] {
-  const best = (grade: SkillSecretGrade) =>
-    kind.lowerIsBetter ? kind.ranges[grade][0] : kind.ranges[grade][1];
-  const worst = kind.lowerIsBetter ? kind.ranges.low[1] : kind.ranges.low[0];
+  const best = (grade: SkillSecretGrade) => kind.ranges[grade][1];
+  const worst = kind.ranges.low[0];
   // SECRETS_PROBE=v1,v2,v3,v4 이면 범위 대신 그 네 지점을 잰다(범위를 정하기 전 탐색용, 이름표는 등급 그대로).
   const probe = process.env.SECRETS_PROBE?.split(",").map(Number);
   if (probe?.length === 4) {

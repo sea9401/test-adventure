@@ -39,11 +39,6 @@ export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
       comboFinisherPeriod: SAYEON_COMBO_PERIOD,
     };
   }
-  // 성로: 성도 조준의 스킬 치명타 피해 +30%를 버린다(대신 치명타가 아닌 스킬 타격 +n%, 엔진 판정).
-  if (skillSecretValue(player.skillSecrets, "seongno") !== undefined) {
-    const starpathPct = V2_SKILLS.v2c_heavenlybow_starpath.passive?.skillCritDmgPct ?? 0;
-    next = { ...next, skillCritDmgPct: (next.skillCritDmgPct ?? 0) - starpathPct };
-  }
   // 동결: 빙점 지배의 빙결 지연 40%를 버리고(다른 출처가 더 크면 유지) 빙결 피해 50% → n%.
   const donggyeol = skillSecretValue(player.skillSecrets, "donggyeol");
   if (donggyeol !== undefined) {
@@ -84,6 +79,8 @@ export type SkillSecretRuntime = {
   frozenAtEnemyAction?: number;
   /** 부동: 마지막 시전이 끝났을 때 보호막이 있었는지. 다음 시전 한 번은 보호막이 없어도 조건을 채운다. */
   budongShielded?: boolean;
+  /** 분영: 그림자 도약을 쓴 뒤 아직 확정 회피 되돌려받기를 굴리지 않았다. */
+  bunyeongReady?: boolean;
 };
 
 function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {
@@ -125,10 +122,19 @@ export function skillSecretCastDamagePct(
   return pct;
 }
 
+/** 천양: 명궁의 안목이 적중도 초과분을 공격력으로 바꾸는 비율 45% → n%. 안목이 없으면(비율 0) 그대로. */
+export function cheonyangAccuracyToAtkCoef(
+  coef: number,
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+): number {
+  const pct = skillSecretValue(effects, "cheonyang");
+  if (pct === undefined || coef <= 0) return coef;
+  return coef - (V2_SKILLS.v2c_marksman_insight.passive?.accuracyToAtkCoef ?? 0) + pct / 100;
+}
+
 /** 전투당 한 번 스킬을 두 번 쓰게 하는 종류. */
 const SECOND_USE_KINDS: Partial<Record<V2SkillId, SkillSecretKindId>> = {
   v2c_lawguardian_inviolable: "jaerim",
-  v2c_shadow_shadowstep: "bunyeong",
 };
 
 /** 두 번째 사용 비결 수치(대상 스킬에 그 비결이 있을 때만). */
@@ -176,6 +182,9 @@ export function skillSecretCastRuntime(
     };
   }
   if (runtime?.heoboReady && isPhysicalDamageSkill(def)) runtime = { ...runtime, heoboReady: false };
+  if (def.id === "v2c_shadow_shadowstep" && skillSecretValue(attacker.skillSecrets, "bunyeong") !== undefined) {
+    runtime = { ...runtime, bunyeongReady: true };
+  }
   return runtime === attacker.skillSecretRuntime ? {} : { skillSecretRuntime: runtime };
 }
 

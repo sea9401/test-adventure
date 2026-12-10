@@ -21,6 +21,8 @@ import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_ACCENT, SURFACE_CARD } from "@/components/ui/surfaces";
 import { TextInput } from "@/components/ui/TextInput";
+import { skillSecretDisplayName } from "@/adventure/data/v2/skillSecrets";
+import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import { useSystemMessageState } from "./RewardToastProvider";
 import {
   confirmPresetDelete,
@@ -103,6 +105,20 @@ export function firstEmptyPresetSlot(
 // 저장 카드 하나 + 저장된 프리셋 행. 빈 칸은 카드로 늘어놓지 않고 개수로만 알린다.
 // 이름 변경은 한 번에 한 행만 입력칸으로 연다.
 // slotLimit 번째부터는 지원권이 끝나 잠긴 칸이라, 저장해 둔 프리셋을 보여 주되 삭제만 받는다.
+/** 프리셋에 저장한 비결 칸 3개를 한 줄로. 없어진 비결은 "없어짐"으로 보인다. */
+export function skillSecretPresetText(
+  slots: readonly (string | null)[],
+  items: readonly SkillSecretItem[],
+): string {
+  return slots
+    .map((iid) => {
+      if (!iid) return "빈 칸";
+      const item = items.find((entry) => entry.iid === iid);
+      return item ? skillSecretDisplayName(item.kindId, item.grade) : "없어짐";
+    })
+    .join(" · ");
+}
+
 export function CombatLoadoutPresetList({
   presets,
   slotLimit = BASE_PRESET_SLOT_COUNT,
@@ -117,6 +133,7 @@ export function CombatLoadoutPresetList({
   onDelete,
   onOverwrite,
   onRename,
+  skillSecretItems,
 }: {
   presets: CombatLoadoutPresetSlotData;
   slotLimit?: number;
@@ -131,6 +148,8 @@ export function CombatLoadoutPresetList({
   onDelete: (slot: number) => void;
   onOverwrite: (slot: number) => void;
   onRename: (slot: number, name: string) => void;
+  /** 가진 비결. 주면 프리셋마다 저장한 비결 칸을 이름으로 보인다. */
+  skillSecretItems?: readonly SkillSecretItem[];
 }) {
   const [renamingSlot, setRenamingSlot] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -152,7 +171,7 @@ export function CombatLoadoutPresetList({
       <section className={`${SURFACE_CARD} space-y-3 p-4`} aria-label="현재 세팅 저장">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <label className="text-sm font-semibold" htmlFor="preset-name">
-            지금 장착한 스킬·전투패턴·장비 저장
+            지금 장착한 스킬·전투패턴·장비·비결 저장
           </label>
           {sp ? (
             <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
@@ -276,6 +295,11 @@ export function CombatLoadoutPresetList({
                       <span className="mx-1">·</span>
                       {formatSavedAt(preset.savedAt)} 저장
                     </p>
+                    {skillSecretItems && preset.skillSecrets ? (
+                      <p className="mt-0.5 truncate text-xs text-zinc-600 dark:text-zinc-300">
+                        비결 {skillSecretPresetText(preset.skillSecrets, skillSecretItems)}
+                      </p>
+                    ) : null}
                   </div>
                   {locked ? (
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">

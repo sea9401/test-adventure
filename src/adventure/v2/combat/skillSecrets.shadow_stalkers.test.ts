@@ -65,17 +65,17 @@ describe("분영 비결(그림자 도약)", () => {
     const plain = pve(base, 0.99);
     expect(plain.cast.stacks.evadesRemaining).toBe(1);
     expect(plain.first.stacks.evadesRemaining).toBe(0);
-    const hit = pve(withSecret("bunyeong", 50), 0.49);
+    const hit = pve(withSecret("bunyeong", 25), 0.24);
     expect(hit.first.stacks.evadesRemaining).toBe(1);
     expect(hasLog(hit.first.log, "[분영 비결]")).toBe(true);
     expect(hit.second.stacks.evadesRemaining).toBe(0);
-    const miss = pve(withSecret("bunyeong", 50), 0.5);
+    const miss = pve(withSecret("bunyeong", 25), 0.25);
     expect(miss.first.stacks.evadesRemaining).toBe(0);
   });
 
   it("그림자 도약은 비결이 있어도 전투당 한 번만 쓴다", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
-    const player = withSecret("bunyeong", 50);
+    const player = withSecret("bunyeong", 25);
     let state = initialBattleState(player, dummy, "그림자", skills);
     let casts = 0;
     for (let action = 0; action < 8; action += 1) {
@@ -90,16 +90,16 @@ describe("분영 비결(그림자 도약)", () => {
     const run = (roll: number) => {
       vi.spyOn(Math, "random").mockReturnValue(roll);
       const cast = castV2SkillOnAttackerTurnPvP(
-        initialBattleStatePvP(withSecret("bunyeong", 50), base, "가", "나", skills, { learned: [], equipped: [] }),
+        initialBattleStatePvP(withSecret("bunyeong", 25), base, "가", "나", skills, { learned: [], equipped: [] }),
         "p1",
       ).state;
       const dodged = applyDodgeEffects(cast, "p2", "p1", "회피", true, false);
       vi.restoreAllMocks();
       return dodged;
     };
-    expect(run(0.49).p1.stacks.evadesRemaining).toBe(1);
-    expect(hasLog(run(0.49).log, "[분영 비결]")).toBe(true);
-    expect(run(0.5).p1.stacks.evadesRemaining).toBe(0);
+    expect(run(0.24).p1.stacks.evadesRemaining).toBe(1);
+    expect(hasLog(run(0.24).log, "[분영 비결]")).toBe(true);
+    expect(run(0.25).p1.stacks.evadesRemaining).toBe(0);
   });
 });
 

@@ -41,7 +41,7 @@ const SAMPLE: SkillSecretSave = {
     item("s5", "sayeon", "low", 24, { locked: true }),
     item("s6", "heobo", "low", 7),
     item("s7", "yeongnin", "low", 2),
-    item("s8", "cheolong", "mid", 22, { seen: false }),
+    item("s8", "cheolong", "mid", 14, { seen: false }),
     item("s9", "dokryu", "low", 1),
     item("s10", "ilseom", "apex", 26),
   ],

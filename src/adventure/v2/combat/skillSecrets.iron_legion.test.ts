@@ -59,17 +59,17 @@ describe("철옹 비결(철벽 태세)", () => {
       return state;
     };
     expect(cast(base, 0).stacks.ironWallReflectCharges).toBe(3);
-    const hit = cast(withSecret("cheolong", 30), 0.29);
+    const hit = cast(withSecret("cheolong", 22), 0.21);
     expect(hit.stacks.ironWallReflectCharges).toBe(4);
     expect(hit.log.some((entry) => entry.text.includes("철벽 반사 4회 준비"))).toBe(true);
-    expect(cast(withSecret("cheolong", 30), 0.3).stacks.ironWallReflectCharges).toBe(3);
+    expect(cast(withSecret("cheolong", 22), 0.22).stacks.ironWallReflectCharges).toBe(3);
     expect(ironWallDamageReductionPct(4)).toBe(30);
   });
 
   it("PvP: 걸 때 비결 확률로 한 번 더 막고 받는 피해 감소는 30%다", () => {
     const cast = (roll: number) => {
       vi.spyOn(Math, "random").mockReturnValue(roll);
-      const player = withSecret("cheolong", 30);
+      const player = withSecret("cheolong", 22);
       const state = castV2SkillOnAttackerTurnPvP(
         initialBattleStatePvP(player, base, "가", "나", skills, skills),
         "p1",
@@ -77,8 +77,8 @@ describe("철옹 비결(철벽 태세)", () => {
       vi.restoreAllMocks();
       return state;
     };
-    expect(cast(0.29).p1.stacks.ironWallReflectCharges).toBe(4);
-    expect(cast(0.3).p1.stacks.ironWallReflectCharges).toBe(3);
+    expect(cast(0.21).p1.stacks.ironWallReflectCharges).toBe(4);
+    expect(cast(0.22).p1.stacks.ironWallReflectCharges).toBe(3);
     expect(pvpSideDamageTakenReductionPct(cast(0).p1)).toBe(30);
   });
 });

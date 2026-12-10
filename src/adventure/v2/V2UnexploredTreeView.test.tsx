@@ -505,6 +505,22 @@ describe("V2UnexploredTreeView", () => {
     expect(within(rewards).getByText("철갑 방패병 처치 시 · 기본 0.4% · 집중 0.6%")).toBeTruthy();
   });
 
+  it("비결 탐색 노드를 선택하면 그 무리의 비결 종류 셋을 표시한다", () => {
+    const { container } = render(
+      <V2UnexploredTreeView initialSnapshot={SNAPSHOT} onBack={vi.fn()} />,
+    );
+
+    fireEvent.click(
+      container.querySelector('[data-unexplored-node="enh-red_berserkers-secret"]')!,
+    );
+
+    const kinds = screen.getByRole("region", { name: "붉은 광전대 비결 종류" });
+    expect(within(kinds).getByText("역린 비결")).toBeTruthy();
+    expect(within(kinds).getByText("사연 비결")).toBeTruthy();
+    expect(within(kinds).getByText("허보 비결")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "붉은 광전대 획득 가능 아이템" })).toBeNull();
+  });
+
   it("보스 연결 몬스터군도 재료와 특화 세트 장비를 표시한다", () => {
     const { container } = render(
       <V2UnexploredTreeView initialSnapshot={SNAPSHOT} onBack={vi.fn()} />,

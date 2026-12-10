@@ -64,6 +64,7 @@ import { unexploredNodeRadius } from "./unexploredTreeGeometry";
 import { UnexploredTreeViewport } from "./UnexploredTreeViewport";
 import { useGameResourceState } from "./GameResourceContext";
 import { ItemSearchInput } from "./ItemSearchInput";
+import { SkillSecretPoolKinds } from "./skillSecrets/SkillSecretPoolKinds";
 
 const CRAFTING_LOCKED_TEXT =
   "우두머리의 흔적 노드를 활성화하면 제작할 수 있습니다.";
@@ -491,6 +492,7 @@ export function V2UnexploredTreeView({
 
   const canEdit = unexploredCanEdit(snapshot);
   const selected = model.selected;
+  const secretPoolId = selected?.effects.find((effect) => effect.kind === "pool_secret")?.poolId;
   const selectedCapNotice = unexploredDifficultyCapNotice(
     model.selectedDifficultyApplication,
     selected?.state === "active",
@@ -847,7 +849,14 @@ export function V2UnexploredTreeView({
                 <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
                   {selected.description}
                 </p>
-                {model.selectedPoolRewards && (
+                {secretPoolId ? (
+                  <div className="mt-3">
+                    <SkillSecretPoolKinds
+                      poolId={secretPoolId}
+                      title={`${UNEXPLORED_POOL_BY_ID[secretPoolId].name} 비결 종류`}
+                    />
+                  </div>
+                ) : model.selectedPoolRewards && (
                   <section
                     aria-label={`${model.selectedPoolRewards.poolName} 획득 가능 아이템`}
                     className={`${SURFACE_INSET} mt-3 space-y-2 p-3`}

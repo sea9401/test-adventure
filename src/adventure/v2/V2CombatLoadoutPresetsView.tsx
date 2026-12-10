@@ -11,6 +11,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { ADVENTURE_SUPPORT_PASS } from "@/adventure/data/v2/adventureSupport";
+import { V2_UNEXPLORED } from "@/adventure/data/v2/coreLoopConfig";
 import type {
   CombatLoadoutPreset,
   CombatLoadoutPresetSlots as CombatLoadoutPresetSlotData,
@@ -38,7 +39,19 @@ const SUPPORT_SLOT_HINT = `모험 지원권 이용 중에는 ${SUPPORT_SLOT_BONU
 type ExcludedPresetItems = {
   skillIds: string[];
   equipmentIids: string[];
+  skillSecretIids?: string[];
 };
+
+/** 제외한 것들: "스킬 1개", "스킬 1개와 장비 1개", "스킬 1개, 장비 1개와 비결 1개". 없으면 "". */
+function excludedItemsText(excluded: ExcludedPresetItems): string {
+  const parts = [
+    excluded.skillIds.length > 0 ? `스킬 ${excluded.skillIds.length}개` : "",
+    excluded.equipmentIids.length > 0 ? `장비 ${excluded.equipmentIids.length}개` : "",
+    (excluded.skillSecretIids?.length ?? 0) > 0 ? `비결 ${excluded.skillSecretIids!.length}개` : "",
+  ].filter(Boolean);
+  if (parts.length <= 1) return parts.join("");
+  return `${parts.slice(0, -1).join(", ")}와 ${parts.at(-1)}`;
+}
 
 export type CombatLoadoutSpSummary = {
   budget: number;
@@ -78,17 +91,8 @@ export function applyResultMessage(
   name: string,
   excluded: ExcludedPresetItems,
 ): string {
-  const skillCount = excluded.skillIds.length;
-  const equipmentCount = excluded.equipmentIids.length;
-  if (skillCount === 0 && equipmentCount === 0) {
-    return `'${name}' 프리셋의 스킬·전투패턴·장비를 적용했어요.`;
-  }
-  const excludedText = [
-    skillCount > 0 ? `스킬 ${skillCount}개` : "",
-    equipmentCount > 0 ? `장비 ${equipmentCount}개` : "",
-  ]
-    .filter(Boolean)
-    .join("와 ");
+  const excludedText = excludedItemsText(excluded);
+  if (!excludedText) return `'${name}' 프리셋의 스킬·전투패턴·장비·비결을 적용했어요.`;
   return `'${name}' 프리셋을 적용했어요. 사용할 수 없는 ${excludedText}는 제외했어요.`;
 }
 
@@ -395,6 +399,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
   const [loadError, setLoadError] = useState(false);
   const [excluded, setExcluded] = useState<ExcludedPresetItems | null>(null);
   const [, setMessage] = useSystemMessageState();
+  const [skillSecretItems, setSkillSecretItems] = useState<readonly SkillSecretItem[] | undefined>(undefined);
 
   const acceptResponse = useCallback((response: PresetResponse) => {
     setPresets(response.presets);
@@ -425,6 +430,19 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 1회 서버 프리셋 조회
     void load();
   }, [load]);
+
+  // 프리셋 행에 저장한 비결 칸을 이름으로 보이려고 가진 비결을 한 번 읽는다. 못 읽으면 그 줄만 생략한다.
+  useEffect(() => {
+    if (!V2_UNEXPLORED) return;
+    const controller = new AbortController();
+    void fetch("/api/v2/skill-secrets", { signal: controller.signal, cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { ok?: boolean; save?: { items?: SkillSecretItem[] } }) => {
+        if (!controller.signal.aborted && data?.ok && Array.isArray(data.save?.items)) setSkillSecretItems(data.save.items);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   const mutate = useCallback(
     async (
@@ -508,7 +526,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
       const result = await mutate(slot, "apply");
       if (!result) return;
       const skipped = result.excluded ?? { skillIds: [], equipmentIids: [] };
-      setExcluded(skipped.skillIds.length + skipped.equipmentIids.length > 0 ? skipped : null);
+      setExcluded(excludedItemsText(skipped) ? skipped : null);
       setMessage(`✓ ${applyResultMessage(current.name, skipped)}`);
     },
     [mutate, presets, setMessage],
@@ -546,10 +564,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
       {excluded ? (
         <div className={`${SURFACE_ACCENT} flex items-start gap-2 p-3 text-sm`} role="status">
           <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-amber-600" />
-          <p>
-            사용할 수 없는 스킬 {excluded.skillIds.length}개와 장비 {excluded.equipmentIids.length}개는
-            제외하고 적용했습니다.
-          </p>
+          <p>사용할 수 없는 {excludedItemsText(excluded)}는 제외하고 적용했습니다.</p>
         </div>
       ) : null}
 
@@ -574,6 +589,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
           onDelete={(slot) => void remove(slot)}
           onOverwrite={(slot) => void overwrite(slot)}
           onRename={(slot, name) => void rename(slot, name)}
+          skillSecretItems={skillSecretItems}
         />
       )}
     </main>

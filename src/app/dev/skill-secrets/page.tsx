@@ -13,6 +13,7 @@ import { CombatLoadoutPresetList } from "@/adventure/v2/V2CombatLoadoutPresetsVi
 import { UnexploredHuntSummaryPanel } from "@/adventure/v2/V2DungeonFloorView";
 import { V2SkillSecretsView } from "@/adventure/v2/V2SkillSecretsView";
 import { MarketplaceSkillSecretBrowse } from "@/adventure/v2/marketplace/MarketplaceSkillSecretBrowse";
+import { MarketplaceSkillSecretSell } from "@/adventure/v2/marketplace/MarketplaceSkillSecretSell";
 import type { Listing } from "@/adventure/v2/marketplace/marketplaceShared";
 import { SkillSecretHuntRewards } from "@/adventure/v2/skillSecrets/SkillSecretHuntRewards";
 import { SkillSecretPoolKinds } from "@/adventure/v2/skillSecrets/SkillSecretPoolKinds";
@@ -131,6 +132,7 @@ function OtherSurfaces() {
   const node = UNEXPLORED_NODES.find((entry) => entry.id === "enh-red_berserkers-secret")!;
   const poolId = node.poolId!;
   const [tab, setTab] = useState<string>("skill_secret");
+  const [sellPrices, setSellPrices] = useState<Record<string, string>>({});
   return (
     <PageShell>
       <SectionHeading title="미개척지 트리 · 노드 상세" />
@@ -186,6 +188,9 @@ function OtherSurfaces() {
           listing(4, "skill_secret:dokryu:low", 1, 300_000),
         ]}
       />
+
+      <SectionHeading title="거래소 · 비결 판매" />
+      <MarketplaceSkillSecretSell save={SAMPLE} prices={sellPrices} setPrices={setSellPrices} busy={false} onList={() => undefined} />
     </PageShell>
   );
 }

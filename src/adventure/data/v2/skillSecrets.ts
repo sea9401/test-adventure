@@ -101,6 +101,8 @@ export type SkillSecretKind = {
   ranges: Record<SkillSecretGrade, Range>;
   step: 1 | 0.1;
   effectText: (value: number) => string;
+  /** 수치 자리를 n으로 둔 규칙 문장(안내서 종류표용). */
+  ruleText: string;
 };
 
 function kind(
@@ -123,6 +125,7 @@ function kind(
     ranges: { low: ranges[0], mid: ranges[1], high: ranges[2], apex: ranges[3] },
     step,
     effectText: (value) => effectText(formatSkillSecretValue(value, step)),
+    ruleText: effectText("n"),
   };
 }
 

@@ -80,6 +80,12 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     group: "growth",
   },
   {
+    slug: "skill-secrets",
+    title: "비결",
+    summary: "스킬 규칙을 바꾸는 비결을 얻고 끼우고 합성·제작하는 법과 종류표입니다.",
+    group: "growth",
+  },
+  {
     slug: "quests",
     title: "퀘스트와 업적",
     summary: "퀘스트·업적 보상과 트로피 수집·대표 전시 방법을 설명합니다.",

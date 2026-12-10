@@ -21,7 +21,7 @@ export const SKILL_SECRET_GRADE_WEIGHTS: Record<SkillSecretGrade, number> = {
   low: 7600,
   mid: 2000,
   high: 400,
-  apex: 5,
+  apex: 3,
 };
 /** 합성 성공 확률. 키는 재료 등급이다. */
 export const SKILL_SECRET_MERGE_SUCCESS: Record<
@@ -41,7 +41,7 @@ export const SKILL_SECRET_DISMANTLE_FRAGMENTS: Record<SkillSecretGrade, number> 
 export const SKILL_SECRET_CRAFT_FRAGMENTS: Record<SkillSecretGrade, number> = {
   low: 40,
   mid: 150,
-  high: 280,
+  high: 220,
   apex: 8000,
 };
 /** 합성·제작 1회 비용. */
@@ -148,7 +148,7 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     (n) => `갑주 간파 I이 마법 공격에도 걸려 적 마법 방어를 ${n}% 낮춥니다.`),
   // 마력 방벽체 · 비전과 결계
   kind("bungnak", "mana_barrier", "v2c_archmage_collapse", "붕락", "definition",
-    [[18, 19], [21, 22], [24, 26], [29, 32]],
+    [[13, 14], [15, 16], [17, 18], [20, 22]],
     (n) => `비전 붕괴가 행동 지연을 걸지 않고 관통이 ${n}%가 됩니다.`),
   kind("jaerim", "mana_barrier", "v2c_lawguardian_inviolable", "재림", "judgement",
     [[30, 34], [40, 44], [50, 55], [65, 70]],
@@ -168,10 +168,10 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     (n) => `겁화 붕괴가 겁화의 심장 없이도 연소를 겁니다. 연소 피해는 ${n}%입니다.`),
   // 붉은 광전대 · 무투
   kind("yeongnin", "red_berserkers", "v2c_celestialdragon_combo", "역린", "definition",
-    [[40, 45], [50, 55], [60, 66], [75, 82]],
+    [one(2), one(3), [6, 7], [13, 15]],
     (n) => `천룡난무가 행동 지연을 걸지 않고 다섯째 타 피해가 ${n}% 늘어납니다.`),
   kind("sayeon", "red_berserkers", "v2c_celestialdragon_breath", "사연", "definition",
-    [[21, 22], [23, 24], [25, 26], [28, 29]],
+    [[24, 25], [26, 28], [29, 31], [34, 36]],
     (n) => `천룡의 호흡이 셋째 적중마다 터지고 폭발 피해는 ${n}%입니다.`),
   kind("heobo", "red_berserkers", "v2c_dragonfist_footwork", "허보", "judgement",
     [[6, 8], [10, 12], [14, 16], [20, 24]],
@@ -184,7 +184,7 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     [[52, 53], [54, 55], [56, 58], [60, 63]],
     (n) => `마력탄을 두 번 쏘고 타마다 피해는 ${n}%입니다.`),
   kind("eungchuk", "crystal_artillery", "v2c_stormbringer_burst", "응축", "definition",
-    [[27, 28], [29, 31], [32, 34], [36, 39]],
+    [[22, 23], one(24), one(25), [26, 27]],
     (n) => `템페스트 버스트가 중첩당 가속을 주지 않고 중첩당 피해가 ${n}%가 됩니다.`),
   // 정밀 사냥단 · 궁술
   kind("gyeolbak", "precision_hunters", "v2c_archer_volley", "결박", "definition",
@@ -205,7 +205,7 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     [[5, 6], [7, 8], [9, 10], [12, 13]],
     (n) => `축전을 장착하면 치명타가 아닌 스킬마다 전류를 얻고(최대 3), 다음 스킬 치명타 때 전류마다 치명타 피해가 ${n}% 늘어납니다.`),
   kind("gwajeon", "runaway_machines", "v2c_lightningmage_overcharge", "과전", "judgement",
-    [[7, 8], [9, 10], [11, 12], [14, 15]],
+    [[6, 7], one(8), one(9), [11, 12]],
     (n) => `과충전의 마법 스킬 피해 증가가 MP 50% 이상일 때만 ${n}%로 걸립니다.`),
   // 그림자 추적자 · 암살
   kind("bunyeong", "shadow_stalkers", "v2c_shadow_shadowstep", "분영", "judgement",
@@ -222,7 +222,7 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     [[25, 30], [40, 48], [60, 70], [90, 100]],
     (n) => `독침이 맞으면 ${n}% 확률로 중독을 1중첩 더 겁니다.`),
   kind("baldok", "venom_colony", "v2c_myriadvenom_mutation", "발독", "judgement",
-    [[50, 60], [70, 80], [90, 100], [120, 135]],
+    [[3, 5], [7, 9], [12, 14], [20, 24]],
     (n) => `만독개화가 맞으면 대상의 중독 피해 1회분을 바로 ${n}% 줍니다.`),
   kind("dokryu", "venom_colony", "v2c_abaddon_abyss", "독류", "judgement",
     [one(1), one(2), one(3), one(4)],
@@ -232,8 +232,8 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     [[25, 30], [40, 48], [60, 70], [90, 100]],
     (n) => `상처 덧내기가 맞으면 ${n}% 확률로 출혈을 2중첩 겁니다.`),
   kind("tamsik", "bloodstained_dead", "v2c_primalpredator_primalfeast", "탐식", "definition",
-    [[70, 72], [76, 78], [82, 85], [90, 94]],
-    (n) => `원시 포식의 사냥 효과가 출혈 8중첩부터 걸리고 효과는 ${n}%입니다.`),
+    [[100, 102], [104, 106], [108, 110], [112, 116]],
+    (n) => `원시 포식의 사냥 효과가 출혈 8중첩부터 걸리고 관통 효과가 ${n}%로 커집니다(가속과 회복은 그대로).`),
   kind("hyeolhyang", "bloodstained_dead", "v2c_beastkin_bloodscent", "혈향", "judgement",
     [one(0.6), one(0.8), [1.0, 1.1], [1.3, 1.5]],
     (n) => `피 냄새가 기본 공격에도 출혈 중첩당 ${n}% 걸립니다.`,
@@ -243,17 +243,17 @@ export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = [
     [[82, 84], [86, 88], [90, 92], [96, 98]],
     (n) => `빙하진이 한기를 3중첩 걸고 피해는 ${n}%입니다.`),
   kind("donggyeol", "frozen_legion", "v2c_cryomancer_freezingpoint", "동결", "definition",
-    [[70, 75], [80, 85], [92, 98], [110, 118]],
+    [[68, 72], [78, 82], [90, 94], [108, 114]],
     (n) => `빙점 지배의 빙결 지연이 빠지고 빙결 피해가 ${n}%가 됩니다.`),
   kind("yeongok", "frozen_legion", "v2c_frostsovereign_eternalprison", "영옥", "judgement",
-    [[18, 20], [24, 27], [32, 36], [45, 50]],
+    [[5, 6], [8, 10], [12, 13], [18, 20]],
     (n) => `영겁빙옥의 한기 조건이 2중첩이 되고 빙결 중인 적에게 피해가 ${n}% 늘어납니다.`),
   // 파쇄 거수 · 대지와 일격
   kind("ambyeok", "crushing_colossi", "v2c_earthmage_tectonic", "암벽", "definition",
     [one(9), [10, 11], [12, 13], [15, 16]],
     (n) => `지각진이 행동 지연을 걸지 않고 보호막이 ${n}%가 됩니다.`),
   kind("budong", "crushing_colossi", "v2c_tectomancer_ground", "부동", "judgement",
-    [[15, 16], one(17), [18, 19], [20, 22]],
+    [[20, 21], [22, 23], one(24), [26, 27]],
     (n) => `불동의 터의 효과가 보호막이 깨진 뒤 1행동 동안 남고 효과는 ${n}%입니다.`),
   kind("ilseom", "crushing_colossi", "v2c_swordsaint_transcendence", "일섬", "judgement",
     [[10, 12], [14, 16], [19, 21], [25, 28]],

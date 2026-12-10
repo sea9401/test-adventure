@@ -62,8 +62,10 @@ export function richestMergePool(view: Pick<SkillSecretsView, "save">): Unexplor
     if (!kind || item.grade !== "low" || item.locked || isSkillSecretEquipped(view.save, item.iid)) continue;
     counts.set(kind.poolId, (counts.get(kind.poolId) ?? 0) + 1);
   }
-  return UNEXPLORED_MONSTER_POOLS.reduce((best, pool) =>
-    (counts.get(pool.id) ?? 0) > (counts.get(best) ?? 0) ? pool.id : best, UNEXPLORED_MONSTER_POOLS[0].id);
+  return UNEXPLORED_MONSTER_POOLS.reduce<UnexploredPoolId>(
+    (best, pool) => ((counts.get(pool.id) ?? 0) > (counts.get(best) ?? 0) ? pool.id : best),
+    UNEXPLORED_MONSTER_POOLS[0].id,
+  );
 }
 
 /** 합성: 같은 무리·같은 등급 3개로 한 등급 위에 도전한다. */

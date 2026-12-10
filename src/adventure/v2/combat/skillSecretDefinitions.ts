@@ -157,15 +157,17 @@ export function skillSecretDefinition(
       const pct = skillSecretValue(secrets, "tamsik");
       const hunt = def.bleedHunt;
       if (pct === undefined || !hunt) return def;
-      const scale = (value: number | undefined) => (value == null ? undefined : (value * pct) / 100);
+      const scale = (value: number | undefined, capPct = Infinity) =>
+        value == null ? undefined : (value * Math.min(pct, capPct)) / 100;
+      // 가속·회복은 100%에서 멈춘다. 행동 속도·회복량을 올리는 효과는 두지 않는다(설계 3.1).
       return {
         ...def,
         bleedHunt: {
           ...hunt,
           minStacks: TAMSIK_BLEED_MIN_STACKS,
           skillPenetrationPct: scale(hunt.skillPenetrationPct),
-          skillActualDamageHealPct: scale(hunt.skillActualDamageHealPct),
-          castHastePct: scale(hunt.castHastePct),
+          skillActualDamageHealPct: scale(hunt.skillActualDamageHealPct, 100),
+          castHastePct: scale(hunt.castHastePct, 100),
         },
       };
     }

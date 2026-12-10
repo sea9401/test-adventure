@@ -70,12 +70,12 @@ describe("동결 비결(빙점 지배)", () => {
       })!.player;
     const plain = derive();
     const secret = derive({
-      items: [{ iid: "s", kindId: "donggyeol", grade: "apex", value: 118, bound: true, locked: false, obtainedAt: "", seen: true }],
+      items: [{ iid: "s", kindId: "donggyeol", grade: "apex", value: 114, bound: true, locked: false, obtainedAt: "", seen: true }],
       slots: ["s", null, null],
     });
     expect(plain.freezeDelayPct).toBe(40);
     expect(secret.freezeDelayPct ?? 0).toBe(0);
-    expect((secret.freezeDamagePct ?? 0) - (plain.freezeDamagePct ?? 0)).toBe(118 - 50);
+    expect((secret.freezeDamagePct ?? 0) - (plain.freezeDamagePct ?? 0)).toBe(114 - 50);
   });
 });
 

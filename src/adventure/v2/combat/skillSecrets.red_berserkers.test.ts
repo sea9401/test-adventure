@@ -74,10 +74,10 @@ describe("사연 비결(천룡의 호흡)", () => {
       })!.player;
     const plain = derive();
     const secret = derive({
-      items: [{ iid: "s", kindId: "sayeon", grade: "apex", value: 29, bound: true, locked: false, obtainedAt: "", seen: true }],
+      items: [{ iid: "s", kindId: "sayeon", grade: "apex", value: 36, bound: true, locked: false, obtainedAt: "", seen: true }],
       slots: ["s", null, null],
     });
-    expect(secret.comboFinisherBonusPct).toBe((plain.comboFinisherBonusPct ?? 0) - 1);
+    expect(secret.comboFinisherBonusPct).toBe((plain.comboFinisherBonusPct ?? 0) + 6);
     expect(secret.comboFinisherPeriod).toBe(3);
   });
 

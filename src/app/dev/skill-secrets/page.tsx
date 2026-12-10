@@ -33,19 +33,19 @@ const SAMPLE: SkillSecretSave = {
   fragments: 212,
   slots: ["s1", "s2", null],
   items: [
-    item("s1", "yeongnin", "high", 62, { bound: true }),
+    item("s1", "yeongnin", "high", 7, { bound: true }),
     item("s2", "hwaheun", "mid", 18, { bound: true }),
-    item("s3", "seongno", "high", 12, { seen: false }),
-    item("s4", "yeongnin", "low", 41),
-    item("s5", "sayeon", "low", 22, { locked: true }),
+    item("s3", "baldok", "high", 13, { seen: false }),
+    item("s4", "yeongnin", "low", 2),
+    item("s5", "sayeon", "low", 24, { locked: true }),
     item("s6", "heobo", "low", 7),
-    item("s7", "yeongnin", "low", 44),
+    item("s7", "yeongnin", "low", 2),
     item("s8", "cheolong", "mid", 22, { seen: false }),
     item("s9", "dokryu", "low", 1),
     item("s10", "ilseom", "apex", 26),
   ],
 };
-const EQUIPPED: V2SkillId[] = ["v2c_celestialdragon_combo", "v2c_heavenlybow_starpath", "v2c_celestialdragon_breath"];
+const EQUIPPED: V2SkillId[] = ["v2c_celestialdragon_combo", "v2c_myriadvenom_mutation", "v2c_celestialdragon_breath"];
 
 let current: SkillSecretSave = SAMPLE;
 let installed = false;
@@ -149,7 +149,7 @@ function OtherSurfaces() {
       <SectionHeading title="사냥 결과 · 보상 줄" />
       <section className={`${SURFACE_CARD} p-4 lg:max-w-md`}>
         <SkillSecretHuntRewards drops={[{ kindId: "dokryu", grade: "apex", value: 4 }]} />
-        <SkillSecretHuntRewards drops={[{ kindId: "heungeum", grade: "low", value: 1 }, { kindId: "yeongnin", grade: "mid", value: 52 }]} />
+        <SkillSecretHuntRewards drops={[{ kindId: "heungeum", grade: "low", value: 1 }, { kindId: "yeongnin", grade: "mid", value: 3 }]} />
         <UnexploredHuntSummaryPanel summary={{ difficulty: 118, encounterShares: [{ kind: "base", share: 30 }, { kind: "pool", poolId, share: 30 }] as never, rewardPct: { gold: 0, baseMaterial: 0, equipment: 0, quality: 0, specialMaterial: 20, rare: 0 } as never, rareCopyChancePct: 0, traceEnabled: true, traceExtraChancePct: 0 }} />
       </section>
 
@@ -180,9 +180,9 @@ function OtherSurfaces() {
         busy={false}
         onBid={() => undefined}
         listings={[
-          listing(1, "skill_secret:yeongnin:high", 66, 18_000_000, 3),
-          listing(2, "skill_secret:yeongnin:high", 61, 9_500_000),
-          listing(3, "skill_secret:seongno:mid", 10, 2_400_000, 1),
+          listing(1, "skill_secret:yeongnin:high", 7, 18_000_000, 3),
+          listing(2, "skill_secret:yeongnin:high", 6, 9_500_000),
+          listing(3, "skill_secret:sayeon:mid", 27, 2_400_000, 1),
           listing(4, "skill_secret:dokryu:low", 1, 300_000),
         ]}
       />

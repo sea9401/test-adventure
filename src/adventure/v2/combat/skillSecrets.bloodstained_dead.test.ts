@@ -80,6 +80,11 @@ describe("탐식 비결(원시 포식)", () => {
     expect(castPvp(base, skills, bleedingPvp(8)).out.selfHastePct).toBe(0);
     expect(castPvp(withSecret("tamsik", 90), skills, bleedingPvp(8)).out.selfHastePct).toBeCloseTo(13.5, 6);
   });
+
+  it("100%를 넘는 수치는 가속을 기본값보다 키우지 않는다(행동 속도·회복량을 올리는 효과는 두지 않음)", () => {
+    expect(castPve(withSecret("tamsik", 104), skills, bleedingPve(8)).out.selfHastePct).toBe(15);
+    expect(castPvp(withSecret("tamsik", 104), skills, bleedingPvp(8)).out.selfHastePct).toBe(15);
+  });
 });
 
 describe("혈향 비결(피 냄새)", () => {

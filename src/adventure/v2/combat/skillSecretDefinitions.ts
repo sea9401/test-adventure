@@ -178,6 +178,17 @@ export function skillSecretDefinition(
         effects: def.effects.map((effect) => withDamagePct(effect, pct)),
       };
     }
+    case "v2c_earthmage_tectonic": {
+      // 암벽: 적 행동 지연을 걸지 않고 보호막 최대 HP 6% → n%.
+      const pct = skillSecretValue(secrets, "ambyeok");
+      if (pct === undefined) return def;
+      return {
+        ...def,
+        effects: def.effects
+          .filter((effect) => effect.kind !== "enemyDelay")
+          .map((effect) => (effect.kind === "shield" ? { ...effect, pctMaxHp: pct } : effect)),
+      };
+    }
     case "v2c_frostsovereign_eternalprison": {
       // 영옥: 한기 4중첩 → 2중첩. 빙결 중인 적 피해 보너스는 엔진 판정(skillSecretCastDamagePct).
       if (skillSecretValue(secrets, "yeongok") === undefined) return def;

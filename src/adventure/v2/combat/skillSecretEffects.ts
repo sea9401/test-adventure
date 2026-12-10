@@ -2,7 +2,7 @@
 //   값이 없으면(비결 없음·대상 스킬 미장착) 지금 동작 그대로다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
-import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/data/v2/v2Skills";
+import { V2_SKILLS, type V2SkillDefinition, type V2SkillEffect, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { PlayerCombat } from "./engineState";
 
 export function skillSecretValue(
@@ -82,6 +82,8 @@ export type SkillSecretRuntime = {
   jamyeongStacks?: number;
   /** 영옥: 빙결을 일으켰을 때 적(상대)의 완료 행동 수. 같으면 아직 빙결 중이다. */
   frozenAtEnemyAction?: number;
+  /** 부동: 마지막 시전이 끝났을 때 보호막이 있었는지. 다음 시전 한 번은 보호막이 없어도 조건을 채운다. */
+  budongShielded?: boolean;
 };
 
 function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {
@@ -215,4 +217,21 @@ export function skillSecretHitWeights() {
       return raw > 0 && weighted !== raw ? Math.round((damage * weighted) / raw) : damage;
     },
   };
+}
+
+/**
+ * 일섬: 일검필살의 한 번 때리는 물리 스킬 피해 보너스가 직접 피해 효과가 정확히 둘인 물리 공격 스킬에도
+ * 걸린다(그때는 n%). 일검필살 보너스가 없거나 조건이 안 맞으면 0.
+ */
+export function ilseomTwoHitPct(
+  category: V2SkillDefinition["category"],
+  directDamageEffects: readonly V2SkillEffect[],
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+  singleHitPct: number | undefined,
+): number {
+  const pct = skillSecretValue(effects, "ilseom");
+  if (pct === undefined || !((singleHitPct ?? 0) > 0) || category !== "attack" || directDamageEffects.length !== 2) return 0;
+  return directDamageEffects.every(
+    (effect) => effect.kind === "damage" && effect.scaling !== "magic" && effect.scaling !== "spi",
+  ) ? pct : 0;
 }

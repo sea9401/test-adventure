@@ -25,7 +25,7 @@ import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
-import { bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
+import { budongMagicBonusInput, bunyeongMissed, BUNYEONG_MISS_LOG_TEXT, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -474,9 +474,11 @@ export function applyPlayerV2SkillCast(
       : 1;
   const magicSkillDamageBonus = directMagicSkillDamageBonus({
     damage: result.magicEnemyDamage,
-    shield: state.stacks.playerShield,
-    basePct: (player.magicSkillDamagePct ?? 0) + gwajeonMagicDamagePct(player.skillSecrets, state.playerMp, state.playerMaxMp),
-    passivePct: player.shieldedMagicSkillDamagePct,
+    ...budongMagicBonusInput(player.skillSecrets, state.stacks.skillSecretRuntime, {
+      shield: state.stacks.playerShield,
+      basePct: (player.magicSkillDamagePct ?? 0) + gwajeonMagicDamagePct(player.skillSecrets, state.playerMp, state.playerMaxMp),
+      passivePct: player.shieldedMagicSkillDamagePct,
+    }),
     skillPct: result.castSkillId ? V2_SKILLS[result.castSkillId]?.shieldedDirectMagicDamagePct : undefined,
   });
   const lawMagicVulnBonus =
@@ -1566,7 +1568,10 @@ export function applyPlayerV2SkillCast(
       ironWallReflectCharges:
         result.ironWallReflectToApply?.charges ??
         state.stacks.ironWallReflectCharges,
-      ...skillSecretRuntimeAfterCast(state.stacks.skillSecretRuntime, result.skillSecretRuntime, player.skillSecrets, result.enemyDamage > 0, skillCritFired, frostChill.triggered ? state.turn.enemyPhasesCompleted : undefined),
+      ...skillSecretRuntimeAfterCast(state.stacks.skillSecretRuntime, result.skillSecretRuntime, player.skillSecrets, result.enemyDamage > 0, skillCritFired, {
+        frozeAtEnemyAction: frostChill.triggered ? state.turn.enemyPhasesCompleted : undefined,
+        shieldAfter: state.stacks.playerShield + tier6ShieldGain,
+      }),
       ...((state.stacks.lawInscriptions != null ||
         player.lawInscription ||
         result.lawInscriptionsToConsume != null)

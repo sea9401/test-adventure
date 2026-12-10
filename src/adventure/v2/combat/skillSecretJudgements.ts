@@ -1,7 +1,7 @@
 // 판정형 비결(연뢰·방전·과전) — 엔진이 시전 피해를 정하는 지점에서 부른다.
 //   비결이 없으면 0·{}를 돌려주고 난수도 굴리지 않는다(기존 난수 흐름 보존).
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
-import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
+import { V2_SKILLS, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { onceSkillUses, skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
@@ -73,12 +73,20 @@ export function skillSecretRuntimeAfterCast(
   effects: readonly SkillSecretCombatEffect[] | undefined,
   damaged: boolean,
   critical: boolean,
-  /** 이번 시전이 빙결을 일으켰으면 적(상대)의 완료 행동 수(영옥). */
-  frozeAtEnemyAction?: number,
+  extra: {
+    /** 이번 시전이 빙결을 일으켰으면 적(상대)의 완료 행동 수(영옥). */
+    frozeAtEnemyAction?: number;
+    /** 이번 시전이 끝났을 때 보호막(부동). */
+    shieldAfter?: number;
+  } = {},
 ): { skillSecretRuntime?: SkillSecretRuntime } {
   let runtime = castRuntime ?? before;
-  if (frozeAtEnemyAction !== undefined && skillSecretValue(effects, "yeongok") !== undefined) {
-    runtime = { ...runtime, frozenAtEnemyAction: frozeAtEnemyAction };
+  if (extra.frozeAtEnemyAction !== undefined && skillSecretValue(effects, "yeongok") !== undefined) {
+    runtime = { ...runtime, frozenAtEnemyAction: extra.frozeAtEnemyAction };
+  }
+  if (extra.shieldAfter !== undefined && skillSecretValue(effects, "budong") !== undefined) {
+    const shielded = extra.shieldAfter > 0;
+    if (runtime?.budongShielded !== shielded) runtime = { ...runtime, budongShielded: shielded };
   }
   if (damaged && runtime?.wolyeongReady) runtime = { ...runtime, wolyeongReady: false };
   if (damaged && skillSecretValue(effects, "bangjeon") !== undefined) {
@@ -86,6 +94,25 @@ export function skillSecretRuntimeAfterCast(
     runtime = { ...runtime, bangjeonCharge: critical ? 0 : Math.min(BANGJEON_MAX_CHARGE, charge + 1) };
   }
   return runtime === before ? {} : { skillSecretRuntime: runtime };
+}
+
+/** 부동: 불동의 터 보호막 조건 피해(카탈로그 20%). */
+export const BUDONG_BASE_PCT = V2_SKILLS.v2c_tectomancer_ground.passive?.shieldedMagicSkillDamagePct ?? 20;
+
+/**
+ * 부동: 불동의 터 보호막 조건 피해 20% → n%. 보호막이 없어도 지난 시전이 보호막을 둔 채 끝났으면
+ * 이번 시전 한 번은 그 피해를 받는다(깨진 뒤 1행동). 다른 보호막 조건 스킬 보너스에는 걸지 않는다.
+ */
+export function budongMagicBonusInput(
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+  runtime: SkillSecretRuntime | undefined,
+  input: { shield: number; basePct: number; passivePct?: number },
+): { shield: number; basePct: number; passivePct?: number } {
+  const pct = skillSecretValue(effects, "budong");
+  if (pct === undefined || !((input.passivePct ?? 0) > 0)) return input;
+  const passivePct = (input.passivePct ?? 0) - BUDONG_BASE_PCT + pct;
+  if (input.shield > 0 || !runtime?.budongShielded) return { ...input, passivePct };
+  return { ...input, basePct: input.basePct + passivePct, passivePct };
 }
 
 /** 과전: MP가 50% 이상일 때만 마법 스킬 피해 +n%(과충전의 +5%는 능력치 단계에서 뺐다). */

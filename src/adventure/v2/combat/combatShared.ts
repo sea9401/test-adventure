@@ -22,7 +22,7 @@ import { V2_ELEMENT_LABEL, type V2Element } from "@/adventure/data/v2/elements";
 import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/data/v2/skillRitual";
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
-import { skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretEffects";
+import { ilseomTwoHitPct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretEffects";
 import {
 BLEED_MAX_STACKS,
 DEFAULT_MAGIC_PENETRATION,
@@ -1907,7 +1907,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
           );
   const singleHitPhysicalDamageMult = singleHitPhysicalBonusActive
     ? 1 + (input.attacker.singleHitPhysicalSkillDamagePct ?? 0) / 100
-    : 1;
+    : 1 + ilseomTwoHitPct(def.category, directDamageEffects, input.attacker.skillSecrets, input.attacker.singleHitPhysicalSkillDamagePct) / 100;
   const boostedEnemyDamage =
     singleHitPhysicalDamageMult === 1
       ? scaledEnemyDamage

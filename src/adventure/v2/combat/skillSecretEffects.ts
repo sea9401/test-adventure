@@ -44,6 +44,17 @@ export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
     const starpathPct = V2_SKILLS.v2c_heavenlybow_starpath.passive?.skillCritDmgPct ?? 0;
     next = { ...next, skillCritDmgPct: (next.skillCritDmgPct ?? 0) - starpathPct };
   }
+  // 동결: 빙점 지배의 빙결 지연 40%를 버리고(다른 출처가 더 크면 유지) 빙결 피해 50% → n%.
+  const donggyeol = skillSecretValue(player.skillSecrets, "donggyeol");
+  if (donggyeol !== undefined) {
+    const freezing = V2_SKILLS.v2c_cryomancer_freezingpoint.passive;
+    const delay = next.freezeDelayPct ?? 0;
+    next = {
+      ...next,
+      freezeDamagePct: (next.freezeDamagePct ?? 0) - (freezing?.freezeDamagePct ?? 0) + donggyeol,
+      freezeDelayPct: delay > (freezing?.freezeDelayPct ?? 0) ? delay : undefined,
+    };
+  }
   // 과전: 과충전의 마법 스킬 피해 +5%를 빼고 MP 50% 이상일 때만 +n%(엔진 판정).
   if (skillSecretValue(player.skillSecrets, "gwajeon") !== undefined) {
     const overchargePct = V2_SKILLS.v2c_lightningmage_overcharge.passive?.magicSkillDamagePct ?? 0;
@@ -69,6 +80,8 @@ export type SkillSecretRuntime = {
   wolyeongReady?: boolean;
   /** 잠영: 회피로 쌓은 적 적중도 감소 중첩(최대 3, 전투 동안). */
   jamyeongStacks?: number;
+  /** 영옥: 빙결을 일으켰을 때 적(상대)의 완료 행동 수. 같으면 아직 빙결 중이다. */
+  frozenAtEnemyAction?: number;
 };
 
 function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {
@@ -96,9 +109,13 @@ export function skillSecretCastDamagePct(
   runtime: SkillSecretRuntime | undefined,
   def: V2SkillDefinition | undefined,
   critical: boolean,
+  /** 적(상대)의 완료 행동 수. 영옥의 빙결 중 판정. */
+  enemyActions: number,
 ): number {
   if (!effects || !def) return 0;
   let pct = 0;
+  const yeongok = def.id === "v2c_frostsovereign_eternalprison" ? skillSecretValue(effects, "yeongok") : undefined;
+  if (yeongok !== undefined && runtime?.frozenAtEnemyAction === enemyActions) pct += yeongok;
   const seongno = skillSecretValue(effects, "seongno");
   if (seongno !== undefined && !critical) pct += seongno;
   const heobo = skillSecretValue(effects, "heobo");

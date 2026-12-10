@@ -73,8 +73,13 @@ export function skillSecretRuntimeAfterCast(
   effects: readonly SkillSecretCombatEffect[] | undefined,
   damaged: boolean,
   critical: boolean,
+  /** 이번 시전이 빙결을 일으켰으면 적(상대)의 완료 행동 수(영옥). */
+  frozeAtEnemyAction?: number,
 ): { skillSecretRuntime?: SkillSecretRuntime } {
   let runtime = castRuntime ?? before;
+  if (frozeAtEnemyAction !== undefined && skillSecretValue(effects, "yeongok") !== undefined) {
+    runtime = { ...runtime, frozenAtEnemyAction: frozeAtEnemyAction };
+  }
   if (damaged && runtime?.wolyeongReady) runtime = { ...runtime, wolyeongReady: false };
   if (damaged && skillSecretValue(effects, "bangjeon") !== undefined) {
     const charge = runtime?.bangjeonCharge ?? 0;

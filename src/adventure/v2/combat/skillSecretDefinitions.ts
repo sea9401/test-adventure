@@ -12,6 +12,10 @@ import {
 
 /** 오행: 개벽 변형의 장착 요구 주문 수. */
 export const OHAENG_SPELL_COUNT = 5;
+/** 빙쇄: 빙하진 한기 중첩. */
+export const BINSWAE_CHILL_GAIN = 3;
+/** 영옥: 영겁빙옥 한기 중첩. */
+export const YEONGOK_CHILL_GAIN = 2;
 /** 탐식: 원시 포식 사냥 효과 출혈 조건. */
 export const TAMSIK_BLEED_MIN_STACKS = 8;
 /** 결박: 속박 사격 취약 행동 수. */
@@ -164,6 +168,20 @@ export function skillSecretDefinition(
           castHastePct: scale(hunt.castHastePct),
         },
       };
+    }
+    case "v2c_frostmage_glacier": {
+      const pct = skillSecretValue(secrets, "binswae");
+      if (pct === undefined) return def;
+      return {
+        ...def,
+        frostChillGain: BINSWAE_CHILL_GAIN,
+        effects: def.effects.map((effect) => withDamagePct(effect, pct)),
+      };
+    }
+    case "v2c_frostsovereign_eternalprison": {
+      // 영옥: 한기 4중첩 → 2중첩. 빙결 중인 적 피해 보너스는 엔진 판정(skillSecretCastDamagePct).
+      if (skillSecretValue(secrets, "yeongok") === undefined) return def;
+      return { ...def, frostChillGain: YEONGOK_CHILL_GAIN };
     }
     case "v2c_lawguardian_inviolable": {
       const pct = onceSkillSecondUseValue(def.id, secrets);

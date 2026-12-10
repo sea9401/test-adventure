@@ -542,7 +542,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     tier7FinalDamagePct += crossover.damagePct;
   }
   if (formulaPreview?.completes) tier7FinalDamagePct += 30;
-  tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition, skillCritFired);
+  tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition, skillCritFired, opp.turn.completedPlayerTurns);
   const shadowFollowUp = consumeShadowFollowUp({
     pendingPct: side.stacks.tier7?.shadowFollowUpPct ?? 0,
     isSinglePhysical: Boolean(isSinglePhysicalSkill),
@@ -1605,7 +1605,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ironWallReflectCharges:
       result.ironWallReflectToApply?.charges ??
       side.stacks.ironWallReflectCharges,
-    ...skillSecretRuntimeAfterCast(side.stacks.skillSecretRuntime, result.skillSecretRuntime, side.player.skillSecrets, result.enemyDamage > 0, skillCritFired),
+    ...skillSecretRuntimeAfterCast(side.stacks.skillSecretRuntime, result.skillSecretRuntime, side.player.skillSecrets, result.enemyDamage > 0, skillCritFired, frostChill.triggered ? opp.turn.completedPlayerTurns : undefined),
     ...((side.stacks.lawInscriptions != null ||
       side.player.lawInscription ||
       result.lawInscriptionsToConsume != null)

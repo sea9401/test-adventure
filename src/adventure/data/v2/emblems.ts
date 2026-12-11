@@ -14,6 +14,15 @@ export type EmblemGrowth = Record<EmblemKind, number>;
 export const EMBLEM_SLOT_COUNT = 4;
 export const EMBLEM_LABELS: Record<EmblemKind, string> = { hp: "HP", mp: "MP", ...V2_STAT_LABELS };
 export const EMBLEM_FUSION_CHANCE: Record<EmblemGrade, number> = { 1: 0.35, 2: 0.20, 3: 0.08, 4: 0.02, 5: 0 };
+/** 서로 다른 종류끼리 합성할 때의 성공률 배율. 결과 종류를 고를 수 없는 대신 남는 문장을 쓸 수 있다. */
+export const EMBLEM_MIXED_FUSION_RATE = 0.5;
+export function emblemMixedFusionChance(grade: EmblemGrade): number {
+  return EMBLEM_FUSION_CHANCE[grade] * EMBLEM_MIXED_FUSION_RATE;
+}
+/** 성공률 표기. 17.5%처럼 소수 첫째 자리까지 적는다. */
+export function emblemChanceLabel(chance: number): string {
+  return `${Math.round(chance * 1000) / 10}%`;
+}
 export const EMBLEM_GROWTH_MAX = {
   hp: [0, 4, 8, 15, 24, 40],
   mp: [0, 2, 4, 7, 11, 18],
@@ -72,12 +81,16 @@ export type EmblemMutation = {
   expectedRevision?: unknown;
 };
 
-/** Caller must hold the character lock. All failures leave the input unchanged. */
+/**
+ * Caller must hold the character lock. All failures leave the input unchanged.
+ * `nextIid` names the emblem a mixed fusion creates; the server passes a fresh UUID.
+ */
 export function mutateEmblems(
   state: EmblemState,
   input: EmblemMutation,
   rng: () => number = Math.random,
-): { state: EmblemState; success?: boolean } {
+  nextIid: () => string = () => `mixed-${state.revision + 1}`,
+): { state: EmblemState; success?: boolean; result?: Emblem } {
   if (input.expectedRevision !== state.revision) throw new Error("stale_state");
   const next: EmblemState = { owned: [...state.owned], slots: [...state.slots], revision: state.revision + 1 };
   if (input.action === "equip" || input.action === "unequip") {
@@ -92,11 +105,24 @@ export function mutateEmblems(
     }
     return { state: next };
   }
-  if (input.action !== "fuse") throw new Error("invalid_action");
+  if (input.action !== "fuse" && input.action !== "fuse_mixed") throw new Error("invalid_action");
   const target = state.owned.find((entry) => entry.iid === input.iid);
   if (!target) throw new Error("not_owned");
   if (target.grade === 5) throw new Error("max_grade");
   const material = state.owned.find((entry) => entry.iid === input.materialIid);
+  if (input.action === "fuse_mixed") {
+    // 재료 둘을 모두 없애고 무작위 종류 하나를 새로 만든다. 같은 종류끼리는 대상이 남는 일반 합성을 쓴다.
+    if (!material || material.kind === target.kind || material.grade !== target.grade) throw new Error("invalid_material");
+    if (state.slots.includes(target.iid) || state.slots.includes(material.iid)) throw new Error("material_equipped");
+    const success = unit(rng) < emblemMixedFusionChance(target.grade);
+    const result: Emblem = {
+      iid: nextIid(),
+      kind: EMBLEM_KINDS[Math.floor(unit(rng) * EMBLEM_KINDS.length)],
+      grade: (success ? target.grade + 1 : target.grade) as EmblemGrade,
+    };
+    next.owned = [...state.owned.filter((entry) => entry.iid !== target.iid && entry.iid !== material.iid), result];
+    return { state: next, success, result };
+  }
   if (!material || material.iid === target.iid || material.kind !== target.kind || material.grade !== target.grade) throw new Error("invalid_material");
   if (state.slots.includes(material.iid)) throw new Error("material_equipped");
   const success = unit(rng) < EMBLEM_FUSION_CHANCE[target.grade];

@@ -3,8 +3,10 @@ import type { EmblemState } from "@/adventure/data/v2/emblems";
 import {
   emblemGrowthSummary,
   groupEmblems,
+  mixedFusionPartners,
   pickEquipInstance,
   pickFusionPair,
+  pickMixedFusionPair,
 } from "./emblemInventory";
 
 const state: EmblemState = {
@@ -73,5 +75,41 @@ describe("pickEquipInstance", () => {
   it("장착하지 않은 같은 문장을 고르고, 모두 장착 중이면 null을 돌려준다", () => {
     expect(pickEquipInstance(state, "str", 1)).toBe("str-1-b");
     expect(pickEquipInstance(state, "hp", 3)).toBeNull();
+  });
+});
+
+describe("서로 다른 종류 합성의 재료 고르기", () => {
+  const mixed: EmblemState = {
+    revision: 1,
+    slots: ["dex-3", "vit-3-a", null, null],
+    owned: [
+      { iid: "dex-3", kind: "dex", grade: 3 },
+      { iid: "hp-3", kind: "hp", grade: 3 },
+      { iid: "spi-3-a", kind: "spi", grade: 3 },
+      { iid: "spi-3-b", kind: "spi", grade: 3 },
+      { iid: "vit-3-a", kind: "vit", grade: 3 },
+      { iid: "vit-3-b", kind: "vit", grade: 3 },
+      { iid: "mp-2", kind: "mp", grade: 2 },
+      { iid: "luk-5", kind: "luk", grade: 5 },
+      { iid: "str-5", kind: "str", grade: 5 },
+    ],
+  };
+
+  it("같은 등급이면서 장착하지 않은 문장이 남은 다른 종류만 상대로 보여 준다", () => {
+    expect(mixedFusionPartners(mixed, "hp", 3).map((group) => [group.kind, group.count - group.equipped])).toEqual([
+      ["vit", 1],
+      ["spi", 2],
+    ]);
+  });
+
+  it("이 문장이 모두 장착 중이거나 5등급이면 상대가 없다", () => {
+    expect(mixedFusionPartners(mixed, "dex", 3)).toEqual([]);
+    expect(mixedFusionPartners(mixed, "luk", 5)).toEqual([]);
+  });
+
+  it("양쪽 모두 장착하지 않은 문장을 재료로 고른다", () => {
+    expect(pickMixedFusionPair(mixed, "hp", "vit", 3)).toEqual({ iid: "hp-3", materialIid: "vit-3-b" });
+    expect(pickMixedFusionPair(mixed, "hp", "dex", 3)).toBeNull();
+    expect(pickMixedFusionPair(mixed, "hp", "hp", 3)).toBeNull();
   });
 });

@@ -73,3 +73,27 @@ export function pickFusionPair(
 export function pickEquipInstance(state: EmblemState, kind: EmblemKind, grade: EmblemGrade): string | null {
   return state.owned.find((item) => item.kind === kind && item.grade === grade && !state.slots.includes(item.iid))?.iid ?? null;
 }
+
+/**
+ * 서로 다른 종류와 합성할 때 고를 수 있는 상대 묶음: 같은 등급이면서 장착하지 않은 문장이 남은 다른 종류.
+ * 이 문장 쪽에 장착하지 않은 문장이 없거나 5등급이면 비어 있다.
+ */
+export function mixedFusionPartners(state: EmblemState, kind: EmblemKind, grade: EmblemGrade): EmblemGroup[] {
+  if (grade >= 5) return [];
+  const sameGrade = groupEmblems(state).flatMap((row) => row.groups).filter((group) => group.grade === grade && group.count > group.equipped);
+  if (!sameGrade.some((group) => group.kind === kind)) return [];
+  return sameGrade.filter((group) => group.kind !== kind);
+}
+
+/** 서로 다른 종류 합성의 재료 둘. 둘 다 사라지므로 양쪽 모두 장착하지 않은 문장에서 고른다. */
+export function pickMixedFusionPair(
+  state: EmblemState,
+  kind: EmblemKind,
+  partnerKind: EmblemKind,
+  grade: EmblemGrade,
+): { iid: string; materialIid: string } | null {
+  if (kind === partnerKind || grade >= 5) return null;
+  const iid = pickEquipInstance(state, kind, grade);
+  const materialIid = pickEquipInstance(state, partnerKind, grade);
+  return iid && materialIid ? { iid, materialIid } : null;
+}

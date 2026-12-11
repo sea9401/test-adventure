@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { HP_PER_VIT } from "@/lib/server/v2CombatCoefficients";
 import {
-  EMBLEM_GROWTH_MAX, mutateEmblems, parseEmblemState, rollEmblemBox, rollEmblemDrop, rollEmblemDrops, rollEmblemGrowth,
+  EMBLEM_FUSION_CHANCE, EMBLEM_GROWTH_MAX, EMBLEM_KINDS, emblemChanceLabel, emblemMixedFusionChance, mutateEmblems, parseEmblemState, rollEmblemBox, rollEmblemDrop, rollEmblemDrops, rollEmblemGrowth,
   type Emblem, type EmblemState,
 } from "./emblems";
 
@@ -58,6 +58,69 @@ describe("emblem equipment and fusion", () => {
     const s = parseEmblemState({ owned: [item("a"), item("a"), { iid: "b", kind: "hp", grade: 9 }], slots: ["a", "a", "unknown", null, "a"] });
     expect(s.owned).toEqual([item("a")]);
     expect(s.slots).toEqual(["a", null, null, null]);
+  });
+});
+
+describe("서로 다른 종류의 문장 합성", () => {
+  const mixed = { action: "fuse_mixed", iid: "a", materialIid: "b", expectedRevision: 0 } as const;
+
+  it("성공률은 모든 등급에서 같은 종류 합성의 절반이다", () => {
+    for (const grade of [1, 2, 3, 4, 5] as const) {
+      expect(emblemMixedFusionChance(grade)).toBeCloseTo(EMBLEM_FUSION_CHANCE[grade] / 2, 10);
+    }
+    expect(emblemMixedFusionChance(1)).toBeCloseTo(0.175, 10);
+  });
+
+  it("성공률은 소수 첫째 자리까지 적는다", () => {
+    expect([1, 2, 3, 4].map((grade) => emblemChanceLabel(emblemMixedFusionChance(grade as 1 | 2 | 3 | 4)))).toEqual(["17.5%", "10%", "4%", "1%"]);
+    expect(emblemChanceLabel(EMBLEM_FUSION_CHANCE[1])).toBe("35%");
+  });
+
+  it("실패하면 재료 둘을 없애고 같은 등급의 무작위 종류 문장 하나를 준다", () => {
+    const before = state([item("a", "hp", 3), item("b", "spi", 3), item("c", "dex", 3)], ["c"]);
+    const rng = vi.fn().mockReturnValueOnce(0.04).mockReturnValueOnce(2 / 8);
+    const result = mutateEmblems(before, mixed, rng, () => "new");
+    expect(result.success).toBe(false);
+    expect(result.result).toEqual(item("new", "str", 3));
+    expect(result.state.owned).toEqual([item("c", "dex", 3), item("new", "str", 3)]);
+    expect(result.state.slots).toEqual(["c", null, null, null]);
+    expect(result.state.revision).toBe(1);
+    expect(before.owned).toHaveLength(3);
+  });
+
+  it("성공하면 한 등급 위의 무작위 종류 문장 하나를 준다", () => {
+    const before = state([item("a", "hp", 3), item("b", "spi", 3)]);
+    const rng = vi.fn().mockReturnValueOnce(0.0399).mockReturnValueOnce(0.999);
+    const result = mutateEmblems(before, mixed, rng, () => "new");
+    expect(result.success).toBe(true);
+    expect(result.result).toEqual(item("new", "luk", 4));
+    expect(result.state.owned).toEqual([item("new", "luk", 4)]);
+  });
+
+  it("결과 종류는 재료 종류를 포함한 8종에서 같은 확률로 정해진다", () => {
+    const kinds = EMBLEM_KINDS.map((_, index) => {
+      const rng = vi.fn().mockReturnValueOnce(0.999).mockReturnValueOnce(index / 8);
+      return mutateEmblems(state([item("a", "hp", 1), item("b", "mp", 1)]), mixed, rng, () => "new").result?.kind;
+    });
+    expect(kinds).toEqual([...EMBLEM_KINDS]);
+  });
+
+  it.each([
+    [item("a", "hp", 2), item("b", "hp", 2), [], "invalid_material"],
+    [item("a", "hp", 2), item("b", "mp", 3), [], "invalid_material"],
+    [item("a", "hp", 2), item("b", "mp", 2), ["a"], "material_equipped"],
+    [item("a", "hp", 2), item("b", "mp", 2), ["b"], "material_equipped"],
+    [item("a", "hp", 5), item("b", "mp", 5), [], "max_grade"],
+    [item("a", "hp", 2), item("other", "mp", 2), [], "invalid_material"],
+    [item("other", "hp", 2), item("b", "mp", 2), [], "not_owned"],
+  ] as const)("조건에 맞지 않으면 굴리지도 소모하지도 않는다 (%#)", (a, b, slots, error) => {
+    const before = state([a, b], [...slots]);
+    const rng = vi.fn();
+    const nextIid = vi.fn(() => "new");
+    expect(() => mutateEmblems(before, mixed, rng, nextIid)).toThrow(error);
+    expect(rng).not.toHaveBeenCalled();
+    expect(nextIid).not.toHaveBeenCalled();
+    expect(before.owned).toEqual([a, b]);
   });
 });
 

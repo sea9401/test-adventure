@@ -40,6 +40,8 @@ export type SecretContext = {
   enemyDotVuln?: boolean;
   /** 적에게 취약이 걸려 있는지. */
   enemyVuln?: boolean;
+  /** 고통이 쌓여 있는지. */
+  pain?: boolean;
   /** 공격 스킬이 이어질 때 세는 횟수(SecretStreak). */
   hitStreak?: number;
   critStreak?: number;
@@ -105,6 +107,8 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
       return ctx.windFull === true;
     case "enemyVuln":
       return ctx.enemyVuln === true;
+    case "pain":
+      return ctx.pain === true;
     case "since": {
       const elapsed = ctx.healAction === undefined ? -1 : ctx.actionsElapsed - ctx.healAction;
       return elapsed >= 0 && elapsed <= when.within;

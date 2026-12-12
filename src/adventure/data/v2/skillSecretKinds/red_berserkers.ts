@@ -67,7 +67,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
   kind("geugil", "v2c_absolute_harmony", "극일", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "boost" }] },
     [[8, 9], [10, 12], [14, 16], [19, 22]],
-    "절대 조화가 가장 많이 기른 능력치 하나를 n% 더 올리고 나머지 능력치 증가는 절반이 됩니다."),
+    "절대 조화가 민첩을 뺀 능력치 가운데 가장 많이 기른 하나를 n% 더 올리고 나머지 능력치 증가는 절반이 됩니다."),
   kind("jungyong", "v2c_absolute_harmony", "중용", "boost",
     {
       frame: "conditional",
@@ -79,7 +79,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
   kind("ilgeuk", "v2c_transcendent_harmony", "일극", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "only" }] },
     [[22, 24], [26, 28], [30, 33], [37, 42]],
-    "초월 조화가 가장 많이 기른 능력치 하나만 n% 올리고 나머지는 올리지 않습니다."),
+    "초월 조화가 민첩을 뺀 능력치 가운데 가장 많이 기른 하나만 n% 올리고 나머지는 올리지 않습니다."),
   kind("yukhap", "v2c_transcendent_harmony", "육합", "boost", CUSTOM,
     [[2, 3], [4, 5], [6, 8], [10, 12]],
     "초월 조화를 장착하면 여섯 능력치의 차이가 작을수록 스킬 피해가 최대 n% 늘어납니다."),

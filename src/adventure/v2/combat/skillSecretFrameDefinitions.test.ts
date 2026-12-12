@@ -59,8 +59,9 @@ describe("패시브 고치기 연산", () => {
     expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "boost" }], 15, { grown: { str: 10, vit: 30, dex: 20 } })).toEqual({
       statPct: { str: 5, vit: 25, dex: 5 }, maxHpPct: 10,
     });
-    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "only" }], 30, { grown: { dex: 5 } })).toEqual({
-      statPct: { dex: 30 }, maxHpPct: 10,
+    // 민첩은 행동 속도에 닿아 고르지 않는다. 가장 많이 길렀어도 그다음 능력치에 몬다.
+    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "only" }], 30, { grown: { dex: 900, str: 5 } })).toEqual({
+      statPct: { str: 30 }, maxHpPct: 10,
     });
     // 패시브가 올리는 능력치 가운데서만 고른다(가장 많이 기른 행운은 후보가 아니다).
     const rune = { statPct: { str: 14, int: 14 }, critPct: 5 };

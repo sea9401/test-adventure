@@ -125,7 +125,7 @@ export function buildSide(
       } } : {}),
       tripleWard: initialTripleWardState(tripleWardRank, player.skillSecrets),
       ...initialHolyPower(v2Skills.equipped),
-      ...initialPain(v2Skills.equipped, player.maxHp),
+      ...initialPain(v2Skills.equipped, player.maxHp, player.skillSecrets),
       fortressImpact: 0,
       ...((player.windCurrentDamagePctPerStack ?? 0) > 0 ? { windCurrent: 0 } : {}),
       ironWallReflectCharges: 0,

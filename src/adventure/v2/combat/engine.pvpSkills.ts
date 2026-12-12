@@ -28,7 +28,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, secretExtraHit } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue, secretCritPending } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -1887,7 +1887,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     v2SelfDebuffs: tickedSelfDebuffs,
     flags: skillCritAfterEvadeFired
       ? { ...side.flags, skillCritAfterEvadePending: false }
-      : side.flags,
+      : secretCritPending(side.flags, side.player.skillSecrets, result.castSkillId),
     stacks:
       healShieldAmount > 0
         ? {

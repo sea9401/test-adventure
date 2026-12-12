@@ -26,7 +26,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, secretExtraHit } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, patternWindCurrent, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, patternWindCurrent, secretCritPending, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -1542,7 +1542,7 @@ export function applyPlayerV2SkillCast(
       : state.buffs,
     flags: skillCritAfterEvadeFired
       ? { ...state.flags, skillCritAfterEvadePending: false }
-      : state.flags,
+      : secretCritPending(state.flags, player.skillSecrets, result.castSkillId),
     stacks: {
       // PR2-B-2c — 운기/연환집중/선풍각/속박 temp 버프 갱신.
       ...applySkillTempBuffs(state.stacks, result),

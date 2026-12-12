@@ -9,6 +9,7 @@ import { windCurrentAfterDodge } from "./skillSecretCustom/crystal_artillery";
 import { accuracySecretStats } from "./skillSecretCustom/precision_hunters";
 import { balancedStatsSecretStats } from "./skillSecretCustom/red_berserkers";
 import { hybridSecretStats } from "./skillSecretCustom/runaway_machines";
+import { triadSecretStats } from "./skillSecretCustom/shadow_stalkers";
 import { secretFlagsAfterDodge } from "./skillSecretModifiers";
 import type { SecretFlag } from "@/adventure/data/v2/skillSecretFrames";
 
@@ -31,7 +32,8 @@ export function limitStrikeLowHpRatio(
  *   간파: 갑주 간파 I의 방어 감소가 마법 공격에도 걸린다(마법 방어 n% 감소).
  */
 export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
-  let next = hybridSecretStats(accuracySecretStats(balancedStatsSecretStats(manaBarrierSecretStats(player))));
+  let next = [manaBarrierSecretStats, balancedStatsSecretStats, accuracySecretStats, hybridSecretStats, triadSecretStats]
+    .reduce((stats, apply) => apply(stats), player);
   const ganpa = skillSecretValue(player.skillSecrets, "ganpa");
   if (ganpa !== undefined) {
     next = { ...next, enemyMagicDefReductionPct: (next.enemyMagicDefReductionPct ?? 0) + ganpa };

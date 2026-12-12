@@ -51,6 +51,7 @@ export const SKILL_SECRET_FRAME_LABEL: Record<SkillSecretFrameName, string> = {
  *   const     그 수치를 정해진 값으로 한다
  *   move      그 수치를 to 자리로 옮긴다(물리·마법 방어 증가를 물리 방어에만 걸리는 몫으로 옮기는 식)
  *   focusStat 능력치 증가(statPct)를 그 패시브가 올리는 능력치 가운데 가장 많이 기른 것에 몬다. boost = 그 능력치 +n, 나머지 절반.
+ *             민첩은 행동 속도에 닿아 고르지 않는다(설계 4.2).
  *             only = 그 능력치만 n. 기른 능력치를 모르는 곳(전투 밖)에서는 아무것도 하지 않는다.
  */
 export type SecretPassiveOp =
@@ -137,6 +138,8 @@ export type SecretCondition =
   | { kind: "sanctuary" }
   /** 성력이 min 이상이다. */
   | { kind: "holyPower"; min: number }
+  /** 고통(검은 축복의 유예된 피해)이 쌓여 있다. */
+  | { kind: "pain" }
   /** 적에게 취약이 걸려 있다. */
   | { kind: "enemyVuln" }
   /** 기류가 가득 찼다(농류를 끼면 2개). */

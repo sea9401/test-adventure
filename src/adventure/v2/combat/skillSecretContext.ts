@@ -45,6 +45,7 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
     enemyDotVuln: state.stacks.enemyDotVulnTurns > 0,
     windCurrent: state.stacks.windCurrent,
     enemyVuln: state.stacks.enemyVulnTurns > 0,
+    pain: (state.stacks.pain?.debt ?? 0) > 0,
     hitStreak: state.stacks.skillSecretRuntime?.hitStreak,
     critStreak: state.stacks.skillSecretRuntime?.critStreak,
     critDrought: state.stacks.skillSecretRuntime?.critDrought,
@@ -77,6 +78,7 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
     windCurrent: side.stacks.windCurrent,
     // 취약은 건 쪽의 기록이고, 행동을 시작할 때 한 번 줄어든 뒤에도 남아야 걸려 있는 것이다.
     enemyVuln: side.stacks.enemyVulnTurns > 1,
+    pain: (side.stacks.pain?.debt ?? 0) > 0,
     hitStreak: side.stacks.skillSecretRuntime?.hitStreak,
     critStreak: side.stacks.skillSecretRuntime?.critStreak,
     critDrought: side.stacks.skillSecretRuntime?.critDrought,

@@ -49,11 +49,12 @@ export type SecretPassiveContext = {
   grown?: Partial<Record<V2StatKey, number>>;
 };
 
-/** 후보 가운데 가장 많이 기른 능력치. 같으면 능력치 순서가 앞선 쪽이다. */
+/** 후보 가운데 가장 많이 기른 능력치. 같으면 능력치 순서가 앞선 쪽이다. 민첩은 고르지 않는다. */
 function topGrownStat(grown: Partial<Record<V2StatKey, number>>, among: readonly string[]): V2StatKey | undefined {
   let top: V2StatKey | undefined;
   for (const key of V2_STAT_KEYS) {
-    if (among.includes(key) && (top === undefined || (grown[key] ?? 0) > (grown[top] ?? 0))) top = key;
+    if (key === "dex" || !among.includes(key)) continue;
+    if (top === undefined || (grown[key] ?? 0) > (grown[top] ?? 0)) top = key;
   }
   return top;
 }

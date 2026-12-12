@@ -1,3 +1,5 @@
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { painSecret } from "./skillSecretCustom/shadow_stalkers";
 import { recordCombatDamage } from "./combatDiagnostics";
 import type { BattleState, PlayerCombat, BattleLogEntry } from "./engineState";
 import type { PvPBattleState } from "./engine-pvp";
@@ -7,7 +9,7 @@ import { resolvePvPHostileDamageSurvival, appendPvPSurvivalLogs } from "./pvpHos
 import { distributeBoostedHits } from "./hitDistribution";
 import { deferPainHits, createPain, PAIN_CORE, repayPain, type PainState, type castPainRitual } from "./darkPriest";
 type Cast = ReturnType<typeof castPainRitual> | undefined;
-export function initialPain(equipped: readonly string[], maxHp: number) { return equipped.includes(PAIN_CORE) ? { pain: createPain(maxHp) } : {}; }
+export function initialPain(equipped: readonly string[], maxHp: number, secrets?: readonly SkillSecretCombatEffect[]) { return equipped.includes(PAIN_CORE) ? { pain: createPain(maxHp, painSecret(secrets)) } : {}; }
 export function painDeferLog(amount: number, remaining: number, actor: { side?: "p1" | "p2"; turn?: "player" | "enemy" }): BattleLogEntry {
   return { kind: "info", text: `[고통 유예] ${amount} 유예 (고통 ${remaining})`, ...actor, painEvent: { kind: "defer", amount, remaining } };
 }

@@ -6,6 +6,7 @@ import { magicBarrierCombatLogEntries, resolveMagicBarrierDamage } from "./magic
 import { applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
 import { pvpSideDamageTakenReductionPct } from "./pvpDamageReduction";
 import { appendPvPSurvivalLogs, resolvePvPHostileDamageSurvival, type PvPHostileDamageSurvival } from "./pvpHostileDamage";
+import { takeBossUniqueLogs } from "./unexploredBossUniquePvpSurvival";
 import { resolveTier6UniqueEvent, type Tier6UniqueCommand, type Tier6UniqueEvent } from "./tier6UniqueEffects";
 import { effectiveTier6MagicDefense, tier6DamageAfterMultiplier, tier6MagicDamageAfterMitigation } from "./tier6UniqueMagicDamage";
 import { resolveTripleWardDamage, TRIPLE_WARD_LABELS, tripleWardStabilityReductionPct } from "./tripleWard";
@@ -111,6 +112,11 @@ export function applyTier6UniquePvpEvent(
         applied.survival,
       ).log;
       finishTargetCurrentActionGuard ||= applied.survival.berserkerTriggered;
+    }
+    const eternal = takeBossUniqueLogs(target);
+    if (eternal.texts.length) {
+      target = eternal.side;
+      log = [...log, ...eternal.texts.map((text) => ({ kind: "info" as const, text, side: targetKey }))];
     }
   }
   if (finishTargetCurrentActionGuard && target.berserker) {

@@ -1,5 +1,5 @@
 import { CRIT_PCT_CAP } from "@/adventure/data/stats";
-import { carryBossUniqueStacks } from "./unexploredBossUniquePvpSurvival";
+import { carryBossUniqueStacks, flushBossUniqueLogsPvp } from "./unexploredBossUniquePvpSurvival";
 import { canMartialCounterHit } from "./martialCounter";
 import { deferPain } from "./darkPriest";
 import { painDeferLog, settlePainPvp } from "./darkPriestAdapters";
@@ -1459,6 +1459,8 @@ function advanceTurnPvPBody(
     defKey,
     newDefender,
   );
+  // 이 타격에서 발동한 영겁은 같은 행동의 다음 타격·추가 피해보다 먼저 기록한다(건의 #944).
+  next = flushBossUniqueLogsPvp(next, defKey);
   next = finishUnexploredAttackPvP(next, atkKey, defKey, {
     ...unexploredAttack.context, hit: dmg > 0, anyCrit: critRoll,
   }, directHpDamage);

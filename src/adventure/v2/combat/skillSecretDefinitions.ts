@@ -10,6 +10,7 @@ import {
   type SkillSecretRuntime,
 } from "./skillSecretEffects";
 import { surgeSecretDefinition } from "./skillSecretCustom/crystal_artillery";
+import { ambushSecretDefinition } from "./skillSecretCustom/precision_hunters";
 import { rewriteSecretSkillDefinition } from "./skillSecretFrameDefinitions";
 
 /** 오행: 개벽 변형의 장착 요구 주문 수. */
@@ -131,6 +132,8 @@ function customSkillSecretDefinition(
           .filter((effect) => effect.kind !== "enemyDelay"),
       };
     }
+    case "v2c_ranger_ambush":
+      return ambushSecretDefinition(def, secrets);
     case "v2c_elementallord_surge": {
       const pct = skillSecretValue(secrets, "ohaeng");
       return surgeSecretDefinition(pct === undefined || !equipped ? def : ohaengDefinition(def, pct, equipped), secrets, equipped);

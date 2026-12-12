@@ -5,7 +5,8 @@ import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/d
 import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
-import { secretFlagsAfterCast, secretsWatchHeal } from "./skillSecretModifiers";
+import { sasiArrowDamage, SASI_LOG_TEXT } from "./skillSecretCustom/precision_hunters";
+import { HIT_STREAK_MAX, secretFlagsAfterCast, secretsWatchHeal, secretsWatchHitStreak } from "./skillSecretModifiers";
 
 /** 연뢰: 낙뢰 피해(한 번 시전 피해 대비 %). */
 export const YEONROE_BOLT_PCT = 30;
@@ -26,6 +27,17 @@ export function yeonroeBoltDamage(
   const chance = skillSecretValue(effects, "yeonroe");
   if (chance === undefined || combatRandom() * 100 >= chance) return 0;
   return Math.max(1, Math.round((singleSkillDamage * YEONROE_BOLT_PCT) / 100));
+}
+
+/** 시전 피해에 한 번 더 붙는 비결 타격(연뢰의 낙뢰·사시의 네 번째 화살). 없으면 damage 0. */
+export function secretExtraHit(
+  castSkillId: V2SkillId | null | undefined,
+  effects: readonly SkillSecretCombatEffect[] | undefined,
+  singleSkillDamage: number,
+): { damage: number; text: string } {
+  const bolt = yeonroeBoltDamage(castSkillId, effects, singleSkillDamage);
+  if (bolt > 0) return { damage: bolt, text: YEONROE_LOG_TEXT };
+  return { damage: sasiArrowDamage(castSkillId, effects, singleSkillDamage), text: SASI_LOG_TEXT };
 }
 
 /** 이번 스킬 치명타에 더할 치명타 피해 %. 방전(전류 × n) + 월영(회피 뒤 대기면 n). */
@@ -84,6 +96,9 @@ export function skillSecretRuntimeAfterCast(
   if (extra.cast) {
     const flags = secretFlagsAfterCast(runtime?.flags, effects, { def: extra.cast, damaged, critical });
     if (flags !== runtime?.flags) runtime = { ...runtime, flags };
+    if (secretsWatchHitStreak(effects) && extra.cast.effects.some((effect) => effect.kind === "damage")) {
+      runtime = { ...runtime, hitStreak: damaged ? Math.min(HIT_STREAK_MAX, (runtime?.hitStreak ?? 0) + 1) : 0 };
+    }
     if (extra.actions !== undefined && secretsWatchHeal(effects) && extra.cast.effects.some((effect) => effect.kind === "heal")) {
       runtime = { ...runtime, healAction: extra.actions };
     }

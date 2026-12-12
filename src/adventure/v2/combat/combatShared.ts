@@ -23,7 +23,7 @@ import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { cheolongIronWall } from "./fortressKnight";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
-import { ilseomTwoHitPct, manaRestoreCap, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretHooks";
+import { ilseomTwoHitPct, manaRestoreCap, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime, secretBleedHunt } from "./skillSecretHooks";
 import {
 BLEED_MAX_STACKS,
 DEFAULT_MAGIC_PENETRATION,
@@ -1364,7 +1364,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   const equippedPassiveMechanics = input.skills.equipped.flatMap((skillId) => {
     const equippedDef = V2_SKILLS[skillId];
     return equippedDef?.passive && equippedDef.bleedHunt
-      ? [equippedDef.bleedHunt]
+      ? [secretBleedHunt(skillId, equippedDef.bleedHunt, input.attacker.skillSecrets)]
       : [];
   });
   const activeBleedHuntMechanics = [

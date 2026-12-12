@@ -2,6 +2,7 @@
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { V2SkillDefinition, V2SkillEffect } from "@/adventure/data/v2/v2Skills";
 import { WIND_CURRENT_MAX } from "@/adventure/data/v2/windCurrent";
+import { combatRandom } from "../combatRandom";
 import { skillSecretValue } from "../skillSecretEffects";
 
 type Secrets = readonly SkillSecretCombatEffect[] | undefined;
@@ -13,7 +14,7 @@ export const PUNGAN_MIN_RELEASE = 2;
 /** 다원: 개벽 변형이 요구하는 장착 주문 수. */
 const SURGE_ELEMENT_SPELL_COUNT = 5;
 
-const chance = (pct: number | undefined): boolean => (pct ?? 0) > 0 && Math.random() < pct! / 100;
+const chance = (pct: number | undefined): boolean => (pct ?? 0) > 0 && combatRandom() * 100 < pct!;
 
 /** 기류 최대 개수. */
 export function windCurrentCap(secrets: Secrets): number {

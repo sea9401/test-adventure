@@ -26,7 +26,7 @@ import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
-import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
+import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, secretExtraHit } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -591,11 +591,11 @@ export function castV2SkillOnAttackerTurnPvPBody(
       repeatedHits.push(...singleHits);
       repeatedHitManaShieldEligible.push(...singleHitManaShieldEligible);
     }
-    const yeonroeBolt = yeonroeBoltDamage(result.castSkillId, side.player.skillSecrets, singleSkillDamage);
-    if (yeonroeBolt > 0) {
-      repeatedHits.push(yeonroeBolt);
+    const secretHit = secretExtraHit(result.castSkillId, side.player.skillSecrets, singleSkillDamage);
+    if (secretHit.damage > 0) {
+      repeatedHits.push(secretHit.damage);
       repeatedHitManaShieldEligible.push(true);
-      nextLog = appendLog(nextLog, { kind: "info", text: YEONROE_LOG_TEXT, side: who });
+      nextLog = appendLog(nextLog, { kind: "info", text: secretHit.text, side: who });
     }
     const comboResult = applyComboFinisherToHits(
       repeatedHits,

@@ -115,7 +115,9 @@ export type SecretFlag =
   | "afterPhysicalSkill"
   | "afterMagicSkill"
   | "afterHeal"
-  | "afterOwnSkill";
+  | "afterOwnSkill"
+  /** 공격 스킬이 빗나갔다. 다음에 맞을 때까지 남는다. */
+  | "afterMiss";
 
 export type SecretCondition =
   | { kind: "selfHp" | "selfMp" | "enemyHp"; op: "gte" | "lte"; pct: number }
@@ -126,6 +128,8 @@ export type SecretCondition =
   | { kind: "sanctuary" }
   /** 성력이 min 이상이다. */
   | { kind: "holyPower"; min: number }
+  /** 적에게 취약이 걸려 있다. */
+  | { kind: "enemyVuln" }
   /** 기류가 가득 찼다(농류를 끼면 2개). */
   | { kind: "windFull" }
   /** 적에게 지속 피해 취약이 걸려 있다. */
@@ -155,7 +159,7 @@ export type SecretModifier = {
   attack?: "basic" | "skill" | "physicalSkill" | "magicSkill" | "physical";
   ownSkillOnly?: boolean;
   when?: SecretCondition;
-  scale?: { by: "selfHpPct" | "selfMpPct" | "missingHpPct" | "actionsElapsed"; full: number };
+  scale?: { by: "selfHpPct" | "selfMpPct" | "missingHpPct" | "actionsElapsed" | "hitStreak"; full: number };
   factor?: number;
 };
 

@@ -6,6 +6,7 @@ import { V2_SKILLS, type V2SkillDefinition, type V2SkillEffect, type V2SkillId }
 import type { PlayerCombat } from "./engineState";
 import { manaBarrierSecretStats } from "./skillSecretCustom/mana_barrier";
 import { windCurrentAfterDodge } from "./skillSecretCustom/crystal_artillery";
+import { accuracySecretStats } from "./skillSecretCustom/precision_hunters";
 import { balancedStatsSecretStats } from "./skillSecretCustom/red_berserkers";
 import { secretFlagsAfterDodge } from "./skillSecretModifiers";
 import type { SecretFlag } from "@/adventure/data/v2/skillSecretFrames";
@@ -29,7 +30,7 @@ export function limitStrikeLowHpRatio(
  *   간파: 갑주 간파 I의 방어 감소가 마법 공격에도 걸린다(마법 방어 n% 감소).
  */
 export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
-  let next = balancedStatsSecretStats(manaBarrierSecretStats(player));
+  let next = accuracySecretStats(balancedStatsSecretStats(manaBarrierSecretStats(player)));
   const ganpa = skillSecretValue(player.skillSecrets, "ganpa");
   if (ganpa !== undefined) {
     next = { ...next, enemyMagicDefReductionPct: (next.enemyMagicDefReductionPct ?? 0) + ganpa };
@@ -88,6 +89,8 @@ export type SkillSecretRuntime = {
   bunyeongReady?: boolean;
   /** 틀 종류의 "다음 행동" 표시(skillSecretModifiers.ts). */
   flags?: readonly SecretFlag[];
+  /** 공격 스킬이 잇달아 맞은 횟수(빗나가면 0). 쓰는 비결이 있을 때만 적는다. */
+  hitStreak?: number;
   /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수("회복 스킬을 쓴 뒤 몇 행동 동안" 조건). 쓰는 비결이 있을 때만 적는다. */
   healAction?: number;
 };

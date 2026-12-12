@@ -24,7 +24,7 @@ import { recordCombatDamage } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition, V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
-import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
+import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, secretExtraHit } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
 import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, patternWindCurrent, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
@@ -719,10 +719,10 @@ export function applyPlayerV2SkillCast(
         : [singleSkillDamage];
     const repeatedHits: number[] = [];
     for (let h = 0; h < skillHitCount; h++) repeatedHits.push(...singleHits);
-    const yeonroeBolt = yeonroeBoltDamage(result.castSkillId, player.skillSecrets, singleSkillDamage);
-    if (yeonroeBolt > 0) {
-      repeatedHits.push(yeonroeBolt);
-      nextLog = appendLog(nextLog, { kind: "info", text: YEONROE_LOG_TEXT });
+    const secretHit = secretExtraHit(result.castSkillId, player.skillSecrets, singleSkillDamage);
+    if (secretHit.damage > 0) {
+      repeatedHits.push(secretHit.damage);
+      nextLog = appendLog(nextLog, { kind: "info", text: secretHit.text });
     }
     const comboResult = applyComboFinisherToHits(
       repeatedHits,

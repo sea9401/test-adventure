@@ -37,6 +37,10 @@ export type SecretContext = {
   holyPower?: number;
   /** 적에게 지속 피해 취약이 걸려 있는지. */
   enemyDotVuln?: boolean;
+  /** 적에게 취약이 걸려 있는지. */
+  enemyVuln?: boolean;
+  /** 공격 스킬이 잇달아 맞은 횟수(빗나가면 0). */
+  hitStreak?: number;
   /** 지금 기류와, 가득 찼는지(합을 낼 때 낀 비결의 기류 최대 개수로 채운다). */
   windCurrent?: number;
   windFull?: boolean;
@@ -96,6 +100,8 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
       return ctx.enemyDotVuln === true;
     case "windFull":
       return ctx.windFull === true;
+    case "enemyVuln":
+      return ctx.enemyVuln === true;
     case "since": {
       const elapsed = ctx.healAction === undefined ? -1 : ctx.actionsElapsed - ctx.healAction;
       return elapsed >= 0 && elapsed <= when.within;
@@ -116,7 +122,9 @@ function scaleRatio(mod: SecretModifier, ctx: SecretContext): number {
         ? ctx.selfMpPct
         : mod.scale.by === "missingHpPct"
           ? 100 - ctx.selfHpPct
-          : ctx.actionsElapsed;
+          : mod.scale.by === "hitStreak"
+            ? (ctx.hitStreak ?? 0)
+            : ctx.actionsElapsed;
   return Math.min(1, Math.max(0, amount / mod.scale.full));
 }
 
@@ -221,6 +229,7 @@ export function secretFlagsAfterCast(
     if (cast.critical) add("afterSkillCrit");
     add(secretAttackOfSkill(cast.def) === "magicSkill" ? "afterMagicSkill" : "afterPhysicalSkill");
   }
+  else if (cast.def.effects.some((effect) => effect.kind === "damage")) add("afterMiss");
   if (cast.def.effects.some((effect) => effect.kind === "heal")) add("afterHeal");
   if (ownSkillUsed) add("afterOwnSkill");
   return sameFlags(flags, next) ? flags : next;
@@ -235,4 +244,13 @@ function watchesHeal(when: SecretCondition | undefined): boolean {
 export function secretsWatchHeal(secrets: readonly SkillSecretCombatEffect[] | undefined): boolean {
   return (secrets ?? []).some((effect) =>
     (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => watchesHeal(mod.when)));
+}
+
+/** 응시: 잇달아 맞은 횟수의 상한. */
+export const HIT_STREAK_MAX = 3;
+
+/** 낀 비결 가운데 잇달아 맞은 횟수로 커지는 수정자가 있는지. */
+export function secretsWatchHitStreak(secrets: readonly SkillSecretCombatEffect[] | undefined): boolean {
+  return (secrets ?? []).some((effect) =>
+    (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => mod.scale?.by === "hitStreak"));
 }

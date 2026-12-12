@@ -51,6 +51,7 @@ import {
   UNEXPLORED_FINAL_BOSS,
   UNEXPLORED_FINAL_BOSS_ID,
   UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
+  finalBossSegmentIndex,
   finalBossSegmentMonster,
 } from "./unexploredFinalBoss";
 import {
@@ -1603,14 +1604,27 @@ export function coopBossForBattle(
     /** 개인 보스 위험도. 능력치 배율에 곱한다. */
     riskTier?: number;
   } = {},
-): { monster: Monster; enrageNotes: string[] } {
+): {
+  monster: Monster;
+  enrageNotes: string[];
+  /** 구간이 있는 보스(최종 우두머리)의 지금 구간(1부터). 다른 보스에는 없다. */
+  segment?: number;
+} {
+  const sharedMaxHp = options.sharedMaxHp ?? kind.sharedMaxHp;
+  // 구간이 있는 보스는 남은 세션 체력으로 구간을 골라 그 보스의 수치와 스킬을 빌린다.
+  const segmentIndex = kind.segments
+    ? finalBossSegmentIndex(currentHp, sharedMaxHp)
+    : null;
   // 협동 보스는 sharedMaxHp + anchorDepth 로 난이도를 독립 튜닝 → 솔로 엔드게임 완화(softenEndgame)
   //   는 적용하지 않는다(앵커 24·42 가 완화 임계 위라 보스 atk 가 의도치 않게 약화되는 것 방지).
-  const scaled = scaleMonsterForFloor(kind.base, kind.anchorDepth, false);
+  const scaled = scaleMonsterForFloor(
+    segmentIndex === null ? kind.base : finalBossSegmentMonster(segmentIndex),
+    kind.anchorDepth,
+    false,
+  );
   const statMultiplier = kind.rewardMode === "unexplored_personal"
     ? UNEXPLORED_BOSS_STAT_MULTIPLIER * riskStatMultiplier(options.riskTier ?? 0)
     : 1;
-  const sharedMaxHp = options.sharedMaxHp ?? kind.sharedMaxHp;
   const hp = Math.max(1, Math.min(Math.floor(currentHp), sharedMaxHp));
   const frac = hp / sharedMaxHp;
   let atk = Math.round(scaled.atk * statMultiplier);
@@ -1697,7 +1711,9 @@ export function coopBossForBattle(
       ),
     ),
   };
-  return { monster, enrageNotes };
+  return segmentIndex === null
+    ? { monster, enrageNotes }
+    : { monster, enrageNotes, segment: segmentIndex + 1 };
 }
 
 // === 발악 단계 라이브 상태 (전투 체감 — UI 배지/예고) ===================

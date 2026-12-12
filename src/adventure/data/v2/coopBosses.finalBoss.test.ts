@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { COOP_BOSSES, coopBossForBattle, coopBossSessionMaxHp } from "./coopBosses";
+import { UNEXPLORED_BOSSES } from "./unexploredBosses";
+import { UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER } from "./unexploredFinalBoss";
+
+const KING = COOP_BOSSES.unreached_king;
+const MAX = KING.sharedMaxHp;
+
+describe("미답의 왕 구간 전투", () => {
+  it("구간마다 그 보스의 전투 몬스터와 같은 수치·스킬로 싸운다", () => {
+    UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER.forEach((bossId, index) => {
+      // 구간 한가운데의 체력.
+      const hp = Math.round(MAX * (1 - (index + 0.5) / 6));
+      const king = coopBossForBattle(KING, hp);
+      const source = coopBossForBattle(COOP_BOSSES[bossId], COOP_BOSSES[bossId].sharedMaxHp);
+      expect(king.segment).toBe(index + 1);
+      expect(king.monster.name).toBe("미답의 왕");
+      expect(king.monster.hp).toBe(hp);
+      for (const key of ["atk", "def", "magicDef", "spd", "accuracy", "evasionPct", "magicPenetration", "skill", "v2Skills", "tags"] as const) {
+        expect(king.monster[key], `${bossId}.${key}`).toEqual(source.monster[key]);
+      }
+      expect(king.monster.image).toBe(UNEXPLORED_BOSSES[bossId].monster.image);
+      expect(king.enrageNotes).toEqual([]);
+    });
+  });
+
+  it("체력이 구간 경계를 넘으면 수치가 바뀐다", () => {
+    const first = coopBossForBattle(KING, MAX);
+    const justBefore = coopBossForBattle(KING, MAX - MAX / 6 + 1);
+    const second = coopBossForBattle(KING, MAX - MAX / 6);
+    expect(first.segment).toBe(1);
+    expect(justBefore.segment).toBe(1);
+    expect(second.segment).toBe(2);
+    expect(second.monster.atk).not.toBe(first.monster.atk);
+    expect(coopBossForBattle(KING, 1).segment).toBe(6);
+  });
+
+  it("위험도로 커진 세션은 그 세션의 최대 체력으로 구간을 나누고 능력치 배율도 받는다", () => {
+    const sessionMax = coopBossSessionMaxHp(KING, 4);
+    expect(sessionMax).toBe(MAX * 3);
+    const options = { sharedMaxHp: sessionMax, riskTier: 4 };
+    expect(coopBossForBattle(KING, sessionMax, options).segment).toBe(1);
+    // 위험도 0의 최대 체력이면 이미 넷째 구간을 지난 것이 아니라, 커진 세션 기준으로 다섯째 구간이다.
+    expect(coopBossForBattle(KING, MAX, options).segment).toBe(5);
+    const plain = coopBossForBattle(KING, MAX / 12);
+    const risky = coopBossForBattle(KING, sessionMax / 12, options);
+    expect(risky.segment).toBe(plain.segment);
+    expect(risky.monster.atk).toBeGreaterThan(plain.monster.atk);
+  });
+
+  it("MP 풀은 구간이 바뀌어도 세션 값을 이어 쓴다", () => {
+    const fortress = coopBossForBattle(KING, Math.round(MAX * (1 - 3.5 / 6)), { bossMp: 40 });
+    expect(fortress.segment).toBe(4);
+    expect(fortress.monster.v2MaxMp).toBe(40);
+  });
+
+  it("여섯 보스와 협동 보스는 구간이 없고 결과가 그대로다", () => {
+    for (const id of ["tracking_weapon", "immortal_berserker", "mountain_chief", "void_priest"] as const) {
+      const result = coopBossForBattle(COOP_BOSSES[id], Math.round(COOP_BOSSES[id].sharedMaxHp / 2));
+      expect(result).not.toHaveProperty("segment");
+      expect(Object.keys(result).sort()).toEqual(["enrageNotes", "monster"]);
+      expect(result.monster.name).toBe(COOP_BOSSES[id].name);
+    }
+  });
+});

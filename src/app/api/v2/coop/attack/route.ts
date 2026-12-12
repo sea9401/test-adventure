@@ -1,3 +1,4 @@
+import { finalBossSegmentSourceName } from "@/adventure/data/v2/unexploredFinalBoss";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -288,7 +289,7 @@ export async function POST(req: Request) {
     // 스냅샷 잔여분은 아래 GREATEST + min(s.hp) 클램프가 흡수).
     // 전역 잔여 HP 기준으로 발악 스테이지를 굽되, 전투 maxHp 는 공유 최대 HP로 유지한다.
     // 그래야 처형/HP비율 스킬이 "남은 HP를 최대 HP로 오인"하지 않는다.
-    const { monster: bossMonsterForCurrentHp, enrageNotes } = coopBossForBattle(
+    const { monster: bossMonsterForCurrentHp, enrageNotes, segment } = coopBossForBattle(
       kind,
       sessionPeek.hp,
       {
@@ -328,8 +329,16 @@ export async function POST(req: Request) {
       isBoss: true, // %HP 효과 감산 + breaker 보너스.
       maxHpDamageMult: COOP_BOSS_MAX_HP_DAMAGE_MULT,
       // 발악 상태 안내 — 전투 로그 첫머리(현재 전역 HP 기준 적용 중인 스테이지).
-      ...(enrageNotes.length > 0
-        ? { openingNote: enrageNotes.join(" ") }
+      // 구간 보스(미답의 왕)는 지금 구간과 그 모습을 먼저 알린다.
+      ...(segment || enrageNotes.length > 0
+        ? {
+            openingNote: [
+              ...(segment
+                ? [`구간 ${segment}/${kind.segments?.length ?? segment}: ${finalBossSegmentSourceName(segment - 1)}의 모습.`]
+                : []),
+              ...enrageNotes,
+            ].join(" "),
+          }
         : {}),
       // 라이브 ATB는 공통 3,000틱 제한이 먼저 끝낸다. maxTurns는 같은 수치의 안전 가드로만
       // 남겨 20행동 조기 종료 없이 생존·지속형 빌드도 전투 시간 전체를 활용하게 한다.

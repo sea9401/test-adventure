@@ -517,6 +517,8 @@ describe("coopBosses 카탈로그", () => {
   it("전투 몬스터 — 전역 잔여 HP 시작·이름/이미지/스킬/상태이상 보존", () => {
     for (const id of COOP_BOSS_KIND_IDS) {
       const b = COOP_BOSSES[id];
+      // 미답의 왕은 구간마다 다른 보스의 그림과 MP를 빌린다(coopBosses.finalBoss.test.ts).
+      if (b.segments) continue;
       // 풀피 — 발악 없음.
       const full = coopBossForBattle(b, b.sharedMaxHp);
       expect(full.monster.hp).toBe(b.sharedMaxHp);

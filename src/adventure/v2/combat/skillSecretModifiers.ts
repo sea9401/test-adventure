@@ -44,6 +44,8 @@ export type SecretContext = {
   pain?: boolean;
   /** 내게 지속 피해가 걸려 있는지. */
   selfDot?: boolean;
+  /** 적에게 내가 건 약화가 남아 있는지. */
+  enemyDebuffed?: boolean;
   /** 공격 스킬이 이어질 때 세는 횟수(SecretStreak). */
   hitStreak?: number;
   critStreak?: number;
@@ -115,6 +117,8 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
       return ctx.pain === true;
     case "selfDot":
       return ctx.selfDot === true;
+    case "enemyDebuffed":
+      return ctx.enemyDebuffed === true;
     case "since": {
       const marked = when.mark === "heal" ? ctx.healAction : ctx.freezeAction;
       const elapsed = marked === undefined ? -1 : ctx.actionsElapsed - marked;

@@ -138,6 +138,8 @@ export type SecretCondition =
   | { kind: "sanctuary" }
   /** 성력이 min 이상이다. */
   | { kind: "holyPower"; min: number }
+  /** 적에게 내가 건 약화가 남아 있다. */
+  | { kind: "enemyDebuffed" }
   /** 내게 지속 피해가 걸려 있다. */
   | { kind: "selfDot" }
   /** 고통(검은 축복의 유예된 피해)이 쌓여 있다. */

@@ -51,6 +51,29 @@
 | `src/lib/server/skillSecretDrops.ts`, `skillSecretActions.ts`, `src/app/api/v2/skill-secrets/route.ts` (수정) | 서버 |
 | `src/adventure/v2/skillSecrets/*`, `V2SkillSecretsView.tsx`, `V2UnexploredTreeView.tsx` (수정·분리) | 화면 |
 
+## 구현하며 달라진 점 (2026-12-12)
+
+Task 1~6을 구현하면서 아래를 계획과 다르게 했다. 뒤 Task는 이 절을 따른다.
+
+- **틀은 "이름 + 부품"이다.** 틀 이름은 설명용 분류이고 처리는 부품(패시브 연산·효과 연산·수정자)이 정한다.
+  부품이 없으면 전용 함수가 처리한다. 부품과 전용 처리를 함께 쓰는 종류도 있다(만전·패도).
+- **중첩 바꾸기는 공통 부품이 없다.** 무리 Task에서 전용으로 만든다.
+- **지속 피해 수정자는 종류를 가리지 않는다.** 독·화상별 증가는 패시브 수치로 올린다.
+- **치명타 확률·치명타 피해 수정자는 스킬 치명타에만 걸린다.**
+- **패시브 연산에 move가 있다.** 방어력 증가는 합계 30%를 넘으면 초과분이 0.4배로 줄어든다. 그래서
+  "마법 방어력을 올리지 않고"는 빼는 방식이 아니라 물리 방어력에만 걸리는 몫(`physicalDefPct`)으로
+  옮기는 방식으로 만든다. 최대 체력·방어력처럼 감쇠가 있는 수치를 다룰 때 같은 점을 확인한다.
+- **수정자 조건에 표시(flag)와 사망 극복(deathDefy)이 있다.** "다음 행동"은 표시를 쓰고, 표시는 직접 피해를
+  준 다음 스킬이 쓴다.
+- **피격 반응은 `resolveFortressReaction`이 맞는 쪽의 비결을 받는다.** 직접 공격을 받을 때 생기는 보호막과
+  추가 발동은 이 결과의 `secretShieldGain`으로 네 호출 지점(PvE 셋, PvP 하나)에 반영된다. 뒤 무리의
+  "직접 공격을 받을 때" 종류도 여기에 넣는다.
+- **전 종류 공통 검사**는 `src/adventure/v2/combat/skillSecretKindParts.test.ts`에 있다(부품이 대상 스킬
+  정의와 맞는지, 넣지 않는 효과, 수치 자리 오타, 전용 처리 유무, 문장과 범위). 무리 시험은 전용 종류만 다룬다.
+- **채널별 엔진 시험**은 `skillSecretModifiers.channels.test.ts`, 표시 시험은 `skillSecretFlags.test.ts`다.
+- 문장을 고친 종류(철갑 군단): 천갑·편수·견수·호위·분기·철골·헌신·항심·완충·패도·패기. 종류표 페이지를
+  다시 올릴 때 함께 바꾼다.
+
 ---
 
 ### Task 1: 대상과 종류 데이터 구조
@@ -69,16 +92,16 @@
   - `SkillSecretCombatEffect`에 `skillId: V2SkillId`(실제로 걸린 스킬)를 더한다.
   - `SkillSecretLoadoutError`의 `"same_skill"`은 `"same_target"`으로 바꾼다.
 
-- [ ] **Step 1: 실패하는 시험을 쓴다** (`skillSecretTargets.test.ts`)
+- [x] **Step 1: 실패하는 시험을 쓴다** (`skillSecretTargets.test.ts`)
   - 기존 36종이 대상 36개에 하나씩 매달려 있고 종류 ID 36개가 지금과 같다(`SKILL_SECRET_KIND_IDS`의 앞 36개).
   - `skillSecretTargetOfSkill("v2c_veteran_armorinsight")`의 `skillIds`에 갑주 간파 I·II·III이 모두 있다.
   - 한 스킬이 두 대상에 들어가지 않는다. 대상의 모든 `skillIds`가 `V2_SKILLS`에 있다.
   - Review Focus 1: 근력 I·III을 장착하면 `activeSkillSecretTargetSkill`이 III을 돌려준다.
   - 같은 대상의 전환형과 강화형을 함께 끼면 `"same_target"`.
-- [ ] **Step 2:** `npx vitest run src/adventure/data/v2/skillSecretTargets.test.ts` → 모듈 없음으로 실패.
-- [ ] **Step 3: 구현.** 기존 36종 정의를 `skillSecretKinds/legacy.ts`로 옮기고 `frame: { frame: "custom" }`, `type`(설계 6절 표의 자리)을 붙인다. 계열로 넓어진 간파·흉음·잠영은 문장의 스킬 이름을 계열 이름으로 바꾼다. `SkillSecretKindId`는 리터럴 유니온에서 `string` 브랜드로 바꾸고 `isSkillSecretKindId`가 지킨다.
-- [ ] **Step 4:** 위 시험과 기존 `skillSecrets.test.ts`, `skillSecretLoadout.test.ts`, `skillSecrets.*.test.ts` 12개, `derivePlayerCombatV2.skillSecrets.test.ts`가 통과한다. `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit` 통과.
-- [ ] **Step 5:** 커밋 `refactor: 비결 종류를 대상·틀 구조로 옮김`.
+- [x] **Step 2:** `npx vitest run src/adventure/data/v2/skillSecretTargets.test.ts` → 모듈 없음으로 실패.
+- [x] **Step 3: 구현.** 기존 36종 정의를 `skillSecretKinds/legacy.ts`로 옮기고 `frame: { frame: "custom" }`, `type`(설계 6절 표의 자리)을 붙인다. 계열로 넓어진 간파·흉음·잠영은 문장의 스킬 이름을 계열 이름으로 바꾼다. `SkillSecretKindId`는 리터럴 유니온에서 `string` 브랜드로 바꾸고 `isSkillSecretKindId`가 지킨다.
+- [x] **Step 4:** 위 시험과 기존 `skillSecrets.test.ts`, `skillSecretLoadout.test.ts`, `skillSecrets.*.test.ts` 12개, `derivePlayerCombatV2.skillSecrets.test.ts`가 통과한다. `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit` 통과.
+- [x] **Step 5:** 커밋 `refactor: 비결 종류를 대상·틀 구조로 옮김`.
 
 ### Task 2: 정의 틀 — 패시브 고치기
 
@@ -95,16 +118,16 @@
   - `aggregateEquippedPassives(equipped, jobId?, rewrite?: (skillId, passive) => passive)` — 셋째 인자가 없으면 지금과 같다.
 - Consumes: Task 1의 `SkillSecretCombatEffect.skillId`.
 
-- [ ] **Step 1: 실패하는 시험.** 시험용 종류를 직접 만들어 넣는다(종류표에 의존하지 않는다).
+- [x] **Step 1: 실패하는 시험.** 시험용 종류를 직접 만들어 넣는다(종류표에 의존하지 않는다).
   - `trade`: 기사도(`statPct.str 10`, `defPct 10`)에 `[drop defPct, set statPct.str]`, n=14 → `{ statPct: { str: 14 } }`, `defPct` 없음.
   - `split`: 근력에 `[scale statPct.str 50, add physicalSkillDamagePct]`, n=4 → 힘 증가가 절반, 물리 스킬 피해 +4.
   - Review Focus 2: 방벽과 기사도를 함께 장착하고 방벽에만 `drop defPct`를 걸면 집계 `defPct`가 기사도 몫 10으로 남는다.
   - 걸리는 비결이 없으면 `rewriteSecretPassive`가 받은 객체를 그대로(`toBe`) 돌려준다.
   - 없는 키를 `drop`하는 연산은 종류표 시험에서 걸러지므로 여기서는 무시한다.
-- [ ] **Step 2:** 실행 → 실패.
-- [ ] **Step 3: 구현.** 패시브 객체를 얕게 복사해 경로별로 고친다. `derivePlayerCombatV2FromSaves.ts`가 `activeSkillSecretEffects` 결과로 `rewrite`를 만들어 `aggregateEquippedPassives`에 넘긴다. 엔진 안의 `aggregateEquippedPassives` 호출 넷(`tripleWardRank`만 읽음)은 그대로 둔다.
-- [ ] **Step 4:** 시험 통과, `derivePlayerCombatV2.skillSecrets.test.ts` 통과.
-- [ ] **Step 5:** 커밋 `feat: 비결 정의 틀(패시브)`.
+- [x] **Step 2:** 실행 → 실패.
+- [x] **Step 3: 구현.** 패시브 객체를 얕게 복사해 경로별로 고친다. `derivePlayerCombatV2FromSaves.ts`가 `activeSkillSecretEffects` 결과로 `rewrite`를 만들어 `aggregateEquippedPassives`에 넘긴다. 엔진 안의 `aggregateEquippedPassives` 호출 넷(`tripleWardRank`만 읽음)은 그대로 둔다.
+- [x] **Step 4:** 시험 통과, `derivePlayerCombatV2.skillSecrets.test.ts` 통과.
+- [x] **Step 5:** 커밋 `feat: 비결 정의 틀(패시브)`.
 
 ### Task 3: 정의 틀 — 액티브 효과 고치기와 중첩 바꾸기
 
@@ -119,12 +142,12 @@
   - `rewriteSecretSkillDefinition(def: V2SkillDefinition, secrets): V2SkillDefinition` — `skillSecretDefinition`이 전용 분기에 안 걸린 스킬에 부른다.
 - 중첩 상한은 엔진이 스킬마다 다르게 읽는다. `stacks` 틀이 닿는 여섯 종류(심흉, 응역, 농류, 혈취, 조준 응시, 치명타 예감)의 상한 읽는 자리를 이 Task에서 찾아 `secretMaxStacks(secrets, kindId, 기본값)` 하나로 통일한다.
 
-- [ ] **Step 1: 실패하는 시험.**
+- [x] **Step 1: 실패하는 시험.**
   - 지각진 사본에 `[remove enemyDelay, setField shield pctMaxHp]`, n=9 → 지연 효과 없음, 보호막 9. (기존 암벽과 같은 결과가 나오는지로 틀을 검증한다.)
   - `damagePct`: 직접 피해 효과에 `damagePct: n`이 붙는다.
   - `stacks`: `secretMaxStacks`가 비결이 있으면 틀의 상한, 없으면 기본값.
-- [ ] **Step 2~4:** 실패 확인 → 구현 → 통과. 기존 12개 무리 시험 통과.
-- [ ] **Step 5:** 커밋 `feat: 비결 정의 틀(액티브·중첩)`.
+- [x] **Step 2~4:** 실패 확인 → 구현 → 통과. 기존 12개 무리 시험 통과.
+- [x] **Step 5:** 커밋 `feat: 비결 정의 틀(액티브·중첩)`.
 
 ### Task 4: 판정 틀 — 수정자(조건부 증가, 범위 넓히기, 피해 대응, 전투 흐름)
 
@@ -146,13 +169,13 @@
   - `critDmgPct`: 기존 `skillSecretCritDmgPct` 줄. `critPct`·`accuracyPct`·`penetrationPct`: 해당 판정 직전.
   - `damageTakenReductionPct`: 적 공격 피해를 확정하는 자리(패시브 받는 피해 감소를 곱하는 줄 옆).
 
-- [ ] **Step 1: 실패하는 시험(순수).** 조건 종류마다 참·거짓 한 쌍, `scaleBy`의 상한, 범위(`ownSkillOnly`, 물리/마법), 비결이 없으면 0.
-- [ ] **Step 2: 실패하는 시험(엔진).** 고정 시드 전투 두 판을 비교한다.
+- [x] **Step 1: 실패하는 시험(순수).** 조건 종류마다 참·거짓 한 쌍, `scaleBy`의 상한, 범위(`ownSkillOnly`, 물리/마법), 비결이 없으면 0.
+- [x] **Step 2: 실패하는 시험(엔진).** 고정 시드 전투 두 판을 비교한다.
   - Review Focus 3: `selfHp gte 50` 조건의 `damagePct` 종류를 끼고, 체력이 50% 아래로 내려간 뒤의 타격에는 보너스가 없다(전투 기록의 피해로 확인). PvE와 PvP 각각.
   - `damageTakenReductionPct` + `selfHp lte 50`: 체력이 낮을 때 받는 피해가 준다.
   - 비결이 없을 때 전투 기록이 이 Task 전과 같다(스냅숏 비교).
-- [ ] **Step 3~4:** 구현 → 통과. 기존 12개 무리 시험 통과.
-- [ ] **Step 5:** 커밋 `feat: 비결 판정 틀(수정자)`.
+- [x] **Step 3~4:** 구현 → 통과. 기존 12개 무리 시험 통과.
+- [x] **Step 5:** 커밋 `feat: 비결 판정 틀(수정자)`.
 
 ### Task 5: 판정 틀 — 사건(다음 행동, 추가 발동, 한 번 더, 보호막 바꾸기, MP 환류)
 
@@ -171,13 +194,13 @@
   - `secretMpRefund(secrets, ctx): number`
   - `secretExtraProc(secrets, kindId, rng): boolean` — 추가 발동 일곱 종류는 발동 자리가 스킬마다 달라, 자리는 Task 6~17의 무리 작업에서 잇고 여기서는 확률 판정만 둔다.
 
-- [ ] **Step 1: 실패하는 시험.**
+- [x] **Step 1: 실패하는 시험.**
   - Review Focus 4: `afterDodge` 표시가 (가) 빗나간 공격으로는 남고, (나) 적중한 직접 피해 스킬로 소모되고, (다) 회복 스킬로는 남고, (라) 새 전투에서는 없다.
   - `replaceHeal`: 회복이 0이 되고 보호막이 n%만큼 생긴다. `overflow`: 넘친 회복의 n%만 보호막이 된다. 회복량 자체는 늘지 않는다.
   - `again`: 전투당 한 번 스킬의 두 번째 사용이 n% 위력이다(기존 `onceSkillSecondUseValue`를 틀로 일반화).
   - `refund`: 돌려받는 MP가 최대 MP를 넘기지 않는다.
-- [ ] **Step 2~4:** 실패 확인 → 구현(PvE·PvP 양쪽 연결) → 통과.
-- [ ] **Step 5:** 커밋 `feat: 비결 판정 틀(사건)`.
+- [x] **Step 2~4:** 실패 확인 → 구현(PvE·PvP 양쪽 연결) → 통과.
+- [x] **Step 5:** 커밋 `feat: 비결 판정 틀(사건)`.
 
 ### Task 6~17: 무리별 종류 채우기 (무리 하나가 Task 하나)
 
@@ -194,13 +217,13 @@
 
 **무리마다 같은 절차:**
 
-- [ ] **Step 1: 실패하는 시험.** 표로 돌리는 시험 하나와 전용 종류마다 시험 하나.
+- [x] **Step 1: 실패하는 시험.** 표로 돌리는 시험 하나와 전용 종류마다 시험 하나.
   - 표 시험: 그 무리의 틀 종류 전부에 대해 (가) 건드리는 패시브 키·효과 종류가 대상 스킬 정의에 실제로 있고, (나) 극의 최댓값으로 끼웠을 때 패시브 집계·스킬 정의·수정자 합 가운데 하나가 끼기 전과 다르고, (다) 대상 스킬을 빼면 같다.
   - 전용 시험: 규칙 문장이 말하는 변화 하나를 고정 시드 전투나 순수 함수로 확인한다. PvE와 PvP 각각.
-- [ ] **Step 2:** 실행 → 실패.
-- [ ] **Step 3: 구현.** 설계 6절의 문장을 그대로 옮긴다. 아래 "문장을 고치는 규칙"에 걸리면 문장을 고치고, 고친 줄을 설계 6절 표에도 반영한다.
-- [ ] **Step 4:** 그 무리 시험과 `skillSecretTargets.test.ts`(이름·ID 겹침, 대상마다 전환형 하나·강화형 하나) 통과.
-- [ ] **Step 5:** 커밋 `feat: <무리 이름> 비결 <n>종`.
+- [x] **Step 2:** 실행 → 실패.
+- [x] **Step 3: 구현.** 설계 6절의 문장을 그대로 옮긴다. 아래 "문장을 고치는 규칙"에 걸리면 문장을 고치고, 고친 줄을 설계 6절 표에도 반영한다.
+- [x] **Step 4:** 그 무리 시험과 `skillSecretTargets.test.ts`(이름·ID 겹침, 대상마다 전환형 하나·강화형 하나) 통과.
+- [x] **Step 5:** 커밋 `feat: <무리 이름> 비결 <n>종`.
 
 **문장을 고치는 규칙 (설계 6절 초안 → 구현):**
 

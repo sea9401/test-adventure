@@ -7,17 +7,15 @@ import {
   UNEXPLORED_BOSSES,
   UNEXPLORED_BOSS_IDS,
   UNEXPLORED_BOSS_SHARED_MAX_HP,
+  UNEXPLORED_SUMMON_STONE_MATERIALS,
   type UnexploredBossId,
 } from "./unexploredBosses";
 import { UNEXPLORED_BOSS_RISK_MAX, UNEXPLORED_BOSS_RISK_REWARD_CAP } from "./unexploredBossRisk";
 
 export const UNEXPLORED_FINAL_BOSS_ID = "unreached_king";
 
-export const UNEXPLORED_FINAL_BOSS_SUMMON_STONE = {
-  id: "v2_unexplored_unreached_king_summon_stone",
-  name: "미답의 왕 소환석",
-  description: "여섯 우두머리의 핵을 결속한 거래 가능한 개인 보스 소환석. 여섯 우두머리를 모두 처치한 모험가만 쓸 수 있다.",
-} as const;
+export const UNEXPLORED_FINAL_BOSS_SUMMON_STONE =
+  UNEXPLORED_SUMMON_STONE_MATERIALS.v2_unexplored_unreached_king_summon_stone;
 
 export const UNEXPLORED_FINAL_BOSS = {
   id: UNEXPLORED_FINAL_BOSS_ID,

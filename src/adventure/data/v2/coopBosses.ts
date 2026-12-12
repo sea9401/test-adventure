@@ -48,6 +48,12 @@ import {
 } from "./unexploredBosses";
 import { UNEXPLORED_POOL_BY_ID } from "./unexploredMonsterPools";
 import {
+  UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
+  finalBossSegmentMonster,
+} from "./unexploredFinalBoss";
+import {
   parseBossRiskTier,
   riskHpMultiplier,
   riskStatMultiplier,
@@ -396,10 +402,14 @@ export type CoopBossKindId =
   | "lake_sovereign"
   | "lake_sovereign_hard"
   | "void_priest"
-  | UnexploredBossId;
+  | UnexploredBossId
+  | typeof UNEXPLORED_FINAL_BOSS_ID;
+
+/** 미개척지 개인 보스 ID: 여섯 보스와 최종 우두머리. */
+export type PersonalCoopBossKindId = UnexploredBossId | typeof UNEXPLORED_FINAL_BOSS_ID;
 
 /** 기존 협동 기여 티어·협동 주화 보상을 사용하는 공개 보스 ID. */
-export type StandardCoopBossKindId = Exclude<CoopBossKindId, UnexploredBossId>;
+export type StandardCoopBossKindId = Exclude<CoopBossKindId, PersonalCoopBossKindId>;
 
 // 발악 스테이지 — 전역 공유 HP 비율이 hpFraction 이하면 적용(누적). 시뮬이 공격 단위
 // stateless 라 페이즈를 "현재 상태"로 미리 구워 넣는다 — 토벌이 진행될수록 모두에게
@@ -470,6 +480,11 @@ export type CoopBossKind = {
   conditionalEnrage?: CoopConditionalEnrage;
   /** 보스 특성 표시 문구(상세/소환 정보 카드) — 스킬·상태이상·발악 요약. */
   traits: string[];
+  /**
+   * 세션 체력을 같은 크기의 구간으로 나누고 구간마다 이 보스들의 수치와 스킬을 빌린다(최종 우두머리).
+   * 있으면 전투 몬스터를 base 대신 구간의 보스에서 만든다.
+   */
+  segments?: readonly UnexploredBossId[];
 };
 
 export type CoopMechanicState = {
@@ -1183,6 +1198,35 @@ function unexploredPersonalBossKind<K extends UnexploredBossId>(
   };
 }
 
+// 최종 우두머리. 여섯 보스 표에 없으므로 따로 등록한다. 그림은 오기 전까지 비워 둔다.
+const UNEXPLORED_FINAL_COOP_BOSS: CoopBossKind & {
+  id: typeof UNEXPLORED_FINAL_BOSS_ID;
+  rewardMode: "unexplored_personal";
+} = {
+  id: UNEXPLORED_FINAL_BOSS_ID,
+  rewardMode: "unexplored_personal",
+  visibilityLocked: true,
+  summonMaterialId: UNEXPLORED_FINAL_BOSS.summonMaterialId,
+  name: UNEXPLORED_FINAL_BOSS.name,
+  desc: "여섯 우두머리의 핵이 결속되어 나타난 마지막 개인 우두머리.",
+  scrollCost: 0,
+  sharedMaxHp: UNEXPLORED_FINAL_BOSS.sharedMaxHp,
+  anchorDepth: UNEXPLORED_FINAL_BOSS.anchorDepth,
+  base: {
+    ...finalBossSegmentMonster(0),
+    image: undefined,
+    // MP 풀은 세션에 이어지므로 구간 가운데 가장 큰 값을 기준으로 잡는다.
+    v2MaxMp: Math.max(
+      ...UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER.map((_, index) => finalBossSegmentMonster(index).v2MaxMp ?? 0),
+    ),
+  },
+  uniqueIds: [],
+  titleId: UNEXPLORED_FINAL_BOSS.titleId,
+  enrageStages: [],
+  traits: [...UNEXPLORED_FINAL_BOSS.traits],
+  segments: UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
+};
+
 const UNEXPLORED_COOP_BOSSES = Object.fromEntries(
   UNEXPLORED_BOSS_IDS.map((bossId) => [
     bossId,
@@ -1502,6 +1546,7 @@ export const COOP_BOSSES: Record<CoopBossKindId, CoopBossKind> = {
     ],
   },
   ...UNEXPLORED_COOP_BOSSES,
+  [UNEXPLORED_FINAL_BOSS_ID]: UNEXPLORED_FINAL_COOP_BOSS,
 };
 
 export const COOP_BOSS_KIND_IDS = Object.keys(

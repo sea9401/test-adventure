@@ -738,6 +738,13 @@ export const TITLES: Record<TitleId, Title> = {
     condition: "미개척지 개인 보스 불멸의 광전왕 최초 처치",
     category: "battle",
   },
+  v2_unexplored_unreached_king: {
+    id: "v2_unexplored_unreached_king",
+    name: "미답을 밟은 자",
+    description: "여섯 우두머리의 모습을 차례로 꺾고 아무도 닿지 못한 곳의 왕을 쓰러뜨린 자.",
+    condition: "미개척지 최종 우두머리 미답의 왕 최초 처치",
+    category: "battle",
+  },
   // ── 5막 잔영 처치 칭호 3종 + 셋 모두 처치 시 컬렉션 칭호 ────────────────────
   starlit_giant_breaker: {
     id: "starlit_giant_breaker",

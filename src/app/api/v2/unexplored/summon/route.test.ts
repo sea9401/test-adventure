@@ -185,3 +185,56 @@ describe("POST /api/v2/unexplored/summon — 위험도", () => {
     expect(mocks.createCoopBossSession).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/v2/unexplored/summon: 미답의 왕", () => {
+  const STONE = "v2_unexplored_unreached_king_summon_stone";
+  const SIX = ["tracking_weapon", "toxic_blood_lord", "glacial_colossus", "invincible_fortress", "skyward_crystal_eye", "immortal_berserker"].map((id) => `defeat_${id}`);
+  const withProgress = (unexplored: Record<string, unknown>, stones = 2) => {
+    mocks.character = { level: 100, materials: { [STONE]: stones }, unexplored: { selectedNodeIds: [], ...unexplored } };
+  };
+
+  it("다섯 보스만 잡은 계정은 403이고 소환석을 쓰지 않는다", async () => {
+    withProgress({ achievementIds: SIX.slice(0, 5) });
+    const response = await POST(request({ bossId: "unreached_king" }));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ ok: false, error: "final_boss_locked", defeated: 5 });
+    expect(mocks.createCoopBossSession).not.toHaveBeenCalled();
+    expect(mocks.upsertSave).not.toHaveBeenCalled();
+  });
+
+  it("여섯을 모두 잡은 계정은 소환자 전용 세션을 만들고 소환석이 1 줄어든다", async () => {
+    withProgress({ achievementIds: SIX });
+    const response = await POST(request({ bossId: "unreached_king" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, bossId: "unreached_king", riskTier: 0, summonStonesLeft: 1 });
+    expect(mocks.createCoopBossSession.mock.calls[0][1]).toMatchObject({ kindId: "unreached_king", visibility: "summoner_only", riskTier: 0 });
+    expect(mocks.upsertSave).toHaveBeenCalledWith(expect.anything(), "summoner-1", "character.v2", expect.objectContaining({ materials: { [STONE]: 1 } }));
+  });
+
+  it("처치 전에는 위험도 1을 고를 수 없고, 처치한 위험도 다음 단계까지 열린다", async () => {
+    withProgress({ achievementIds: SIX });
+    const locked = await POST(request({ bossId: "unreached_king", riskTier: 1 }));
+    expect(locked.status).toBe(409);
+    expect(await locked.json()).toMatchObject({ error: "risk_tier_locked", maxRiskTier: 0 });
+    expect(mocks.upsertSave).not.toHaveBeenCalled();
+
+    withProgress({ achievementIds: SIX, finalBoss: { defeated: true, bestRisk: 2, fruitPity: 0 } });
+    expect((await POST(request({ bossId: "unreached_king", riskTier: 4 }))).status).toBe(409);
+    const response = await POST(request({ bossId: "unreached_king", riskTier: 3 }));
+    expect(response.status).toBe(200);
+    expect(mocks.createCoopBossSession.mock.calls[0][1]).toMatchObject({ kindId: "unreached_king", riskTier: 3 });
+  });
+
+  it("여섯 보스의 위험도 기록은 미답의 왕 위험도를 열지 않는다", async () => {
+    withProgress({ achievementIds: SIX, bossRisk: { tracking_weapon: 9, immortal_berserker: 9 } });
+    expect((await POST(request({ bossId: "unreached_king", riskTier: 1 }))).status).toBe(409);
+  });
+
+  it("소환석이 없으면 조건을 채워도 409다", async () => {
+    withProgress({ achievementIds: SIX }, 0);
+    const response = await POST(request({ bossId: "unreached_king" }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "not_enough_summon_stones" });
+  });
+});
+

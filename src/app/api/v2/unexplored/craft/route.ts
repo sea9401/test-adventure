@@ -7,7 +7,12 @@ import { db } from "@/db";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
 import {
+  UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_STONE_COST,
+} from "@/adventure/data/v2/unexploredFinalBoss";
+import {
   applyUnexploredBossCraft,
+  applyUnexploredFinalBossCraft,
   type UnexploredBossCraftCharacter,
 } from "@/lib/server/unexploredBossCraft";
 import {
@@ -29,7 +34,10 @@ export async function POST(req: Request) {
     string,
     unknown
   > | null;
-  const bossId = parseUnexploredBossId(body?.bossId);
+  const bossId =
+    body?.bossId === UNEXPLORED_FINAL_BOSS_ID
+      ? UNEXPLORED_FINAL_BOSS_ID
+      : parseUnexploredBossId(body?.bossId);
   const requestId =
     typeof body?.requestId === "string" ? body.requestId.trim() : "";
   if (!bossId || !requestId || requestId.length > 128) {
@@ -54,13 +62,25 @@ export async function POST(req: Request) {
     );
     const liberationDiscountPct =
       equippedPersonalCraftGoldDiscountPct(equipment);
-    const crafted = applyUnexploredBossCraft(
-      character,
-      bossId,
-      requestId,
-      Date.now(),
-      liberationDiscountPct,
-    );
+    const crafted =
+      bossId === UNEXPLORED_FINAL_BOSS_ID
+        ? applyUnexploredFinalBossCraft(
+            character,
+            requestId,
+            Date.now(),
+            liberationDiscountPct,
+          )
+        : applyUnexploredBossCraft(
+            character,
+            bossId,
+            requestId,
+            Date.now(),
+            liberationDiscountPct,
+          );
+    const defaultGoldCost =
+      bossId === UNEXPLORED_FINAL_BOSS_ID
+        ? UNEXPLORED_FINAL_BOSS_STONE_COST.gold
+        : UNEXPLORED_SUMMON_STONE_GOLD_COST;
     if (!crafted.ok) {
       return {
         status: 409,
@@ -77,10 +97,8 @@ export async function POST(req: Request) {
         idempotent: crafted.idempotent,
         bossId,
         receipt: crafted.receipt,
-        baseGoldCost:
-          crafted.receipt.baseGoldCost ?? UNEXPLORED_SUMMON_STONE_GOLD_COST,
-        goldCost:
-          crafted.receipt.goldCost ?? UNEXPLORED_SUMMON_STONE_GOLD_COST,
+        baseGoldCost: crafted.receipt.baseGoldCost ?? defaultGoldCost,
+        goldCost: crafted.receipt.goldCost ?? defaultGoldCost,
         liberationDiscountPct:
           crafted.receipt.liberationDiscountPct ?? 0,
         gold: crafted.character.gold,

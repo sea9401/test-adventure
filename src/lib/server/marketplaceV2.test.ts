@@ -359,7 +359,8 @@ describe("tradable 판정 + 이름 스냅샷", () => {
     // 2026-11-15: 세공 보석 3종 추가(→ 143).
     // 2026-11-24: 상급 강화석 2종 추가(→ 145).
     // 2026-12-13: SP 열매 VII 추가(→ 146).
-    expect(Object.keys(V2_MATERIALS)).toHaveLength(146);
+    // 2026-12-13: 미답의 왕 소환석 추가(→ 147).
+    expect(Object.keys(V2_MATERIALS)).toHaveLength(147);
     for (const id of Object.keys(V2_MATERIALS)) {
       expect(isTradableMaterial(id)).toBe(
         id !== "v2_reforge_stone" && id !== "v2_reforge_stone_high",

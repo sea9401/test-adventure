@@ -709,27 +709,37 @@ export function BattleLogList({
             data-battle-log-group-tick={groupTick ?? undefined}
             className={`${SURFACE_INSET} ${s.spacing} p-2`}
           >
-            {displayItems.map((item, index) =>
-              item.kind === "action" ? (
-                <ActionCard
-                  key={`action-${index}`}
-                  item={item}
-                  side={
-                    item.main.kind === "player_attack" ? "left" : "right"
-                  }
-                  playerName={playerName}
-                  enemyName={enemyName}
-                  targetHpAfter={actionTargetHpAfter(
-                    item,
-                    item.main.kind === "player_attack" ? "left" : "right",
-                    hpAfter,
-                  )}
-                  sizes={s}
-                />
+            {displayItems.map((item, index) => {
+              const content =
+                item.kind === "action" ? (
+                  <ActionCard
+                    key={`action-${index}`}
+                    item={item}
+                    side={
+                      item.main.kind === "player_attack" ? "left" : "right"
+                    }
+                    playerName={playerName}
+                    enemyName={enemyName}
+                    targetHpAfter={actionTargetHpAfter(
+                      item,
+                      item.main.kind === "player_attack" ? "left" : "right",
+                      hpAfter,
+                    )}
+                    sizes={s}
+                  />
+                ) : (
+                  renderEntry(item.entry, index)
+                );
+              // 묶음(400틱) 안에서도 현재 시간대를 줄 단위로 따라갈 수 있게 줄마다 틱을 남긴다.
+              const itemTick = battleLogItemTick(item);
+              return itemTick == null ? (
+                content
               ) : (
-                renderEntry(item.entry, index)
-              ),
-            )}
+                <div key={`tick-${index}`} data-battle-log-item-tick={itemTick}>
+                  {content}
+                </div>
+              );
+            })}
           </div>
         );
       })}
@@ -746,6 +756,14 @@ export function battleLogGroupFirstTick(
     if (entry.t != null && Number.isFinite(entry.t)) return entry.t;
   }
   return null;
+}
+
+function battleLogItemTick(item: BattleLogDisplayItem): number | null {
+  const entries =
+    item.kind === "action"
+      ? [item.main, ...item.hits, ...item.calculations, ...item.effects]
+      : [item.entry];
+  return battleLogGroupFirstTick(entries);
 }
 
 function isReceivedDamageEffect(entry: BattleLogEntry): boolean {

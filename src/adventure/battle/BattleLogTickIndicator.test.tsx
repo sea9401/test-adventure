@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BattleLogTickIndicator,
+  battleLogTickWithinGroup,
   currentBattleLogTickForViewport,
   useBattleLogCurrentTick,
 } from "./BattleLogTickIndicator";
@@ -72,6 +73,29 @@ describe("전투 로그 현재 시간대 선택", () => {
       ),
     ).toBe(0);
     expect(currentBattleLogTickForViewport([], 0, 300, 3_000)).toBeNull();
+  });
+});
+
+describe("묶음 안에서의 현재 시간대", () => {
+  const rows = [
+    { tick: 1_203, top: -900, bottom: -860 },
+    { tick: 1_254, top: -856, bottom: -10 },
+    { tick: 1_288, top: -6, bottom: 40 },
+    { tick: 1_343, top: 44, bottom: 90 },
+  ];
+
+  it("묶음의 첫 틱이 아니라 화면 상단에 걸친 줄의 틱을 고른다", () => {
+    expect(battleLogTickWithinGroup(rows, 0, 1_203)).toBe(1_288);
+    expect(battleLogTickWithinGroup(rows, 41, 1_203)).toBe(1_343);
+    expect(battleLogTickWithinGroup(rows, -880, 1_203)).toBe(1_203);
+  });
+
+  it("모든 줄이 화면 위로 지나갔으면 마지막 줄의 틱을 고른다", () => {
+    expect(battleLogTickWithinGroup(rows, 500, 1_203)).toBe(1_343);
+  });
+
+  it("줄 틱이 없는 묶음은 묶음의 첫 틱을 그대로 쓴다", () => {
+    expect(battleLogTickWithinGroup([], 0, 1_203)).toBe(1_203);
   });
 });
 
@@ -152,5 +176,88 @@ describe("전투 로그 현재 시간대 스크롤 추적", () => {
     });
 
     expect(screen.getByLabelText("현재 전투 틱").textContent).toBe("800");
+  });
+
+  it("관찰 API가 있어도 같은 묶음 안에서 스크롤하면 줄 단위로 갱신한다", () => {
+    const groupPosition = { top: 0, bottom: 2_000 };
+    const rowPositions = new Map([
+      ["1203", { top: 0, bottom: 900 }],
+      ["1288", { top: 904, bottom: 1_500 }],
+      ["1343", { top: 1_504, bottom: 2_000 }],
+    ]);
+    // 묶음 경계를 넘지 않으면 관찰 API는 아무 것도 알려 주지 않는다.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function getBoundingClientRect(this: HTMLElement) {
+        const position =
+          this.dataset.battleLogGroupTick != null
+            ? groupPosition
+            : rowPositions.get(this.dataset.battleLogItemTick ?? "");
+        const top = position?.top ?? 0;
+        const bottom = position?.bottom ?? 0;
+        return {
+          top,
+          bottom,
+          left: 0,
+          right: 100,
+          width: 100,
+          height: bottom - top,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        };
+      },
+    );
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((callback: FrameRequestCallback) => {
+        frames.push(callback);
+        return frames.length;
+      }),
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    function Harness() {
+      const viewportRef = useRef<HTMLDivElement>(null);
+      const currentTick = useBattleLogCurrentTick(
+        viewportRef,
+        1_203,
+        true,
+        "stable-log",
+      );
+      return (
+        <div ref={viewportRef}>
+          <div data-battle-log-group-tick="1203">
+            <div data-battle-log-item-tick="1203">첫 줄</div>
+            <div data-battle-log-item-tick="1288">가운데 줄</div>
+            <div data-battle-log-item-tick="1343">마지막 줄</div>
+          </div>
+          <output aria-label="현재 전투 틱">{currentTick}</output>
+        </div>
+      );
+    }
+
+    render(<Harness />);
+    expect(screen.getByLabelText("현재 전투 틱").textContent).toBe("1203");
+
+    // 같은 묶음 안에서 1,000px 내려간다(묶음은 여전히 화면에 걸쳐 있다).
+    groupPosition.top = -1_000;
+    groupPosition.bottom = 1_000;
+    rowPositions.set("1203", { top: -1_000, bottom: -100 });
+    rowPositions.set("1288", { top: -96, bottom: 500 });
+    rowPositions.set("1343", { top: 504, bottom: 1_000 });
+    fireEvent.scroll(window);
+    act(() => {
+      for (const callback of frames.splice(0)) callback(0);
+    });
+
+    expect(screen.getByLabelText("현재 전투 틱").textContent).toBe("1288");
   });
 });

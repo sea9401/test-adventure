@@ -8,3 +8,4 @@ export * from "./skillSecretCustom/precision_hunters";
 export * from "./skillSecretCustom/runaway_machines";
 export * from "./skillSecretCustom/shadow_stalkers";
 export * from "./skillSecretCustom/bloodstained_dead";
+export * from "./skillSecretCustom/frozen_legion";

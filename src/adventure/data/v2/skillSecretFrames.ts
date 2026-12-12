@@ -149,7 +149,7 @@ export type SecretCondition =
   /** 적에게 지속 피해 취약이 걸려 있다. */
   | { kind: "enemyDotVuln" }
   /** 표시한 일(heal = 회복 스킬 사용)이 있은 뒤 within행동이 지나지 않았다. */
-  | { kind: "since"; mark: "heal"; within: number }
+  | { kind: "since"; mark: "heal" | "freeze"; within: number }
   | { kind: "enemyStatus"; tag: SecretStatusTag; min: number }
   | { kind: "crit" }
   | { kind: "notCrit" }

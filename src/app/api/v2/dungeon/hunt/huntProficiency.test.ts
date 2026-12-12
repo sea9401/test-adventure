@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeStatFloors } from "@/adventure/data/v2/statGrowth";
 import { parseProficiency } from "@/adventure/data/v2/proficiency";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { applyHuntProficiency } from "./huntProficiency";
 import { v2LevelGrowthHpMp } from "@/lib/server/derivePlayerCombatV2";
 
@@ -213,5 +214,24 @@ describe("applyHuntProficiency", () => {
     expect(result.masteryGained).toBe(30);
     expect(result.masteryAfter).toBe(30);
     expect(result.nextProficiency?.groups.warrior?.cumLevel).toBe(30);
+  });
+
+  it("수련 비결: 전념은 승리당 숙달 보너스를 거두고, 면려는 확률로 하나 더 준다", () => {
+    const gained = (skillSecrets: { kindId: string; value: number }[] | undefined, roll: number) =>
+      applyHuntProficiency({
+        won: true,
+        depth: 1,
+        charSave: { class: "warrior", level: 1 },
+        proficiencyRaw: {},
+        equippedSkills: ["v2c_none_diligence"],
+        proficiencyChancePct: 0,
+        levelsGained: 0,
+        rng: () => roll,
+        skillSecrets: skillSecrets?.map(({ kindId, value }) => skillSecretCombatEffect(kindId, value)),
+      }).proficiencyGained;
+    const plain = gained(undefined, 0.5);
+    expect(gained([{ kindId: "jeonnyeom", value: 4 }], 0.5)).toBe(plain - 1);
+    expect(gained([{ kindId: "myeollyeo", value: 30 }], 0.29)).toBe(plain + 1);
+    expect(gained([{ kindId: "myeollyeo", value: 30 }], 0.31)).toBe(plain);
   });
 });

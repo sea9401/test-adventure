@@ -8,6 +8,7 @@ import { manaBarrierSecretStats } from "./skillSecretCustom/mana_barrier";
 import { windCurrentAfterDodge } from "./skillSecretCustom/crystal_artillery";
 import { accuracySecretStats } from "./skillSecretCustom/precision_hunters";
 import { balancedStatsSecretStats } from "./skillSecretCustom/red_berserkers";
+import { amplifySecretStats } from "./skillSecretCustom/frozen_legion";
 import { hybridSecretStats } from "./skillSecretCustom/runaway_machines";
 import { triadSecretStats } from "./skillSecretCustom/shadow_stalkers";
 import { secretFlagsAfterDodge } from "./skillSecretModifiers";
@@ -32,7 +33,7 @@ export function limitStrikeLowHpRatio(
  *   간파: 갑주 간파 I의 방어 감소가 마법 공격에도 걸린다(마법 방어 n% 감소).
  */
 export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
-  let next = [manaBarrierSecretStats, balancedStatsSecretStats, accuracySecretStats, hybridSecretStats, triadSecretStats]
+  let next = [manaBarrierSecretStats, balancedStatsSecretStats, accuracySecretStats, hybridSecretStats, triadSecretStats, amplifySecretStats]
     .reduce((stats, apply) => apply(stats), player);
   const ganpa = skillSecretValue(player.skillSecrets, "ganpa");
   if (ganpa !== undefined) {
@@ -86,6 +87,8 @@ export type SkillSecretRuntime = {
   jamyeongStacks?: number;
   /** 영옥: 빙결을 일으켰을 때 적(상대)의 완료 행동 수. 같으면 아직 빙결 중이다. */
   frozenAtEnemyAction?: number;
+  /** 마지막으로 적을 빙결시킨 때의 내 행동 수("빙결시킨 뒤" 조건을 쓰는 비결을 낀 때만 적는다). */
+  freezeAction?: number;
   /** 부동: 마지막 시전이 끝났을 때 보호막이 있었는지. 다음 시전 한 번은 보호막이 없어도 조건을 채운다. */
   budongShielded?: boolean;
   /** 분영: 그림자 도약을 쓴 뒤 아직 확정 회피 되돌려받기를 굴리지 않았다. */

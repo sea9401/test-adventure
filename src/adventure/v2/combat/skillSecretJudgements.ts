@@ -88,6 +88,9 @@ export function skillSecretRuntimeAfterCast(
   if (extra.frozeAtEnemyAction !== undefined && skillSecretValue(effects, "yeongok") !== undefined) {
     runtime = { ...runtime, frozenAtEnemyAction: extra.frozeAtEnemyAction };
   }
+  if (extra.frozeAtEnemyAction !== undefined && extra.actions !== undefined && secretsWatchHeal(effects, "freeze")) {
+    runtime = { ...runtime, freezeAction: extra.actions };
+  }
   if (extra.shieldAfter !== undefined && skillSecretValue(effects, "budong") !== undefined) {
     const shielded = extra.shieldAfter > 0;
     if (runtime?.budongShielded !== shielded) runtime = { ...runtime, budongShielded: shielded };

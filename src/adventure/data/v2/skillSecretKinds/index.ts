@@ -1,6 +1,7 @@
 // 종류표 전체. 순서는 저장·정렬에 쓰이므로 뒤에만 덧붙인다.
 import { BLOODSTAINED_DEAD_SKILL_SECRET_KINDS } from "./bloodstained_dead";
 import { CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS } from "./crystal_artillery";
+import { FROZEN_LEGION_SKILL_SECRET_KINDS } from "./frozen_legion";
 import { IRON_LEGION_SKILL_SECRET_KINDS } from "./iron_legion";
 import { LEGACY_SKILL_SECRET_KINDS } from "./legacy";
 import { MANA_BARRIER_SKILL_SECRET_KINDS } from "./mana_barrier";
@@ -23,4 +24,5 @@ export const ALL_SKILL_SECRET_KINDS = [
   ...SHADOW_STALKERS_SKILL_SECRET_KINDS,
   ...VENOM_COLONY_SKILL_SECRET_KINDS,
   ...BLOODSTAINED_DEAD_SKILL_SECRET_KINDS,
+  ...FROZEN_LEGION_SKILL_SECRET_KINDS,
 ] as const;

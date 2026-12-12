@@ -34,7 +34,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
   const formulaCompletionSkillIds =
     formulaCoreEquipped
       ? formulaCompletionOverdraftSkillIds({
-          state: formulaState,
+          state: formulaState, secrets: side.player.skillSecrets,
           learned: side.v2Skills.learned,
           equipped: side.v2Skills.equipped,
         })

@@ -1050,7 +1050,7 @@ async function runOneHuntPhased(
     depth,
     charSave,
     proficiencyRaw,
-    equippedSkills: v2Skills.equipped,
+    equippedSkills: v2Skills.equipped, skillSecrets: player.player.skillSecrets,
     proficiencyChancePct: guildCombatSupply.proficiencyChancePct,
     levelsGained: expResult.levelsGained,
     rewardWins: rewardRolls,

@@ -26,7 +26,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, secretExtraHit } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, patternWindCurrent, secretCritPending, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, formulaBonus, patternWindCurrent, secretCritPending, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -108,7 +108,7 @@ export function applyPlayerV2SkillCast(
   const formulaCompletionSkillIds =
     formulaCoreEquipped
       ? formulaCompletionOverdraftSkillIds({
-          state: formulaState,
+          state: formulaState, secrets: player.skillSecrets,
           learned: state.v2Skills.learned,
           equipped: state.v2Skills.equipped,
         })
@@ -414,7 +414,7 @@ export function applyPlayerV2SkillCast(
       ? previewFormulaCast({
           state: formulaState,
           skillId: result.castSkillId,
-          stages: formulaStages,
+          stages: formulaStages, secrets: player.skillSecrets,
         })
       : undefined;
   const catalogPiercePct = Math.max(
@@ -427,7 +427,7 @@ export function applyPlayerV2SkillCast(
     crossover?.bonus === "capture"
       ? Math.max(0, crossover.penetrationPct - catalogPiercePct)
       : 0;
-  const formulaPierceAdd = formulaPreview?.completes ? 35 : 0;
+  const formulaPierceAdd = formulaPreview?.completes ? formulaBonus("pierce", 35, player.skillSecrets) : 0;
   if (crossoverPierceAdd > 0 || formulaPierceAdd > 0) {
     result = rerunSelectedCast(result, {
       directDamagePiercePctAdd: crossoverPierceAdd + formulaPierceAdd,
@@ -577,7 +577,7 @@ export function applyPlayerV2SkillCast(
   if (crossover?.bonus === "capture") {
     tier7FinalDamagePct += crossover.damagePct;
   }
-  if (formulaPreview?.completes) tier7FinalDamagePct += 50;
+  if (formulaPreview?.completes) tier7FinalDamagePct += formulaBonus("damage", 50, player.skillSecrets);
   tier7FinalDamagePct += skillSecretCastDamagePct(player.skillSecrets, state.stacks.skillSecretRuntime, castDefinition, skillCritFired, state.turn.enemyPhasesCompleted);
   tier7FinalDamagePct += pveSecretModifier(state, player, "damagePct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: skillCritFired });
   const shadowFollowUp = consumeShadowFollowUp({
@@ -1701,7 +1701,7 @@ export function applyPlayerV2SkillCast(
     selfHastePct: Math.max(
       result.selfHasteToApply?.pct ?? 0,
       crossover?.hastePct ?? 0,
-      formulaPreview?.completes ? 20 : 0,
+      formulaPreview?.completes ? formulaBonus("haste", 20, player.skillSecrets) : 0,
       windFinal.hastePct,
       lightningCritHastePct({ def: castDefinition, equipped: state.v2Skills.equipped, critical: skillCritFired, landed: landedSkillHits > 0 }),
     ),

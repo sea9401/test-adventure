@@ -142,6 +142,15 @@ function customSkillSecretDefinition(
       const pct = skillSecretValue(secrets, "ohaeng");
       return surgeSecretDefinition(pct === undefined || !equipped ? def : ohaengDefinition(def, pct, equipped), secrets, equipped);
     }
+    case "v2c_primordialmage_return": {
+      // 원점: 주문식 변형을 쓰지 않고 기본 효과의 피해 +n%. 귀원: 오행처럼 원소 하나가 빠져도 개벽을 쓴다.
+      const wonjeom = skillSecretValue(secrets, "wonjeom");
+      if (wonjeom !== undefined) {
+        return { ...def, castVariants: undefined, effects: def.effects.map((effect) => withDamagePct(effect, 100 + wonjeom)) };
+      }
+      const gwiwon = skillSecretValue(secrets, "gwiwon");
+      return gwiwon === undefined || !equipped ? def : ohaengDefinition(def, gwiwon, equipped);
+    }
     case "v2c_mage_boltcast": {
       const pct = skillSecretValue(secrets, "ssangtan");
       if (pct === undefined) return def;
@@ -203,8 +212,9 @@ function customSkillSecretDefinition(
       };
     }
     case "v2c_frostsovereign_eternalprison": {
-      // 영옥: 한기 4중첩 → 2중첩. 빙결 중인 적 피해 보너스는 엔진 판정(skillSecretCastDamagePct).
-      if (skillSecretValue(secrets, "yeongok") === undefined) return def;
+      // 영옥·빙관: 한기 4중첩 → 2중첩. 영옥의 빙결 중인 적 피해 보너스는 엔진 판정(skillSecretCastDamagePct),
+      //   빙관의 피해 n%는 틀 연산이 넣는다.
+      if (skillSecretValue(secrets, "yeongok") === undefined && skillSecretValue(secrets, "bingwan") === undefined) return def;
       return { ...def, frostChillGain: YEONGOK_CHILL_GAIN };
     }
     case "v2c_lawguardian_inviolable": {

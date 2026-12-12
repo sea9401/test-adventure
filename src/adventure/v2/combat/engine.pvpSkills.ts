@@ -28,7 +28,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, secretExtraHit } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue, secretCritPending } from "./skillSecretHooks";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue, secretCritPending, formulaBonus } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -250,7 +250,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       ? previewFormulaCast({
           state: formulaState,
           skillId: result.castSkillId,
-          stages: formulaStages,
+          stages: formulaStages, secrets: side.player.skillSecrets,
         })
       : undefined;
   const potentialCrossover = crossCoreEquipped
@@ -313,7 +313,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         pvp: true,
       })
     : undefined;
-  const formulaPierceAdd = formulaPreview?.completes ? 20 : 0;
+  const formulaPierceAdd = formulaPreview?.completes ? formulaBonus("pierce", 20, side.player.skillSecrets) : 0;
   const crossoverPierceAdd =
     crossover?.bonus === "capture" ? crossover.penetrationPct : 0;
   if (
@@ -545,7 +545,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   if (crossover?.bonus === "capture") {
     tier7FinalDamagePct += crossover.damagePct;
   }
-  if (formulaPreview?.completes) tier7FinalDamagePct += 30;
+  if (formulaPreview?.completes) tier7FinalDamagePct += formulaBonus("damage", 30, side.player.skillSecrets);
   tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition, skillCritFired, opp.turn.completedPlayerTurns);
   tier7FinalDamagePct += pvpSecretModifier(side, opp, "damagePct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: skillCritFired });
   const shadowFollowUp = consumeShadowFollowUp({
@@ -2024,7 +2024,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const selfHastePct = Math.max(
     result.selfHasteToApply?.pct ?? 0,
     crossover?.hastePct ?? 0,
-    formulaPreview?.completes ? 12 : 0,
+    formulaPreview?.completes ? formulaBonus("haste", 12, side.player.skillSecrets) : 0,
     windFinal.hastePct,
     lightningCritHastePct({ def: castDefinition, equipped: side.v2Skills.equipped, critical: skillCritFired, landed: landedSkillHits > 0 }),
   );

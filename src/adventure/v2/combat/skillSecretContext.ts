@@ -51,6 +51,7 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
     critStreak: state.stacks.skillSecretRuntime?.critStreak,
     critDrought: state.stacks.skillSecretRuntime?.critDrought,
     healAction: state.stacks.skillSecretRuntime?.healAction,
+    freezeAction: state.stacks.skillSecretRuntime?.freezeAction,
   };
 }
 
@@ -85,6 +86,7 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
     critStreak: side.stacks.skillSecretRuntime?.critStreak,
     critDrought: side.stacks.skillSecretRuntime?.critDrought,
     healAction: side.stacks.skillSecretRuntime?.healAction,
+    freezeAction: side.stacks.skillSecretRuntime?.freezeAction,
   };
 }
 

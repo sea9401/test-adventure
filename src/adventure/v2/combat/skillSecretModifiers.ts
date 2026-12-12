@@ -53,6 +53,8 @@ export type SecretContext = {
   windFull?: boolean;
   /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수. */
   healAction?: number;
+  /** 마지막으로 적을 빙결시킨 때의 내 행동 수. */
+  freezeAction?: number;
   /** 사망 극복 상태. 일어났고 다음 공격 강화도 쓴 뒤에는 undefined다. */
   deathDefy?: "unused" | "ready";
 };
@@ -114,7 +116,8 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
     case "selfDot":
       return ctx.selfDot === true;
     case "since": {
-      const elapsed = ctx.healAction === undefined ? -1 : ctx.actionsElapsed - ctx.healAction;
+      const marked = when.mark === "heal" ? ctx.healAction : ctx.freezeAction;
+      const elapsed = marked === undefined ? -1 : ctx.actionsElapsed - marked;
       return elapsed >= 0 && elapsed <= when.within;
     }
     case "deathDefy":
@@ -246,15 +249,17 @@ export function secretFlagsAfterCast(
   return sameFlags(flags, next) ? flags : next;
 }
 
-function watchesHeal(when: SecretCondition | undefined): boolean {
+type SinceMark = Extract<SecretCondition, { kind: "since" }>["mark"];
+
+function watchesMark(when: SecretCondition | undefined, mark: SinceMark): boolean {
   if (!when) return false;
-  return when.kind === "since" ? when.mark === "heal" : when.kind === "all" && when.of.some(watchesHeal);
+  return when.kind === "since" ? when.mark === mark : when.kind === "all" && when.of.some((part) => watchesMark(part, mark));
 }
 
-/** 낀 비결 가운데 "회복 스킬을 쓴 뒤" 조건을 쓰는 것이 있는지. */
-export function secretsWatchHeal(secrets: readonly SkillSecretCombatEffect[] | undefined): boolean {
+/** 낀 비결 가운데 "회복 스킬을 쓴 뒤"(heal)·"빙결시킨 뒤"(freeze) 조건을 쓰는 것이 있는지. */
+export function secretsWatchHeal(secrets: readonly SkillSecretCombatEffect[] | undefined, mark: SinceMark = "heal"): boolean {
   return (secrets ?? []).some((effect) =>
-    (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => watchesHeal(mod.when)));
+    (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => watchesMark(mod.when, mark)));
 }
 
 /** 낀 비결의 수정자가 비례 기준으로 쓰는 횟수들. */

@@ -11,7 +11,7 @@ export function sanctuaryPowerGain(secrets: Secrets): number | undefined {
 
 /**
  * 회복 스킬 한 번이 주는 비결 보호막.
- *   성막: 넘친 회복량의 n%. 자광·명의: 심판의 빛·현장 처치가 실제로 회복한 체력의 n%. 호신: 회복량(산출값)의 n%.
+ *   성막·포만(원시 포식): 넘친 회복량의 n%. 자광·명의: 심판의 빛·현장 처치가 실제로 회복한 체력의 n%. 호신: 회복량(산출값)의 n%.
  *   심판의 빛은 잃은 체력의 일부를 회복해 넘치지 않으므로 자광은 회복한 양을 기준으로 한다.
  */
 export function healSecretShield(
@@ -20,7 +20,8 @@ export function healSecretShield(
 ): number {
   if (!secrets || secrets.length === 0 || heal.calculated <= 0) return 0;
   const overflow = Math.max(0, heal.calculated - heal.actual);
-  const seongmak = skillSecretValue(secrets, "seongmak") ?? 0;
+  const poman = heal.skillId === "v2c_primalpredator_primalfeast" ? (skillSecretValue(secrets, "poman") ?? 0) : 0;
+  const seongmak = (skillSecretValue(secrets, "seongmak") ?? 0) + poman;
   const jagwang = heal.skillId === "v2c_templar_smite" ? (skillSecretValue(secrets, "jagwang") ?? 0) : 0;
   const hosin = skillSecretValue(secrets, "hosin") ?? 0;
   const myeongui = heal.skillId === "v2c_fieldmedic_treatment" ? (skillSecretValue(secrets, "myeongui") ?? 0) : 0;

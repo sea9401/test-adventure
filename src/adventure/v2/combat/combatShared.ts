@@ -23,7 +23,7 @@ import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { cheolongIronWall } from "./fortressKnight";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
-import { ilseomTwoHitPct, manaRestoreCap, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime, secretBleedHunt } from "./skillSecretHooks";
+import { ilseomTwoHitPct, manaRestoreCap, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime, bloodScentBonusPct, equippedBleedHunt } from "./skillSecretHooks";
 import {
 BLEED_MAX_STACKS,
 DEFAULT_MAGIC_PENETRATION,
@@ -1362,10 +1362,8 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     turns: Math.max(0, Math.floor(input.target.bleedTurns ?? 0)),
   };
   const equippedPassiveMechanics = input.skills.equipped.flatMap((skillId) => {
-    const equippedDef = V2_SKILLS[skillId];
-    return equippedDef?.passive && equippedDef.bleedHunt
-      ? [secretBleedHunt(skillId, equippedDef.bleedHunt, input.attacker.skillSecrets)]
-      : [];
+    const hunt = equippedBleedHunt(skillId, input.attacker.skillSecrets);
+    return hunt ? [hunt] : [];
   });
   const activeBleedHuntMechanics = [
     ...(def.bleedHunt ? [def.bleedHunt] : []),
@@ -1931,14 +1929,10 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     0,
     fortressBoostedEnemyDamage - scaledMagicEnemyDamage,
   );
-  const bloodScentBonusPct = Math.min(
-    20,
-    Math.max(0, Math.floor(input.target.bleedStacks ?? 0)) *
-      Math.max(0, input.attacker.bleedPhysicalSkillDamagePctPerStack ?? 0),
-  );
+  const bloodScentBonus = bloodScentBonusPct(input.target.bleedStacks, input.attacker.bleedPhysicalSkillDamagePctPerStack, input.attacker.skillSecrets);
   const physicalMutationMult =
     weightPhysicalSkillMultiplier(mutationWeight) *
-    (1 + bloodScentBonusPct / 100) *
+    (1 + bloodScentBonus / 100) *
     (1 + bleedHuntDamagePct / 100);
   const mutationPhysicalDamage =
     directPhysicalDamage > 0

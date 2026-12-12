@@ -3,7 +3,6 @@ import type { Monster } from "@/adventure/data/monsters";
 import type { PotionId } from "@/adventure/data/potions";
 import { V2_ATB_SKILLS } from "@/adventure/data/v2/coreLoopConfig";
 import { BLEED_MAX_STACKS } from "@/adventure/data/v2/v2CombatConstants";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { finishBerserkerCurrentActionGuard } from "./berserkerCombat";
 import { recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
 import { decrementTimedBuffs, distributeV2DotTicks, healingAfterReceivedMultiplier, statusDamageAfterReduction, tickV2BuffMap, tickV2Dots, v2DotLogCause } from "./combatShared";
@@ -41,6 +40,7 @@ import { enterShockAction } from "./shockAction";
 import { advanceSkywardCrystalEyeTimers, normalizeSkywardCrystalEyeState } from "./skywardCrystalEyeMechanic";
 import { accumulateTrackingThreat } from "./trackingWeaponMechanic";
 import { omenDotDamage } from "./skillSecretEffects";
+import { equippedBleedHunt } from "./skillSecretCustom/bloodstained_dead";
 import { pveSecretModifier } from "./skillSecretContext";
 import { withSecretBonusPct } from "./skillSecretModifiers";
 export { skywardCrystalEyeStackGainFromLogs } from "./engine.atbCrystal";
@@ -264,9 +264,7 @@ export function tickEnemyDotsOnAction(
   const bleedTickHealPct =
     bleedBeforeTick && bleedBeforeTick.stacks >= BLEED_MAX_STACKS
       ? state.v2Skills.equipped.reduce((sum, skillId) => {
-          const mechanic = V2_SKILLS[skillId]?.passive
-            ? V2_SKILLS[skillId]?.bleedHunt
-            : undefined;
+          const mechanic = equippedBleedHunt(skillId, player.skillSecrets);
           return sum + Math.max(0, mechanic?.bleedTickHealMaxHpPct ?? 0);
         }, 0)
       : 0;

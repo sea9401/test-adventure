@@ -7,7 +7,6 @@ HEAVEN_DECREE_HP_PCT,
 LUCKY_STAR_DAMAGE_MULT,
 RAMPAGE_START_TURN,
 } from "@/adventure/data/v2/v2CombatConstants";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { finishBerserkerCurrentActionGuard, finishBerserkerOwnAction, finishBerserkerPlayerAttack, type BerserkerCombatState } from "./berserkerCombat";
 import { healingAfterBurn, healingReductionPct } from "./burnHealing";
 import { recordCombatDamage, recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
@@ -33,6 +32,7 @@ import { applyTier6UniquePvpEvent } from "./tier6UniquePvpAdapter";
 import { consumePurificationWard } from "./tripleWard";
 import { finishUnexploredActionPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
 import { omenDotDamage, withSkillSecretDodge } from "./skillSecretEffects";
+import { equippedBleedHunt } from "./skillSecretCustom/bloodstained_dead";
 import { BUNYEONG_REFILL_LOG_TEXT, consumeGuaranteedEvade } from "./skillSecretEvade";
 import { withSecretBonusPct } from "./skillSecretModifiers";
 import { pvpSecretModifier } from "./skillSecretContext";
@@ -1466,9 +1466,7 @@ export function tickPvPSideDotsOnAction(
   const bleedTickHealPct =
     bleedBeforeTick && bleedBeforeTick.stacks >= BLEED_MAX_STACKS
       ? source.v2Skills.equipped.reduce((sum, skillId) => {
-          const mechanic = V2_SKILLS[skillId]?.passive
-            ? V2_SKILLS[skillId]?.bleedHunt
-            : undefined;
+          const mechanic = equippedBleedHunt(skillId, source.player.skillSecrets);
           return sum + Math.max(0, mechanic?.bleedTickHealMaxHpPct ?? 0);
         }, 0)
       : 0;

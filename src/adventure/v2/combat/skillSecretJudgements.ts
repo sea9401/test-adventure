@@ -6,6 +6,7 @@ import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/d
 import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
+import { nanjoClawDamage, NANJO_LOG_TEXT } from "./skillSecretCustom/bloodstained_dead";
 import { sasiArrowDamage, SASI_LOG_TEXT } from "./skillSecretCustom/precision_hunters";
 import { secretFlagsAfterCast, secretStreaksWatched, secretsWatchHeal } from "./skillSecretModifiers";
 
@@ -30,7 +31,7 @@ export function yeonroeBoltDamage(
   return Math.max(1, Math.round((singleSkillDamage * YEONROE_BOLT_PCT) / 100));
 }
 
-/** 시전 피해에 한 번 더 붙는 비결 타격(연뢰의 낙뢰·사시의 네 번째 화살). 없으면 damage 0. */
+/** 시전 피해에 한 번 더 붙는 비결 타격(연뢰의 낙뢰·사시의 네 번째 화살·난조의 네 번째 할퀴기). 없으면 damage 0. */
 export function secretExtraHit(
   castSkillId: V2SkillId | null | undefined,
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -38,7 +39,9 @@ export function secretExtraHit(
 ): { damage: number; text: string } {
   const bolt = yeonroeBoltDamage(castSkillId, effects, singleSkillDamage);
   if (bolt > 0) return { damage: bolt, text: YEONROE_LOG_TEXT };
-  return { damage: sasiArrowDamage(castSkillId, effects, singleSkillDamage), text: SASI_LOG_TEXT };
+  const arrow = sasiArrowDamage(castSkillId, effects, singleSkillDamage);
+  if (arrow > 0) return { damage: arrow, text: SASI_LOG_TEXT };
+  return { damage: nanjoClawDamage(castSkillId, effects, singleSkillDamage), text: NANJO_LOG_TEXT };
 }
 
 /** 이번 스킬 치명타에 더할 치명타 피해 %. 방전(전류 × n) + 월영(회피 뒤 대기면 n). */

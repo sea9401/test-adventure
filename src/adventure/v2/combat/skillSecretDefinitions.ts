@@ -9,6 +9,7 @@ import {
   skillSecretValue,
   type SkillSecretRuntime,
 } from "./skillSecretEffects";
+import { beastSecretDefinition } from "./skillSecretCustom/bloodstained_dead";
 import { surgeSecretDefinition } from "./skillSecretCustom/crystal_artillery";
 import { ambushSecretDefinition } from "./skillSecretCustom/precision_hunters";
 import { rewriteSecretSkillDefinition } from "./skillSecretFrameDefinitions";
@@ -134,6 +135,9 @@ function customSkillSecretDefinition(
     }
     case "v2c_ranger_ambush":
       return ambushSecretDefinition(def, secrets);
+    case "v2c_beastwarrior_reopen":
+    case "v2c_beastkin_clawflurry":
+      return beastSecretDefinition(def, secrets);
     case "v2c_elementallord_surge": {
       const pct = skillSecretValue(secrets, "ohaeng");
       return surgeSecretDefinition(pct === undefined || !equipped ? def : ohaengDefinition(def, pct, equipped), secrets, equipped);

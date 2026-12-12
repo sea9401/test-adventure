@@ -29,7 +29,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, skillSecretCastDamagePct } from "./skillSecretEffects";
+import { limitStrikeLowHpRatio, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretEffects";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -527,7 +527,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
   ) {
     tier7FinalDamagePct += (side.stacks.tier7?.swordIntent ?? 0) * 8;
   }
-  if (result.castSkillId === "v2c_ruinblade_limitstrike") {
+  // 비결 만전은 잃은 체력 보너스를 남은 체력 비례 보너스(수정자)로 바꾼다.
+  if (result.castSkillId === "v2c_ruinblade_limitstrike" && skillSecretValue(side.player.skillSecrets, "manjeon") === undefined) {
     tier7FinalDamagePct += ruinIntentStrikeBonus({
       hp: side.hp,
       maxHp: side.maxHp,

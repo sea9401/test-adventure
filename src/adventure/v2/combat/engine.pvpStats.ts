@@ -98,6 +98,8 @@ export function attackerFacingDef(
   // 발동턴 AP 시한부 버프(약점 노출 등) 적용을 위해 attacker buffs 를 별도 인자로 받을 수 있음.
   // 호출 측에서 시한부 버프가 반영된 buffs 를 전달(없으면 attacker.buffs).
   attackerBuffs: PvPSideBuffs = attacker.buffs,
+  // 비결의 방어 무시가 기본 공격과 스킬을 가릴 때 쓴다. 스킬 경로(skillTargetDef)만 "physicalSkill"을 넘긴다.
+  attack: "basic" | "physicalSkill" = "basic",
 ): number {
   const braceDefBonus = defender.stacks.braceDefBonus ?? 0;
   const raw = Math.max(
@@ -121,7 +123,7 @@ export function attackerFacingDef(
     sideHasDot(defender, "poison")
       ? attacker.player.poisonedEnemyDefReductionPct ?? 0
       : 0,
-    pvpSecretModifier(attacker, defender, "defIgnorePct", { attack: "physicalSkill" }),
+    pvpSecretModifier(attacker, defender, "defIgnorePct", { attack }),
   );
   if (physicalReductionPct > 0) {
     afterPierce = Math.round(
@@ -173,7 +175,7 @@ export function sideHasDot(side: PvPSide, tag: import("./combatShared").V2DotTag
 export function skillTargetDef(attacker: PvPSide, defender: PvPSide): number {
   // 평타와 같은 방어 관통·전투 중 페널티·상시 감소·부식을 그대로 사용한다.
   // attackerFacingDef 가 부식을 이미 적용하므로 이 경로에서 다시 감산하지 않는다.
-  return attackerFacingDef(attacker, defender);
+  return attackerFacingDef(attacker, defender, attacker.buffs, "physicalSkill");
 }
 
 

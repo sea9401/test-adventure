@@ -134,6 +134,8 @@ export type V2PassiveSkillEffect = {
   // ── 다양성 2차(A 메타) — 둘 다 PvE/PvP 양쪽 적용(def=damageBetween 공용·명중=PvP도 소비).
   /** 물리·마법 방어력 +% 가산(철벽) — def 와 magicDef 에 곱연산. */
   defPct?: number;
+  /** 물리 방어력에만 걸리는 +%. defPct와 합쳐 같은 중첩 감쇠를 받는다. 지금은 비결(편수)만 만든다. */
+  physicalDefPct?: number;
   /** 반사(가시) — 피격 시 내 방어력의 이 %만큼을 적에게 고정 데미지로 반사(수호자 패시브).
    *  derive 가 def × %/100 → PlayerCombat.thornsFlatFromDef, 엔진이 피격 시 가산(PvE enemyPhase +
    *  PvP applyOnHitReflect 양쪽). 미지정=무적용(byte-identical). 100 = "방어 계수의 수치만큼". */
@@ -1739,6 +1741,7 @@ export function aggregateEquippedPassives(
   counterVitCoef: number;
   counterDamageUsesReflectBoost: boolean;
   defPct: number;
+  physicalDefPct: number;
   thornsDefPct: number;
   fortressImpactOnHit: boolean;
   fortressImpactDamagePctPerStack: number;
@@ -1815,6 +1818,7 @@ export function aggregateEquippedPassives(
   let counterVitCoef = 0;
   let counterDamageUsesReflectBoost = false;
   let defPct = 0;
+  let physicalDefPct = 0;
   let thornsDefPct = 0;
   let fortressImpactOnHit = false;
   let fortressImpactDamagePctPerStack = 0;
@@ -1917,6 +1921,7 @@ export function aggregateEquippedPassives(
     counterVitCoef = Math.max(counterVitCoef, p.counterVitCoef ?? 0);
     if (p.counterDamageUsesReflectBoost) counterDamageUsesReflectBoost = true;
     defPct += p.defPct ?? 0;
+    physicalDefPct += p.physicalDefPct ?? 0;
     thornsDefPct += p.thornsDefPct ?? 0;
     if (p.fortressImpactOnHit) fortressImpactOnHit = true;
     fortressImpactDamagePctPerStack = Math.max(
@@ -2019,6 +2024,7 @@ export function aggregateEquippedPassives(
     counterVitCoef,
     counterDamageUsesReflectBoost,
     defPct,
+    physicalDefPct,
     thornsDefPct,
     fortressImpactOnHit,
     fortressImpactDamagePctPerStack,
@@ -2571,6 +2577,7 @@ function describePassive(p: V2PassiveSkillEffect): string[] {
     chips.push(`${p.counterVitCoef ? "직접 피격 시(보호막 포함)" : "HP 피해 시"} ${p.counterChancePct}% 확률로 공격력 기반 반격`);
   if (p.counterVitCoef) chips.push(`반격 원량에 활력 ${p.counterVitCoef * 100}% 추가 · 같은 계수 중첩 불가`);
   if (p.defPct) chips.push(`물리·마법 방어력 +${p.defPct}%`);
+  if (p.physicalDefPct) chips.push(`물리 방어력 +${p.physicalDefPct}%`);
   if (p.thornsDefPct) chips.push(`HP 피해 시 방어력의 ${p.thornsDefPct}% 반사`);
   if (p.fortressImpactOnHit) chips.push("적의 직접 공격 명중 시 충격 +1 (최대 3)");
   if (p.fortressImpactDamagePctPerStack)

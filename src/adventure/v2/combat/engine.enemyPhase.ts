@@ -1041,6 +1041,7 @@ function resolveEnemyPhaseHit(
     state.stacks.skillDmgReduceTurns > 0 ? state.stacks.skillDmgReducePct : 0;
   const ironWallReducePct = ironWallDamageReductionPct(
     state.stacks.ironWallReflectCharges,
+    player.skillSecrets,
   );
   // 고유 시그니처(성물·Phase 2) — 저체력(HP≤임계%) 시 받피감 추가. 미장착/조건미충족=0 → byte-identical.
   const sigReducePct = lowHpDamageReductionPct(
@@ -1386,12 +1387,17 @@ function resolveEnemyPhaseHit(
     impact: state.stacks.fortressImpact,
     impactOnHit: player.fortressImpactOnHit ?? false,
     ironWallReflectCharges: state.stacks.ironWallReflectCharges,
+    secrets: player.skillSecrets,
+    maxHp: state.playerMaxHp,
   });
   if (fortressReaction.impact > state.stacks.fortressImpact) {
     log = appendLog(log, {
       kind: "info",
-      text: `[충격 방벽] 충격 +1 (현재 ${fortressReaction.impact}/3)`,
+      text: `[충격 방벽] 충격 +${fortressReaction.impact - state.stacks.fortressImpact} (현재 ${fortressReaction.impact}/3)`,
     });
+  }
+  if (fortressReaction.secretShieldGain > 0) {
+    log = appendLog(log, { kind: "info", text: `[비결] 보호막 +${fortressReaction.secretShieldGain}` });
   }
   // 반사 갑주 (특기) + 가시 갑옷 (5티어) — 보호막을 뚫고 적이 넣은 피해가 있을 때,
   // 가드/굳건/철벽 감산 전 원량(heavyBlow 반영)의
@@ -1587,7 +1593,7 @@ function resolveEnemyPhaseHit(
       skillEvasionTurns: reactiveDefenseCharges.evasion,
       skillDmgReduceTurns: reactiveDefenseCharges.damageReduction,
       skillReflectBoostTurns: reactiveDefenseCharges.reflect,
-      playerShield: nextPlayerShield,
+      playerShield: nextPlayerShield + fortressReaction.secretShieldGain,
       ...(state.stacks.trackedSetShield != null
         ? { trackedSetShield: trackedShieldResolution.remaining }
         : {}),

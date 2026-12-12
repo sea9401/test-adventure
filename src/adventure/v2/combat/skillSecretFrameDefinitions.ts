@@ -70,6 +70,11 @@ export function applySecretPassiveOps(
       case "const":
         next = writePath(next, op.key, op.value);
         break;
+      case "move":
+        if (current !== undefined) {
+          next = writePath(writePath(next, op.key, undefined), op.to, (numberAt(next, op.to) ?? 0) + current);
+        }
+        break;
     }
   }
   return next as V2PassiveSkillEffect;

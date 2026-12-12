@@ -1,4 +1,5 @@
 import { appendLog } from "./engineSupport";
+import { skillSecretValue } from "./skillSecretEffects";
 import { recordCombatMetric } from "./combatDiagnostics";
 import { type PvPBattleState, type PvPSide } from "./engine.pvpState";
 import { applyBerserkerLethalDamage, clampBerserkerGuardedHp } from "./berserkerCombat";
@@ -41,6 +42,7 @@ function applyBerserkerSurvivalPvP(
     hp: guardedHp,
     maxHp: side.maxHp,
     source: "hostile",
+    noGuard: skillSecretValue(side.player.skillSecrets, "paedo") !== undefined,
   });
   recordCombatMetric("survival_restoration", "berserker", diagnosticTarget, Math.max(0, result.hp) - Math.max(0, hpAfterDamage));
   return {

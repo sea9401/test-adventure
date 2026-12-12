@@ -162,6 +162,7 @@ function deriveWithoutSkillSecrets(
     passiveCounterDamageUsesReflectBoost:
       passiveAgg.counterDamageUsesReflectBoost,
     passiveDefPct: passiveAgg.defPct,
+    passivePhysicalDefPct: passiveAgg.physicalDefPct,
     passiveThornsDefPct: passiveAgg.thornsDefPct,
     passiveCounterImpactGain: passiveAgg.counterImpactGain,
     passiveFortressImpactHealPctPerStack: passiveAgg.fortressImpactHealPctPerStack,

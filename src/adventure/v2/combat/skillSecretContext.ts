@@ -1,6 +1,7 @@
 // 비결 수정자가 보는 전투 상태를 PvE·PvP 상태에서 뽑는다.
 //   두 엔진은 상태 모양이 달라 여기서만 맞춘다. 수정자 판정(skillSecretModifiers.ts)은 엔진을 모른다.
 import type { SecretChannel } from "@/adventure/data/v2/skillSecretFrames";
+import type { BerserkerCombatState } from "./berserkerCombat";
 import type { V2Dot } from "./combatDots";
 import type { PvPSide } from "./engine.pvpState";
 import type { BattleState, PlayerCombat } from "./engineState";
@@ -11,6 +12,9 @@ export { secretAttackOfSkill } from "./skillSecretModifiers";
 /** 판정마다 달라지는 부분. 나머지는 전투 상태에서 읽는다. */
 export type SecretContextPatch = Pick<SecretContext, "attack"> &
   Partial<Pick<SecretContext, "castSkillId" | "isCrit">>;
+
+const deathDefy = (berserker: BerserkerCombatState | undefined): SecretContext["deathDefy"] =>
+  berserker?.deathDamageReady ? "ready" : berserker?.deathOvercomeUsed ? undefined : "unused";
 
 const pct = (value: number, max: number) => (max > 0 ? (Math.max(0, value) / max) * 100 : 0);
 
@@ -34,6 +38,7 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
     },
     actionsElapsed: state.turn.completedPlayerTurns,
     flags: state.stacks.skillSecretRuntime?.flags,
+    deathDefy: deathDefy(state.berserker),
   };
 }
 
@@ -54,6 +59,7 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
     },
     actionsElapsed: side.turn.completedPlayerTurns,
     flags: side.stacks.skillSecretRuntime?.flags,
+    deathDefy: deathDefy(side.berserker),
   };
 }
 

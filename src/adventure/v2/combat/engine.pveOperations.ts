@@ -92,6 +92,8 @@ export function playerFacingEnemyDef(
   // 발동턴 AP 시한부 버프(약점 노출 등) 적용을 위해 buffs 를 별도 인자로 받을 수 있음.
   // 호출 측에서 시한부 버프가 반영된 buffs 를 전달(없으면 state.buffs).
   buffs: BattleBuffs = state.buffs,
+  // 비결의 방어 무시가 기본 공격과 스킬을 가릴 때 쓴다. 스킬 경로(playerSkillTargetDef)만 "physicalSkill"을 넘긴다.
+  attack: "basic" | "physicalSkill" = "basic",
 ): number {
   // 약점 분석(5티어)의 누적 페널티는 raw def 에 직접 적용 → 음수 클램프.
   const raw = Math.max(
@@ -112,7 +114,7 @@ export function playerFacingEnemyDef(
     activeReductionPct,
     player.enemyPhysicalDefReductionPct ?? 0,
     isEnemyPoisoned(state) ? player.poisonedEnemyDefReductionPct ?? 0 : 0,
-    pveSecretModifier(state, player, "defIgnorePct", { attack: "physicalSkill" }),
+    pveSecretModifier(state, player, "defIgnorePct", { attack }),
   );
   return physicalReductionPct > 0
     ? Math.max(
@@ -132,7 +134,7 @@ export function isEnemyPoisoned(state: BattleState): boolean {
 
 export function playerSkillTargetDef(state: BattleState, player: PlayerCombat): number {
   // 평타와 같은 고정·비율 관통, 전투 중 방어 디버프, 상시 감소와 부식을 순서대로 한 번만 적용한다.
-  return playerFacingEnemyDef(state, player);
+  return playerFacingEnemyDef(state, player, state.buffs, "physicalSkill");
 }
 
 export function playerSkillTargetMagicDef(

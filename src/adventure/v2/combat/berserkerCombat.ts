@@ -56,6 +56,8 @@ export function applyBerserkerLethalDamage(args: {
   hp: number;
   maxHp: number;
   source: "hostile" | "voluntary";
+  /** 비결 패도: 사망 극복 뒤 체력 하한을 두지 않는다(회복·다음 공격 강화·재충전은 그대로). */
+  noGuard?: boolean;
 }): {
   state: BerserkerCombatState;
   hp: number;
@@ -100,8 +102,8 @@ export function applyBerserkerLethalDamage(args: {
       ...args.state,
       deathOvercomeUsed: true,
       deathDamageReady: dominion,
-      hpFloor: restoredHp,
-      guardUntil: dominion ? "player_attack_end" : "current_action_end",
+      hpFloor: args.noGuard ? 0 : restoredHp,
+      guardUntil: args.noGuard ? "none" : dominion ? "player_attack_end" : "current_action_end",
       annihilationUsesRemaining: dominion
         ? Math.min(2, args.state.annihilationUsesRemaining + 1)
         : args.state.annihilationUsesRemaining,

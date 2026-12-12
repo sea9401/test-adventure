@@ -911,6 +911,8 @@ export function applyOnHitReflect(
     impact: defender.stacks.fortressImpact,
     impactOnHit: defender.player.fortressImpactOnHit ?? false,
     ironWallReflectCharges: defender.stacks.ironWallReflectCharges,
+    secrets: defender.player.skillSecrets,
+    maxHp: defender.maxHp,
   });
   const reactiveDefenseCharges = consumeReactiveDefenseCharges(
     {
@@ -942,6 +944,9 @@ export function applyOnHitReflect(
       skillReflectBoostTurns: reactiveDefenseCharges.reflect,
       fortressImpact: fortressReaction.impact,
       ironWallReflectCharges: fortressReaction.ironWallReflectCharges,
+      ...(fortressReaction.secretShieldGain > 0
+        ? { playerShield: defender.stacks.playerShield + fortressReaction.secretShieldGain }
+        : {}),
     },
   });
   if (fortressReaction.impact > defender.stacks.fortressImpact) {
@@ -949,7 +954,7 @@ export function applyOnHitReflect(
       ...reactedState,
       log: appendLog(reactedState.log, {
         kind: "info",
-        text: `[충격 방벽] ${defender.name} 충격 +1 (현재 ${fortressReaction.impact}/3)`,
+        text: `[충격 방벽] ${defender.name} 충격 +${fortressReaction.impact - defender.stacks.fortressImpact} (현재 ${fortressReaction.impact}/3)`,
         side: defKey,
       }),
     };

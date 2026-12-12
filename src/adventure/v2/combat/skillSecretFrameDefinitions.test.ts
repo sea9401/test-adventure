@@ -43,6 +43,17 @@ describe("패시브 고치기 연산", () => {
     expect(applySecretPassiveOps(base, [{ op: "const", key: "maxHpPct", value: 3 }], 99)).toEqual({ defPct: 20, maxHpPct: 3 });
   });
 
+  it("수치를 다른 자리로 옮긴다(물리·마법 방어 증가를 물리 방어에만 걸리는 몫으로)", () => {
+    const ops: SecretPassiveOp[] = [
+      { op: "move", key: "defPct", to: "physicalDefPct" },
+      { op: "add", key: "physicalDefPct" },
+    ];
+    expect(applySecretPassiveOps({ defPct: 20 }, ops, 5)).toEqual({ physicalDefPct: 25 });
+    expect(applySecretPassiveOps({ defPct: 20, physicalDefPct: 3 }, [ops[0]], 5)).toEqual({ physicalDefPct: 23 });
+    const untouched = { maxHpPct: 3 };
+    expect(applySecretPassiveOps(untouched, [ops[0]], 5)).toBe(untouched);
+  });
+
   it("원래 정의를 건드리지 않는다", () => {
     const before = JSON.stringify(passiveOf(CHIVALRY));
     applySecretPassiveOps(passiveOf(CHIVALRY), [{ op: "drop", key: "statPct.str" }, { op: "set", key: "defPct" }], 30);

@@ -135,7 +135,7 @@ export function reduceIncomingEnemySkillDamage(
     (player.passiveDamageTakenReductionPct ?? 0) +
     pveSecretModifier(state, player, "damageTakenReductionPct", { attack: "incoming" }) +
     activeReductionPct +
-    ironWallDamageReductionPct(state.stacks.ironWallReflectCharges) +
+    ironWallDamageReductionPct(state.stacks.ironWallReflectCharges, player.skillSecrets) +
     lowHpReductionPct + weightFullDamageTakenReductionPct(state.stacks.mutationWeight, state.v2Skills?.equipped);
   const openingMagicReductionPct =
     result.magicEnemyDamage > 0 &&

@@ -49,6 +49,7 @@ export const SKILL_SECRET_FRAME_LABEL: Record<SkillSecretFrameName, string> = {
  *   set       그 수치를 n으로 한다
  *   add       그 수치에 n × factor(기본 1)를 더한다
  *   const     그 수치를 정해진 값으로 한다
+ *   move      그 수치를 to 자리로 옮긴다(물리·마법 방어 증가를 물리 방어에만 걸리는 몫으로 옮기는 식)
  */
 export type SecretPassiveOp =
   | { op: "drop"; key: string }
@@ -56,7 +57,8 @@ export type SecretPassiveOp =
   | { op: "scaleToN"; key: string }
   | { op: "set"; key: string }
   | { op: "add"; key: string; factor?: number }
-  | { op: "const"; key: string; value: number | boolean };
+  | { op: "const"; key: string; value: number | boolean }
+  | { op: "move"; key: string; to: string };
 
 /**
  * 대상 스킬(액티브)의 효과 목록을 고치는 연산. kind는 효과 종류다("shield", "enemyDelay").
@@ -119,6 +121,8 @@ export type SecretCondition =
   /** 내가 끝낸 행동 수 */
   | { kind: "actions"; op: "gte" | "lte"; count: number }
   | { kind: "flag"; flag: SecretFlag }
+  /** 사망 극복(광기 계열): unused = 아직 일어나지 않음, ready = 일어난 뒤 다음 공격 강화가 남아 있음. */
+  | { kind: "deathDefy"; state: "unused" | "ready" }
   | { kind: "all"; of: readonly SecretCondition[] };
 
 /**

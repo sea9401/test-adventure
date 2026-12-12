@@ -29,6 +29,8 @@ export type SecretContext = {
   actionsElapsed: number;
   /** 지금 남아 있는 "다음 행동" 표시. */
   flags?: readonly SecretFlag[];
+  /** 사망 극복 상태. 일어났고 다음 공격 강화도 쓴 뒤에는 undefined다. */
+  deathDefy?: "unused" | "ready";
 };
 
 function attackMatches(mod: SecretModifier, ctx: SecretContext): boolean {
@@ -71,6 +73,8 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
       return when.op === "gte" ? ctx.actionsElapsed >= when.count : ctx.actionsElapsed <= when.count;
     case "flag":
       return ctx.flags?.includes(when.flag) === true;
+    case "deathDefy":
+      return ctx.deathDefy === when.state;
     case "all":
       return when.of.every((part) => conditionHolds(part, ctx));
   }

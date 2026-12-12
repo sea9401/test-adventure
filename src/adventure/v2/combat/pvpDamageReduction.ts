@@ -20,7 +20,7 @@ export function pvpSideDamageTakenReductionPct(side: PvPSide, attacker?: PvPSide
     (side.player.passiveDamageTakenReductionPct ?? 0) +
       (attacker ? pvpSecretModifier(side, attacker, "damageTakenReductionPct", { attack: "incoming" }) : 0) +
       activePct +
-      ironWallDamageReductionPct(side.stacks.ironWallReflectCharges) +
+      ironWallDamageReductionPct(side.stacks.ironWallReflectCharges, side.player.skillSecrets) +
       signaturePct +
       weightFullDamageTakenReductionPct(side.stacks.mutationWeight, side.v2Skills?.equipped),
   );

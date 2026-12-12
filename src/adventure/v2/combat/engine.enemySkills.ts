@@ -150,6 +150,8 @@ export function applyEnemyV2SkillCast(
     impact: state.stacks.fortressImpact,
     impactOnHit: player.fortressImpactOnHit ?? false,
     ironWallReflectCharges: state.stacks.ironWallReflectCharges,
+    secrets: player.skillSecrets,
+    maxHp: state.playerMaxHp,
   });
   const resolvedEnemySkill = resolveIncomingEnemySkillWithBarrier(
     state,
@@ -218,7 +220,7 @@ export function applyEnemyV2SkillCast(
   if (fortressReaction.impact > state.stacks.fortressImpact) {
     nextLog = appendLog(nextLog, {
       kind: "info",
-      text: `[충격 방벽] 충격 +1 (현재 ${fortressReaction.impact}/3)`,
+      text: `[충격 방벽] 충격 +${fortressReaction.impact - state.stacks.fortressImpact} (현재 ${fortressReaction.impact}/3)`,
       turn: "enemy",
     });
   }
@@ -375,7 +377,7 @@ export function applyEnemyV2SkillCast(
       ...state.stacks,
       tripleWard: nextTripleWard,
       ...consumeNextAttackDamageDown(state.stacks, result.enemyDamage > 0),
-      playerShield: nextPlayerShield,
+      playerShield: nextPlayerShield + fortressReaction.secretShieldGain,
       skillEvasionTurns: reactiveDefenseCharges.evasion,
       skillDmgReduceTurns: reactiveDefenseCharges.damageReduction,
       skillReflectBoostTurns: reactiveDefenseCharges.reflect,

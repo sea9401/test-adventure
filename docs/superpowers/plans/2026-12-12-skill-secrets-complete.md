@@ -120,6 +120,20 @@ Task 12~18에서 더 달라진 점:
 맹독 군체 e2cfba7ae · 피에 물든 망자 d84e5c6d3 · 빙결 군단 20c9fede3 · 분쇄 거상 0b9255d01 ·
 종류표 전체 검사(Task 18) e5c2b01f1. 종류 260·대상 130이 모두 들어갔다. 다음은 Task 19(가지와 탐색 숙련).
 
+
+Task 19~24에서 더 달라진 점(커밋 a77fa4fb8, ecb696e98, 5a85cccbd, 77ee7feba, 5507b5276, 282c95e46):
+
+- 탐사망의 옛 비결 탐색 노드 12개는 Task 19가 아니라 Task 20에서 뺐다(드롭이 가지를 읽게 된 뒤에 빼야 중간 커밋에서 드롭이 끊기지 않는다).
+- `mergeSkillSecrets`와 `dismantleSkillSecrets`는 인자를 더 받지 않고 저장의 가지(`secretBranchState(save)`)를 읽는다. 분해는 `rng`를 받아 회수 몫의 소수를 확률로 올린다.
+- 사냥 드롭은 확률(1/1,500)을 먼저 굴리고, 든 판에서만 비결 저장을 잠그고 읽어 가지를 본다. 사냥마다 읽기가 늘지 않는다.
+- 가지 칸은 설계의 "바깥쪽"이 아니라 무리 강화 묶음 사이에서 안쪽으로 뻗는 자리에 둔다(무리 기준 반지름 탐색 696, 표적·정련 660 ∓3.6°, 회수 644). 바깥쪽에는 중간 노드로 가는 간선과 중간 노드의 이름표가 있다. 노드 간격 10 이상과 이름표를 가리지 않는지를 `skillSecretBranch.test.ts`가 본다.
+- 탐사망 지도는 다시 160노드이고, 가지 48칸은 `data-secret-branch-node`로 따로 그린다. 프리셋에 남은 옛 노드 ID는 `parseUnexploredSave`가 버린다.
+- 가지 되돌리기는 칸당 골드 50만(탐사망 노드 되돌리기와 같은 `UNEXPLORED_REFUND_GOLD_COST`)이다. 탐색은 그 무리의 나머지 칸을 먼저 되돌려야 한다.
+- 탐사망 화면은 스냅숏을 직접 읽을 때만 비결 저장도 읽는다(`initialSnapshot`을 받은 화면·시험은 `initialSecretView`를 함께 받는다).
+- 숙련 증가량은 사냥 요약에 필드를 더하지 않고 얻은 비결의 등급에서 계산해 보인다.
+- 거래소 비결 분류의 대상 스킬 선택 상자를 찾기 입력으로 바꿨다(스킬·비결 이름, 계열 대상은 계열에 든 스킬 이름도). 최근 거래 찾기도 같은 기준이다.
+- 옛 `SkillSecretPoolKinds.tsx`(탐사망 노드 상세의 무리 종류 목록)는 쓰는 곳이 없어 지웠다. 무리별 종류는 비결 화면의 비결 목록에서 본다.
+
 ---
 
 ### Task 1: 대상과 종류 데이터 구조
@@ -307,14 +321,14 @@ Task 12~18에서 더 달라진 점:
   - `allocateSecretBranch(save, nodeId): SkillSecretSave | { error: "unknown" | "no_points" | "needs_search" | "already" }`, `refundSecretBranch(save, nodeId): SkillSecretSave | { error: "unknown" | "not_allocated" | "has_children" }`, `setSecretTarget(save, poolId, targetId | null): SkillSecretSave | { error: "no_target_node" | "wrong_pool" }`
   - `secretBranchState(save): { searchPoolIds: UnexploredPoolId[]; targetOf(poolId): string | undefined; refined(poolId): boolean; salvage(poolId): boolean; pointsLeft: number }`
 
-- [ ] **Step 1: 실패하는 시험.**
+- [x] **Step 1: 실패하는 시험.**
   - 포인트: 숙련 0 → 2, 17 → 4, 18 → 5, 68 → 10, 243 → 20, 1265 → 48(설계 7.2의 표).
   - 탐색 없이 표적·정련·회수를 찍으면 `"needs_search"`. 포인트가 없으면 `"no_points"`.
   - 탐색을 되돌리려면 나머지 칸을 먼저 되돌려야 한다(`"has_children"`).
   - Review Focus 5: 표적 지정을 되돌리면 `targetOf(poolId)`가 `undefined`다(저장의 `targets`에서도 지운다).
   - 새 필드가 없는 저장을 읽으면 숙련 0, 가지 없음.
-- [ ] **Step 2~4:** 실패 확인 → 구현 → 통과. 탐사망 시험에서 노드 160개, 프리셋에 `enh-*-secret`이 남아 있으면 읽을 때 버린다.
-- [ ] **Step 5:** 커밋 `feat: 비결 가지와 탐색 숙련`.
+- [x] **Step 2~4:** 실패 확인 → 구현 → 통과. 탐사망 시험에서 노드 160개, 프리셋에 `enh-*-secret`이 남아 있으면 읽을 때 버린다.
+- [x] **Step 5:** 커밋 `feat: 비결 가지와 탐색 숙련`.
 
 ### Task 20: 드롭·합성·분해에 가지 반영
 
@@ -331,15 +345,15 @@ Task 12~18에서 더 달라진 점:
   - `mergeSkillSecrets(..., targetId?)`, `dismantleSkillSecrets(..., salvagePoolIds)`
   - `grantSecretMastery(save, grade): SkillSecretSave` — 드롭에서만 부른다.
 
-- [ ] **Step 1: 실패하는 시험.** 고정 난수 열로:
+- [x] **Step 1: 실패하는 시험.** 고정 난수 열로:
   - 표적이 있으면 1만 번 가운데 표적 스킬 종류가 60% ± 2%p + 나머지 몫, 표적이 없으면 고르다.
   - 정련: 등급 가중치 7,600 : 3,000 : 600 : 3.
   - Review Focus 5: 표적은 저장에 남아 있어도 표적 지정 노드가 없으면 걸리지 않는다.
   - 회수: 하급 10개 분해 → 조각 10 + 확률 올림(난수 고정으로 13).
   - 숙련은 드롭에서만 오른다. 합성·제작·거래 수령·분해 뒤에는 그대로다.
   - 드롭한 종류가 `discovered`에 들어간다(합성·제작·구매로 얻은 것도 넣는다).
-- [ ] **Step 2~4:** 실패 확인 → 구현 → 통과.
-- [ ] **Step 5:** 커밋 `feat: 비결 표적·정련·회수와 숙련 적립`.
+- [x] **Step 2~4:** 실패 확인 → 구현 → 통과.
+- [x] **Step 5:** 커밋 `feat: 비결 표적·정련·회수와 숙련 적립`.
 
 ### Task 21: API
 
@@ -351,7 +365,7 @@ Task 12~18에서 더 달라진 점:
 - Produces: 액션 `branch_allocate { nodeId }`, `branch_refund { nodeId }`, `set_target { poolId, targetId | null }`. 응답 상태에 `mastery`, `points`, `pointsLeft`, `branch`, `targets`, `discovered`.
 - 되돌리기 비용과 제한은 탐사망 노드 되돌리기와 같은 규칙을 쓴다. 구현 전에 탐사망 되돌리기 API를 읽고 같은 함수를 부른다.
 
-- [ ] 시험: 잘못된 노드·무리·대상 거부, 다른 무리의 대상을 표적으로 못 정함, 동시 요청에서 포인트가 두 번 쓰이지 않음(저장 revision 검사). → 구현 → 통과 → 커밋 `feat: 비결 가지 API`.
+- [x] 시험: 잘못된 노드·무리·대상 거부, 다른 무리의 대상을 표적으로 못 정함, 동시 요청에서 포인트가 두 번 쓰이지 않음(저장 revision 검사). → 구현 → 통과 → 커밋 `feat: 비결 가지 API`.
 
 ### Task 22: 비결 화면
 
@@ -364,7 +378,7 @@ Task 12~18에서 더 달라진 점:
 **Interfaces:**
 - Produces(뷰 모델): `ownedSecretRows(save, equippedSkillIds, filter: { view: "equipped" | "all"; query: string; groupBy: "pool" | "target" | "grade" })`, `secretCatalog(save.discovered)`(무리별 260종과 얻음 표시), `craftChoices(poolId)`(대상 → 전환형/강화형 → 등급).
 
-- [ ] 시험: 기본 보기에 장착 스킬의 비결만 보임, 찾기는 스킬 이름·비결 이름에 걸림, 비결 목록의 얻음 표시, 제작 흐름 네 단계, 빈 상태 문구. → 구현(12-10 시안 양식, 불투명 표면) → 통과 → 커밋 `feat: 비결 화면 보기·목록·제작 흐름`.
+- [x] 시험: 기본 보기에 장착 스킬의 비결만 보임, 찾기는 스킬 이름·비결 이름에 걸림, 비결 목록의 얻음 표시, 제작 흐름 네 단계, 빈 상태 문구. → 구현(12-10 시안 양식, 불투명 표면) → 통과 → 커밋 `feat: 비결 화면 보기·목록·제작 흐름`.
 
 ### Task 23: 탐사망 가지 화면, 스킬 상세, 사냥 결과
 
@@ -373,13 +387,13 @@ Task 12~18에서 더 달라진 점:
 - Modify: `src/adventure/v2/V2UnexploredTreeView.tsx`(가지 그리기를 위 컴포넌트에 맡김), 스킬 상세 컴포넌트, `SkillSecretHuntRewards.tsx`
 - Test: 각 컴포넌트 시험
 
-- [ ] 시험: 가지 노드 네 종류가 무리마다 보임, 탐색 전에는 나머지 칸이 잠김(글자 색으로, 카드 전체 투명도 금지), 표적 창에 장착 스킬이 위에 옴, 숙련 막대의 "다음 포인트까지 a/b", 스킬 상세에 대상 스킬이면 두 줄·아니면 없음, 사냥 결과에 숙련 증가량. → 구현 → 통과 → `/dev/skill-secrets`와 탐사망 미리보기로 캡처(오너 확인 ③) → 커밋 `feat: 탐사망 비결 가지 화면`.
+- [x] 시험: 가지 노드 네 종류가 무리마다 보임, 탐색 전에는 나머지 칸이 잠김(글자 색으로, 카드 전체 투명도 금지), 표적 창에 장착 스킬이 위에 옴, 숙련 막대의 "다음 포인트까지 a/b", 스킬 상세에 대상 스킬이면 두 줄·아니면 없음, 사냥 결과에 숙련 증가량. → 구현 → 통과 → `/dev/skill-secrets`와 탐사망 미리보기로 캡처(오너 확인 ③) → 커밋 `feat: 탐사망 비결 가지 화면`.
 
 ### Task 24: 거래소와 미뤄 둔 셋
 
 **Files:** `src/lib/server/marketplaceSkillSecrets.ts`, 거래소 화면의 비결 분류
 
-- [ ] 시험과 구현: 대상 스킬 이름으로 찾기, 등록 오류 문구의 "장비"를 "비결"로, 판매 목록 등급 색, 최근 거래의 비결 분류. → 커밋 `feat: 거래소 비결 찾기와 표기 정리`.
+- [x] 시험과 구현: 대상 스킬 이름으로 찾기, 등록 오류 문구의 "장비"를 "비결"로, 판매 목록 등급 색, 최근 거래의 비결 분류. → 커밋 `feat: 거래소 비결 찾기와 표기 정리`.
 
 ### Task 25: 측정과 확정표
 

@@ -1573,6 +1573,7 @@ export function applyPlayerV2SkillCast(
       ...skillSecretRuntimeAfterCast(state.stacks.skillSecretRuntime, result.skillSecretRuntime, player.skillSecrets, result.enemyDamage > 0, skillCritFired, {
         frozeAtEnemyAction: frostChill.triggered ? state.turn.enemyPhasesCompleted : undefined,
         shieldAfter: state.stacks.playerShield + tier6ShieldGain,
+        cast: castDefinition,
       }),
       ...((state.stacks.lawInscriptions != null ||
         player.lawInscription ||

@@ -1,11 +1,12 @@
 // 비결 수정자가 보는 전투 상태를 PvE·PvP 상태에서 뽑는다.
 //   두 엔진은 상태 모양이 달라 여기서만 맞춘다. 수정자 판정(skillSecretModifiers.ts)은 엔진을 모른다.
 import type { SecretChannel } from "@/adventure/data/v2/skillSecretFrames";
-import type { V2SkillDefinition } from "@/adventure/data/v2/v2Skills";
 import type { V2Dot } from "./combatDots";
 import type { PvPSide } from "./engine.pvpState";
 import type { BattleState, PlayerCombat } from "./engineState";
 import { secretModifierTotal, type SecretContext } from "./skillSecretModifiers";
+
+export { secretAttackOfSkill } from "./skillSecretModifiers";
 
 /** 판정마다 달라지는 부분. 나머지는 전투 상태에서 읽는다. */
 export type SecretContextPatch = Pick<SecretContext, "attack"> &
@@ -15,12 +16,6 @@ const pct = (value: number, max: number) => (max > 0 ? (Math.max(0, value) / max
 
 function dotStacks(dots: readonly V2Dot[], tag: V2Dot["tag"]): number {
   return dots.reduce((sum, dot) => (dot.tag === tag && dot.turns > 0 ? sum + dot.stacks : sum), 0);
-}
-
-/** 스킬이 물리인지 마법인지. 직접 피해가 없으면 물리로 본다. */
-export function secretAttackOfSkill(def: V2SkillDefinition | undefined): "physicalSkill" | "magicSkill" {
-  const magic = def?.effects.some((effect) => effect.kind === "damage" && effect.scaling === "magic");
-  return magic ? "magicSkill" : "physicalSkill";
 }
 
 export function pveSecretContext(state: BattleState, patch: SecretContextPatch): SecretContext {
@@ -38,6 +33,7 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
       magicVuln: state.stacks.enemyMagicVulnStacks,
     },
     actionsElapsed: state.turn.completedPlayerTurns,
+    flags: state.stacks.skillSecretRuntime?.flags,
   };
 }
 
@@ -57,6 +53,7 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
       magicVuln: opp.stacks.magicVulnStacks,
     },
     actionsElapsed: side.turn.completedPlayerTurns,
+    flags: side.stacks.skillSecretRuntime?.flags,
   };
 }
 

@@ -5,11 +5,12 @@ import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoa
 import type {
   SecretChannel,
   SecretCondition,
+  SecretFlag,
   SecretModifier,
   SecretStatusTag,
 } from "@/adventure/data/v2/skillSecretFrames";
 import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
-import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
+import type { V2SkillDefinition, V2SkillId } from "@/adventure/data/v2/v2Skills";
 
 /** 판정하는 순간의 전투 상태. PvE와 PvP가 각자 만들어 넘긴다(skillSecretContext.ts). */
 export type SecretContext = {
@@ -26,6 +27,8 @@ export type SecretContext = {
   enemyStatus: Partial<Record<SecretStatusTag, number>>;
   /** 내가 끝낸 행동 수. */
   actionsElapsed: number;
+  /** 지금 남아 있는 "다음 행동" 표시. */
+  flags?: readonly SecretFlag[];
 };
 
 function attackMatches(mod: SecretModifier, ctx: SecretContext): boolean {
@@ -66,6 +69,8 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
       return ctx.isCrit === false;
     case "actions":
       return when.op === "gte" ? ctx.actionsElapsed >= when.count : ctx.actionsElapsed <= when.count;
+    case "flag":
+      return ctx.flags?.includes(when.flag) === true;
     case "all":
       return when.of.every((part) => conditionHolds(part, ctx));
   }
@@ -124,4 +129,65 @@ export function secretModifierTotal(
 /** 피해에 +pct%를 적용한다. pct가 0이면 받은 값 그대로다. */
 export function withSecretBonusPct(damage: number, pct: number): number {
   return pct > 0 && damage > 0 ? Math.floor(damage * (1 + pct / 100)) : damage;
+}
+
+/** 스킬이 물리인지 마법인지. 직접 피해가 없으면 물리로 본다. */
+export function secretAttackOfSkill(def: V2SkillDefinition | undefined): "physicalSkill" | "magicSkill" {
+  const magic = def?.effects.some((effect) => effect.kind === "damage" && effect.scaling === "magic");
+  return magic ? "magicSkill" : "physicalSkill";
+}
+
+function flagsOfCondition(when: SecretCondition | undefined, into: Set<SecretFlag>): void {
+  if (!when) return;
+  if (when.kind === "flag") into.add(when.flag);
+  if (when.kind === "all") for (const part of when.of) flagsOfCondition(part, into);
+}
+
+function flagsOfEffect(effect: SkillSecretCombatEffect): Set<SecretFlag> {
+  const flags = new Set<SecretFlag>();
+  for (const mod of skillSecretKind(effect.kindId)?.frame.modifiers ?? []) flagsOfCondition(mod.when, flags);
+  return flags;
+}
+
+const sameFlags = (a: readonly SecretFlag[] | undefined, b: readonly SecretFlag[]) =>
+  (a?.length ?? 0) === b.length && b.every((flag) => a?.includes(flag));
+
+/** 회피한 뒤의 표시. 그 표시를 쓰는 비결이 없으면 받은 값을 그대로 돌려준다. */
+export function secretFlagsAfterDodge(
+  flags: readonly SecretFlag[] | undefined,
+  secrets: readonly SkillSecretCombatEffect[] | undefined,
+): readonly SecretFlag[] | undefined {
+  if (!secrets || flags?.includes("afterDodge")) return flags;
+  return secrets.some((effect) => flagsOfEffect(effect).has("afterDodge")) ? [...(flags ?? []), "afterDodge"] : flags;
+}
+
+/**
+ * 스킬을 쓴 뒤의 표시. 직접 피해를 준 스킬은 남아 있던 표시를 모두 쓰고, 이번 시전이 만든 표시를 남긴다.
+ * 피해를 주지 못한 시전과 회복·버프 스킬은 표시를 쓰지 않는다. 바뀐 게 없으면 받은 값을 그대로 돌려준다.
+ */
+export function secretFlagsAfterCast(
+  flags: readonly SecretFlag[] | undefined,
+  secrets: readonly SkillSecretCombatEffect[] | undefined,
+  cast: { def: V2SkillDefinition; damaged: boolean; critical: boolean },
+): readonly SecretFlag[] | undefined {
+  if (!secrets || secrets.length === 0) return flags;
+  const used = new Set<SecretFlag>();
+  let ownSkillUsed = false;
+  for (const effect of secrets) {
+    const effectFlags = flagsOfEffect(effect);
+    for (const flag of effectFlags) used.add(flag);
+    if (effectFlags.has("afterOwnSkill") && effect.skillId === cast.def.id) ownSkillUsed = true;
+  }
+  if (used.size === 0) return flags;
+  const next: SecretFlag[] = cast.damaged ? [] : [...(flags ?? [])];
+  const add = (flag: SecretFlag) => {
+    if (used.has(flag) && !next.includes(flag)) next.push(flag);
+  };
+  if (cast.damaged) {
+    if (cast.critical) add("afterSkillCrit");
+    add(secretAttackOfSkill(cast.def) === "magicSkill" ? "afterMagicSkill" : "afterPhysicalSkill");
+  }
+  if (cast.def.effects.some((effect) => effect.kind === "heal")) add("afterHeal");
+  if (ownSkillUsed) add("afterOwnSkill");
+  return sameFlags(flags, next) ? flags : next;
 }

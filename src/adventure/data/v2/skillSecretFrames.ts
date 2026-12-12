@@ -92,6 +92,24 @@ export type SecretChannel =
 
 export type SecretStatusTag = "poison" | "bleed" | "burn" | "chill" | "magicVuln";
 
+/**
+ * "다음 행동" 표시. 사건이 남기고, 직접 피해를 준 다음 스킬이 쓴다(전투가 끝나면 버린다).
+ * 표시 조건을 단 수정자는 attack을 스킬 쪽("skill"·"physicalSkill"·"magicSkill")으로 적는다.
+ *   afterDodge          회피한 뒤
+ *   afterSkillCrit      스킬이 치명타로 맞은 뒤
+ *   afterPhysicalSkill  물리 스킬이 피해를 준 뒤
+ *   afterMagicSkill     마법 스킬이 피해를 준 뒤
+ *   afterHeal           회복 스킬을 쓴 뒤
+ *   afterOwnSkill       대상 스킬을 쓴 뒤
+ */
+export type SecretFlag =
+  | "afterDodge"
+  | "afterSkillCrit"
+  | "afterPhysicalSkill"
+  | "afterMagicSkill"
+  | "afterHeal"
+  | "afterOwnSkill";
+
 export type SecretCondition =
   | { kind: "selfHp" | "selfMp" | "enemyHp"; op: "gte" | "lte"; pct: number }
   | { kind: "selfShield" }
@@ -100,6 +118,7 @@ export type SecretCondition =
   | { kind: "notCrit" }
   /** 내가 끝낸 행동 수 */
   | { kind: "actions"; op: "gte" | "lte"; count: number }
+  | { kind: "flag"; flag: SecretFlag }
   | { kind: "all"; of: readonly SecretCondition[] };
 
 /**

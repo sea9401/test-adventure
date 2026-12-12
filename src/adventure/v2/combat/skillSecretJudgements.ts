@@ -1,10 +1,11 @@
 // 판정형 비결(연뢰·방전·과전) — 엔진이 시전 피해를 정하는 지점에서 부른다.
 //   비결이 없으면 0·{}를 돌려주고 난수도 굴리지 않는다(기존 난수 흐름 보존).
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
-import { V2_SKILLS, type V2SkillId } from "@/adventure/data/v2/v2Skills";
+import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
+import { secretFlagsAfterCast } from "./skillSecretModifiers";
 
 /** 연뢰: 낙뢰 피해(한 번 시전 피해 대비 %). */
 export const YEONROE_BOLT_PCT = 30;
@@ -61,6 +62,8 @@ export function skillSecretRuntimeAfterCast(
     frozeAtEnemyAction?: number;
     /** 이번 시전이 끝났을 때 보호막(부동). */
     shieldAfter?: number;
+    /** 이번에 쓴 스킬 정의. 틀 종류의 "다음 행동" 표시를 쓰고 남긴다. */
+    cast?: V2SkillDefinition;
   } = {},
 ): { skillSecretRuntime?: SkillSecretRuntime } {
   let runtime = castRuntime ?? before;
@@ -75,6 +78,10 @@ export function skillSecretRuntimeAfterCast(
   if (damaged && skillSecretValue(effects, "bangjeon") !== undefined) {
     const charge = runtime?.bangjeonCharge ?? 0;
     runtime = { ...runtime, bangjeonCharge: critical ? 0 : Math.min(BANGJEON_MAX_CHARGE, charge + 1) };
+  }
+  if (extra.cast) {
+    const flags = secretFlagsAfterCast(runtime?.flags, effects, { def: extra.cast, damaged, critical });
+    if (flags !== runtime?.flags) runtime = { ...runtime, flags };
   }
   return runtime === before ? {} : { skillSecretRuntime: runtime };
 }

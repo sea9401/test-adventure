@@ -4,6 +4,8 @@ import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoa
 import type { SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
 import { V2_SKILLS, type V2SkillDefinition, type V2SkillEffect, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { PlayerCombat } from "./engineState";
+import { secretFlagsAfterDodge } from "./skillSecretModifiers";
+import type { SecretFlag } from "@/adventure/data/v2/skillSecretFrames";
 
 export function skillSecretValue(
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -81,6 +83,8 @@ export type SkillSecretRuntime = {
   budongShielded?: boolean;
   /** 분영: 그림자 도약을 쓴 뒤 아직 확정 회피 되돌려받기를 굴리지 않았다. */
   bunyeongReady?: boolean;
+  /** 틀 종류의 "다음 행동" 표시(skillSecretModifiers.ts). */
+  flags?: readonly SecretFlag[];
 };
 
 function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {
@@ -99,6 +103,8 @@ export function skillSecretRuntimeAfterDodge(
   if (skillSecretValue(effects, "jamyeong") !== undefined) {
     next = { ...next, jamyeongStacks: Math.min(JAMYEONG_MAX_STACKS, (next?.jamyeongStacks ?? 0) + 1) };
   }
+  const flags = secretFlagsAfterDodge(next?.flags, effects);
+  if (flags !== next?.flags) next = { ...next, flags };
   return next;
 }
 

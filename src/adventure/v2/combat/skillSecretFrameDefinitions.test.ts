@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
-import type { SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
+import type { SecretEffectOp, SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
 import { aggregateEquippedPassives, V2_SKILLS, type V2PassiveSkillEffect } from "@/adventure/data/v2/v2Skills";
-import { applySecretPassiveOps, rewriteSecretPassive } from "./skillSecretFrameDefinitions";
+import { skillSecretDefinition } from "./skillSecretDefinitions";
+import {
+  applySecretEffectOps,
+  applySecretPassiveOps,
+  rewriteSecretPassive,
+  rewriteSecretSkillDefinition,
+} from "./skillSecretFrameDefinitions";
 
 const CHIVALRY = "v2c_paladin_might3"; // 기사도: 힘 10%, 방어력 10%
 const BULWARK = "v2c_shieldman_vitality"; // 방벽: 방어력 10%
@@ -75,5 +81,54 @@ describe("rewriteSecretPassive", () => {
     expect(rewriteSecretPassive(CHIVALRY as never, passive, [])).toBe(passive);
     // 전용 종류(기존 36종)는 패시브를 틀로 고치지 않는다.
     expect(rewriteSecretPassive(CHIVALRY as never, passive, [skillSecretCombatEffect("ganpa", 8)])).toBe(passive);
+  });
+});
+
+describe("액티브 효과 고치기 연산", () => {
+  const TECTONIC = V2_SKILLS.v2c_earthmage_tectonic; // 지각진: 피해 + 행동 지연 + 보호막
+  const RESCUE = V2_SKILLS.v2c_rescueexpert_rescue; // 긴급 구조: 회복 + 보호막
+
+  it("효과를 빼고 다른 효과의 값을 n으로 둔다(전용으로 만든 암벽과 같은 결과)", () => {
+    const ops: SecretEffectOp[] = [
+      { op: "remove", kind: "enemyDelay" },
+      { op: "set", kind: "shield", field: "pctMaxHp" },
+    ];
+    const legacy = skillSecretDefinition(TECTONIC, [skillSecretCombatEffect("ambyeok", 9)]);
+    expect(applySecretEffectOps(TECTONIC.effects, ops, 9)).toEqual(legacy.effects);
+  });
+
+  it("직접 피해를 n%로 하고, 값을 비율로 줄이고, 효과를 더한다", () => {
+    const scaled = applySecretEffectOps(TECTONIC.effects, [{ op: "damagePct" }], 120);
+    expect(scaled.filter((effect) => effect.kind === "damage").every((effect) => effect.damagePct === 120)).toBe(true);
+    expect(scaled).toHaveLength(TECTONIC.effects.length);
+
+    const halved = applySecretEffectOps(RESCUE.effects, [{ op: "scale", kind: "heal", field: "pctLostHp", pct: 50 }], 0);
+    const heal = RESCUE.effects.find((effect) => effect.kind === "heal")!;
+    expect(halved.find((effect) => effect.kind === "heal")).toEqual({ ...heal, pctLostHp: (heal.pctLostHp ?? 0) / 2 });
+
+    const added = applySecretEffectOps(
+      RESCUE.effects,
+      [
+        { op: "remove", kind: "shield" },
+        { op: "add", effect: { kind: "selfBuffPct", target: "damageReduction", pct: 0, turns: 3 }, field: "pct" },
+      ],
+      12,
+    );
+    expect(added.some((effect) => effect.kind === "shield")).toBe(false);
+    expect(added.at(-1)).toEqual({ kind: "selfBuffPct", target: "damageReduction", pct: 12, turns: 3 });
+  });
+
+  it("원래 정의를 건드리지 않는다", () => {
+    const before = JSON.stringify(TECTONIC.effects);
+    applySecretEffectOps(TECTONIC.effects, [{ op: "remove", kind: "damage" }, { op: "set", kind: "shield", field: "turns" }], 7);
+    expect(JSON.stringify(TECTONIC.effects)).toBe(before);
+  });
+
+  it("걸린 틀 종류가 없으면 받은 정의를 그대로 돌려준다", () => {
+    expect(rewriteSecretSkillDefinition(TECTONIC, undefined)).toBe(TECTONIC);
+    expect(rewriteSecretSkillDefinition(TECTONIC, [skillSecretCombatEffect("samchim", 30)])).toBe(TECTONIC);
+    // 전용 종류는 틀 연산이 없으므로 전용 변환 결과가 그대로 나온다.
+    const legacy = skillSecretDefinition(TECTONIC, [skillSecretCombatEffect("ambyeok", 9)]);
+    expect(legacy.effects.some((effect) => effect.kind === "enemyDelay")).toBe(false);
   });
 });

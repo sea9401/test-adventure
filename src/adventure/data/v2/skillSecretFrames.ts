@@ -4,6 +4,7 @@
 import type { SkillSecretGrade } from "./skillSecrets";
 import { skillSecretTarget } from "./skillSecretTargets";
 import type { UnexploredPoolId } from "./unexploredMonsterPools";
+import type { V2SkillEffect } from "./v2Skills";
 
 /** 종류표의 틀 이름. 설명용 분류이며 전투 처리는 아래 "부품"이 정한다. */
 export type SkillSecretFrameName =
@@ -58,12 +59,28 @@ export type SecretPassiveOp =
   | { op: "const"; key: string; value: number | boolean };
 
 /**
+ * 대상 스킬(액티브)의 효과 목록을 고치는 연산. kind는 효과 종류다("shield", "enemyDelay").
+ *   remove     그 종류의 효과를 뺀다
+ *   set        그 종류 효과의 field를 n으로 한다
+ *   scale      그 종류 효과의 field를 pct%로 한다(pct가 없으면 n%)
+ *   damagePct  직접 피해 효과의 최종 피해를 n%로 한다
+ *   add        effect를 뒤에 더한다. field가 있으면 그 값을 n으로 채운다
+ */
+export type SecretEffectOp =
+  | { op: "remove"; kind: V2SkillEffect["kind"] }
+  | { op: "set"; kind: V2SkillEffect["kind"]; field: string }
+  | { op: "scale"; kind: V2SkillEffect["kind"]; field: string; pct?: number }
+  | { op: "damagePct" }
+  | { op: "add"; effect: V2SkillEffect; field?: string };
+
+/**
  * 틀. 부품이 하나도 없으면 종류마다 전용 함수가 처리한다는 뜻이다(전투 코드의 skillSecretCustom).
  * 부품과 전용 함수를 함께 쓸 수 있다(예: 패시브 수치를 버리는 것은 부품, 조건 판정은 전용).
  */
 export type SkillSecretFrame = {
   frame: SkillSecretFrameName;
   passive?: readonly SecretPassiveOp[];
+  effects?: readonly SecretEffectOp[];
 };
 
 export const CUSTOM: SkillSecretFrame = { frame: "custom" };

@@ -9,6 +9,7 @@ import {
   skillSecretValue,
   type SkillSecretRuntime,
 } from "./skillSecretEffects";
+import { rewriteSecretSkillDefinition } from "./skillSecretFrameDefinitions";
 
 /** 오행: 개벽 변형의 장착 요구 주문 수. */
 export const OHAENG_SPELL_COUNT = 5;
@@ -60,7 +61,19 @@ function ohaengDefinition(def: V2SkillDefinition, pct: number, equipped: Readonl
   };
 }
 
+/** 전용 변환을 먼저, 틀 연산을 그 뒤에 적용한다. 대상마다 비결은 하나만 끼므로 둘이 겹치지 않는다. */
 export function skillSecretDefinition(
+  def: V2SkillDefinition,
+  secrets: readonly SkillSecretCombatEffect[] | undefined,
+  runtime?: SkillSecretRuntime,
+  /** 장착 스킬. 공용 시전 판정만 넘긴다(잔불의 겁화의 심장 확인). */
+  equipped?: ReadonlySet<string>,
+): V2SkillDefinition {
+  if (!secrets || secrets.length === 0) return def;
+  return rewriteSecretSkillDefinition(customSkillSecretDefinition(def, secrets, runtime, equipped), secrets);
+}
+
+function customSkillSecretDefinition(
   def: V2SkillDefinition,
   secrets: readonly SkillSecretCombatEffect[] | undefined,
   runtime?: SkillSecretRuntime,

@@ -1,9 +1,14 @@
 // 비결 정의 틀: 대상 스킬 정의의 사본을 고친다. 원래 정의는 건드리지 않는다.
 //   걸리는 비결이 없으면 받은 객체를 그대로 돌려준다(비결이 없으면 전투 결과가 지금과 같다).
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
-import type { SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
+import type { SecretEffectOp, SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
 import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
-import type { V2PassiveSkillEffect, V2SkillId } from "@/adventure/data/v2/v2Skills";
+import type {
+  V2PassiveSkillEffect,
+  V2SkillDefinition,
+  V2SkillEffect,
+  V2SkillId,
+} from "@/adventure/data/v2/v2Skills";
 
 type Bag = Record<string, unknown>;
 
@@ -82,6 +87,58 @@ export function rewriteSecretPassive(
     if (effect.skillId !== skillId) continue;
     const ops = skillSecretKind(effect.kindId)?.frame.passive;
     if (ops && ops.length > 0) next = applySecretPassiveOps(next, ops, effect.value);
+  }
+  return next;
+}
+
+const withField = (effect: V2SkillEffect, field: string, value: number): V2SkillEffect =>
+  ({ ...effect, [field]: value }) as V2SkillEffect;
+
+/** 효과 목록의 사본에 연산을 차례로 적용한다. n은 비결의 수치다. */
+export function applySecretEffectOps(
+  effects: readonly V2SkillEffect[],
+  ops: readonly SecretEffectOp[],
+  n: number,
+): V2SkillEffect[] {
+  let next = [...effects];
+  for (const op of ops) {
+    switch (op.op) {
+      case "remove":
+        next = next.filter((effect) => effect.kind !== op.kind);
+        break;
+      case "set":
+        next = next.map((effect) => (effect.kind === op.kind ? withField(effect, op.field, n) : effect));
+        break;
+      case "scale":
+        next = next.map((effect) => {
+          const current = (effect as Bag)[op.field];
+          return effect.kind === op.kind && typeof current === "number"
+            ? withField(effect, op.field, (current * (op.pct ?? n)) / 100)
+            : effect;
+        });
+        break;
+      case "damagePct":
+        next = next.map((effect) => (effect.kind === "damage" ? { ...effect, damagePct: n } : effect));
+        break;
+      case "add":
+        next = [...next, op.field ? withField(op.effect, op.field, n) : op.effect];
+        break;
+    }
+  }
+  return next;
+}
+
+/** 이 스킬에 걸린 틀 종류의 효과 연산을 적용한다. 전용 변환(skillSecretDefinition) 뒤에 부른다. */
+export function rewriteSecretSkillDefinition(
+  def: V2SkillDefinition,
+  secrets: readonly SkillSecretCombatEffect[] | undefined,
+): V2SkillDefinition {
+  if (!secrets || secrets.length === 0) return def;
+  let next = def;
+  for (const effect of secrets) {
+    if (effect.skillId !== def.id) continue;
+    const ops = skillSecretKind(effect.kindId)?.frame.effects;
+    if (ops && ops.length > 0) next = { ...next, effects: applySecretEffectOps(next.effects, ops, effect.value) };
   }
   return next;
 }

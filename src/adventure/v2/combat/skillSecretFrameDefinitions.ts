@@ -1,0 +1,87 @@
+// 비결 정의 틀: 대상 스킬 정의의 사본을 고친다. 원래 정의는 건드리지 않는다.
+//   걸리는 비결이 없으면 받은 객체를 그대로 돌려준다(비결이 없으면 전투 결과가 지금과 같다).
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import type { SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
+import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
+import type { V2PassiveSkillEffect, V2SkillId } from "@/adventure/data/v2/v2Skills";
+
+type Bag = Record<string, unknown>;
+
+function readPath(root: Bag, key: string): unknown {
+  let cursor: unknown = root;
+  for (const part of key.split(".")) {
+    if (typeof cursor !== "object" || cursor === null) return undefined;
+    cursor = (cursor as Bag)[part];
+  }
+  return cursor;
+}
+
+/** 경로의 값을 바꾼 사본을 돌려준다. undefined를 쓰면 그 키를 지우고, 비게 된 묶음도 지운다. */
+function writePath(root: Bag, key: string, value: unknown): Bag {
+  const [head, ...rest] = key.split(".");
+  const next: Bag = { ...root };
+  if (rest.length === 0) {
+    if (value === undefined) delete next[head];
+    else next[head] = value;
+    return next;
+  }
+  const child = typeof next[head] === "object" && next[head] !== null ? (next[head] as Bag) : {};
+  const written = writePath(child, rest.join("."), value);
+  if (Object.keys(written).length === 0) delete next[head];
+  else next[head] = written;
+  return next;
+}
+
+const numberAt = (root: Bag, key: string): number | undefined => {
+  const value = readPath(root, key);
+  return typeof value === "number" ? value : undefined;
+};
+
+/** 패시브 사본에 연산을 차례로 적용한다. n은 비결의 수치다. */
+export function applySecretPassiveOps(
+  passive: V2PassiveSkillEffect,
+  ops: readonly SecretPassiveOp[],
+  n: number,
+): V2PassiveSkillEffect {
+  let next = passive as Bag;
+  for (const op of ops) {
+    const current = numberAt(next, op.key);
+    switch (op.op) {
+      case "drop":
+        if (readPath(next, op.key) !== undefined) next = writePath(next, op.key, undefined);
+        break;
+      case "scale":
+        if (current !== undefined) next = writePath(next, op.key, (current * op.pct) / 100);
+        break;
+      case "scaleToN":
+        if (current !== undefined) next = writePath(next, op.key, (current * n) / 100);
+        break;
+      case "set":
+        next = writePath(next, op.key, n);
+        break;
+      case "add":
+        next = writePath(next, op.key, (current ?? 0) + n * (op.factor ?? 1));
+        break;
+      case "const":
+        next = writePath(next, op.key, op.value);
+        break;
+    }
+  }
+  return next as V2PassiveSkillEffect;
+}
+
+/** 이 스킬에 걸린 틀 종류의 패시브 연산을 적용한다. aggregateEquippedPassives의 셋째 인자로 쓴다. */
+export function rewriteSecretPassive(
+  skillId: V2SkillId,
+  passive: V2PassiveSkillEffect,
+  secrets: readonly SkillSecretCombatEffect[] | undefined,
+): V2PassiveSkillEffect {
+  if (!secrets || secrets.length === 0) return passive;
+  let next = passive;
+  for (const effect of secrets) {
+    if (effect.skillId !== skillId) continue;
+    const ops = skillSecretKind(effect.kindId)?.frame.passive;
+    if (ops && ops.length > 0) next = applySecretPassiveOps(next, ops, effect.value);
+  }
+  return next;
+}

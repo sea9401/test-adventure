@@ -5,7 +5,66 @@ import type { SkillSecretGrade } from "./skillSecrets";
 import { skillSecretTarget } from "./skillSecretTargets";
 import type { UnexploredPoolId } from "./unexploredMonsterPools";
 
-export type SkillSecretFrame = { frame: "custom" };
+/** 종류표의 틀 이름. 설명용 분류이며 전투 처리는 아래 "부품"이 정한다. */
+export type SkillSecretFrameName =
+  | "custom"
+  | "trade"
+  | "split"
+  | "widen"
+  | "stacks"
+  | "conditional"
+  | "next"
+  | "extend"
+  | "shield"
+  | "extra"
+  | "refund"
+  | "guard"
+  | "flow"
+  | "again";
+
+export const SKILL_SECRET_FRAME_LABEL: Record<SkillSecretFrameName, string> = {
+  custom: "전용",
+  trade: "버리고 얻기",
+  split: "나눠 바꾸기",
+  widen: "넓히기",
+  stacks: "중첩 바꾸기",
+  conditional: "조건부 증가",
+  next: "다음 행동",
+  extend: "범위 넓히기",
+  shield: "보호막 바꾸기",
+  extra: "추가 발동",
+  refund: "MP 환류",
+  guard: "피해 대응",
+  flow: "전투 흐름",
+  again: "한 번 더",
+};
+
+/**
+ * 대상 스킬의 패시브 수치를 고치는 연산. key는 패시브 경로다("defPct", "statPct.str").
+ * n은 비결의 수치다.
+ *   drop      그 수치를 버린다
+ *   scale     그 수치를 pct%로 한다
+ *   scaleToN  그 수치를 원래의 n%로 한다
+ *   set       그 수치를 n으로 한다
+ *   add       그 수치에 n × factor(기본 1)를 더한다
+ *   const     그 수치를 정해진 값으로 한다
+ */
+export type SecretPassiveOp =
+  | { op: "drop"; key: string }
+  | { op: "scale"; key: string; pct: number }
+  | { op: "scaleToN"; key: string }
+  | { op: "set"; key: string }
+  | { op: "add"; key: string; factor?: number }
+  | { op: "const"; key: string; value: number | boolean };
+
+/**
+ * 틀. 부품이 하나도 없으면 종류마다 전용 함수가 처리한다는 뜻이다(전투 코드의 skillSecretCustom).
+ * 부품과 전용 함수를 함께 쓸 수 있다(예: 패시브 수치를 버리는 것은 부품, 조건 판정은 전용).
+ */
+export type SkillSecretFrame = {
+  frame: SkillSecretFrameName;
+  passive?: readonly SecretPassiveOp[];
+};
 
 export const CUSTOM: SkillSecretFrame = { frame: "custom" };
 

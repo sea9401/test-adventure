@@ -1808,7 +1808,7 @@ describe("derivePlayerCombatV2 preloaded (사냥 배치 char/equip 중복 select
       skillsRaw: { learned: [poison], equipped: [poison] },
     });
     expect(requestedKeys).not.toBeNull();
-    expect(derived?.player.skillSecrets).toEqual([{ kindId: "samchim", value: 27 }]);
+    expect(derived?.player.skillSecrets).toEqual([{ kindId: "samchim", value: 27, skillId: "v2c_rogue_poison" }]);
   });
 });
 

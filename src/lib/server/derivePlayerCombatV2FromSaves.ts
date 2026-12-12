@@ -10,6 +10,7 @@ import { aggregateEquippedPassives, parseV2SkillsState } from "@/adventure/data/
 import { activeSkillSecretEffects, type SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { cheonyangAccuracyToAtkCoef, withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretEffects";
+import { rewriteSecretPassive } from "@/adventure/v2/combat/skillSecretFrameDefinitions";
 import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import { duelistStanceSnapshot } from "@/adventure/v2/combat/duelistCombat";
 import { activeBattlePreps, battlePrepCombatFlat } from "@/adventure/data/v2/battlePrep";
@@ -80,7 +81,14 @@ function deriveWithoutSkillSecrets(
   //   FromSaves 가 아니라 Pure 를 직접 호출(골든)하므로 이 경로를 타지 않아 바이트 동일 유지.
   const v2JobId = jobIdFromLegacy(parsedClass, specId ?? null);
   const equippedSkillIds = parseV2SkillsState(skillsRaw).equipped;
-  const passiveAgg = aggregateEquippedPassives(equippedSkillIds, v2JobId);
+  // 비결 정의 틀은 대상 스킬의 패시브를 합산 전에 고친다. 비결이 없으면 정의 그대로다.
+  const passiveAgg = aggregateEquippedPassives(
+    equippedSkillIds,
+    v2JobId,
+    skillSecrets.length > 0
+      ? (skillId, passive) => rewriteSecretPassive(skillId, passive, skillSecrets)
+      : undefined,
+  );
   // 직업 내장 보너스 — 현재 직업 1개분(카탈로그 jobBonus, "이 직업에 머무를 이유")을 휴대용
   //   패시브 스탯과 합산. 직업은 하나뿐이라 내장분은 상한이 잡히고, 패시브는 SP 예산 내 누적.
   const innateBonus = V2_JOB_CATALOG[v2JobId]?.jobBonus ?? {};

@@ -1712,7 +1712,12 @@ export function resolveExclusiveSkills(
 // 장착(로드아웃)된 패시브 스킬들의 상시 효과 집계 — 코어루프 derive 가 호출.
 //   대부분은 합산한다. 반격 확률(counterChancePct)은 100%에 쉽게 닿지 않도록 실패 확률을 곱한다.
 //   배타 그룹은 최고 단계 하나만 적용하고, 패시브 아닌 스킬·미존재 id 는 무시.
-export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?: string): {
+//   rewrite 는 스킬 하나의 패시브를 합산 전에 고친다(비결). 없으면 정의 그대로 합산한다.
+export function aggregateEquippedPassives(
+  equipped: readonly V2SkillId[],
+  jobId?: string,
+  rewrite?: (skillId: V2SkillId, passive: V2PassiveSkillEffect) => V2PassiveSkillEffect,
+): {
   stat: Partial<Record<V2StatKey, number>>;
   statPct: Partial<Record<V2StatKey, number>>;
   maxHpPct: number;
@@ -1877,8 +1882,9 @@ export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?
         rank,
       ) as 0 | 1 | 2 | 3 | 4;
     }
-    const p = passiveForJob(def?.passive, def?.lineageBonus, jobId);
-    if (!p) continue;
+    const jobPassive = passiveForJob(def?.passive, def?.lineageBonus, jobId);
+    if (!jobPassive) continue;
+    const p = rewrite ? rewrite(id, jobPassive) : jobPassive;
     for (const [k, v] of Object.entries(p.stat ?? {})) {
       if (v) stat[k as V2StatKey] = (stat[k as V2StatKey] ?? 0) + v;
     }

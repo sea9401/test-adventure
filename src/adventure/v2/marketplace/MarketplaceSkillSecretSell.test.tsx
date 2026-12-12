@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import { emptySkillSecretSave, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { MarketplaceSkillSecretSell, sellableSkillSecrets } from "./MarketplaceSkillSecretSell";
 
 afterEach(cleanup);
 
 const base = { value: 24, obtainedAt: "", seen: true };
 const save: SkillSecretSave = {
+  ...emptySkillSecretSave(),
   items: [
     { ...base, iid: "free", kindId: "sayeon", grade: "low", bound: false, locked: false },
     { ...base, iid: "bound", kindId: "sayeon", grade: "mid", value: 30, bound: true, locked: false },
@@ -35,7 +36,7 @@ describe("거래소에 올릴 비결", () => {
   });
 
   it("올릴 비결이 없으면 이유를 알린다", () => {
-    render(<MarketplaceSkillSecretSell save={{ items: [], fragments: 0, slots: [null, null, null] }} prices={{}} setPrices={vi.fn()} busy={false} onList={vi.fn()} />);
+    render(<MarketplaceSkillSecretSell save={emptySkillSecretSave()} prices={{}} setPrices={vi.fn()} busy={false} onList={vi.fn()} />);
     expect(screen.getByText("거래소에 올릴 수 있는 비결이 없습니다")).toBeTruthy();
     expect(screen.getByText("한 번도 끼지 않았고 잠그지 않은 비결만 올릴 수 있습니다.")).toBeTruthy();
   });

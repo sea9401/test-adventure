@@ -27,6 +27,10 @@ describe("비결 저장 형식", () => {
       items: [],
       fragments: 0,
       slots: [null, null, null],
+      mastery: 0,
+      branch: [],
+      targets: {},
+      discovered: [],
     });
   });
 

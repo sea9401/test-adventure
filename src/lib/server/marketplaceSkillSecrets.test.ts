@@ -7,7 +7,7 @@ import {
   skillSecretListingPayload,
   takeSkillSecretForListing,
 } from "./marketplaceSkillSecrets";
-import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import { emptySkillSecretSave, type SkillSecretItem, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 
 function item(iid: string, patch: Partial<SkillSecretItem> = {}): SkillSecretItem {
   return {
@@ -24,7 +24,7 @@ function item(iid: string, patch: Partial<SkillSecretItem> = {}): SkillSecretIte
 }
 
 function save(items: SkillSecretItem[], slots: SkillSecretSave["slots"] = [null, null, null]): SkillSecretSave {
-  return { items, fragments: 7, slots };
+  return { ...emptySkillSecretSave(), items, fragments: 7, slots };
 }
 
 describe("비결 거래소 품목", () => {

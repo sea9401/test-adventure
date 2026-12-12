@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import { emptySkillSecretSave, type SkillSecretItem, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { skillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SkillSecretsView } from "./skillSecrets/skillSecretViewModel";
 import { V2SkillSecretsView } from "./V2SkillSecretsView";
@@ -15,7 +15,8 @@ const fetchMock = vi.fn();
 const item = (iid: string, extra: Partial<SkillSecretItem> = {}): SkillSecretItem => ({
   iid, kindId: "sayeon", grade: "low", value: 24, bound: false, locked: false, obtainedAt: "2026-12-10T00:00:00.000Z", seen: true, ...extra,
 });
-function viewOf(save: SkillSecretSave, equippedSkillIds: string[] = []): SkillSecretsView {
+function viewOf(parts: Pick<SkillSecretSave, "items" | "fragments" | "slots">, equippedSkillIds: string[] = []): SkillSecretsView {
+  const save = { ...emptySkillSecretSave(), ...parts };
   return {
     save,
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds),

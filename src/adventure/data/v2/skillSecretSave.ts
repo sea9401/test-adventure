@@ -1,6 +1,9 @@
 // 비결 저장(saves_kv `skill-secrets.v1`). 읽을 때 잘못된 값은 버리거나 범위 안으로 자른다.
+import { sanitizeSecretBranch, sanitizeSecretTargets } from "./skillSecretBranch";
+import type { UnexploredPoolId } from "./unexploredMonsterPools";
 import {
   SKILL_SECRET_ITEM_CAP,
+  SKILL_SECRET_KINDS,
   SKILL_SECRET_SLOT_COUNT,
   isSkillSecretGrade,
   skillSecretKind,
@@ -30,10 +33,28 @@ export type SkillSecretSave = {
   items: SkillSecretItem[];
   fragments: number;
   slots: SkillSecretSlots;
+  /** 탐색 숙련. 사냥에서 떨어진 비결로만 오른다(skillSecretMastery.ts). */
+  mastery: number;
+  /** 찍은 비결 가지 노드(skillSecretBranch.ts). 찍은 순서다. */
+  branch: string[];
+  /** 표적 지정: 무리 → 대상 ID. 표적 지정 칸을 찍은 무리에서만 쓰인다. */
+  targets: Partial<Record<UnexploredPoolId, string>>;
+  /** 한 번이라도 얻은 종류(비결 목록 표시용). 종류표 순서다. */
+  discovered: SkillSecretKindId[];
 };
 
 export function emptySkillSecretSave(): SkillSecretSave {
-  return { items: [], fragments: 0, slots: [null, null, null] };
+  return { items: [], fragments: 0, slots: [null, null, null], mastery: 0, branch: [], targets: {}, discovered: [] };
+}
+
+/** 얻은 종류를 종류표 순서로 모은다. 지금 가진 비결의 종류도 넣는다. */
+export function discoveredSkillSecretKinds(
+  known: readonly unknown[],
+  items: readonly Pick<SkillSecretItem, "kindId">[],
+): SkillSecretKindId[] {
+  const found = new Set<string>(items.map((item) => item.kindId));
+  for (const entry of known) if (typeof entry === "string") found.add(entry);
+  return SKILL_SECRET_KINDS.filter((kind) => found.has(kind.id)).map((kind) => kind.id);
 }
 
 /** 그 종류·등급 범위 안으로 자르고 단위(정수 또는 소수 첫째 자리)에 맞춘다. */
@@ -88,7 +109,17 @@ export function parseSkillSecretSave(raw: unknown): SkillSecretSave {
     usedIids.add(iid);
     slots[index] = iid;
   }
-  return { items, fragments, slots };
+  const masteryRaw = Number(record.mastery);
+  const mastery = Number.isFinite(masteryRaw) && masteryRaw > 0 ? Math.floor(masteryRaw) : 0;
+  return {
+    items,
+    fragments,
+    slots,
+    mastery,
+    branch: sanitizeSecretBranch(Array.isArray(record.branch) ? record.branch : [], mastery),
+    targets: sanitizeSecretTargets(record.targets),
+    discovered: discoveredSkillSecretKinds(Array.isArray(record.discovered) ? record.discovered : [], items),
+  };
 }
 
 export function skillSecretCapReached(save: SkillSecretSave): boolean {
@@ -101,7 +132,11 @@ export function addSkillSecretItems(
   items: readonly SkillSecretItem[],
 ): SkillSecretSave {
   if (items.length === 0) return save;
-  return { ...save, items: [...save.items, ...items] };
+  return {
+    ...save,
+    items: [...save.items, ...items],
+    discovered: discoveredSkillSecretKinds(save.discovered, items),
+  };
 }
 
 export function isSkillSecretEquipped(save: SkillSecretSave, iid: string): boolean {

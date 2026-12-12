@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MapTrifold } from "@phosphor-icons/react";
 import { equipSkillSecret, markSkillSecretsSeen, setSkillSecretLocked, skillSecretSlotStatus, unequipSkillSecret } from "@/adventure/data/v2/skillSecretLoadout";
-import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import { emptySkillSecretSave, type SkillSecretItem, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { craftSkillSecret, dismantleSkillSecrets, mergeSkillSecrets } from "@/adventure/data/v2/skillSecretWorkshop";
 import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
 import { UNEXPLORED_NODES } from "@/adventure/data/v2/unexploredTree";
@@ -31,6 +31,7 @@ const item = (iid: string, kindId: string, grade: SkillSecretItem["grade"], valu
   ({ iid, kindId, grade, value, bound: false, locked: false, obtainedAt: NOW, seen: true, ...extra }) as SkillSecretItem;
 
 const SAMPLE: SkillSecretSave = {
+  ...emptySkillSecretSave(),
   fragments: 212,
   slots: ["s1", "s2", null],
   items: [
@@ -111,7 +112,7 @@ function act(body: Record<string, unknown>): Response {
 function installMockFetch(empty: boolean) {
   if (installed || typeof window === "undefined") return;
   installed = true;
-  if (empty) current = { fragments: 0, slots: [null, null, null], items: [] };
+  if (empty) current = emptySkillSecretSave();
   const realFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;

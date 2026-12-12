@@ -192,7 +192,7 @@ describe("가지가 걸린 합성·분해", () => {
   });
 
   it("합성·제작·분해로는 숙련이 오르지 않고, 얻은 종류에는 든다", () => {
-    const base = save(lows(3), { mastery: 7, fragments: 9999, branch: branch("search", "salvage") });
+    const base = save(lows(3), { mastery: 7, fragments: 99_999, branch: branch("search", "salvage") });
     const merged = mergeSkillSecrets(base, ["v0", "v1", "v2"], sequence([0, 0.99, 0]), "m", NOW);
     const crafted = craftSkillSecret(base, "myeongui", "apex", () => 0, "c", NOW);
     const dismantled = dismantleSkillSecrets(base, ["v0"], () => 0);

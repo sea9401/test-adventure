@@ -27,7 +27,7 @@ export const SKILL_SECRET_GRADE_WEIGHTS: Record<SkillSecretGrade, number> = {
   low: 7600,
   mid: 2000,
   high: 400,
-  apex: 3,
+  apex: 2,
 };
 /** 합성 성공 확률. 키는 재료 등급이다. */
 export const SKILL_SECRET_MERGE_SUCCESS: Record<
@@ -48,7 +48,7 @@ export const SKILL_SECRET_CRAFT_FRAGMENTS: Record<SkillSecretGrade, number> = {
   low: 40,
   mid: 150,
   high: 220,
-  apex: 8000,
+  apex: 24000,
 };
 /** 합성·제작 1회 비용. */
 export const SKILL_SECRET_ACTION_GOLD = 1_000_000;

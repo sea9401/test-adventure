@@ -120,16 +120,18 @@ describe("비결 확정표: 종류별 범위", () => {
 
 describe("비결 확정표: 얻는 속도", () => {
   it("드롭 확률과 등급 가중치는 측정으로 정한 값이다", () => {
-    // 극의 5 → 3: 서버 극의가 드롭 월 2.1개에서 1.25개로(합성 최대 0.56개를 더해도 월 1~2개 목표 안).
+    // 극의 5 → 3(12-10): 서버 극의가 드롭 월 2.1개에서 1.25개로.
+    // 극의 3 → 2(12-13): 가지를 다 찍으면 가중치 3은 월 3.6개라 목표(월 1~2개)를 넘는다. 2면 처음 월 0.7개, 다 찍은 뒤 월 2.4개.
     expect(SKILL_SECRET_DROP_CHANCE).toBe(1 / 1500);
-    expect(SKILL_SECRET_GRADE_WEIGHTS).toEqual({ low: 7600, mid: 2000, high: 400, apex: 3 });
+    expect(SKILL_SECRET_GRADE_WEIGHTS).toEqual({ low: 7600, mid: 2000, high: 400, apex: 2 });
     expect(SKILL_SECRET_MERGE_SUCCESS).toEqual({ low: 0.2, mid: 0.05, high: 0.01 });
   });
 
   it("조각과 비용은 측정으로 정한 값이다", () => {
     // 상급 제작 280 → 220: 중앙 고참이 세 칸을 원하는 상급으로 채우는 날이 138일에서 114일로(목표 3~4달).
     expect(SKILL_SECRET_DISMANTLE_FRAGMENTS).toEqual({ low: 1, mid: 5, high: 80, apex: 400 });
-    expect(SKILL_SECRET_CRAFT_FRAGMENTS).toEqual({ low: 40, mid: 150, high: 220, apex: 8000 });
+    // 극의 제작 8,000 → 24,000(12-13): 회수를 다 찍은 중앙 고참이 하루 조각 30개라 8,000이면 9달에 하나였다. 24,000이면 약 2년 2개월.
+    expect(SKILL_SECRET_CRAFT_FRAGMENTS).toEqual({ low: 40, mid: 150, high: 220, apex: 24000 });
     expect(SKILL_SECRET_ACTION_GOLD).toBe(1_000_000);
     expect(SKILL_SECRET_ACTION_MATERIAL).toBe(10);
   });

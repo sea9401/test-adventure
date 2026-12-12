@@ -198,22 +198,22 @@ describe("표적 지정", () => {
 });
 
 describe("정련", () => {
-  it("중급·상급 가중치가 1.5배가 된다(7,600 : 3,000 : 600 : 3)", () => {
+  it("중급·상급 가중치가 1.5배가 된다(7,600 : 3,000 : 600 : 2)", () => {
     const rng = seededRng(43);
     const counts = { low: 0, mid: 0, high: 0, apex: 0 };
     const trials = 1_000_000;
     for (let index = 0; index < trials; index += 1) counts[rollSkillSecretGrade(rng, true)] += 1;
-    const weights = { low: 7600, mid: 3000, high: 600, apex: 3 };
+    const weights = { low: 7600, mid: 3000, high: 600, apex: 2 };
     for (const grade of SKILL_SECRET_GRADES) {
-      expect(Math.abs(counts[grade] / trials - weights[grade] / 11_203), grade).toBeLessThan(0.003);
+      expect(Math.abs(counts[grade] / trials - weights[grade] / 11_202), grade).toBeLessThan(0.003);
     }
   });
 
   it("경계: 같은 굴림이 정련을 찍으면 한 등급 위가 된다", () => {
     expect(rollSkillSecretGrade(() => 0.7)).toBe("low");
     expect(rollSkillSecretGrade(() => 0.7, true)).toBe("mid");
-    expect(rollSkillSecretGrade(() => 7600 / 11_203 - 1e-9, true)).toBe("low");
-    expect(rollSkillSecretGrade(() => 10_600 / 11_203, true)).toBe("high");
+    expect(rollSkillSecretGrade(() => 7600 / 11_202 - 1e-9, true)).toBe("low");
+    expect(rollSkillSecretGrade(() => 10_600 / 11_202, true)).toBe("high");
     expect(rollSkillSecretGrade(() => 0.99999, true)).toBe("apex");
   });
 

@@ -65,6 +65,37 @@ describe("app channel init script", () => {
   });
 });
 
+describe("appChannelInitScript without launch signals", () => {
+  it("marks the tab once Google Play billing answers", async () => {
+    // 알림이나 링크로 앱이 열리면 referrer도 시작 주소도 없다.
+    vi.stubGlobal("getDigitalGoodsService", vi.fn(async () => ({})));
+    runInitScript();
+    expect(isAndroidAppChannel()).toBe(false);
+    await vi.waitFor(() => expect(isAndroidAppChannel()).toBe(true));
+    expect(sessionStorage.getItem(APP_CHANNEL_STORAGE_KEY)).toBe("android");
+  });
+
+  it("stays unmarked when Google Play billing refuses the tab", async () => {
+    const connect = vi.fn(async () => {
+      throw new Error("unsupported context");
+    });
+    vi.stubGlobal("getDigitalGoodsService", connect);
+    runInitScript();
+    await vi.waitFor(() => expect(connect).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(isAndroidAppChannel()).toBe(false);
+  });
+
+  it("does not ask Google Play billing when a launch signal already matched", () => {
+    const connect = vi.fn(async () => ({}));
+    vi.stubGlobal("getDigitalGoodsService", connect);
+    window.history.replaceState(null, "", "/?app=android");
+    runInitScript();
+    expect(isAndroidAppChannel()).toBe(true);
+    expect(connect).not.toHaveBeenCalled();
+  });
+});
+
 describe("probeAndroidAppChannel", () => {
   it("is false in a browser without the Digital Goods API", async () => {
     expect(await probeAndroidAppChannel()).toBe(false);

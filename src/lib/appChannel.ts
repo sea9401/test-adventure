@@ -19,13 +19,24 @@ const ANDROID_CHANNEL = "android";
  * 첫 그리기 전에 실행할 인라인 스크립트.
  * 신호 셋 중 하나면 앱 탭이다: 같은 탭에 남은 표시(새로 고침·로그인 왕복),
  * 앱이 연 첫 화면의 referrer, 런처 시작 주소의 `app=android`.
+ * 셋 다 없으면 Google Play 결제 서비스에 물어본다. Play 결제를 넣은 앱 안에서만 응답하므로
+ * 알림이나 링크로 앱이 열린 탭도 잡는다(이때는 첫 그리기 뒤에 표시된다).
  */
 export function appChannelInitScript(): string {
   const key = JSON.stringify(APP_CHANNEL_STORAGE_KEY);
   const referrer = JSON.stringify(ANDROID_APP_REFERRER);
   const attribute = JSON.stringify(APP_CHANNEL_ATTRIBUTE);
   const channel = JSON.stringify(ANDROID_CHANNEL);
-  return `(function(){try{var a=false;try{a=sessionStorage.getItem(${key})===${channel};}catch(e){}if(!a&&document.referrer.indexOf(${referrer})===0)a=true;if(!a&&new URLSearchParams(location.search).get('app')===${channel})a=true;if(a){document.documentElement.setAttribute(${attribute},${channel});try{sessionStorage.setItem(${key},${channel});}catch(e){}}}catch(e){}})();`;
+  const billing = JSON.stringify(GOOGLE_PLAY_BILLING_METHOD);
+  return (
+    `(function(){try{` +
+    `var m=function(){document.documentElement.setAttribute(${attribute},${channel});try{sessionStorage.setItem(${key},${channel});}catch(e){}};` +
+    `var a=false;try{a=sessionStorage.getItem(${key})===${channel};}catch(e){}` +
+    `if(!a&&document.referrer.indexOf(${referrer})===0)a=true;` +
+    `if(!a&&new URLSearchParams(location.search).get('app')===${channel})a=true;` +
+    `if(a){m();}else if(typeof window.getDigitalGoodsService==='function'){window.getDigitalGoodsService(${billing}).then(m,function(){});}` +
+    `}catch(e){}})();`
+  );
 }
 
 export function isAndroidAppChannel(): boolean {

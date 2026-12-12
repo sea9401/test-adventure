@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ANDROID_APP_REFERRER,
   APP_CHANNEL_ATTRIBUTE,
   APP_CHANNEL_STORAGE_KEY,
   appChannelInitScript,
   isAndroidAppChannel,
+  probeAndroidAppChannel,
 } from "./appChannel";
 
 function setReferrer(value: string) {
@@ -24,6 +25,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.documentElement.removeAttribute(APP_CHANNEL_ATTRIBUTE);
+  vi.unstubAllGlobals();
 });
 
 describe("app channel init script", () => {
@@ -60,5 +62,40 @@ describe("app channel init script", () => {
     window.history.replaceState(null, "", "/?app=ios");
     runInitScript();
     expect(isAndroidAppChannel()).toBe(false);
+  });
+});
+
+describe("probeAndroidAppChannel", () => {
+  it("is false in a browser without the Digital Goods API", async () => {
+    expect(await probeAndroidAppChannel()).toBe(false);
+    expect(isAndroidAppChannel()).toBe(false);
+  });
+
+  it("is false when Google Play billing refuses the tab", async () => {
+    vi.stubGlobal(
+      "getDigitalGoodsService",
+      vi.fn(async () => {
+        throw new Error("unsupported context");
+      }),
+    );
+    expect(await probeAndroidAppChannel()).toBe(false);
+    expect(sessionStorage.getItem(APP_CHANNEL_STORAGE_KEY)).toBeNull();
+  });
+
+  it("marks an unmarked tab when Google Play billing answers", async () => {
+    const connect = vi.fn(async () => ({}));
+    vi.stubGlobal("getDigitalGoodsService", connect);
+    expect(await probeAndroidAppChannel()).toBe(true);
+    expect(connect).toHaveBeenCalledWith("https://play.google.com/billing");
+    expect(isAndroidAppChannel()).toBe(true);
+    expect(sessionStorage.getItem(APP_CHANNEL_STORAGE_KEY)).toBe("android");
+  });
+
+  it("does not ask again for a tab that is already marked", async () => {
+    const connect = vi.fn(async () => ({}));
+    vi.stubGlobal("getDigitalGoodsService", connect);
+    document.documentElement.setAttribute(APP_CHANNEL_ATTRIBUTE, "android");
+    expect(await probeAndroidAppChannel()).toBe(true);
+    expect(connect).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { GOOGLE_PLAY_BILLING_METHOD } from "./googlePlayCoinProducts";
 
 // Android 앱(TWA)으로 연 탭인지 표시한다. Play로 배포한 앱 안에서는 토스 결제와 웹 가격
 // 안내를 보이면 안 되기 때문이다.
@@ -32,6 +33,35 @@ export function isAndroidAppChannel(): boolean {
     typeof document !== "undefined" &&
     document.documentElement.getAttribute(APP_CHANNEL_ATTRIBUTE) === ANDROID_CHANNEL
   );
+}
+
+function markAndroidAppChannel() {
+  document.documentElement.setAttribute(APP_CHANNEL_ATTRIBUTE, ANDROID_CHANNEL);
+  try {
+    sessionStorage.setItem(APP_CHANNEL_STORAGE_KEY, ANDROID_CHANNEL);
+  } catch {
+    // 저장소를 못 써도 이번 화면에서는 앱으로 다룬다.
+  }
+}
+
+/**
+ * 표시가 없는 탭도 한 번 더 확인한다. Google Play 결제 서비스는 Play 결제를 넣은 앱 안에서만
+ * 응답하므로, 응답하면 앱이다(알림이나 링크로 앱이 열려 referrer가 빠진 경우의 안전장치).
+ * 결제 화면을 고르기 전에 부른다.
+ */
+export async function probeAndroidAppChannel(): Promise<boolean> {
+  if (isAndroidAppChannel()) return true;
+  const connect = (
+    window as unknown as { getDigitalGoodsService?: (method: string) => Promise<unknown> }
+  ).getDigitalGoodsService;
+  if (typeof connect !== "function") return false;
+  try {
+    await connect(GOOGLE_PLAY_BILLING_METHOD);
+  } catch {
+    return false;
+  }
+  markAndroidAppChannel();
+  return true;
 }
 
 const subscribeNever = () => () => undefined;

@@ -89,6 +89,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   document.documentElement.removeAttribute(APP_CHANNEL_ATTRIBUTE);
+  sessionStorage.clear();
 });
 
 describe("Google Play coin checkout", () => {
@@ -238,9 +239,27 @@ describe("Google Play coin checkout", () => {
 describe("coin charge panel", () => {
   it("shows Toss checkout in a browser tab", async () => {
     stubFetch({});
+    // 일반 브라우저 탭에서는 Google Play 결제 서비스가 응답하지 않는다.
+    play.getService.mockRejectedValue(new Error("unsupported context"));
     render(<MuseunCoinChargePanel />);
     expect(await screen.findByLabelText("금액 직접 입력")).toBeTruthy();
-    expect(play.getService).not.toHaveBeenCalled();
+    expect(screen.queryByText(/최신 버전으로 업데이트/)).toBeNull();
+  });
+
+  it("shows Toss checkout in a browser without the Digital Goods API", async () => {
+    stubFetch({});
+    vi.stubGlobal("getDigitalGoodsService", undefined);
+    render(<MuseunCoinChargePanel />);
+    expect(await screen.findByLabelText("금액 직접 입력")).toBeTruthy();
+  });
+
+  it("switches to Google Play when an unmarked tab turns out to be the app", async () => {
+    // 알림이나 링크로 앱이 열려 표시가 빠졌어도 Google Play 결제가 응답하면 앱이다.
+    stubFetch({});
+    render(<MuseunCoinChargePanel />);
+    expect(await screen.findByRole("button", { name: "11,000원 결제" })).toBeTruthy();
+    expect(screen.queryByLabelText("금액 직접 입력")).toBeNull();
+    expect(document.documentElement.getAttribute(APP_CHANNEL_ATTRIBUTE)).toBe("android");
   });
 
   it("never shows Toss checkout in the Android app", async () => {

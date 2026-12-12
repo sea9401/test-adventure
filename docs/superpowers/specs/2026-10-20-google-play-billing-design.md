@@ -72,7 +72,11 @@ Play Console 인앱 상품은 위 ID·가격(한국 원화, 부가세 포함)의
   - 같은 탭의 `sessionStorage`에 표시가 남아 있음(새로 고침·로그인 왕복)
 - 표시는 `sessionStorage`(`msmsge.app-channel`)와 `<html data-msmsge-app="android">`에 둔다.
   `sessionStorage`는 탭마다 따로라서 같은 휴대전화의 Chrome 탭에는 영향이 없다.
-  주소의 `app=android` 질의는 스크립트가 지운다.
+  주소의 `app=android` 질의는 지우지 않는다(라우터가 읽은 첫 주소와 어긋나지 않게).
+- 표시가 없는 탭도 충전 창을 열 때 한 번 더 확인한다(`probeAndroidAppChannel()`). Google Play
+  결제 서비스는 Play 결제를 넣은 앱 안에서만 응답하므로, 응답하면 앱으로 표시하고 Google
+  결제 화면을 그린다. 알림이나 링크로 앱이 열려 referrer와 시작 주소가 모두 빠진 경우에
+  토스 결제가 보이지 않게 하는 안전장치다. 확인이 끝나기 전에는 어느 결제 화면도 그리지 않는다.
 - 서버 렌더링 화면의 웹 전용 링크는 `data-web-only` 속성과 전역 CSS 한 줄로 가린다
   (`html[data-msmsge-app="android"] [data-web-only] { display: none }`). 첫 그리기 전에
   적용되어 깜빡이지 않는다.
@@ -206,7 +210,8 @@ Play Console 인앱 상품은 위 ID·가격(한국 원화, 부가세 포함)의
 ## 10. Android 패키지와 Play Console
 
 - `twa-manifest.json`: `features.playBilling.enabled=true`, `alphaDependencies.enabled=true`,
-  `startUrl=/?app=android`, `appVersionCode`·`appVersionName` 4. Android 프로젝트에 결제
+  `startUrl=/?app=android`, `appVersionCode`·`appVersionName` 4, `minSdkVersion` 23
+  (`androidbrowserhelper:billing:1.2.0`의 요구 사항, Play Billing Library 8.3). Android 프로젝트에 결제
   의존성과 매니페스트 항목을 반영한 뒤 versionCode 4 AAB를 서명 빌드한다(키 비밀번호는
   오너가 비공개 입력).
 - 이 AAB를 내부 테스트 트랙에 올려 결제 권한을 등록한 뒤 인앱 상품 4종을 만든다.

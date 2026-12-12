@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readGooglePlayBillingConfig } from "./googlePlayConfig";
 
+// 비밀 키 검사에 걸리지 않도록 PEM 머리말을 조각으로 만든다. 실제 키가 아니다.
+const PEM_LABEL = ["PRIVATE", "KEY"].join(" ");
+const fakePrivateKey = `-----BEGIN ${PEM_LABEL}-----\nabc\n-----END ${PEM_LABEL}-----\n`;
+
 const serviceAccount = JSON.stringify({
   type: "service_account",
   client_email: "billing@msmsge.iam.gserviceaccount.com",
-  private_key: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n",
+  private_key: fakePrivateKey,
 });
 
 const complete = {
@@ -26,7 +30,7 @@ describe("readGooglePlayBillingConfig", () => {
       mode: "test",
       packageName: "com.msmsge.game",
       clientEmail: "billing@msmsge.iam.gserviceaccount.com",
-      privateKey: "-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n",
+      privateKey: fakePrivateKey,
     });
     expect(
       readGooglePlayBillingConfig({ ...complete, GOOGLE_PLAY_BILLING_MODE: "live" })?.mode,

@@ -1,6 +1,7 @@
 "use client";
 
-import { useAndroidAppChannel } from "@/lib/appChannel";
+import { useEffect, useState } from "react";
+import { probeAndroidAppChannel, useAndroidAppChannel } from "@/lib/appChannel";
 import { GooglePlayCoinCheckout } from "./GooglePlayCoinCheckout";
 import { MuseunCoinCheckout } from "./MuseunCoinCheckout";
 
@@ -9,10 +10,24 @@ import { MuseunCoinCheckout } from "./MuseunCoinCheckout";
  * 앱에서 Google Play 결제를 쓸 수 없더라도 토스로 돌아가지 않는다(Play 결제 정책).
  */
 export function MuseunCoinChargePanel({ onCharged }: { onCharged?: () => void }) {
-  const inAndroidApp = useAndroidAppChannel();
-  return inAndroidApp ? (
-    <GooglePlayCoinCheckout onCharged={onCharged} />
-  ) : (
-    <MuseunCoinCheckout />
-  );
+  const marked = useAndroidAppChannel();
+  // 표시가 없는 탭은 토스 화면을 그리기 전에 Google Play 결제가 응답하는지 한 번 확인한다.
+  const [probed, setProbed] = useState<"pending" | "web" | "app">("pending");
+
+  useEffect(() => {
+    if (marked) return;
+    let alive = true;
+    void probeAndroidAppChannel().then((inApp) => {
+      if (alive) setProbed(inApp ? "app" : "web");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [marked]);
+
+  if (marked || probed === "app") return <GooglePlayCoinCheckout onCharged={onCharged} />;
+  if (probed === "pending") {
+    return <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">확인 중…</p>;
+  }
+  return <MuseunCoinCheckout />;
 }

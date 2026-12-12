@@ -23,7 +23,7 @@ plugins {
 def twaManifest = [
     applicationId: 'com.msmsge.game',
     hostName: 'msmsge.com', // The domain being opened in the TWA.
-    launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
+    launchUrl: '/?app=android', // The start path for the TWA. Must be relative to the domain.
     name: '무슨무슨게임', // The application name.
     launcherName: '무슨게임', // The name shown on the Android Launcher.
     themeColor: '#000000', // The color used for the status bar.
@@ -55,10 +55,10 @@ android {
     namespace "com.msmsge.game"
     defaultConfig {
         applicationId "com.msmsge.game"
-        minSdkVersion 21
+        minSdkVersion 23
         targetSdkVersion 36
-        versionCode 3
-        versionName "3"
+        versionCode 4
+        versionName "4"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -209,5 +209,6 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 
         implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+        implementation 'com.google.androidbrowserhelper:billing:1.2.0'
 
 }

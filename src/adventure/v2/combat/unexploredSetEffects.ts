@@ -71,6 +71,8 @@ export type UnexploredAttackContext = {
   multiHitCount: number;
   /** 미개척지 보스 고유(궤도 절단)의 방어 배율. 없으면 1. */
   bossDefenseMult?: number;
+  /** 이 행동에서 대상의 장비 1회 방어·정화결계가 이미 상태이상을 막았다. 같은 행동에서는 다시 소비하지 않는다. */
+  statusBlocked?: boolean;
 };
 
 function isDirectAttack(context: UnexploredAttackContext): boolean {

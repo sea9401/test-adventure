@@ -1461,6 +1461,10 @@ function advanceTurnPvPBody(
   );
   next = finishUnexploredAttackPvP(next, atkKey, defKey, {
     ...unexploredAttack.context, hit: dmg > 0, anyCrit: critRoll,
+    // 적중 출혈·중독(applyPvPOnHitDots)이 이 행동에서 방어 수단을 소비한 경우도 포함한다.
+    statusBlocked: blockSigStatus ||
+      newDefender.stacks.tripleWard.purification < defender.stacks.tripleWard.purification ||
+      (newDefender.flags.statusBlockUsed && !defender.flags.statusBlockUsed),
   }, directHpDamage);
   if (
     newDefender.stacks.tier6Uniques &&

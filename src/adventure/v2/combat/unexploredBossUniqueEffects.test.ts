@@ -288,3 +288,42 @@ describe("resource snapshot", () => {
     });
   });
 });
+
+describe("대상이 상태이상을 막을 때", () => {
+  it("혹한 증가와 빙결을 건너뛰고 막았다고 알린다", () => {
+    const effects: UnexploredBossEffectKind[] = ["glacial_crush", "absolute_zero"];
+    const done = finish({ ...init(...effects), targetChill: 8 }, effects, { blockTargetStatus: true });
+    expect(done.statusBlocked).toBe(true);
+    expect(done.commands).toEqual([]);
+    expect(done.runtime).toMatchObject({ targetChill: 8, freezeBonusPending: false });
+    expect(finish({ ...init(...effects), targetChill: 8 }, effects).statusBlocked).toBe(false);
+  });
+
+  it("걸 상태이상이 없으면 막았다고 알리지 않는다", () => {
+    expect(finish(init("tracking_edge"), ["tracking_edge"], { blockTargetStatus: true }).statusBlocked).toBe(false);
+    expect(finish(init("glacial_crush"), ["glacial_crush"], { hit: false, blockTargetStatus: true }).statusBlocked).toBe(false);
+    const full = finish({ ...init("glacial_crush"), targetChill: 10 }, ["glacial_crush"], { blockTargetStatus: true });
+    expect(full).toMatchObject({ statusBlocked: false, runtime: { targetChill: 10 } });
+  });
+
+  it("천공 포격은 고정 피해만 남긴다", () => {
+    const done = finish({ ...init("infinite_focus"), focus: 19 }, ["infinite_focus"], { blockTargetStatus: true });
+    expect(done.statusBlocked).toBe(true);
+    expect(done.commands.map(command => command.kind)).toEqual(["damage_fixed"]);
+    expect(done.runtime.focus).toBe(0);
+  });
+
+  it("피격 반응은 중첩을 소비하되 중독·혹한을 걸지 않는다", () => {
+    const effects: UnexploredBossEffectKind[] = ["coagulated_venom", "uncorrupted_heart", "frozen_bulwark"];
+    const damaged = hitTaken({ ...init(...effects), coagulation: 2, toxicBlood: 5 });
+    const blocked = endEnemy(damaged, effects, { blockAttackerStatus: true });
+    expect(blocked.statusBlocked).toBe(true);
+    expect(blocked.commands.map(command => command.kind)).toEqual(["cleanse_dots", "heal", "damage_fixed"]);
+    expect(blocked.runtime).toMatchObject({ coagulation: 0, toxicBlood: 0, targetChill: 0 });
+    const open = endEnemy(damaged, effects);
+    expect(open.statusBlocked).toBe(false);
+    expect(open.commands.filter(command => command.kind === "apply_poison")).toHaveLength(2);
+    expect(open.runtime.targetChill).toBe(1);
+    expect(endEnemy(init(...effects), effects, { blockAttackerStatus: true }).statusBlocked).toBe(false);
+  });
+});

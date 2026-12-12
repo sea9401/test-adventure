@@ -1,4 +1,4 @@
-import { H2, P, UL, Em, Table } from "./primitives";
+import { H2, H3, P, UL, Em, Table } from "./primitives";
 import {
   SKILL_SECRET_ACTION_GOLD,
   SKILL_SECRET_ACTION_MATERIAL,
@@ -17,7 +17,19 @@ import {
   type SkillSecretKind,
   skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
-import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
+import {
+  SECRET_REFINE_WEIGHT_MULT,
+  SECRET_SALVAGE_BONUS,
+  SECRET_TARGET_SHARE,
+} from "@/adventure/data/v2/skillSecretBranch";
+import {
+  SECRET_BRANCH_POINT_CAP,
+  SECRET_MASTERY_SCORE,
+  SECRET_START_POINTS,
+  secretMasteryProgress,
+} from "@/adventure/data/v2/skillSecretMastery";
+import { skillSecretGradeWeight } from "@/adventure/data/v2/skillSecretRolls";
+import { UNEXPLORED_MONSTER_POOLS } from "@/adventure/data/v2/unexploredMonsterPools";
 
 const won = (value: number) => value.toLocaleString("ko-KR");
 const pct = (ratio: number) => {
@@ -25,6 +37,20 @@ const pct = (ratio: number) => {
   return `${value >= 1 ? Math.round(value) : Number(value.toFixed(2))}%`;
 };
 const weightTotal = SKILL_SECRET_GRADES.reduce((sum, grade) => sum + SKILL_SECRET_GRADE_WEIGHTS[grade], 0);
+const refinedTotal = SKILL_SECRET_GRADES.reduce((sum, grade) => sum + skillSecretGradeWeight(grade, true), 0);
+const TYPE_LABEL: Record<SkillSecretKind["type"], string> = { convert: "전환형", boost: "강화형" };
+
+/** 탐색 포인트를 그만큼 얻는 데 드는 누적 탐색 숙련. */
+function masteryForPoints(points: number): number {
+  let mastery = 0;
+  for (let guard = 0; guard < SECRET_BRANCH_POINT_CAP; guard += 1) {
+    const progress = secretMasteryProgress(mastery);
+    if (progress.points >= points || progress.needNext <= 0) break;
+    mastery += progress.needNext - progress.intoNext;
+  }
+  return mastery;
+}
+const MASTERY_MARKS = [3, 5, 10, 20, 30, SECRET_BRANCH_POINT_CAP];
 
 function rangeText(kind: SkillSecretKind): string {
   return SKILL_SECRET_GRADES.map((grade) => {
@@ -44,6 +70,10 @@ export function SkillSecretsContent() {
         <Em>칸 {SKILL_SECRET_SLOT_COUNT}개</Em>에 끼우며, 직업과 차수에 상관없이 누구나 같은 칸 수를 씁니다.
         비결마다 무리·종류·등급(하급·중급·상급·극의)·수치가 하나씩 정해져 있고, 높은 등급의 수치가 늘 낮은 등급 이상입니다.
       </P>
+      <P>
+        비결이 있는 스킬마다 종류가 둘입니다. <Em>전환형</Em>은 스킬의 한 부분을 버리고 다른 것을 얻고,{" "}
+        <Em>강화형</Em>은 조건을 달아 원래 효과를 키웁니다. 종류는 모두 {SKILL_SECRET_KINDS.length}가지입니다.
+      </P>
       <UL>
         <li>같은 스킬의 비결은 하나만 낄 수 있습니다. 같은 스킬 비결을 다른 칸에 끼우려 하면 이유를 알리고 막습니다.</li>
         <li>대상 스킬을 장착해야 효과가 있습니다. 패시브도 장착해야 합니다. 배우지 않은 스킬의 비결도 가지거나 낄 수 있습니다.</li>
@@ -53,24 +83,59 @@ export function SkillSecretsContent() {
 
       <H2>얻는 법</H2>
       <P>
-        탐사망에서 무리마다 하나씩 있는 <Em>비결 탐색</Em> 노드를 켜면, 미개척지에서 그 무리를 만나 이긴 판마다{" "}
-        <Em>1/{won(Math.round(1 / SKILL_SECRET_DROP_CHANCE))}</Em> 확률로 그 무리의 비결 3종 가운데 하나가 떨어집니다.
+        탐사망의 비결 가지에서 무리의 <Em>비결 탐색</Em>을 찍으면, 미개척지에서 그 무리를 만나 이긴 판마다{" "}
+        <Em>1/{won(Math.round(1 / SKILL_SECRET_DROP_CHANCE))}</Em> 확률로 그 무리의 비결 가운데 하나가 떨어집니다.
         무리가 아닌 기본 조우, 특수 몬스터, 개인 보스, 던전, 탑, 아레나에서는 떨어지지 않습니다.
-        확률은 이 노드만 정하며 지원권·회복약·길드 효과·장비 옵션·다른 노드의 보상 증가는 적용되지 않습니다.
+        확률은 이 칸만 정하며 지원권·회복약·길드 효과·장비 옵션·다른 노드의 보상 증가는 적용되지 않습니다.
         무리 출현 비중을 높이는 노드는 그 무리를 더 자주 만나게 하므로 얻는 속도도 함께 오릅니다.
       </P>
       <Table
-        head={["등급", "떨어질 때 등급 확률"]}
+        head={["등급", "떨어질 때 등급 확률", "정련을 찍은 무리"]}
         rows={SKILL_SECRET_GRADES.map((grade) => [
           SKILL_SECRET_GRADE_LABEL[grade],
           pct(SKILL_SECRET_GRADE_WEIGHTS[grade] / weightTotal),
+          pct(skillSecretGradeWeight(grade, true) / refinedTotal),
         ])}
+      />
+
+      <H2>비결 가지와 탐색 포인트</H2>
+      <P>
+        탐사망 지도에는 무리마다 비결 가지 네 칸이 있습니다. 가지는 <Em>탐색 포인트</Em>로만 찍고 칸마다 1포인트가 듭니다.
+        탐사 포인트와 탐사 등급은 쓰지 않으며, 탐사망 노드를 이어 찍지 않아도 됩니다. 탐사 계획(프리셋)을 바꿔도 가지는 그대로입니다.
+      </P>
+      <Table
+        head={["칸", "효과"]}
+        rows={[
+          ["비결 탐색", "그 무리의 비결이 떨어지기 시작합니다. 나머지 세 칸은 이 칸을 찍어야 열립니다."],
+          [
+            "표적 지정",
+            `그 무리의 스킬 하나를 점찍습니다. 떨어지거나 합성으로 나오는 비결의 ${pct(SECRET_TARGET_SHARE)}가 그 스킬의 비결(전환형·강화형 가운데 하나)이 됩니다. 표적은 비용 없이 언제든 바꿀 수 있습니다.`,
+          ],
+          ["정련", `그 무리에서 떨어지는 비결의 중급·상급 비중이 ${SECRET_REFINE_WEIGHT_MULT}배가 됩니다.`],
+          ["회수", `그 무리의 비결을 분해하면 조각을 ${pct(SECRET_SALVAGE_BONUS)} 더 얻습니다.`],
+        ]}
+      />
+      <UL>
+        <li>
+          처음에 {SECRET_START_POINTS}포인트를 받고, 모두 {SECRET_BRANCH_POINT_CAP}포인트(무리 {UNEXPLORED_MONSTER_POOLS.length}곳 × 네 칸)까지
+          얻습니다.
+        </li>
+        <li>
+          그 뒤 포인트는 <Em>탐색 숙련</Em>으로 얻습니다. 숙련은 사냥에서 떨어진 비결만 셉니다(
+          {SKILL_SECRET_GRADES.map((grade) => `${SKILL_SECRET_GRADE_LABEL[grade]} ${SECRET_MASTERY_SCORE[grade]}`).join(" · ")}). 합성·제작·거래·분해로는
+          오르지 않습니다.
+        </li>
+        <li>찍은 칸은 골드를 내고 되돌릴 수 있습니다. 비결 탐색은 그 무리의 다른 칸을 먼저 되돌려야 합니다.</li>
+      </UL>
+      <Table
+        head={["탐색 포인트", "필요한 누적 숙련"]}
+        rows={MASTERY_MARKS.map((points) => [String(points), won(masteryForPoints(points))])}
       />
 
       <H2>합성</H2>
       <P>
         같은 무리·같은 등급 비결 3개(종류는 달라도 됨)와 비용을 내고 한 등급 위 비결 1개에 도전합니다.
-        성공하면 같은 무리의 한 등급 위 비결을 얻고, 종류와 수치는 무작위입니다. 실패하면 재료 3개와 비용이 사라집니다.
+        성공하면 같은 무리의 한 등급 위 비결을 얻고, 종류와 수치는 무작위입니다. 그 무리에 표적을 두었다면 합성 결과에도 표적이 적용됩니다. 실패하면 재료 3개와 비용이 사라집니다.
         계정에 묶인 비결도 재료로 쓸 수 있지만 잠근 비결과 낀 비결은 쓸 수 없습니다.
       </P>
       <Table
@@ -110,28 +175,38 @@ export function SkillSecretsContent() {
         </li>
       </UL>
 
-      <H2>무리별 비결과 특화 재료</H2>
+      <H2>무리별 특화 재료</H2>
       <Table
-        head={["무리", "특화 재료", "비결"]}
+        head={["무리", "특화 재료", "비결 종류"]}
         rows={UNEXPLORED_MONSTER_POOLS.map((pool) => [
           pool.name,
           pool.materialName,
-          skillSecretKindsForPool(pool.id).map((kind) => kind.name).join(" · "),
+          `${skillSecretKindsForPool(pool.id).length}종`,
         ])}
       />
 
       <H2>종류표</H2>
-      <Table
-        head={["이름", "무리", "대상 스킬", "바뀌는 규칙", "하급 / 중급 / 상급 / 극의"]}
-        caption="n은 비결의 수치입니다."
-        rows={SKILL_SECRET_KINDS.map((kind) => [
-          kind.name,
-          UNEXPLORED_POOL_BY_ID[kind.poolId].name,
-          skillSecretKindTargetName(kind),
-          kind.ruleText,
-          rangeText(kind),
-        ])}
-      />
+      <P>n은 비결의 수치이고, 마지막 칸은 하급 / 중급 / 상급 / 극의의 수치 범위입니다.</P>
+      {UNEXPLORED_MONSTER_POOLS.map((pool) => {
+        const kinds = skillSecretKindsForPool(pool.id);
+        return (
+          <section key={pool.id}>
+            <H3>
+              {pool.name} · {kinds.length}종
+            </H3>
+            <Table
+              head={["이름", "갈래", "대상 스킬", "바뀌는 규칙", "수치 범위"]}
+              rows={kinds.map((kind) => [
+                kind.name,
+                TYPE_LABEL[kind.type],
+                skillSecretKindTargetName(kind),
+                kind.ruleText,
+                rangeText(kind),
+              ])}
+            />
+          </section>
+        );
+      })}
     </>
   );
 }

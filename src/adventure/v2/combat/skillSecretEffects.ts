@@ -5,6 +5,7 @@ import type { SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
 import { V2_SKILLS, type V2SkillDefinition, type V2SkillEffect, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { PlayerCombat } from "./engineState";
 import { manaBarrierSecretStats } from "./skillSecretCustom/mana_barrier";
+import { balancedStatsSecretStats } from "./skillSecretCustom/red_berserkers";
 import { secretFlagsAfterDodge } from "./skillSecretModifiers";
 import type { SecretFlag } from "@/adventure/data/v2/skillSecretFrames";
 
@@ -27,7 +28,7 @@ export function limitStrikeLowHpRatio(
  *   간파: 갑주 간파 I의 방어 감소가 마법 공격에도 걸린다(마법 방어 n% 감소).
  */
 export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
-  let next = manaBarrierSecretStats(player);
+  let next = balancedStatsSecretStats(manaBarrierSecretStats(player));
   const ganpa = skillSecretValue(player.skillSecrets, "ganpa");
   if (ganpa !== undefined) {
     next = { ...next, enemyMagicDefReductionPct: (next.enemyMagicDefReductionPct ?? 0) + ganpa };

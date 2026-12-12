@@ -54,6 +54,18 @@ describe("패시브 고치기 연산", () => {
     expect(applySecretPassiveOps(untouched, [ops[0]], 5)).toBe(untouched);
   });
 
+  it("가장 많이 기른 능력치에 몰아 준다(focusStat)", () => {
+    const harmony = { statPct: { str: 10, vit: 10, dex: 10 }, maxHpPct: 10 };
+    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "boost" }], 15, { topStat: "vit" })).toEqual({
+      statPct: { str: 5, vit: 25, dex: 5 }, maxHpPct: 10,
+    });
+    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "only" }], 30, { topStat: "dex" })).toEqual({
+      statPct: { dex: 30 }, maxHpPct: 10,
+    });
+    // 기른 능력치를 모르면(전투 밖 미리보기) 그대로 둔다.
+    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "only" }], 30)).toBe(harmony);
+  });
+
   it("원래 정의를 건드리지 않는다", () => {
     const before = JSON.stringify(passiveOf(CHIVALRY));
     applySecretPassiveOps(passiveOf(CHIVALRY), [{ op: "drop", key: "statPct.str" }, { op: "set", key: "defPct" }], 30);

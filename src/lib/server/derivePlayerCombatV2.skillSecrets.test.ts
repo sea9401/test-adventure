@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretHooks";
 import { derivePlayerCombatV2FromSaves } from "@/lib/server/derivePlayerCombatV2";
 
 const poison = "v2c_rogue_poison";
@@ -95,5 +97,61 @@ describe("틀 종류가 패시브 수치를 고쳐 전투 능력치가 달라진
     // 방벽 II는 물리 방어력만, 방벽(낮은 단계)은 원래대로 물리·마법 방어력을 올린다.
     expect(both.def).toBeGreaterThan(stats([BULWARK_2], one("pyeonsu", 10)).def);
     expect(both.magicDef).toBe(stats([BULWARK]).magicDef);
+  });
+});
+
+describe("가장 많이 기른 능력치에 몰아 주는 종류(극일·일극)와 육합", () => {
+  const HARMONY = "v2c_absolute_harmony"; // 여섯 능력치 +10%
+  const TRANSCENDENT = "v2c_transcendent_harmony"; // 여섯 능력치 +8%
+  const one = (kindId: string, value: number) => ({
+    items: [
+      { iid: "a", kindId, grade: "apex", value, bound: true, locked: false, obtainedAt: "2026-12-12T00:00:00.000Z", seen: true },
+    ],
+    slots: ["a", null, null],
+  });
+  const stats = (equipped: string[], grown: Record<string, number>, raw?: unknown) =>
+    derivePlayerCombatV2FromSaves({
+      character: { class: "warrior", level: 100 },
+      equipmentSave: {},
+      proficiencyRaw: { grown },
+      skillsRaw: { learned: equipped, equipped },
+      skillSecretsRaw: raw,
+    })!.player;
+  const strong = { str: 3000, vit: 1000, dex: 1000, int: 1000, spi: 1000, luk: 1000 };
+
+  it("극일: 가장 많이 기른 능력치는 더 오르고 나머지는 덜 오른다", () => {
+    const plain = stats([HARMONY], strong);
+    const changed = stats([HARMONY], strong, one("geugil", 20));
+    expect(changed.strStat!).toBeGreaterThan(plain.strStat!);
+    expect(changed.intStat!).toBeLessThan(plain.intStat!);
+    expect(changed.intStat!).toBeGreaterThan(stats([], strong).intStat!);
+  });
+
+  it("일극: 가장 많이 기른 능력치만 오른다", () => {
+    const none = stats([], strong);
+    const changed = stats([TRANSCENDENT], strong, one("ilgeuk", 40));
+    expect(changed.strStat!).toBeGreaterThan(stats([TRANSCENDENT], strong).strStat!);
+    expect(changed.intStat).toBe(none.intStat);
+  });
+
+  it("육합: 여섯 능력치가 고를수록 스킬 피해가 많이 늘어난다", () => {
+    const bonus = (stats: [number, number, number, number, number, number]) => {
+      const [strStat, dexStat, vitStat, intStat, spiStat, lukStat] = stats;
+      const out = withSkillSecretPassives({
+        hp: 1, maxHp: 1, atk: 1, def: 1, spd: 1, accuracyPct: 100, evasionPct: 0, attackCount: 1,
+        strStat, dexStat, vitStat, intStat, spiStat, lukStat, physicalSkillDamagePct: 5,
+        skillSecrets: [skillSecretCombatEffect("yukhap", 12)],
+      });
+      expect(out.magicSkillDamagePct ?? 0).toBeCloseTo((out.physicalSkillDamagePct ?? 0) - 5, 5);
+      return out.magicSkillDamagePct ?? 0;
+    };
+    expect(bonus([500, 500, 500, 500, 500, 500])).toBe(12);
+    expect(bonus([1000, 500, 500, 500, 500, 500])).toBe(6);
+    expect(bonus([1000, 500, 500, 500, 500, 0])).toBe(0);
+    // 전투 능력치를 구할 때도 실린다.
+    const even = { str: 500, vit: 500, dex: 500, int: 500, spi: 500, luk: 500 };
+    const plain = stats([TRANSCENDENT], even);
+    const changed = stats([TRANSCENDENT], even, one("yukhap", 12));
+    expect(changed.magicSkillDamagePct ?? 0).toBeGreaterThan(plain.magicSkillDamagePct ?? 0);
   });
 });

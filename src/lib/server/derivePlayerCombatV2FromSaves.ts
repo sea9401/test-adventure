@@ -9,7 +9,7 @@ import { jobPassive } from "@/adventure/data/v2/v2JobPassives";
 import { aggregateEquippedPassives, parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { activeSkillSecretEffects, type SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
-import { cheonyangAccuracyToAtkCoef, withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretEffects";
+import { cheonyangAccuracyToAtkCoef, topGrownStat, withSkillSecretPassives } from "@/adventure/v2/combat/skillSecretHooks";
 import { rewriteSecretPassive } from "@/adventure/v2/combat/skillSecretFrameDefinitions";
 import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import { duelistStanceSnapshot } from "@/adventure/v2/combat/duelistCombat";
@@ -86,7 +86,7 @@ function deriveWithoutSkillSecrets(
     equippedSkillIds,
     v2JobId,
     skillSecrets.length > 0
-      ? (skillId, passive) => rewriteSecretPassive(skillId, passive, skillSecrets)
+      ? (skillId, passive) => rewriteSecretPassive(skillId, passive, skillSecrets, { topStat: topGrownStat(prof.grown) })
       : undefined,
   );
   // 직업 내장 보너스 — 현재 직업 1개분(카탈로그 jobBonus, "이 직업에 머무를 이유")을 휴대용

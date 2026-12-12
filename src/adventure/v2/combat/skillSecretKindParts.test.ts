@@ -36,6 +36,7 @@ describe("틀 종류의 부품", () => {
   it("패시브 연산이 쓰는 자리는 전투가 실제로 읽는 수치다(오타 방지)", () => {
     for (const kind of added) {
       for (const op of kind.frame.passive ?? []) {
+        if (op.op === "focusStat") continue;
         expect(KNOWN_PASSIVE_KEYS.has(op.key), `${kind.id} ${op.key}`).toBe(true);
         if (op.op === "move") expect(KNOWN_PASSIVE_KEYS.has(op.to), `${kind.id} ${op.to}`).toBe(true);
       }
@@ -50,6 +51,10 @@ describe("틀 종류의 부품", () => {
         const passive = V2_SKILLS[skillId].passive;
         expect(passive, `${kind.id} ${skillId}`).toBeDefined();
         for (const op of ops) {
+          if (op.op === "focusStat") {
+            expect(read(passive, "statPct"), `${kind.id} ${skillId} statPct`).toBeDefined();
+            continue;
+          }
           if (op.op === "drop" || op.op === "scale" || op.op === "scaleToN" || op.op === "move") {
             expect(read(passive, op.key), `${kind.id} ${skillId} ${op.key}`).toBeDefined();
           }
@@ -57,7 +62,7 @@ describe("틀 종류의 부품", () => {
             expect(BANNED_PASSIVE_KEYS.test(op.key), `${kind.id} ${op.key}`).toBe(false);
           }
         }
-        expect(applySecretPassiveOps(passive!, ops, kind.ranges.apex[1]), `${kind.id} ${skillId}`).not.toEqual(passive);
+        expect(applySecretPassiveOps(passive!, ops, kind.ranges.apex[1], { topStat: "str" }), `${kind.id} ${skillId}`).not.toEqual(passive);
       }
     }
   });

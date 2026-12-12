@@ -50,6 +50,8 @@ export const SKILL_SECRET_FRAME_LABEL: Record<SkillSecretFrameName, string> = {
  *   add       그 수치에 n × factor(기본 1)를 더한다
  *   const     그 수치를 정해진 값으로 한다
  *   move      그 수치를 to 자리로 옮긴다(물리·마법 방어 증가를 물리 방어에만 걸리는 몫으로 옮기는 식)
+ *   focusStat 능력치 증가(statPct)를 가장 많이 기른 능력치에 몬다. boost = 그 능력치 +n, 나머지 절반.
+ *             only = 그 능력치만 n. 기른 능력치를 모르는 곳(전투 밖)에서는 아무것도 하지 않는다.
  */
 export type SecretPassiveOp =
   | { op: "drop"; key: string }
@@ -58,7 +60,8 @@ export type SecretPassiveOp =
   | { op: "set"; key: string }
   | { op: "add"; key: string; factor?: number }
   | { op: "const"; key: string; value: number | boolean }
-  | { op: "move"; key: string; to: string };
+  | { op: "move"; key: string; to: string }
+  | { op: "focusStat"; mode: "boost" | "only" };
 
 /**
  * 대상 스킬(액티브)의 효과 목록을 고치는 연산. kind는 효과 종류다("shield", "enemyDelay").

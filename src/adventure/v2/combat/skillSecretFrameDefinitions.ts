@@ -3,6 +3,7 @@
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SecretEffectOp, SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
 import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
+import type { V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import type {
   V2PassiveSkillEffect,
   V2SkillDefinition,
@@ -42,14 +43,36 @@ const numberAt = (root: Bag, key: string): number | undefined => {
   return typeof value === "number" ? value : undefined;
 };
 
+/** 패시브 연산이 정의 밖에서 받아야 하는 것. */
+export type SecretPassiveContext = {
+  /** 가장 많이 기른 능력치(focusStat). */
+  topStat?: V2StatKey;
+};
+
+function focusStat(passive: Bag, mode: "boost" | "only", n: number, topStat: V2StatKey | undefined): Bag {
+  const stats = passive.statPct;
+  if (!topStat || typeof stats !== "object" || stats === null) return passive;
+  const entries = Object.entries(stats as Record<string, number>);
+  const focused =
+    mode === "only"
+      ? { [topStat]: n }
+      : Object.fromEntries(entries.map(([key, value]) => [key, key === topStat ? value + n : value / 2]));
+  return { ...passive, statPct: focused };
+}
+
 /** 패시브 사본에 연산을 차례로 적용한다. n은 비결의 수치다. */
 export function applySecretPassiveOps(
   passive: V2PassiveSkillEffect,
   ops: readonly SecretPassiveOp[],
   n: number,
+  ctx: SecretPassiveContext = {},
 ): V2PassiveSkillEffect {
   let next = passive as Bag;
   for (const op of ops) {
+    if (op.op === "focusStat") {
+      next = focusStat(next, op.mode, n, ctx.topStat);
+      continue;
+    }
     const current = numberAt(next, op.key);
     switch (op.op) {
       case "drop":
@@ -85,13 +108,14 @@ export function rewriteSecretPassive(
   skillId: V2SkillId,
   passive: V2PassiveSkillEffect,
   secrets: readonly SkillSecretCombatEffect[] | undefined,
+  ctx: SecretPassiveContext = {},
 ): V2PassiveSkillEffect {
   if (!secrets || secrets.length === 0) return passive;
   let next = passive;
   for (const effect of secrets) {
     if (effect.skillId !== skillId) continue;
     const ops = skillSecretKind(effect.kindId)?.frame.passive;
-    if (ops && ops.length > 0) next = applySecretPassiveOps(next, ops, effect.value);
+    if (ops && ops.length > 0) next = applySecretPassiveOps(next, ops, effect.value, ctx);
   }
   return next;
 }

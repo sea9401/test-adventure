@@ -43,6 +43,8 @@ export function applyExpTomeGrant(
   proficiencyRaw: unknown,
   grant: number = EXP_TOME_GRANT,
   rand: () => number = Math.random,
+  /** 열린 HP 성장 단계 수(레벨업 HP 범위에 반영). */
+  hpGrowthStages: number = 0,
 ): ExpTomeGrantResult {
   const playerClass = parseV2Class(charSave.class);
   const group = tier1ClassOf(playerClass);
@@ -79,7 +81,7 @@ export function applyExpTomeGrant(
         prof.lifeResourceGrowth,
         curLevel,
         expResult.levelsGained,
-        lifeResourceRangesForProficiency(prof, prof.lifeResourceGrowth.version),
+        lifeResourceRangesForProficiency(prof, prof.lifeResourceGrowth.version, hpGrowthStages),
         rand,
       );
       prof = { ...prof, lifeResourceGrowth: rolled.record };

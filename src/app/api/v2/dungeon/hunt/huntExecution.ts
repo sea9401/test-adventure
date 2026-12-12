@@ -97,6 +97,7 @@ import { rollHuntDropsRepeated } from "./huntDrops";
 import { applyHuntAdventureProgress, recordMonsterKill, type AdventureLogSave } from "./huntKillLog";
 import { normalizedHuntLocationIds } from "./huntLocations";
 import { applyHuntProficiency } from "./huntProficiency";
+import { resolveHpGrowthStages } from "@/lib/server/hpGrowthStages";
 import { updateRareMaps } from "./huntRareMaps";
 import { HUNT_DROP_FLOOR_CAP } from "./huntRequestIntent";
 import { huntDiningExpBuff, huntEquipmentCodexEvents } from "./huntResultEffects";
@@ -1033,6 +1034,10 @@ async function runOneHuntPhased(
 
   // PR-prof — 승리 시 직업군 숙련도 적립 + 레벨업 시 랜덤 스탯 성장(앵커 가중, cap 까지).
   // 산출은 huntProficiency(콜로케이트 순수 헬퍼), 쓰기만 여기서. lock 순서: character.v2 다음에
+  // 레벨이 오를 때만 HP 성장 단계를 다시 계산한다(저장 네 개를 읽으므로 평소 사냥에는 붙이지 않는다).
+  const hpGrowthStages = expResult.levelsGained > 0
+    ? (await resolveHpGrowthStages(tx, userId, charSave, now)).count
+    : 0;
   // proficiency.v2. PR-perf — upfront lock-read 한 proficiencyRaw 재사용(같은 tx 스냅샷).
   const {
     nextProficiency,
@@ -1053,6 +1058,7 @@ async function runOneHuntPhased(
     equippedSkills: v2Skills.equipped, skillSecrets: player.player.skillSecrets,
     proficiencyChancePct: guildCombatSupply.proficiencyChancePct,
     levelsGained: expResult.levelsGained,
+    hpGrowthStages,
     rewardWins: rewardRolls,
     liberationGrowth: V2_EQUIPMENT_LIBERATION
       ? { growth: liberationSnapshot.growth }

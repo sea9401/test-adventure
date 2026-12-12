@@ -1,3 +1,4 @@
+import { HP_GROWTH_SAVE_KEY } from "@/adventure/data/v2/hpGrowthStages";
 import { EQUIPMENT_CODEX_KEY } from "@/adventure/data/v2/equipmentCodex";
 import { GUILD_DINING_USER_SAVE_KEY } from "@/adventure/data/v2/guildDining";
 import { PROFILE_SHOWCASE_SAVE_KEY } from "@/adventure/profile/profileShowcase";
@@ -31,6 +32,7 @@ export const STATE_SAVE_KEYS = [
   WOODCUTTING_AUTO_KEY,
   MINING_AUTO_KEY,
   AUTO_GATHERING_RESERVATION_KEY,
+  HP_GROWTH_SAVE_KEY,
   SUPPORT_PASS_NOTICE_SAVE_KEY,
   PROFILE_SHOWCASE_SAVE_KEY,
   GUILD_DINING_USER_SAVE_KEY,
@@ -52,5 +54,6 @@ export const CORE_STATE_SAVE_KEYS = [
   WOODCUTTING_AUTO_KEY,
   MINING_AUTO_KEY,
   AUTO_GATHERING_RESERVATION_KEY,
+  HP_GROWTH_SAVE_KEY,
   SUPPORT_PASS_NOTICE_SAVE_KEY,
 ] as const satisfies readonly StateSaveKey[];

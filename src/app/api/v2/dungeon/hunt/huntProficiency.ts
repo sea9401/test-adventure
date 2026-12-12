@@ -71,6 +71,8 @@ export function applyHuntProficiency(params: {
   /** 낀 비결(수련의 전념·면려가 승리당 숙달 보너스를 바꾼다). */
   skillSecrets?: readonly SkillSecretCombatEffect[];
   liberationGrowth?: Pick<EquippedLiberationEffects, "growth">;
+  /** 열린 HP 성장 단계 수(레벨업 HP 범위에 반영). 넘기지 않으면 0. */
+  hpGrowthStages?: number;
 }): HuntProficiencyResult {
   const {
     won,
@@ -156,6 +158,7 @@ export function applyHuntProficiency(params: {
           lifeResourceRangesForProficiency(
             prof,
             prof.lifeResourceGrowth.version,
+            params.hpGrowthStages ?? 0,
           ),
           rng,
         );

@@ -39,10 +39,10 @@ describe("비결 수정자", () => {
     expect(secretModifierValue(shield, 4, OWN, "damageTakenReductionPct", ctx({ attack: "incoming", selfShield: true }))).toBe(4);
     expect(secretModifierValue(shield, 4, OWN, "damageTakenReductionPct", ctx({ attack: "incoming" }))).toBe(0);
     expect(secretModifierValue(shield, 4, OWN, "damageTakenReductionPct", ctx({ selfShield: true }))).toBe(0);
-    const poison: SecretModifier = { channel: "dotDamagePct", dot: "poison", when: { kind: "enemyStatus", tag: "poison", min: 5 } };
-    expect(secretModifierValue(poison, 6, OWN, "dotDamagePct", ctx({ attack: "dot", dot: "poison", enemyStatus: { poison: 5 } }))).toBe(6);
-    expect(secretModifierValue(poison, 6, OWN, "dotDamagePct", ctx({ attack: "dot", dot: "poison", enemyStatus: { poison: 4 } }))).toBe(0);
-    expect(secretModifierValue(poison, 6, OWN, "dotDamagePct", ctx({ attack: "dot", dot: "burn", enemyStatus: { poison: 9 } }))).toBe(0);
+    const poison: SecretModifier = { channel: "dotDamagePct", when: { kind: "enemyStatus", tag: "poison", min: 5 } };
+    expect(secretModifierValue(poison, 6, OWN, "dotDamagePct", ctx({ attack: "dot", enemyStatus: { poison: 5 } }))).toBe(6);
+    expect(secretModifierValue(poison, 6, OWN, "dotDamagePct", ctx({ attack: "dot", enemyStatus: { poison: 4 } }))).toBe(0);
+    expect(secretModifierValue(poison, 6, OWN, "dotDamagePct", ctx({ enemyStatus: { poison: 9 } }))).toBe(0);
     const crit: SecretModifier = { channel: "defIgnorePct", when: { kind: "crit" } };
     expect(secretModifierValue(crit, 3, OWN, "defIgnorePct", ctx({ isCrit: true }))).toBe(3);
     expect(secretModifierValue(crit, 3, OWN, "defIgnorePct", ctx({ isCrit: false }))).toBe(0);

@@ -77,11 +77,11 @@ export type SecretEffectOp =
 export type SecretChannel =
   /** 직접 피해(기본 공격·스킬) 증가 % */
   | "damagePct"
-  /** 지속 피해 증가 % */
+  /** 지속 피해 증가 %. 중독·연소·출혈을 가리지 않는다(종류별 증가는 패시브 수치로 준다). */
   | "dotDamagePct"
-  /** 치명타 확률 %p */
+  /** 스킬 치명타 확률 %p */
   | "critPct"
-  /** 치명타 피해 % */
+  /** 스킬 치명타 피해 % */
   | "critDmgPct"
   /** 적중도 % */
   | "accuracyPct"
@@ -104,9 +104,9 @@ export type SecretCondition =
 
 /**
  * 조건이 맞을 때 판정 하나에 n을 더하는 부품.
- *   attack        걸리는 공격. 없으면 직접 피해 전부(지속 피해는 dotDamagePct만).
+ *   attack        걸리는 공격. 없으면 직접 피해 전부. 적중도·지속 피해·받는 피해에는 쓰지 않는다.
+ *                 방어 무시는 "physical"(물리 방어)이나 "magicSkill"(마법 방어)로 가른다.
  *   ownSkillOnly  대상 스킬을 시전할 때만
- *   dot           dotDamagePct에서 걸리는 지속 피해 종류. 없으면 전부.
  *   scale         n을 다 받는 기준. by 값이 full에 못 미치면 그 비율만큼만 받는다.
  *   factor        n에 곱하는 배수(기본 1)
  */
@@ -114,7 +114,6 @@ export type SecretModifier = {
   channel: SecretChannel;
   attack?: "basic" | "skill" | "physicalSkill" | "magicSkill" | "physical";
   ownSkillOnly?: boolean;
-  dot?: "poison" | "bleed" | "burn";
   when?: SecretCondition;
   scale?: { by: "selfHpPct" | "selfMpPct" | "missingHpPct" | "actionsElapsed"; full: number };
   factor?: number;

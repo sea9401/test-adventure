@@ -41,6 +41,8 @@ import { enterShockAction } from "./shockAction";
 import { advanceSkywardCrystalEyeTimers, normalizeSkywardCrystalEyeState } from "./skywardCrystalEyeMechanic";
 import { accumulateTrackingThreat } from "./trackingWeaponMechanic";
 import { omenDotDamage } from "./skillSecretEffects";
+import { pveSecretModifier } from "./skillSecretContext";
+import { withSecretBonusPct } from "./skillSecretModifiers";
 export { skywardCrystalEyeStackGainFromLogs } from "./engine.atbCrystal";
 export { activeFrostSpeedReduction,effectiveEnemyTimelineSpd,effectivePlayerSpd,rollEnemyAttackCount } from "./engine.atbSpeed";
 export const ATB_TICK_CAP = ATB_TIMELINE_TICK_CAP;
@@ -231,12 +233,13 @@ export function tickEnemyDotsOnAction(
     state.maxHpDamageMult ??
       (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
   );
-  const damageBeforeReduction = omenDotDamage(
+  const damageBeforeReduction = withSecretBonusPct(omenDotDamage(
     eTick.totalDmg > 0 && state.stacks.enemyDotVulnTurns > 0
       ? Math.floor(
           eTick.totalDmg * (1 + state.stacks.enemyDotVulnPct / 100),
         )
-      : eTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks);
+      : eTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks),
+    pveSecretModifier(state, player, "dotDamagePct", { attack: "dot" }));
   const damage = statusDamageAfterReduction(
     damageBeforeReduction,
     state.enemy.statusDamageReductionPct,

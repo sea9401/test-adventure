@@ -9,7 +9,7 @@ import { secretModifierTotal, type SecretContext } from "./skillSecretModifiers"
 
 /** 판정마다 달라지는 부분. 나머지는 전투 상태에서 읽는다. */
 export type SecretContextPatch = Pick<SecretContext, "attack"> &
-  Partial<Pick<SecretContext, "castSkillId" | "dot" | "isCrit">>;
+  Partial<Pick<SecretContext, "castSkillId" | "isCrit">>;
 
 const pct = (value: number, max: number) => (max > 0 ? (Math.max(0, value) / max) * 100 : 0);
 

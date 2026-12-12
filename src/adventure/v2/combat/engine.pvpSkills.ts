@@ -448,7 +448,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
   // 취약 대상 조건부 가산(연쇄 뇌격) — 이번 행동에 유효한 시전 전 취약만 인정한다(행동 시작 감소 반영).
   const rawSkillCritPct =
     (side.player.critChancePct ?? 0) +
-    skillCritChanceBonusPct(castDefinition, side.stacks.enemyVulnTurns > 1);
+    skillCritChanceBonusPct(castDefinition, side.stacks.enemyVulnTurns > 1) +
+    pvpSecretModifier(side, opp, "critPct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined });
   const skillCritResolution = resolveCriticalChanceAfterResistance(
     rawSkillCritPct,
     opp.player.critResistPct ?? 0,

@@ -484,7 +484,8 @@ export function resolvePlayerPhase(
     Math.max(0, state.enemy.evasionPct ?? 0) *
     (1 - Math.min(100, Math.max(0, evaDown)) / 100) *
     precisionMult;
-  const playerAccRating = player.accRating ?? player.accuracyPct ?? 0;
+  const playerAccRating = (player.accRating ?? player.accuracyPct ?? 0) *
+    (1 + pveSecretModifier(state, player, "accuracyPct", { attack: "basic" }) / 100);
   const evasionReductionPct = apIgnoresEvasion
     ? 0
     : evasionDamageReductionPct(enemyEvaRating, playerAccRating);

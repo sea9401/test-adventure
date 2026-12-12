@@ -34,6 +34,8 @@ import { consumePurificationWard } from "./tripleWard";
 import { finishUnexploredActionPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
 import { omenDotDamage, withSkillSecretDodge } from "./skillSecretEffects";
 import { BUNYEONG_REFILL_LOG_TEXT, consumeGuaranteedEvade } from "./skillSecretEvade";
+import { withSecretBonusPct } from "./skillSecretModifiers";
+import { pvpSecretModifier } from "./skillSecretContext";
 export { buildSide, initialBattleStatePvP } from "./engine.pvpInitialState";
 export { releaseSwordShadowAfterPvPAction } from "./engine.pvpShadow";
 export { actorKeys, setSide } from "./engine.pvpSide";
@@ -1338,10 +1340,11 @@ export function tickPvPSideDotsOnAction(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );
   const dotTick = tickV2Dots(target.v2Dots, target.maxHp);
-  const rawDotDamage = omenDotDamage(
+  const rawDotDamage = withSecretBonusPct(omenDotDamage(
     dotTick.totalDmg > 0 && target.stacks.dotVulnTurns > 0
       ? Math.floor(dotTick.totalDmg * (1 + target.stacks.dotVulnPct / 100))
-      : dotTick.totalDmg, source.player.skillSecrets, target.stacks.magicVulnStacks);
+      : dotTick.totalDmg, source.player.skillSecrets, target.stacks.magicVulnStacks),
+    pvpSecretModifier(source, target, "dotDamagePct", { attack: "dot" }));
   let barrier = resolveMagicBarrierDamage({
     rawDamage: rawDotDamage,
     durability: target.magicBarrier ?? 0,

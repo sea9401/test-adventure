@@ -10,6 +10,7 @@ import { type PvPBattleState, type PvPSide, type PvPSideBuffs } from "./engine.p
 import { type PlayerCombat } from "./engineState";
 import { effectiveMutationDef } from "./mutationCombat";
 import { jamyeongAccuracyPenalty } from "./skillSecretJudgements";
+import { pvpSecretModifier } from "./skillSecretContext";
 
 /** defender를 주면 그쪽 잠영 비결(회피 중첩만큼 적중도 −n)을 반영한다. */
 export function effectivePvPAccuracyRating(side: PvPSide, defender?: PvPSide): number {
@@ -19,6 +20,7 @@ export function effectivePvPAccuracyRating(side: PvPSide, defender?: PvPSide): n
   return Math.max(
     0,
     baseAccuracy *
+      (defender ? 1 + pvpSecretModifier(side, defender, "accuracyPct", { attack: "basic" }) / 100 : 1) *
       (1 - Math.min(100, Math.max(0, accuracyDownPct)) / 100) -
       (side.unexploredDebuffs?.accuracyPenalty ?? 0) -
       (defender ? jamyeongAccuracyPenalty(defender.player.skillSecrets, defender.stacks.skillSecretRuntime) : 0),
@@ -119,6 +121,7 @@ export function attackerFacingDef(
     sideHasDot(defender, "poison")
       ? attacker.player.poisonedEnemyDefReductionPct ?? 0
       : 0,
+    pvpSecretModifier(attacker, defender, "defIgnorePct", { attack: "physicalSkill" }),
   );
   if (physicalReductionPct > 0) {
     afterPierce = Math.round(
@@ -182,6 +185,7 @@ export function skillTargetMagicDef(attacker: PvPSide, defender: PvPSide): numbe
       ? attacker.buffs.enemyMagicDefDebuffPct ?? 0
       : 0,
     attacker.player.enemyMagicDefReductionPct ?? 0,
+    pvpSecretModifier(attacker, defender, "defIgnorePct", { attack: "magicSkill" }),
   );
   return reducedMagicDefense(
     base,

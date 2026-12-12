@@ -16,8 +16,6 @@ export type SecretContext = {
   attack: "basic" | "physicalSkill" | "magicSkill" | "dot" | "incoming";
   /** 시전 중인 스킬. 기본 공격이면 없다. */
   castSkillId?: V2SkillId;
-  /** 지속 피해 종류(attack이 dot일 때). */
-  dot?: "poison" | "bleed" | "burn";
   isCrit?: boolean;
   /** 0~100 */
   selfHpPct: number;
@@ -31,11 +29,10 @@ export type SecretContext = {
 };
 
 function attackMatches(mod: SecretModifier, ctx: SecretContext): boolean {
-  if (mod.channel === "dotDamagePct") {
-    return ctx.attack === "dot" && (mod.dot === undefined || mod.dot === ctx.dot);
-  }
+  if (mod.channel === "dotDamagePct") return ctx.attack === "dot";
   if (mod.channel === "damageTakenReductionPct") return ctx.attack === "incoming";
   if (ctx.attack === "dot" || ctx.attack === "incoming") return false;
+  if (mod.channel === "accuracyPct") return true;
   switch (mod.attack) {
     case undefined:
       return true;
@@ -122,4 +119,9 @@ export function secretModifierTotal(
     }
   }
   return total;
+}
+
+/** 피해에 +pct%를 적용한다. pct가 0이면 받은 값 그대로다. */
+export function withSecretBonusPct(damage: number, pct: number): number {
+  return pct > 0 && damage > 0 ? Math.floor(damage * (1 + pct / 100)) : damage;
 }

@@ -8,6 +8,8 @@ import { omenDotDamage } from "./skillSecretEffects";
 import { applyEnemyDamage, applyPhaseTriggerIfAny, decrementTimedEffects, rollEnemyAttackCount } from "./engine.pveOperations";
 import { BOSS_MAX_HP_DAMAGE_MULT, type BattleState, type PlayerAction, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
+import { pveSecretModifier } from "./skillSecretContext";
+import { withSecretBonusPct } from "./skillSecretModifiers";
 
 export function advanceTurn(
   state: BattleState,
@@ -42,10 +44,11 @@ export function advanceTurn(
       state.maxHpDamageMult ??
         (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
     );
-    const enemyDotDamageBeforeReduction = omenDotDamage(
+    const enemyDotDamageBeforeReduction = withSecretBonusPct(omenDotDamage(
       enemyDotTick.totalDmg > 0 && state.stacks.enemyDotVulnTurns > 0
         ? Math.floor(enemyDotTick.totalDmg * (1 + state.stacks.enemyDotVulnPct / 100))
-        : enemyDotTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks);
+        : enemyDotTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks),
+      pveSecretModifier(state, player, "dotDamagePct", { attack: "dot" }));
     const enemyDotDamage = statusDamageAfterReduction(
       enemyDotDamageBeforeReduction,
       state.enemy.statusDamageReductionPct,

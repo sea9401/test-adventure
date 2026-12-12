@@ -31,6 +31,7 @@ import { battleStartShield, resolveTrackedShieldAbsorption, trackedBattleStartSh
 import { hasTier6Unique, initialTier6UniqueRuntime } from "./tier6UniqueEffects";
 import { initialTripleWardState } from "./tripleWard";
 import { initialUnexploredSetRuntime } from "./unexploredSetEffects";
+import { pveSecretModifier } from "./skillSecretContext";
 export { applyEnchantRegenIfAny, applyPassiveTurnHealIfAny, applyRegenIfAny } from "./engine.pveRecovery";
 
 export function applyTrackedSetShieldAbsorptionPve(
@@ -111,6 +112,7 @@ export function playerFacingEnemyDef(
     activeReductionPct,
     player.enemyPhysicalDefReductionPct ?? 0,
     isEnemyPoisoned(state) ? player.poisonedEnemyDefReductionPct ?? 0 : 0,
+    pveSecretModifier(state, player, "defIgnorePct", { attack: "physicalSkill" }),
   );
   return physicalReductionPct > 0
     ? Math.max(
@@ -143,6 +145,7 @@ export function playerSkillTargetMagicDef(
       ? state.buffs.enemyMagicDefDebuffPct ?? 0
       : 0,
     player.enemyMagicDefReductionPct ?? 0,
+    pveSecretModifier(state, player, "defIgnorePct", { attack: "magicSkill" }),
   );
   return reducedMagicDefense(
     base,

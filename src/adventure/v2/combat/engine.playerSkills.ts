@@ -446,7 +446,8 @@ export function applyPlayerV2SkillCast(
     (player.precisionEvasionMult ?? 1);
   const skillEvasionReductionPct = evasionDamageReductionPct(
     skillEnemyEvaRating,
-    (player.accRating ?? player.accuracyPct ?? 0) +
+    (player.accRating ?? player.accuracyPct ?? 0) *
+      (1 + pveSecretModifier(state, player, "accuracyPct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined }) / 100) +
       (result.castSkillId
         ? (V2_SKILLS[result.castSkillId]?.accuracyBonusPct ?? 0)
         : 0) +
@@ -501,7 +502,8 @@ export function applyPlayerV2SkillCast(
   // 이 액티브의 치명타 가산 — 취약 대상 조건부 가산(연쇄 뇌격)은 시전 전 취약만 인정한다.
   const rawSkillCritPct =
     (player.critChancePct ?? 0) +
-    skillCritChanceBonusPct(castDefinition, state.stacks.enemyVulnTurns > 0);
+    skillCritChanceBonusPct(castDefinition, state.stacks.enemyVulnTurns > 0) +
+    pveSecretModifier(state, player, "critPct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined });
   const skillCritFired =
     result.enemyDamage > 0 &&
     (result.berserkerTransition.forceSkillCrit ||

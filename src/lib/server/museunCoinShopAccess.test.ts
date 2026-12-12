@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isMuseunCoinShopIdentityAllowed } from "./museunCoinShopAccess";
+import {
+  isMuseunCoinShopIdentityAllowed,
+  isMuseunCoinShopStaffIdentity,
+} from "./museunCoinShopAccess";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -61,6 +64,26 @@ describe("무슨 코인 상점 심의 접근", () => {
         { email: "review@example.invalid", loginId: "gcrb-review-01" },
         env,
       ),
+    ).toBe(false);
+  });
+
+  it("상점이 공개된 뒤에도 운영자와 심의 계정만 따로 가려낸다", () => {
+    const env = {
+      NEXT_PUBLIC_MUSEUN_COIN_SHOP_OPEN: "true",
+      ADMIN_EMAILS: "owner@example.com",
+    };
+
+    expect(
+      isMuseunCoinShopStaffIdentity({ email: "owner@example.com", loginId: null }, env),
+    ).toBe(true);
+    expect(
+      isMuseunCoinShopStaffIdentity(
+        { email: "review@example.invalid", loginId: "gcrb-review-02" },
+        env,
+      ),
+    ).toBe(true);
+    expect(
+      isMuseunCoinShopStaffIdentity({ email: "player@example.com", loginId: null }, env),
     ).toBe(false);
   });
 });

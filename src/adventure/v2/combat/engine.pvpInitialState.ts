@@ -123,7 +123,7 @@ export function buildSide(
         battleStartMaxHp: player.maxHp, ironWallDefBonus: 0,
         afterimageShield: 0, enemyActionHpDamage: 0,
       } } : {}),
-      tripleWard: initialTripleWardState(tripleWardRank),
+      tripleWard: initialTripleWardState(tripleWardRank, player.skillSecrets),
       ...initialHolyPower(v2Skills.equipped),
       ...initialPain(v2Skills.equipped, player.maxHp),
       fortressImpact: 0,

@@ -9,7 +9,6 @@ import { tier7CombatJobIdForSkillId, tier7PvpDirectDamagePct } from "@/adventure
 import {
 applyEvasionDamageReduction,
 EVASION_DAMAGE_REDUCTION_MAX_PCT,
-MAGIC_VULN_STACK_CAP,
 PVP_CRIT_RESIST_MAX_FRACTION,
 pvpEvasionDamageReductionPct,
 SKILL_CRIT_MULT,
@@ -29,7 +28,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretEffects";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -1878,7 +1877,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       : side.attacksLeft,
     hp: nextSideHp,
     ...(nextBerserker ? { berserker: nextBerserker } : {}),
-    mp: settledCastMp + windMpRestored,
+    mp: mpAfterSecretRefund(side.player.skillSecrets, settledCastMp + windMpRestored, side.maxMp, result.mpSpent, skillCritFired),
     duelistBuff: nextDuelistBuff,
     buffs: hasSigSkillBuffs
       ? { ...side.buffs, ...sigSkillBuffs }
@@ -1909,7 +1908,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       combatRandom() * 100 < magicVulnApplyChancePct);
   const nextOppMagicVuln =
     magicVulnApplied
-      ? Math.min(MAGIC_VULN_STACK_CAP, opp.stacks.magicVulnStacks + 1)
+      ? Math.min(magicVulnStackCap(side.player.skillSecrets), opp.stacks.magicVulnStacks + 1)
       : opp.stacks.magicVulnStacks;
   const nextOppTier7 = opp.stacks.tier7?.ruinCharge
     ? {
@@ -1928,7 +1927,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   if (nextOppMagicVuln > opp.stacks.magicVulnStacks) {
     nextLog = appendLog(nextLog, {
       kind: "info",
-      text: `[흉조] ${opp.name}에게 마법취약 +1 (${nextOppMagicVuln}/${MAGIC_VULN_STACK_CAP})`,
+      text: `[흉조] ${opp.name}에게 마법취약 +1 (${nextOppMagicVuln}/${magicVulnStackCap(side.player.skillSecrets)})`,
       side: who,
     });
   }

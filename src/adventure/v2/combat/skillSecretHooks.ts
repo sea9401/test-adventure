@@ -1,0 +1,3 @@
+// 엔진이 비결 처리를 부르는 한 곳. 엔진 파일은 여기서만 가져와 가져오기 줄이 늘지 않게 한다.
+export * from "./skillSecretEffects";
+export * from "./skillSecretCustom/mana_barrier";

@@ -8,7 +8,6 @@ import { tier7CombatJobIdForSkillId } from "@/adventure/data/v2/tier7SkillMechan
 import {
 applyEvasionDamageReduction,
 evasionDamageReductionPct,
-MAGIC_VULN_STACK_CAP,
 SKILL_CRIT_MULT,
 SPELL_STACK_CAP,
 } from "@/adventure/data/v2/v2CombatConstants";
@@ -27,7 +26,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretEffects";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -610,7 +609,7 @@ export function applyPlayerV2SkillCast(
   const nextMagicVulnStacks =
     magicVulnApplied
       ? Math.min(
-          MAGIC_VULN_STACK_CAP,
+          magicVulnStackCap(player.skillSecrets),
           state.stacks.enemyMagicVulnStacks + 1,
         )
       : state.stacks.enemyMagicVulnStacks;
@@ -989,7 +988,7 @@ export function applyPlayerV2SkillCast(
   if (nextMagicVulnStacks > state.stacks.enemyMagicVulnStacks) {
     nextLog = appendLog(nextLog, {
       kind: "info",
-      text: `[흉조] 적에게 마법취약 +1 (${nextMagicVulnStacks}/${MAGIC_VULN_STACK_CAP})`,
+      text: `[흉조] 적에게 마법취약 +1 (${nextMagicVulnStacks}/${magicVulnStackCap(player.skillSecrets)})`,
     });
   }
   if (sigSkillCritSpdBuff) {
@@ -1531,7 +1530,7 @@ export function applyPlayerV2SkillCast(
     playerHp: nextPlayerHp,
     ...(nextBerserker ? { berserker: nextBerserker } : {}),
     enemyHp: nextEnemyHp,
-    playerMp: settledCastMp + windMpRestored,
+    playerMp: mpAfterSecretRefund(player.skillSecrets, settledCastMp + windMpRestored, state.playerMaxMp, result.mpSpent, skillCritFired),
     duelistBuff: nextDuelistBuff,
     v2SkillCooldowns: result.nextCooldowns,
     v2SelfBuffs: nextSelfBuffs,

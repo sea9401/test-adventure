@@ -1,3 +1,7 @@
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { combatRandom } from "./combatRandom";
+import { tripleWardSecret, type TripleWardSecret } from "./skillSecretCustom/mana_barrier";
+
 export type TripleWardRank = 0 | 1 | 2;
 export type TripleWardDamageKind = "physical" | "magic";
 export type TripleWardCombatMode = "pve" | "pvp";
@@ -8,6 +12,8 @@ export type TripleWardState = {
   magic: number;
   purification: number;
   stabilityStacks: number;
+  /** 비결(응역·불괴) 수치. 전투 시작 때 실리고 전투 동안 그대로다. */
+  secret?: TripleWardSecret;
 };
 
 export const TRIPLE_WARD_LABELS = {
@@ -32,20 +38,31 @@ function grantStability(state: TripleWardState): TripleWardState {
   if (state.rank !== 2) return state;
   return {
     ...state,
-    stabilityStacks: Math.min(3, state.stabilityStacks + 1),
+    stabilityStacks: Math.min(state.secret?.stabilityCap ?? 3, state.stabilityStacks + 1),
   };
 }
 
-export function initialTripleWardState(rank: TripleWardRank): TripleWardState {
+export function initialTripleWardState(
+  rank: TripleWardRank,
+  secrets?: readonly SkillSecretCombatEffect[],
+): TripleWardState {
   const normalized = normalizedRank(rank);
   const charges = chargesForRank(normalized);
+  const secret = tripleWardSecret(secrets);
   return {
     rank: normalized,
     physical: charges,
     magic: charges,
     purification: charges,
     stabilityStacks: 0,
+    ...(secret ? { secret } : {}),
   };
+}
+
+/** 불괴: 결계가 소모될 때 확률로 소모되지 않는다. 비결이 없으면 난수를 굴리지 않는다. */
+function wardKept(state: TripleWardState): boolean {
+  const chance = state.secret?.keepChancePct;
+  return chance !== undefined && combatRandom() * 100 < chance;
 }
 
 /** 만법불침은 패시브가 없어도 대결계사 단계의 결계를 전개한다. */
@@ -61,6 +78,7 @@ export function refreshTripleWardState(
     magic: charges,
     purification: charges,
     stabilityStacks: state.stabilityStacks,
+    ...(state.secret ? { secret: state.secret } : {}),
   };
 }
 
@@ -76,7 +94,8 @@ export function tripleWardReductionPct(
 export function tripleWardStabilityReductionPct(
   state: TripleWardState,
 ): number {
-  return state.rank === 2 ? Math.min(3, state.stabilityStacks) * 4 : 0;
+  if (state.rank !== 2) return 0;
+  return Math.min(state.secret?.stabilityCap ?? 3, state.stabilityStacks) * (state.secret?.stabilityPct ?? 4);
 }
 
 export type TripleWardDamageResult = {
@@ -127,7 +146,7 @@ export function resolveTripleWardDamage(
     : 0);
   const consumed = activeReductionPct <= 0;
   const nextState = consumed
-    ? grantStability({ ...state, [kind]: remainingBefore - 1 })
+    ? grantStability({ ...state, [kind]: remainingBefore - (wardKept(state) ? 0 : 1) })
     : state;
   if (consumed) actionReductions?.set(kind, reductionPct);
   return {
@@ -148,7 +167,7 @@ export function consumePurificationWard(state: TripleWardState): {
   if (state.purification <= 0) {
     return { state, consumed: false, remaining: 0 };
   }
-  const remaining = state.purification - 1;
+  const remaining = state.purification - (wardKept(state) ? 0 : 1);
   return {
     state: grantStability({ ...state, purification: remaining }),
     consumed: true,

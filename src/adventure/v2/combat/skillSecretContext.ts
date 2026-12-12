@@ -39,6 +39,7 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
     actionsElapsed: state.turn.completedPlayerTurns,
     flags: state.stacks.skillSecretRuntime?.flags,
     deathDefy: deathDefy(state.berserker),
+    selfBarrier: (state.playerMagicBarrier ?? 0) > 0,
   };
 }
 
@@ -60,6 +61,7 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
     actionsElapsed: side.turn.completedPlayerTurns,
     flags: side.stacks.skillSecretRuntime?.flags,
     deathDefy: deathDefy(side.berserker),
+    selfBarrier: (side.magicBarrier ?? 0) > 0,
   };
 }
 

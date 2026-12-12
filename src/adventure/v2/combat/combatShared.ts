@@ -23,7 +23,7 @@ import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { cheolongIronWall } from "./fortressKnight";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
-import { ilseomTwoHitPct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretEffects";
+import { ilseomTwoHitPct, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretHooks";
 import {
 BLEED_MAX_STACKS,
 DEFAULT_MAGIC_PENETRATION,
@@ -1571,7 +1571,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
         turns: effect.turns,
       };
     } else if (effect.kind === "manaRestore") {
-      manaRestore += Math.floor(((input.attacker.maxMp ?? 0) * effect.pctMaxMp) / 100);
+      manaRestore += Math.floor(((input.attacker.maxMp ?? 0) * meditateRestorePct(effect.pctMaxMp, id, input.attacker.skillSecrets, input.attacker.mp, input.attacker.maxMp ?? 0)) / 100);
     } else if (effect.kind === "guaranteedEvade") {
       if (effect.chancePct == null || combatRandom() * 100 < effect.chancePct) guaranteedEvadesToAdd += Math.max(0, Math.floor(effect.count));
     } else if (effect.kind === "enemyDebuff") {

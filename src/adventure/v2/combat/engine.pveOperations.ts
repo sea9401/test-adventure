@@ -802,7 +802,7 @@ export function initialBattleState(
       playerLifestealTurnsLeft: 0,
     },
     stacks: {
-      tripleWard: initialTripleWardState(tripleWardRank),
+      tripleWard: initialTripleWardState(tripleWardRank, player.skillSecrets),
       ...initialHolyPower(v2Skills.equipped),
       ...initialPain(v2Skills.equipped, player.maxHp),
       fortressImpact: 0,

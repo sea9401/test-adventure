@@ -115,6 +115,8 @@ export type SecretFlag =
 export type SecretCondition =
   | { kind: "selfHp" | "selfMp" | "enemyHp"; op: "gte" | "lte"; pct: number }
   | { kind: "selfShield" }
+  /** 마나 실드 내구도가 남아 있다. */
+  | { kind: "selfBarrier" }
   | { kind: "enemyStatus"; tag: SecretStatusTag; min: number }
   | { kind: "crit" }
   | { kind: "notCrit" }

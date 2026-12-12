@@ -358,10 +358,27 @@ function tickEnemyDotsOnAction(
   };
 }
 
+/** 시간 초과 패배의 실제 사유. 로그 문구가 끝난 이유와 어긋나지 않게 구분한다. */
+type AtbLossReason =
+  | { kind: "tick_cap" }
+  | { kind: "turn_limit"; maxTurns: number }
+  | { kind: "action_guard" };
+
+function atbLossText(reason: AtbLossReason): string {
+  if (reason.kind === "turn_limit") {
+    return `${reason.maxTurns}턴 경과, 적을 쓰러뜨리지 못했다.`;
+  }
+  if (reason.kind === "action_guard") {
+    return `행동 ${ATB_ACTION_GUARD}회 경과, 적을 쓰러뜨리지 못했다.`;
+  }
+  return `${ATB_TICK_CAP}틱 경과, 적을 쓰러뜨리지 못했다.`;
+}
+
 function forceAtbLoss(
   state: BattleState,
   turns: number,
   consumed: Partial<Record<PotionId, number>>,
+  reason: AtbLossReason,
 ): BattleResolution {
   return {
     outcome: "lose",
@@ -371,7 +388,7 @@ function forceAtbLoss(
       log: appendLog(
         appendLog(state.log, {
           kind: "info",
-          text: `${ATB_TICK_CAP}틱 경과, 적을 쓰러뜨리지 못했다.`,
+          text: atbLossText(reason),
         }),
         hpBarEntry(state),
       ),
@@ -598,14 +615,17 @@ export function resolveBattleAtb(
         };
         skywardClockTick = ATB_TICK_CAP;
       }
-      return forceAtbLoss(state, turns, consumed);
+      return forceAtbLoss(state, turns, consumed, { kind: "tick_cap" });
     }
-    if (
-      nextTick > ATB_TICK_CAP ||
-      (!ctx.damageMeter && actions >= ATB_ACTION_GUARD) ||
-      turns >= (ctx.maxTurns ?? Number.POSITIVE_INFINITY)
-    ) {
-      return forceAtbLoss(state, turns, consumed);
+    // 턴 제한(숙련의 탑 80턴 등)은 3,000틱보다 먼저 끝나므로 문구도 턴 수로 적는다.
+    if (ctx.maxTurns !== undefined && turns >= ctx.maxTurns) {
+      return forceAtbLoss(state, turns, consumed, {
+        kind: "turn_limit",
+        maxTurns: ctx.maxTurns,
+      });
+    }
+    if (!ctx.damageMeter && actions >= ATB_ACTION_GUARD) {
+      return forceAtbLoss(state, turns, consumed, { kind: "action_guard" });
     }
 
     if (state.bossMechanic?.kind === "skyward_crystal_eye") {

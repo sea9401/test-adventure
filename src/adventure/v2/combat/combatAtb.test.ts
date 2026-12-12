@@ -228,6 +228,26 @@ describe("resolveBattle ATB invariants", () => {
     expect(counts.player).toBe(5);
   });
 
+  it("턴 제한으로 끝난 전투는 3,000틱이 아니라 턴 수를 종료 사유로 적는다", () => {
+    const result = run(
+      { ...basePlayer, hp: 1_000_000, maxHp: 1_000_000, atk: 1, def: 100, spd: 30 },
+      { ...baseEnemy, hp: 1_000_000, atk: 1, def: 100, spd: 6 },
+      17,
+      5,
+    );
+    const lastTick = Math.max(
+      ...result.finalState.log.map((entry) => (typeof entry.t === "number" ? entry.t : 0)),
+    );
+    const infoTexts = result.finalState.log
+      .filter((entry) => entry.kind === "info")
+      .map((entry) => entry.text);
+
+    expect(result.endReason).toBe("timeout");
+    expect(lastTick).toBeLessThan(ATB_TICK_CAP);
+    expect(infoTexts).toContain("5턴 경과, 적을 쓰러뜨리지 못했다.");
+    expect(infoTexts.some((text) => text.includes("틱 경과"))).toBe(false);
+  });
+
   it("협동 보스 공격은 20행동에서 끊지 않고 공통 3,000틱까지 진행한다", () => {
     const result = run(
       {

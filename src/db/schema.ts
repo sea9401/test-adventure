@@ -291,6 +291,9 @@ export type MuseunCoinPaymentOrderStatus =
   | "failed"
   | "review_required";
 
+/** 주문을 결제한 곳. 웹은 토스, Android 앱은 Google Play 결제. */
+export type MuseunCoinPaymentProvider = "toss" | "google_play";
+
 export type MuseunCoinRefundStatus =
   | "pending"
   | "cancel_pending"
@@ -342,6 +345,14 @@ export const museunCoinPaymentOrders = pgTable(
       .notNull()
       .default("ready"),
     paymentKey: text("payment_key"),
+    provider: text("provider")
+      .$type<MuseunCoinPaymentProvider>()
+      .notNull()
+      .default("toss"),
+    // Google Play 주문만 쓴다. 토큰은 구매 하나에 하나라서 중복 지급을 막는 고유 키다.
+    purchaseToken: text("purchase_token"),
+    providerOrderId: text("provider_order_id"),
+    consumedAt: timestamp("consumed_at"),
     method: text("method"),
     failureCode: text("failure_code"),
     failureMessage: text("failure_message"),
@@ -354,6 +365,9 @@ export const museunCoinPaymentOrders = pgTable(
     uniqueIndex("museun_coin_payment_orders_payment_key_unique").on(
       t.paymentKey,
     ),
+    uniqueIndex("museun_coin_payment_orders_purchase_token_unique").on(
+      t.purchaseToken,
+    ),
     index("museun_coin_payment_orders_user_requested_idx").on(
       t.userId,
       sql`${t.requestedAt} DESC`,
@@ -365,6 +379,10 @@ export const museunCoinPaymentOrders = pgTable(
     check(
       "museun_coin_payment_orders_amounts_positive",
       sql`${t.coinAmount} > 0 AND ${t.amountKrw} > 0`,
+    ),
+    check(
+      "museun_coin_payment_orders_provider_valid",
+      sql`${t.provider} IN ('toss', 'google_play')`,
     ),
     check(
       "museun_coin_payment_orders_status_valid",

@@ -11,6 +11,7 @@ const PREVIEWS: { href: string; title: string; desc: string }[] = [
   },
   { href: "/dev/character-basics", title: "내 정보 — 기본 정보 카드", desc: "옛 직업 숙달 대체. 스탯 합계 헤드라인 + 속성·소속 길드·전투 횟수·숙달 포인트. mock 변형." },
   { href: "/dev/hp-growth-stages", title: "내 정보: HP 성장 단계", desc: "다섯 목표의 진행도와 열린 단계 표시. 아무것도 안 연 상태, 일부, 전부." },
+  { href: "/dev/unexplored-final-boss", title: "미개척지: 미답의 왕", desc: "소환 카드 세 상태, 토벌 보상표, 구간 표시와 그림, 수령 결과." },
   { href: "/dev/job-ladder", title: "직업 사다리 — 전직 화면", desc: "V2JobLadder 렌더 확인. 잠긴 직업 숨김 + 직업별 해금 조건 표기. 성장중/기본해금/상위해금 3시나리오 mock." },
   { href: "/dev/job-codex", title: "직업 도감 — 수집 대시보드(A 메타 PR-1)", desc: "V2JobCodexView 렌더 확인. 직군/직업 숙련도 진행 + 직업 해금/패시브 수집 표기. mock(전사 정복·일부 수집)." },
   { href: "/dev/skill-loadout", title: "스킬 — 전투·생활 장착 목록 분리", desc: "생활 스킬 SP 0과 전투/생활 장착 목록·라이브러리 탭 분리를 로그인 없이 확인." },

@@ -12,7 +12,10 @@ import {
   UNEXPLORED_FINAL_BOSS_STONE_COST,
   canSummonFinalBoss,
   finalBossFruitChancePct,
+  finalBossRewardLines,
   finalBossSegmentIndex,
+  finalBossSegmentLabel,
+  finalBossStoneGoldCost,
   finalBossSegmentMonster,
   parseUnexploredFinalBoss,
   rollFinalBossFruit,
@@ -110,5 +113,32 @@ describe("미답의 왕 정의", () => {
   it("저장에 finalBoss가 없으면 처치 전이다", () => {
     expect(parseUnexploredSave({}).finalBoss).toEqual({ defeated: false, bestRisk: 0, fruitPity: 0 });
     expect(parseUnexploredSave({ finalBoss: { defeated: true, bestRisk: 4, fruitPity: 2 } }).finalBoss).toEqual({ defeated: true, bestRisk: 4, fruitPity: 2 });
+  });
+});
+
+describe("미답의 왕 화면 글", () => {
+  it("보상 줄은 상수에서 만든다", () => {
+    expect(finalBossRewardLines()).toEqual([
+      "SP 열매 VII 4% (위험도 1마다 +0.4%p, 위험도 10에서 8%)",
+      "25번 연속으로 못 얻으면 다음 처치에서 확정",
+      "첫 처치: HP 성장 단계",
+    ]);
+  });
+
+  it("구간 표시", () => {
+    const max = 63_180_000;
+    expect(finalBossSegmentLabel(max, max)).toBe("구간 1/6 · 추적 병기의 모습");
+    expect(finalBossSegmentLabel(max * 0.7, max)).toBe("구간 2/6 · 독혈 군주의 모습");
+    expect(finalBossSegmentLabel(1, max)).toBe("구간 6/6 · 불멸의 광전왕의 모습");
+  });
+});
+
+describe("미답의 왕 소환석 제작 골드", () => {
+  it("장비 해방 할인을 내림으로 반영한다", () => {
+    expect(finalBossStoneGoldCost(0)).toBe(10_000_000);
+    expect(finalBossStoneGoldCost(7)).toBe(9_300_000);
+    expect(finalBossStoneGoldCost(100)).toBe(0);
+    expect(finalBossStoneGoldCost(Number.NaN)).toBe(10_000_000);
+    expect(finalBossStoneGoldCost(-5)).toBe(10_000_000);
   });
 });

@@ -25,6 +25,8 @@ vi.mock("@/adventure/v2/coop/useCoopBossState", async (importOriginal) => {
 });
 
 import { V2CoopBossListView } from "./V2CoopBossListView";
+import { COOP_BOSSES } from "@/adventure/data/v2/coopBosses";
+import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
 
 describe("협동 보스 목록 골격", () => {
   beforeEach(() => {
@@ -106,6 +108,37 @@ describe("협동 보스 소환 난이도 선택", () => {
     expect(html).toContain("추적 위협");
     expect(html).toContain("73 / 100");
     expect(html).toContain("추적 섬멸 임박");
+  });
+
+  it("미답의 왕 카드에 나만 전투, 지금 구간, 그 구간 보스의 그림을 표시한다", () => {
+    const maxHp = COOP_BOSSES.unreached_king.sharedMaxHp;
+    state.sessions = [{
+      id: "king-1",
+      kind: "unreached_king",
+      hp: Math.round(maxHp * 0.4),
+      maxHp,
+      bossMp: 0,
+      bossMaxMp: 0,
+      trackingThreat: 0,
+      trackingThreatMax: 0,
+      trackingReady: false,
+      expiresAt: Date.now() + 60_000,
+      summonedByName: "개척자",
+      visibility: "summoner_only",
+      isOwner: true,
+      participantCount: 1,
+      myDamage: 0,
+      myTier: null,
+    }];
+    const html = renderToStaticMarkup(
+      <V2CoopBossListView onOpenSession={() => {}} onBack={() => {}} />,
+    );
+
+    expect(html).toContain("미답의 왕");
+    expect(html).toContain("나만 전투");
+    expect(html).toContain("구간 4/6 · 불괴의 성채의 모습");
+    expect(html).toContain(`src="${UNEXPLORED_BOSSES.invincible_fortress.monster.image}"`);
+    expect(html).not.toContain("각각 독립적으로 등장");
   });
 
   it("일반 협동 보스 카드에는 추적 위협을 표시하지 않는다", () => {

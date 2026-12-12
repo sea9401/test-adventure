@@ -146,6 +146,8 @@ export function unexploredSnapshot(character: UnexploredCharacterSave) {
     achievementIds: save.achievementIds,
     // 개인 보스별 최고 처치 위험도. 소환할 때 고를 수 있는 위험도가 여기서 나온다.
     bossRisk: save.bossRisk,
+    // 최종 우두머리(미답의 왕) 처치 여부, 최고 위험도, SP 열매 VII 천장 횟수.
+    finalBoss: save.finalBoss,
     refundGoldCost: UNEXPLORED_REFUND_GOLD_COST,
   };
 }

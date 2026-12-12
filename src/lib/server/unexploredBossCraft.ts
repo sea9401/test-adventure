@@ -13,6 +13,7 @@ import {
   UNEXPLORED_FINAL_BOSS,
   UNEXPLORED_FINAL_BOSS_ID,
   UNEXPLORED_FINAL_BOSS_STONE_COST,
+  finalBossStoneGoldCost,
 } from "@/adventure/data/v2/unexploredFinalBoss";
 import { UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
 import {
@@ -259,7 +260,7 @@ export function applyUnexploredFinalBossCraft(
     return { ok: false, error: "insufficient_material" };
   }
   const baseGoldCost = UNEXPLORED_FINAL_BOSS_STONE_COST.gold;
-  const goldCost = discountedPersonalCraftGoldCost(baseGoldCost, liberationDiscountPct);
+  const goldCost = finalBossStoneGoldCost(liberationDiscountPct);
   const payment = spendGold(Number(character.gold) || 0, Number(character.bankedGold) || 0, goldCost);
   if (!payment.ok) return { ok: false, error: "insufficient_gold" };
 

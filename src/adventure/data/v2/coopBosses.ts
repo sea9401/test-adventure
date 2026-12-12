@@ -1587,6 +1587,16 @@ export function parseCoopBossKindId(v: unknown): CoopBossKindId | null {
     : null;
 }
 
+/** 목록과 상세 화면의 보스 그림. 구간 보스(미답의 왕)는 지금 구간이 빌린 보스의 그림을 쓴다. */
+export function coopBossPortrait(
+  kind: CoopBossKind,
+  currentHp: number = kind.sharedMaxHp,
+  maxHp: number = kind.sharedMaxHp,
+): string | undefined {
+  if (!kind.segments) return kind.base.image;
+  return finalBossSegmentMonster(finalBossSegmentIndex(currentHp, maxHp)).image;
+}
+
 // 시뮬용 전투 Monster — anchorDepth 로 스탯 스케일 후:
 //   ① hp = 전역 잔여 HP(currentHp) — 시뮬이 남은 피에서 시작해 막타의 처치가 리플레이에
 //      실제로 보이고, damageDealt = 시작 hp − 종료 hp 가 자연 클램프된다.

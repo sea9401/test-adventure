@@ -32,6 +32,7 @@ import {
   SURFACE_INSET,
 } from "@/components/ui/surfaces";
 import { useSystemToast } from "@/adventure/v2/RewardToastProvider";
+import { UnexploredFinalBossCard } from "@/adventure/v2/unexplored/UnexploredFinalBossCard";
 import { SUMMON_SCROLL_MATERIAL_ID } from "@/adventure/data/v2/coopBosses";
 import {
   UNEXPLORED_BOSS_CORE_MATERIAL,
@@ -44,6 +45,13 @@ import {
   type UnexploredBossEquipmentCraftRecipe,
   type UnexploredBossId,
 } from "@/adventure/data/v2/unexploredBosses";
+import {
+  UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_SUMMON_STONE,
+  finalBossStoneGoldCost,
+  parseUnexploredFinalBoss,
+} from "@/adventure/data/v2/unexploredFinalBoss";
 import { UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
 import { UNEXPLORED_ACHIEVEMENTS } from "@/adventure/data/v2/unexploredProgression";
 import {
@@ -163,6 +171,15 @@ function formatPct(value: number): string {
 }
 
 /** 배율·확률을 소수 둘째 자리까지, 끝의 0 없이 적는다. */
+// 소환석을 만들고 소환하는 대상: 여섯 우두머리와 최종 우두머리(미답의 왕).
+type SummonTargetId = UnexploredBossId | typeof UNEXPLORED_FINAL_BOSS_ID;
+
+function summonTarget(id: SummonTargetId): { name: string; summonMaterialId: string } {
+  return id === UNEXPLORED_FINAL_BOSS_ID
+    ? { name: UNEXPLORED_FINAL_BOSS.name, summonMaterialId: UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id }
+    : UNEXPLORED_BOSSES[id];
+}
+
 function formatRiskMultiplier(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
@@ -197,12 +214,12 @@ export function V2UnexploredTreeView({
     () => (secretBranch.view ? buildSecretBranchModel(secretBranch.view.save) : null),
     [secretBranch.view],
   );
-  const [bossBusy, setBossBusy] = useState<UnexploredBossId | null>(null);
+  const [bossBusy, setBossBusy] = useState<SummonTargetId | null>(null);
   const [pickedRisk, setPickedRisk] = useState<Partial<Record<UnexploredBossId, number>>>({});
   const [equipmentCraftBusy, setEquipmentCraftBusy] =
     useState<V2EquipmentId | null>(null);
   const pendingCraftRequestIds = useRef<
-    Partial<Record<UnexploredBossId, string>>
+    Partial<Record<SummonTargetId, string>>
   >({});
   const pendingEquipmentCraftRequestIds = useRef<
     Partial<Record<V2EquipmentId, string>>
@@ -318,7 +335,7 @@ export function V2UnexploredTreeView({
     await mutate({ action: "reset" });
   }
 
-  async function craftSummonStone(bossId: UnexploredBossId) {
+  async function craftSummonStone(bossId: SummonTargetId) {
     if (bossBusy) return;
     const requestId =
       pendingCraftRequestIds.current[bossId] ?? crypto.randomUUID();
@@ -364,7 +381,9 @@ export function V2UnexploredTreeView({
               materials: body.materials!,
               traces: body.traces!,
               achievementIds: body.achievementIds!,
+              // 미답의 왕 소환석의 골드는 여섯 우두머리 소환석과 달라 이 표시를 바꾸지 않는다.
               summonStoneCraftCost:
+                bossId !== UNEXPLORED_FINAL_BOSS_ID &&
                 body.baseGoldCost != null &&
                 body.goldCost != null &&
                 body.liberationDiscountPct != null
@@ -377,7 +396,7 @@ export function V2UnexploredTreeView({
             }
           : current,
       );
-      notifySystem(`✓ ${UNEXPLORED_BOSSES[bossId].name} 소환석을 제작했습니다.`, "success");
+      notifySystem(`✓ ${summonTarget(bossId).name} 소환석을 제작했습니다.`, "success");
     } catch (error) {
       // 서버가 명시적으로 거절한 요청은 새 ID로 다시 시도한다. 응답 자체를 받지 못한 경우만
       // 같은 ID를 보존해, 첫 요청이 서버에서 성공했을 가능성을 멱등 영수증으로 확인한다.
@@ -388,7 +407,7 @@ export function V2UnexploredTreeView({
     }
   }
 
-  async function summonPersonalBoss(bossId: UnexploredBossId, riskTier: number) {
+  async function summonPersonalBoss(bossId: SummonTargetId, riskTier: number) {
     if (bossBusy) return;
     setBossBusy(bossId);
     try {
@@ -405,7 +424,7 @@ export function V2UnexploredTreeView({
       if (!response.ok || !body.sessionId || body.summonStonesLeft == null) {
         throw new Error(ERROR_TEXT[body.error ?? ""] ?? body.error ?? "소환 실패");
       }
-      const summonMaterialId = UNEXPLORED_BOSSES[bossId].summonMaterialId;
+      const summonMaterialId = summonTarget(bossId).summonMaterialId;
       setSnapshot((current) => {
         if (!current) return current;
         const materials = { ...current.materials };
@@ -418,7 +437,7 @@ export function V2UnexploredTreeView({
       });
       // 소환 후에도 흔적 보관함에 머문다. 여러 마리 연속 소환 흐름(협동 보스 목록과 같은 동작).
       notifySystem(
-        `✓ ${UNEXPLORED_BOSSES[bossId].name}${riskTier > 0 ? `(위험도 ${riskTier})` : ""}을 소환했습니다.`,
+        `✓ ${summonTarget(bossId).name}${riskTier > 0 ? `(위험도 ${riskTier})` : ""}을 소환했습니다.`,
         "success",
       );
     } catch (error) {
@@ -1279,6 +1298,18 @@ export function V2UnexploredTreeView({
             );
           })}
         </div>
+        <UnexploredFinalBossCard
+          defeatedCount={UNEXPLORED_BOSS_IDS.filter((id) => snapshot.achievementIds.includes(`defeat_${id}`)).length}
+          finalBoss={parseUnexploredFinalBoss(snapshot.finalBoss)}
+          stones={snapshot.materials[UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id] ?? 0}
+          bossCores={snapshot.materials[UNEXPLORED_BOSS_CORE_MATERIAL.id] ?? 0}
+          spendableGold={spendableGold}
+          goldCost={finalBossStoneGoldCost(craftCost.liberationDiscountPct)}
+          busy={bossBusy === UNEXPLORED_FINAL_BOSS_ID}
+          disabled={bossBusy !== null}
+          onCraft={() => void craftSummonStone(UNEXPLORED_FINAL_BOSS_ID)}
+          onSummon={(riskTier) => void summonPersonalBoss(UNEXPLORED_FINAL_BOSS_ID, riskTier)}
+        />
       </section>
       </div>
 

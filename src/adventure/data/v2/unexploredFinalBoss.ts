@@ -11,6 +11,7 @@ import {
   type UnexploredBossId,
 } from "./unexploredBosses";
 import { UNEXPLORED_BOSS_RISK_MAX, UNEXPLORED_BOSS_RISK_REWARD_CAP } from "./unexploredBossRisk";
+import { SP_FRUIT } from "./spFruit";
 
 export const UNEXPLORED_FINAL_BOSS_ID = "unreached_king";
 
@@ -34,6 +35,12 @@ export const UNEXPLORED_FINAL_BOSS = {
 
 /** 소환석 제작 비용(시작값). 탐사망 노드 조건은 없다. */
 export const UNEXPLORED_FINAL_BOSS_STONE_COST = { bossCore: 30, gold: 10_000_000 } as const;
+
+/** 장비 해방 할인(%)을 반영한 소환석 제작 골드. 서버 제작과 화면 표시가 같이 쓴다. */
+export function finalBossStoneGoldCost(discountPct: number): number {
+  const discount = Number.isFinite(discountPct) ? Math.min(100, Math.max(0, discountPct)) : 0;
+  return Math.max(0, Math.floor(UNEXPLORED_FINAL_BOSS_STONE_COST.gold * (1 - discount / 100)));
+}
 
 /** 구간 순서. 세션 체력이 줄어드는 순서대로 이 보스들의 수치와 스킬을 빌린다. */
 export const UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER = [
@@ -90,6 +97,21 @@ export function rollFinalBossFruit(pity: number, riskTier: number, rng: () => nu
   const missed = Number.isFinite(pity) ? Math.max(0, Math.floor(pity)) : 0;
   if (missed >= FINAL_BOSS_FRUIT_PITY || rng() * 100 < finalBossFruitChancePct(riskTier)) return { fruit: 1, pity: 0 };
   return { fruit: 0, pity: missed + 1 };
+}
+
+/** 보상 안내 줄. 소환 카드와 토벌 보상표가 같이 쓴다. */
+export function finalBossRewardLines(): string[] {
+  return [
+    `${SP_FRUIT[7].name} ${FINAL_BOSS_FRUIT_BASE_PCT}% (위험도 1마다 +${FINAL_BOSS_FRUIT_PER_RISK_PCT}%p, 위험도 ${FINAL_BOSS_FRUIT_RISK_CAP}에서 ${finalBossFruitChancePct(FINAL_BOSS_FRUIT_RISK_CAP)}%)`,
+    `${FINAL_BOSS_FRUIT_PITY}번 연속으로 못 얻으면 다음 처치에서 확정`,
+    "첫 처치: HP 성장 단계",
+  ];
+}
+
+/** 전투 화면의 구간 표시. 예: "구간 2/6 · 독혈 군주의 모습". */
+export function finalBossSegmentLabel(hp: number, maxHp: number): string {
+  const index = finalBossSegmentIndex(hp, maxHp);
+  return `구간 ${index + 1}/${SEGMENT_COUNT} · ${finalBossSegmentSourceName(index)}의 모습`;
 }
 
 export type UnexploredFinalBossState = {

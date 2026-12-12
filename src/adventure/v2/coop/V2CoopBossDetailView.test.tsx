@@ -36,6 +36,8 @@ vi.mock("@/adventure/v2/coop/useCoopBossState", async (importOriginal) => {
 });
 
 import { V2CoopBossDetailView } from "./V2CoopBossDetailView";
+import { COOP_BOSSES } from "@/adventure/data/v2/coopBosses";
+import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
 
 beforeEach(() => {
   state.session = {
@@ -75,6 +77,37 @@ describe("V2CoopBossDetailView 추적 병기", () => {
     expect(html).toContain("추적 위협");
     expect(html).toContain("100 / 100");
     expect(html).toContain("추적 섬멸 준비");
+  });
+
+  it("미답의 왕 상세에 지금 구간과 그 구간 보스의 그림을 표시한다", () => {
+    const maxHp = COOP_BOSSES.unreached_king.sharedMaxHp;
+    state.session = {
+      ...state.session,
+      id: "king-1",
+      kind: "unreached_king",
+      hp: Math.round(maxHp * 0.75),
+      maxHp,
+      trackingThreat: 0,
+      trackingThreatMax: 0,
+      trackingReady: false,
+    };
+    const html = renderToStaticMarkup(
+      <V2CoopBossDetailView
+        sessionId="king-1"
+        stamina={{ current: 100, lastUpdatedAt: Date.now() }}
+        staminaMax={100}
+        staminaRegenBonusPct={0}
+        setStamina={() => {}}
+        onBack={() => {}}
+        onOpenAttackLog={() => {}}
+      />,
+    );
+
+    expect(html).toContain("구간 2/6 · 독혈 군주의 모습");
+    expect(html).toContain(`src="${UNEXPLORED_BOSSES.toxic_blood_lord.monster.image}"`);
+    expect(html).toContain("SP 열매 VII 4%");
+    expect(html).toContain("나만 전투");
+    expect(html).not.toContain("추적 위협");
   });
 
   it("불괴의 성채 상세에 현재 구간 방벽 상태를 표시한다", () => {

@@ -410,8 +410,17 @@ Task 19~24에서 더 달라진 점(커밋 a77fa4fb8, ecb696e98, 5a85cccbd, 77ee7
 
 ### Task 26: 문서, main 반영, 전체 시험
 
-- [ ] 안내서(비결 종류표를 무리별로, 가지와 탐색 숙련), 패치노트 초안(`docs/patch-notes/2026-12-skill-secrets-draft.md`를 260종 기준으로 다시 씀, 세부 수치 포함), 내용 수정 기록.
-- [ ] 설계 6절 표와 검토 페이지를 구현에서 바뀐 문장으로 맞춘다.
-- [ ] `git merge origin/main` 뒤 충돌 정리.
-- [ ] 전체: `npx vitest run`, `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit`, `npx eslint .`, 모듈 예산, `designSystemBudget`, 슬롭 검사, `npm run check-images`. 다른 세션이 돌고 있지 않을 때 돌린다.
-- [ ] 커밋. 푸시·병합·배포는 오너 지시를 기다린다.
+- [x] 안내서(비결 종류표를 무리별로, 가지와 탐색 숙련), 패치노트 초안(`docs/patch-notes/2026-12-skill-secrets-draft.md`를 260종 기준으로 다시 씀, 세부 수치 포함), 내용 수정 기록.
+- [x] 설계 6절 표와 검토 페이지를 구현에서 바뀐 문장으로 맞춘다.
+- [x] `git merge origin/main` 뒤 충돌 정리.
+- [x] 전체: `npx vitest run`, `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit`, `npx eslint .`, 모듈 예산, `designSystemBudget`, 슬롭 검사, `npm run check-images`. 다른 세션이 돌고 있지 않을 때 돌린다.
+- [x] 커밋. 푸시·병합·배포는 오너 지시를 기다린다.
+
+**Task 25~26에서 달라진 점(12-12~13):**
+- 극의 하나의 상한을 +5%에서 **+3%**로 낮춰 잡았다. +5%로 맞추면 세 칸 합이 +13~15%였다(설계 4.4절, 보고서 3.1).
+- 규칙을 고친 종류 셋: 열조, 초변, 정좌(보고서 3.1). 정풍은 상한을 넘는 채로 맞바꿈에 두었다.
+- 확정표 회귀 시험은 `skillSecretBalance.test.ts`가 아니라 새 파일 `skillSecretBalanceComplete.test.ts`에 두었다(첫 묶음 시험은 그대로).
+- `skillSecretBranch.ts`의 상수(표적 60%, 정련 1.5배, 회수 30%)는 바꾸지 않았고, 숙련 필요량만 2 + 3k로 바꿨다.
+- 첫 묶음 36종은 범위를 바꾸지 않았다. 지금 스냅숏으로 다시 재니 7종이 상한을 넘는다(보고서 3.9, 오너 결정 대기).
+- 패치노트 초안의 "오르는 폭" 줄은 첫 묶음 재조정 여부가 정해지면 확정한다(초안에 표시).
+- 전체 검사(병합 뒤): vitest 1,685파일 14,683개 통과, tsc·eslint·모듈 예산·이미지 검사 통과.

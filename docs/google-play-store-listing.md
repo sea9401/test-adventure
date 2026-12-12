@@ -1,6 +1,6 @@
 # Google Play 스토어 등록 자료
 
-기준일: 2026-10-20
+기준일: 2026-12-13
 
 스토어 등록정보는 실제 운영 기능과 일치시킨다. 앱 안의 무슨 코인 충전은 Google Play 결제로만 제공하며(설계: `docs/superpowers/specs/2026-10-20-google-play-billing-design.md`), 광고·구독·제거된 복권·승자 예측 기능을 암시하지 않는다. 앱 안 문구에서 웹 결제나 웹 가격을 안내하지 않는다.
 
@@ -44,7 +44,7 @@
 | --- | --- | --- | --- |
 | 스토어 아이콘 | `android/store_icon.png` | 512×512 PNG | 준비 완료 |
 | 피처 그래픽 | `android/store-assets/feature-graphic.png` | 1024×500 RGB PNG, 알파 없음 | 준비 완료 |
-| 휴대전화 스크린샷 | `android/store-assets/phone/01~06` | 1080×1920 PNG | 1차 준비(2026-10-20, Lv.1 심사 계정 화면) |
+| 휴대전화 스크린샷 | `android/store-assets/phone/01~06` | 1080×1920 PNG | 다시 찍어야 함. 2026-10-20 화면이라 2026-11-28 디자인 개편 전 모습이다 |
 
 피처 그래픽 대체 텍스트:
 

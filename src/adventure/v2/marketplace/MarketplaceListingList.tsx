@@ -34,6 +34,9 @@ import {
   type PriceStat,
 } from "./marketplaceShared";
 import { MarketplaceTradeReportButton } from "./MarketplaceTradeReportButton";
+import { readSkillSecretListing } from "./MarketplaceSkillSecretBrowse";
+import { SKILL_SECRET_GRADE_LABEL, skillSecretKindTargetName } from "@/adventure/data/v2/skillSecrets";
+import { SKILL_SECRET_GRADE_TONE } from "@/adventure/v2/skillSecrets/skillSecretViewModel";
 import {
   CraftOnlyBadge,
   CraftQualityBadge,
@@ -53,6 +56,7 @@ import {
   Cube,
   Flask,
   HandPalm,
+  Scroll,
   Shield,
   SneakerMove,
   Star,
@@ -215,6 +219,8 @@ export function ListingList({
               ? "material"
               : "consumable";
         const ListingKindIcon = LISTING_ICON[listingTabKey];
+        // 비결은 소모품 칸으로 거래되지만 비결로 보인다(아이콘, 등급 색, 대상 스킬과 효과).
+        const secret = l.kind === "consumable" ? readSkillSecretListing(l) : null;
         const clickable = l.kind === "equip" && !!onOpenCard;
         const relation = historical
           ? null
@@ -259,8 +265,13 @@ export function ListingList({
                     : ""
                 }`}
               >
-                {l.itemName}
+                {secret ? `${secret.kind.name} 비결` : l.itemName}
               </span>
+              {secret ? (
+                <span className={`text-xs font-bold ${SKILL_SECRET_GRADE_TONE[secret.grade]}`}>
+                  {SKILL_SECRET_GRADE_LABEL[secret.grade]}
+                </span>
+              ) : null}
               {item ? <EquipmentTierBadge tier={item.tier} compact /> : null}
               {item ? <EquipmentCodexBadge itemId={item.id} /> : null}
               {relation ? (
@@ -301,6 +312,12 @@ export function ListingList({
                   </div>
                 ) : null;
               })()}
+            {secret && (
+              <div className="mt-0.5 break-words text-xs text-zinc-600 dark:text-zinc-300">
+                {skillSecretKindTargetName(secret.kind)}
+                {secret.value === null ? "" : ` · ${secret.kind.effectText(secret.value)}`}
+              </div>
+            )}
             {detail && (
               <div className="mt-0.5 break-words text-[11px] text-zinc-600 dark:text-zinc-300">
                 {detail.line}
@@ -315,12 +332,16 @@ export function ListingList({
           </>
         );
         return (
-          <Card key={l.id} padding="none" className="overflow-hidden">
+          <Card key={l.id} padding="none" className="overflow-hidden" data-marketplace-listing-kind={secret ? "skill_secret" : l.kind}>
             <div className="flex items-start gap-3 p-3 sm:p-4">
               <div
-                className={`${SURFACE_INSET} flex h-12 w-12 shrink-0 items-center justify-center text-sky-700 dark:text-sky-300`}
+                className={`${SURFACE_INSET} flex h-12 w-12 shrink-0 items-center justify-center ${
+                  secret ? "text-violet-700 dark:text-violet-300" : "text-sky-700 dark:text-sky-300"
+                }`}
               >
-                {l.kind === "equip" && item ? (
+                {secret ? (
+                  <Scroll size={25} weight="duotone" aria-hidden />
+                ) : l.kind === "equip" && item ? (
                   <EquipmentTypeIcon item={item} size={25} colored={false} />
                 ) : (
                   <ListingKindIcon size={25} weight="duotone" />

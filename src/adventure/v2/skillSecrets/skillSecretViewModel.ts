@@ -1,4 +1,5 @@
 // 비결 화면이 쓰는 순수 계산(거르기·정렬·표시 문구). 화면 컴포넌트와 시험이 같이 쓴다.
+import { skillSecretMatchesSearch } from "./skillSecretSearch";
 import {
   SKILL_SECRET_DISMANTLE_FRAGMENTS,
   SKILL_SECRET_GRADE_LABEL,
@@ -86,14 +87,13 @@ export function ownedSecretRows(
   equippedSkillIds: readonly V2SkillId[],
   filter: SecretOwnedFilter,
 ): SecretOwnedGroup[] {
-  const query = filter.query.trim().toLowerCase();
   const groups = new Map<string, SecretOwnedGroup & { order: number }>();
   for (const item of save.items) {
     const kind = skillSecretKind(item.kindId);
     if (!kind) continue;
     if (filter.view === "equipped" && !inEquippedView(save, item, equippedSkillIds)) continue;
     const targetName = skillSecretKindTargetName(kind);
-    if (query && !`${kind.name} 비결`.toLowerCase().includes(query) && !targetName.toLowerCase().includes(query)) continue;
+    if (!skillSecretMatchesSearch(kind, filter.query)) continue;
     const group =
       filter.groupBy === "pool"
         ? { key: kind.poolId, label: UNEXPLORED_POOL_BY_ID[kind.poolId].name, order: POOL_ORDER.get(kind.poolId)! }

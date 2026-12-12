@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { emptySkillSecretSave, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import { SKILL_SECRET_GRADE_TONE } from "@/adventure/v2/skillSecrets/skillSecretViewModel";
 import { MarketplaceSkillSecretSell, sellableSkillSecrets } from "./MarketplaceSkillSecretSell";
 
 afterEach(cleanup);
@@ -28,9 +29,13 @@ describe("거래소에 올릴 비결", () => {
   it("비결마다 가격 칸과 등록 버튼을 두고 누르면 그 비결을 넘긴다", () => {
     const onList = vi.fn();
     render(<MarketplaceSkillSecretSell save={save} prices={{ free: "1000" }} setPrices={vi.fn()} busy={false} onList={onList} />);
-    expect(screen.getByText("사연 비결(하급)")).toBeTruthy();
-    expect(screen.getByText("독류 비결(극의)")).toBeTruthy();
-    expect(screen.queryByText("사연 비결(중급)")).toBeNull();
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(["독류 비결(극의)", "사연 비결(하급)"]);
+    // 등급은 비결 화면과 같은 등급 색으로 적는다.
+    const apex = within(rows[0]).getByText("극의");
+    expect(apex.className).toContain(SKILL_SECRET_GRADE_TONE.apex);
+    expect(within(rows[1]).getByText("하급").className).toContain(SKILL_SECRET_GRADE_TONE.low);
+    expect(rows[1].textContent).toContain("천룡의 호흡");
     fireEvent.click(screen.getByRole("button", { name: "사연 비결(하급) 등록" }));
     expect(onList).toHaveBeenCalledWith(save.items[0]);
   });

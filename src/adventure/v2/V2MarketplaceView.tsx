@@ -191,8 +191,9 @@ const STACK_BROWSE_SORT_BUTTONS: readonly BrowseSortButton[] = [
 export function actionErrorLabel(
   payload: Parameters<typeof marketplaceActionErrorLabel>[0],
   status: number,
+  request?: Readonly<Record<string, unknown>>,
 ) {
-  return marketplaceActionErrorLabel(payload, status);
+  return marketplaceActionErrorLabel(payload, status, request);
 }
 
 export function V2MarketplaceView({
@@ -568,7 +569,7 @@ export function V2MarketplaceView({
           | null;
         if (!res.ok || !j?.ok) {
           setError(
-            actionErrorLabel(j, res.status),
+            actionErrorLabel(j, res.status, body),
           );
           return false;
         }

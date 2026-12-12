@@ -4,9 +4,12 @@ import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } 
 import { Scroll } from "@phosphor-icons/react";
 import {
   SKILL_SECRET_GRADES,
+  SKILL_SECRET_GRADE_LABEL,
   skillSecretDisplayName,
   skillSecretKind,
+  skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
+import { SKILL_SECRET_GRADE_TONE } from "@/adventure/v2/skillSecrets/skillSecretViewModel";
 import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -69,20 +72,24 @@ export function MarketplaceSkillSecretSell({
     );
   }
   return (
-    <div className="space-y-2">
+    <ul className="space-y-2">
       {items.map((item) => {
         const kind = skillSecretKind(item.kindId);
         const name = skillSecretDisplayName(item.kindId, item.grade);
         return (
-          <Card key={item.iid} padding="sm">
+          <Card key={item.iid} as="li" padding="sm" aria-label={name}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-2">
                 <span className={`${SURFACE_INSET} flex size-9 shrink-0 items-center justify-center text-violet-700 dark:text-violet-300`}>
                   <Scroll size={20} weight="duotone" aria-hidden />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{name}</span>
-                  <span className="block truncate text-xs text-zinc-600 dark:text-zinc-300">
+                  <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                    <span className="truncate font-medium">{skillSecretDisplayName(item.kindId)}</span>
+                    <span className={`text-xs font-bold ${SKILL_SECRET_GRADE_TONE[item.grade]}`}>{SKILL_SECRET_GRADE_LABEL[item.grade]}</span>
+                    {kind && <span className="truncate text-xs text-zinc-600 dark:text-zinc-300">{skillSecretKindTargetName(kind)}</span>}
+                  </span>
+                  <span className="block break-words text-xs text-zinc-600 dark:text-zinc-300">
                     {kind ? kind.effectText(item.value) : item.kindId}
                   </span>
                 </span>
@@ -102,6 +109,6 @@ export function MarketplaceSkillSecretSell({
           </Card>
         );
       })}
-    </div>
+    </ul>
   );
 }

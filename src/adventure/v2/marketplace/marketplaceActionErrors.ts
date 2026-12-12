@@ -30,6 +30,14 @@ const ERROR_LABELS: Record<string, string> = {
   skill_secret_cap: `비결은 ${SKILL_SECRET_ITEM_CAP}개까지 가질 수 있어요. 분해하거나 합성해 수를 줄인 뒤 입찰하세요.`,
 };
 
+/** 비결을 올리다 난 오류는 같은 코드라도 장비가 아니라 비결이라고 적는다. */
+const SKILL_SECRET_ERROR_LABELS: Record<string, string> = {
+  not_owned: "갖고 있지 않은 비결이에요.",
+  bound: "한 번 낀 비결은 거래할 수 없어요.",
+  locked: "잠근 비결은 등록할 수 없어요.",
+  equipped: "칸에 낀 비결은 등록할 수 없어요.",
+};
+
 export type MarketplaceActionErrorPayload = {
   error?: string;
   reason?: string;
@@ -43,6 +51,8 @@ export type MarketplaceActionErrorPayload = {
 export function marketplaceActionErrorLabel(
   payload: MarketplaceActionErrorPayload | null,
   status: number,
+  /** 보낸 요청 본문. 무엇을 올리다 난 오류인지 가린다. */
+  request?: Readonly<Record<string, unknown>>,
 ): string {
   if (isTradeSuspensionMessagePayload(payload)) {
     return tradeSuspensionMessage(payload);
@@ -56,6 +66,9 @@ export function marketplaceActionErrorLabel(
   }
   if (error === "bid_too_low" && typeof payload?.nextBid === "number") {
     return `다음 최소 입찰가는 ${payload.nextBid.toLocaleString()}골드예요.`;
+  }
+  if (typeof request?.skillSecretIid === "string" && error && error in SKILL_SECRET_ERROR_LABELS) {
+    return SKILL_SECRET_ERROR_LABELS[error];
   }
   return ERROR_LABELS[error ?? ""] ?? error ?? `실패 (${status})`;
 }

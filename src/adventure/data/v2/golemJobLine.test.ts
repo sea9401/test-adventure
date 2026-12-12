@@ -137,7 +137,7 @@ describe("골렘 2~6차 스킬 패키지", () => {
       ]),
     );
     expect(describeV2Skill(V2_SKILLS.v2c_irongolem_ironframe)).toContain(
-      "중량당 SPD 감소 5% → 3%",
+      "중량당 속도 감소 5% → 3%",
     );
   });
 

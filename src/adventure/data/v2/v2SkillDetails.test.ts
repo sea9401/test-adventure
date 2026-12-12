@@ -153,7 +153,7 @@ describe("6차 전투 스킬 상세 원문", () => {
   it("names the black-moon flurry's real post-hit effects", () => {
     const flurry = detailText("v2c_blackmoon_flurry");
 
-    expect(flurry).toContain("대상의 명중을 낮추고 자신에게 회피 증가를 적용한다");
+    expect(flurry).toContain("대상의 적중도를 낮추고 자신의 회피도를 높인다");
     expect(flurry).not.toContain("흑월난무");
   });
 

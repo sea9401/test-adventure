@@ -116,27 +116,27 @@ export function CombatFormulasContent() {
         rows={[
           [
             "물리 공격력",
-            <Code key="atk">내림(STR × {ATK_PER_STR} + VIT × {VIT_ATK_COEF} + 직업 전용 DEX·LUK 전환 + 비지팡이 무기 위력) + {V2_BASE_COMBAT_BONUS}</Code>,
+            <Code key="atk">내림(힘 × {ATK_PER_STR} + 활력 × {VIT_ATK_COEF} + 직업 전용 민첩·행운 전환 + 비지팡이 무기 위력) + {V2_BASE_COMBAT_BONUS}</Code>,
           ],
           [
             "마법 공격력",
-            <Code key="matk">내림(INT × {MAGIC_ATK_PER_INT} + SPI × {MAGIC_ATK_PER_SPI} + max(0, SPI − INT) × {MAGIC_ATK_PER_EXCESS_SPI}) + 지팡이 위력 + {V2_BASE_COMBAT_BONUS}</Code>,
+            <Code key="matk">내림(지능 × {MAGIC_ATK_PER_INT} + 정신 × {MAGIC_ATK_PER_SPI} + max(0, 정신 − 지능) × {MAGIC_ATK_PER_EXCESS_SPI}) + 지팡이 위력 + {V2_BASE_COMBAT_BONUS}</Code>,
           ],
           [
             "물리 방어력",
-            <Code key="def">내림(VIT × {DEF_PER_VIT} + 방어구 위력) + {V2_BASE_COMBAT_BONUS}</Code>,
+            <Code key="def">내림(활력 × {DEF_PER_VIT} + 방어구 위력) + {V2_BASE_COMBAT_BONUS}</Code>,
           ],
           [
             "마법 방어력",
-            <Code key="mdef">내림(SPI × {MAGIC_DEF_PER_SPI} + INT × {MAGIC_DEF_PER_INT} + 장신구 위력) + {V2_BASE_COMBAT_BONUS}</Code>,
+            <Code key="mdef">내림(정신 × {MAGIC_DEF_PER_SPI} + 지능 × {MAGIC_DEF_PER_INT} + 장신구 위력) + {V2_BASE_COMBAT_BONUS}</Code>,
           ],
           [
             "물리 스킬 최소 데미지",
-            <Code key="pmin">내림(STR × {MIN_DMG_PER_STR} + VIT × {MIN_DMG_PER_VIT})</Code>,
+            <Code key="pmin">내림(힘 × {MIN_DMG_PER_STR} + 활력 × {MIN_DMG_PER_VIT})</Code>,
           ],
           [
             "마법 스킬 최소 데미지",
-            <Code key="mmin">내림(INT × {MIN_DMG_PER_INT} + SPI × {MIN_DMG_PER_SPI})</Code>,
+            <Code key="mmin">내림(지능 × {MIN_DMG_PER_INT} + 정신 × {MIN_DMG_PER_SPI})</Code>,
           ],
         ]}
         caption="장비 고정 HP·MP와 일부 패시브는 정해진 곱연산 뒤에 별도로 더해질 수 있습니다."
@@ -146,7 +146,7 @@ export function CombatFormulasContent() {
       <UL>
         <li>
           <Em>최대 HP 계산 순서</Em>: 기초값과 레벨·힘·활력으로{" "}
-          <Code>{V2_BASE_HP} + (레벨 − 1) × {V2_HP_PER_LEVEL} + STR × {HP_PER_STR} + VIT × {HP_PER_VIT}</Code>을
+          <Code>{V2_BASE_HP} + (레벨 − 1) × {V2_HP_PER_LEVEL} + 힘 × {HP_PER_STR} + 활력 × {HP_PER_VIT}</Code>을
           구한 뒤 직업 보정과 최대 HP 증가율을 적용하고, 마지막에 장비의 고정 HP를
           더합니다. 따라서 장비의 고정 HP에는 최대 HP 증가율이 다시 곱해지지 않습니다.
         </li>
@@ -156,7 +156,7 @@ export function CombatFormulasContent() {
           정신의 현재 MP 보너스와 다음 생애 성장 하한은 아래에 구분해 설명합니다.
         </li>
         <li>
-          기본 회복 배율은 <Code>1 + VIT × {HEAL_MULT_PER_VIT} + SPI × {HEAL_MULT_PER_SPI}</Code>입니다.
+          기본 회복 배율은 <Code>1 + 활력 × {HEAL_MULT_PER_VIT} + 정신 × {HEAL_MULT_PER_SPI}</Code>입니다.
           회복 강화 옵션은 이 값에 다시 곱해집니다.
         </li>
 
@@ -169,7 +169,7 @@ export function CombatFormulasContent() {
       <H3>생존 능력치 증가율의 점감</H3>
       <UL>
         <li>
-          여러 <Em>VIT 증가율</Em>의 합은 처음 40%까지 그대로 적용하고, 초과분은
+          여러 <Em>활력 증가율</Em>의 합은 처음 40%까지 그대로 적용하고, 초과분은
           40%만 반영하며 최종 60%가 상한입니다.
         </li>
         <li>
@@ -231,13 +231,13 @@ export function CombatFormulasContent() {
       <H2>치명타</H2>
       <UL>
         <li>
-          기본 치명타 확률은 <Code>LUK × {CRIT_PER_LUK} + 장비 치명타 + 패시브</Code>입니다.
+          기본 치명타 확률은 <Code>행운 × {CRIT_PER_LUK} + 장비 치명타 + 패시브</Code>입니다.
           일반 상한은 <Em>{CRIT_PCT_CAP}%</Em>입니다. PvP에서는 상대의 치명타 저항을 먼저 빼고
           상한을 적용합니다. 저항은 원본 치명타 확률의 최대 {PVP_CRIT_RESIST_MAX_FRACTION * 100}%까지만
           확률을 줄입니다. 확정 치명타 효과는 이 확률 판정을 건너뜁니다.
         </li>
         <li>
-          평타 치명타 배율의 가산값 B는 기본적으로 <Code>LUK × {CRIT_DMG_PER_LUK} + STR × {CRIT_DMG_PER_STR} + 장비·패시브 보너스</Code>입니다.
+          평타 치명타 배율의 가산값 B는 기본적으로 <Code>행운 × {CRIT_DMG_PER_LUK} + 힘 × {CRIT_DMG_PER_STR} + 장비·패시브 보너스</Code>입니다.
           최종 배율은 <Code>{CRIT_MULT_CEIL} − ({CRIT_MULT_CEIL} − 1.4) × e^(−B ÷ {CRIT_MULT_SCALE})</Code>로,
           {CRIT_MULT_CEIL}배에 가까워지지만 도달하지 않는 점감식입니다.
         </li>
@@ -257,11 +257,11 @@ export function CombatFormulasContent() {
       <H2>회피도와 적중도</H2>
       <UL>
         <li>
-          기본 회피도는 <Code>max(0, DEX − 15) × {EVA_PER_DEX} + max(0, LUK − 15) × {EVA_PER_LUK} + 경갑·장비 회피도</Code>이며,
+          기본 회피도는 <Code>max(0, 민첩 − 15) × {EVA_PER_DEX} + max(0, 행운 − 15) × {EVA_PER_LUK} + 경갑·장비 회피도</Code>이며,
           회피도 증가 패시브가 전체를 곱해 올립니다.
         </li>
         <li>
-          기본 적중도는 <Code>{ACC_BASE_RATING} + DEX × {ACCURACY_PCT_PER_DEX} + STR × {ACC_PER_STR} + INT × {ACC_PER_INT} + SPI × {ACC_PER_SPI} + 장비 적중도</Code>이며,
+          기본 적중도는 <Code>{ACC_BASE_RATING} + 민첩 × {ACCURACY_PCT_PER_DEX} + 힘 × {ACC_PER_STR} + 지능 × {ACC_PER_INT} + 정신 × {ACC_PER_SPI} + 장비 적중도</Code>이며,
           적중도 증가 패시브가 전체를 곱해 올립니다.
         </li>
         <li>
@@ -278,8 +278,8 @@ export function CombatFormulasContent() {
       <H2>속도와 행동 순서</H2>
       <UL>
         <li>
-          패시브 적용 전 기본 속도는 <Code>max(0, DEX × {SPD_PER_DEX} − 장비 무게 × {WEIGHT_SPD_PENALTY} + 장비 속도)</Code>입니다.
-          일부 직업은 LUK 전환이나 속도 증가 패시브를 추가로 적용합니다.
+          패시브 적용 전 기본 속도는 <Code>max(0, 민첩 × {SPD_PER_DEX} − 장비 무게 × {WEIGHT_SPD_PENALTY} + 장비 속도)</Code>입니다.
+          일부 직업은 행운 전환이나 속도 증가 패시브를 추가로 적용합니다.
         </li>
         <li>
           속도 <Em>100</Em>은 행동률 100·행동 간격 100틱의 기준입니다. 속도 1,000은
@@ -301,15 +301,15 @@ export function CombatFormulasContent() {
       <H3>마나 실드</H3>
       <UL>
         <li>
-          유효 INT는 <Code>max(0, INT − {MAGIC_BARRIER_BASE_INT})</Code>입니다.
-          유효 INT가 0이거나 최대 MP가 0이면 마나 실드가 전개되지 않습니다.
+          유효 지능은 <Code>max(0, 지능 − {MAGIC_BARRIER_BASE_INT})</Code>입니다.
+          유효 지능이 0이거나 최대 MP가 0이면 마나 실드가 전개되지 않습니다.
         </li>
         <li>
-          최대 내구도는 <Code>내림(최대 MP × {MAGIC_BARRIER_MAX_MP_PCT}% + 유효 INT × {MAGIC_BARRIER_DURABILITY_PER_INT})</Code>입니다.
+          최대 내구도는 <Code>내림(최대 MP × {MAGIC_BARRIER_MAX_MP_PCT}% + 유효 지능 × {MAGIC_BARRIER_DURABILITY_PER_INT})</Code>입니다.
           전투 시작 시 이 내구도로 가득 차며 전투 중 다시 계산하거나 회복하지 않습니다.
         </li>
         <li>
-          사냥 흡수율은 <Code>{MAGIC_BARRIER_PVE_MAX_ABSORB_PCT}% × 유효 INT ÷ (유효 INT + {MAGIC_BARRIER_ABSORB_SCALE})</Code>,
+          사냥 흡수율은 <Code>{MAGIC_BARRIER_PVE_MAX_ABSORB_PCT}% × 유효 지능 ÷ (유효 지능 + {MAGIC_BARRIER_ABSORB_SCALE})</Code>,
           PvP 흡수율은 앞의 {MAGIC_BARRIER_PVE_MAX_ABSORB_PCT}% 대신
           {MAGIC_BARRIER_PVP_MAX_ABSORB_PCT}%를 사용합니다.
         </li>
@@ -350,7 +350,7 @@ export function CombatFormulasContent() {
         중첩 수를 상한까지 더하고 지속 행동 수와 1중첩당 피해 기준을 가장 최근에 건
         효과로 갱신합니다. 방어력과 일반 회피, 일반 보호막은 무시하지만 상태 피해
         감소와 마나 실드는 적용됩니다. ‘시전 시 공격력’은 효과가 걸릴 때 저장된
-        값이며, 일부 LUK 계열 중독 스킬처럼 별도 기준을 쓰는 경우에는 스킬 상세의
+        값이며, 일부 행운 계열 중독 스킬처럼 별도 기준을 쓰는 경우에는 스킬 상세의
         계열을 따릅니다.
       </P>
       <Table
@@ -440,7 +440,7 @@ export function CombatFormulasContent() {
         <li>
           빙결 원래 피해는{" "}
           <Code>
-            반올림((INT × {FREEZE_INT_COEF} + 최대 MP × {FREEZE_MAX_MP_COEF} +{" "}
+            반올림((지능 × {FREEZE_INT_COEF} + 최대 MP × {FREEZE_MAX_MP_COEF} +{" "}
             {FREEZE_FLAT_DAMAGE}) × (1 + 빙결 피해 증가율 ÷ 100))
           </Code>
           입니다. 이후 마법 직접 피해와 같은 방어·회피·마나 실드·보호막·PvP

@@ -16,9 +16,17 @@ import { FarmBatchActionPanel, FarmPlotCard } from "./FarmPlotPanels";
 import { FarmExchangeShopPanel } from "./FarmShopPanels";
 import {
   FARM_CROPS,
+  FARM_CROP_REQUIRED_SKILL_ID,
+  emptyFarmState,
+  getFarmShopItems,
   getFarmSpecialDeliveryRequests,
   getFarmWeeklyDeliveryRequests,
 } from "./farm";
+
+/** 개별 테스트가 useFarm 반환값 일부를 바꿔 끼울 때 쓴다. */
+const farmMockOverrides = vi.hoisted(() => ({
+  current: {} as Record<string, unknown>,
+}));
 
 describe("주간 납품 선택 보드", () => {
   it.each([0, 2])("황금 밀 %i개 보유 시 적용 여부와 예상 보상을 표시한다", (rareCount) => {
@@ -179,6 +187,7 @@ vi.mock("./useFarm", async () => {
       collectRanch: noopAsync,
       buyRanchSlot: noopAsync,
       rebuildRanchSlot: noopAsync,
+      ...farmMockOverrides.current,
     }),
   };
 });
@@ -186,6 +195,7 @@ vi.mock("./useFarm", async () => {
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
+  farmMockOverrides.current = {};
 });
 
 describe("모험가 농장 모바일 섹션", () => {
@@ -231,6 +241,29 @@ describe("모험가 농장 모바일 섹션", () => {
       expect(html).toContain("농장 증표 상점");
       expect(html).toContain("농장주의 교환소");
     }
+  });
+});
+
+describe("농장 상점 탭 표시(건의 #931)", () => {
+  it("증표로 살 수 있는 상품이 있어도 상점 탭과 바로가기에 개수를 띄우지 않는다", () => {
+    const base = emptyFarmState(0);
+    // 건의자 상태: 쓸 수 있는 증표 39개, 농장 기술은 씨앗 선별 하나.
+    farmMockOverrides.current = {
+      farm: { ...base, stats: { ...base.stats, reputation: 39 } },
+      learnedSkillIds: [FARM_CROP_REQUIRED_SKILL_ID],
+      shopItems: getFarmShopItems(),
+    };
+    render(
+      <AdventurerFarmPanel
+        onBack={vi.fn()}
+        onOpenKitchen={vi.fn()}
+        onOpenLifeWorkshop={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: /상점/ }).textContent).toBe("상점");
+    const shortcut = screen.getByRole("button", { name: /^상점/ });
+    expect(shortcut.textContent).toBe("상점상품 확인");
   });
 });
 

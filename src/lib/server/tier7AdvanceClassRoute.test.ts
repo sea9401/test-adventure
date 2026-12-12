@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
+  milestones: [] as unknown[],
   failUpsertKey: null as string | null,
   mutex: Promise.resolve() as Promise<void>,
 }));
@@ -37,18 +38,26 @@ vi.mock("@/db", () => {
         });
         await previous;
         const local = new Map(harness.store);
+        const localMilestones: unknown[] = [];
         const chain = databaseChain();
         const tx = {
           __saves: local,
           select: () => chain,
           insert: () => ({
-            values: () => ({ onConflictDoUpdate: async () => undefined }),
+            values: (value: unknown) => ({
+              onConflictDoUpdate: async () => undefined,
+              // 모험 이력 기록(character_milestones)
+              onConflictDoNothing: async () => {
+                localMilestones.push(value);
+              },
+            }),
           }),
         };
         try {
           const result = await callback(tx);
           harness.store.clear();
           for (const [key, value] of local) harness.store.set(key, value);
+          harness.milestones.push(...localMilestones);
           return result;
         } finally {
           release();
@@ -162,6 +171,7 @@ function proficiency(): Record<string, unknown> {
 }
 
 beforeEach(() => {
+  harness.milestones = [];
   harness.failUpsertKey = null;
   harness.mutex = Promise.resolve();
   harness.store.clear();
@@ -283,5 +293,27 @@ describe("advance-class tier 7 first unlock", () => {
     expect(response.status).toBe(200);
     expect(character().materials).toEqual({});
     expect(character()).toMatchObject({ class: "warrior", specChoice: "shadowblade" });
+  });
+});
+
+describe("advance-class 모험 이력 기록", () => {
+  it("7차 직업으로 처음 전직하면 그 직업을 기록한다", async () => {
+    seedCandidate({ fragments: 35 });
+    expect((await POST(advanceReq("shadowblade"))).status).toBe(200);
+    expect(harness.milestones).toEqual([
+      { userId: "u-tier7", kind: "tier7_job", ref: "shadowblade" },
+    ]);
+  });
+
+  it("이미 해 본 7차 직업으로 다시 전직하면 기록하지 않는다", async () => {
+    seedCandidate({ fragments: 0, jobCumLevel: {}, jobHistory: ["shadowblade"] });
+    expect((await POST(advanceReq("shadowblade"))).status).toBe(200);
+    expect(harness.milestones).toEqual([]);
+  });
+
+  it("6차 이하로 전직하면 기록하지 않는다", async () => {
+    seedCandidate({ currentJobId: "shadowblade", jobHistory: ["shadowblade"] });
+    expect((await POST(advanceReq("warrior"))).status).toBe(200);
+    expect(harness.milestones).toEqual([]);
   });
 });

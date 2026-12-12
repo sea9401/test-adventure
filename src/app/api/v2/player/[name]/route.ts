@@ -1,7 +1,6 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { guildMembers, guilds, savesKv } from "@/db/schema";
-import { PROFILE_STORAGE_KEY } from "@/lib/storage-keys";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { battleCountOf } from "@/lib/server/battleCount";
 import { derivePlayerCombatV2 } from "@/lib/server/derivePlayerCombatV2";
@@ -43,7 +42,7 @@ import {
   ownsProfileBadgeStand,
   type ProfileShowcaseSlots,
 } from "@/adventure/profile/profileShowcase";
-import { readBlockedUserIds } from "@/lib/server/ugcSafety";
+import { resolvePublicPlayer } from "@/lib/server/publicPlayerLookup";
 import { readCodexMasteryTrophyHistory } from "@/lib/server/codexMasteryTrophyRepository";
 import { profileCodexTrophyDisplays } from "@/lib/server/codexMasteryTrophyView";
 import { readCodexResearchTrophyHistory } from "@/lib/server/codexResearchTrophies";
@@ -69,31 +68,12 @@ export async function GET(_req: Request, ctx: Ctx) {
     return Response.json({ ok: false, error: "bad_request" }, { status: 400 });
   }
 
-  // 닉네임 → userId 해석. **표시 이름과 동일 규칙으로** 찾는다 — game_name 우선, 없으면(빈 문자열
-  //   포함) character-profile.v2.name (resolveActor·/api/profile/by-name 과 일치). 채팅·랭킹 등에서
-  //   보이는 이름이 game_name 이어도 해석되게 한다(이름은 check-name 가 유니크 보장 · 대소문자 무시).
-  const resolved = await db.execute(sql`
-    SELECT
-      u.id AS user_id,
-      u.email,
-      COALESCE(NULLIF(btrim(u.game_name), ''), btrim(p.value->>'name')) AS display_name
-    FROM users u
-    LEFT JOIN saves_kv p
-      ON p.user_id = u.id AND p.key = ${PROFILE_STORAGE_KEY}
-    WHERE lower(COALESCE(NULLIF(btrim(u.game_name), ''), btrim(p.value->>'name')))
-        = lower(${lookupName})
-    LIMIT 1
-  `);
-  const resolvedUser = resolved.rows[0] as
-    | { user_id?: string; email?: string; display_name?: string }
-    | undefined;
-  const targetId = resolvedUser?.user_id;
-  if (!targetId) {
+  // 닉네임 → userId 해석(표시 이름과 같은 규칙) + 차단 확인.
+  const resolvedUser = await resolvePublicPlayer(viewerId, lookupName);
+  if (!resolvedUser) {
     return Response.json({ ok: false, error: "not_found" }, { status: 404 });
   }
-  if ((await readBlockedUserIds(viewerId)).includes(targetId)) {
-    return Response.json({ ok: false, error: "not_found" }, { status: 404 });
-  }
+  const targetId = resolvedUser.userId;
 
   // 대상 유저의 공개 save 들 일괄 조회.
   const rows = await db
@@ -129,7 +109,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   const profile = byKey.get("character-profile.v2") as
     | { name?: string; gender?: string }
     | undefined;
-  const name = resolvedUser?.display_name?.trim() || profile?.name?.trim() || "모험가";
+  const name = resolvedUser.displayName.trim() || profile?.name?.trim() || "모험가";
   const gender =
     (profile?.gender as string | undefined) ??
     ((charSave.gender as string | undefined) || "male1");
@@ -210,7 +190,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   const usableTitleIds = new Set(
     accountOwnedTitleIds(
       byKey.get("adventure-log.v2"),
-      isAdminEmail(resolvedUser?.email),
+      isAdminEmail(resolvedUser.email),
     ),
   );
   const profileShowcaseSlots =

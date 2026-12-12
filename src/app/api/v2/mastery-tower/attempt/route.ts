@@ -9,6 +9,8 @@ import {
   readSave,
   upsertSave,
 } from "@/lib/server/savesKv";
+import { reachedMasteryTowerTop } from "@/adventure/data/v2/profileHistory";
+import { recordCharacterMilestone } from "@/lib/server/characterMilestones";
 import { recordEconomyEventSoon } from "@/lib/server/economyLog";
 import { settleMasteryTowerRollover } from "@/lib/server/masteryTowerRollover";
 import { prepareV2BattleActor } from "@/lib/server/v2BattlePrep";
@@ -239,8 +241,13 @@ export async function POST(req: Request) {
     });
     const success = battle.outcome === "win";
     if (success) {
+      const prevLifetimeBest = tower.lifetimeBestFloor;
       tower = clearMasteryTowerFloor(tower, floor);
       await upsertSave(tx, userId, MASTERY_TOWER_SAVE_KEY, tower);
+      // 프로필 모험 이력 — 탑 꼭대기를 처음 깬 순간.
+      if (reachedMasteryTowerTop(prevLifetimeBest, tower.lifetimeBestFloor)) {
+        await recordCharacterMilestone(tx, userId, "mastery_tower_100");
+      }
     } else {
       tower = failMasteryTowerRun(tower, now);
       await upsertSave(tx, userId, MASTERY_TOWER_SAVE_KEY, tower);

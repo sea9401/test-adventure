@@ -1,14 +1,63 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 
 // 마우스 오버(데스크톱) + 탭(모바일)으로 짧은 설명을 띄우는 경량 툴팁.
 // 트리거 자체가 버튼이라 키보드 포커스도 동작. 바깥 포인터다운·Esc 로 닫힘.
-// 위치: 트리거 위(bottom-full). align 으로 좌/중앙/우 정렬해 그리드 가장자리 셀의
-// 가로 잘림을 피한다. 부모(Card)는 overflow-hidden 이 아니라 카드 밖으로 떠도 안 잘림.
+// 설명창은 body 바로 아래에 화면 기준(fixed)으로 띄운다. 캐릭터 카드처럼 넘치는 부분을
+// 숨기는 상자 안에 있어도 잘리지 않는다(트로피 전시대 설명 잘림). align·placement 는
+// 바라는 위치이고, 화면 밖으로 나가면 위아래를 뒤집거나 가로로 안쪽에 밀어 넣는다.
 
 type Align = "start" | "center" | "end";
+type Placement = "top" | "bottom";
 type TooltipSize = "compact" | "wide";
+
+const TOOLTIP_GAP = 6;
+const VIEWPORT_EDGE = 8;
+
+type TooltipPosition = { top: number; left: number; placement: Placement };
+
+function placeTooltip(
+  anchor: DOMRect,
+  tip: { width: number; height: number },
+  align: Align,
+  placement: Placement,
+): TooltipPosition {
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const preferredLeft =
+    align === "start"
+      ? anchor.left
+      : align === "end"
+        ? anchor.right - tip.width
+        : anchor.left + anchor.width / 2 - tip.width / 2;
+  const left = Math.min(
+    Math.max(preferredLeft, VIEWPORT_EDGE),
+    Math.max(VIEWPORT_EDGE, viewportWidth - VIEWPORT_EDGE - tip.width),
+  );
+  const below = anchor.bottom + TOOLTIP_GAP;
+  const above = anchor.top - TOOLTIP_GAP - tip.height;
+  const fitsBelow = below + tip.height <= viewportHeight - VIEWPORT_EDGE;
+  const fitsAbove = above >= VIEWPORT_EDGE;
+  const side: Placement =
+    placement === "bottom"
+      ? !fitsBelow && fitsAbove
+        ? "top"
+        : "bottom"
+      : !fitsAbove && fitsBelow
+        ? "bottom"
+        : "top";
+  return { left, top: side === "bottom" ? below : above, placement: side };
+}
 
 export function Tooltip({
   content,
@@ -21,10 +70,10 @@ export function Tooltip({
 }: {
   /** 툴팁 본문. */
   content: ReactNode;
-  /** 트리거 기준 가로 정렬 — 그리드 가장자리 셀은 start/end 로 잘림 방지. */
+  /** 트리거 기준 가로 정렬. 화면 가장자리를 넘으면 안쪽으로 밀어 넣는다. */
   align?: Align;
-  /** 트리거 위/아래 — 상단 요소(위가 막힌 경우)는 bottom 으로 아래에 띄움. */
-  placement?: "top" | "bottom";
+  /** 트리거 위/아래. 그쪽 화면 공간이 모자라면 반대쪽에 띄운다. */
+  placement?: Placement;
   /** 긴 규칙 안내는 wide 로 표시해 세로로 지나치게 길어지지 않게 한다. */
   size?: TooltipSize;
   /** 트리거 버튼 클래스(셀 모양 그대로 넘겨받음). */
@@ -35,7 +84,9 @@ export function Tooltip({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<TooltipPosition | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
   const id = useId();
 
   useEffect(() => {
@@ -57,14 +108,34 @@ export function Tooltip({
     };
   }, [open]);
 
-  const alignClass =
-    align === "start"
-      ? "left-0"
-      : align === "end"
-        ? "right-0"
-        : "left-1/2 -translate-x-1/2";
-  const placementClass =
-    placement === "bottom" ? "top-full mt-1.5" : "bottom-full mb-1.5";
+  const updatePosition = useCallback(() => {
+    const anchor = wrapRef.current;
+    const tip = tipRef.current;
+    if (!anchor || !tip) return;
+    const tipBox = tip.getBoundingClientRect();
+    setPosition(
+      placeTooltip(
+        anchor.getBoundingClientRect(),
+        { width: tipBox.width, height: tipBox.height },
+        align,
+        placement,
+      ),
+    );
+  }, [align, placement]);
+
+  // 그리기 전에 크기를 재서 자리를 잡는다. 열린 동안 스크롤·창 크기 변화를 따라간다.
+  // 다시 열 때 남아 있는 옛 자리는 화면에 그려지기 전에 이 측정으로 바뀐다.
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [open, updatePosition]);
+
   const sizeClass =
     size === "wide"
       ? "w-80 max-w-[calc(100vw-2rem)]"
@@ -73,7 +144,8 @@ export function Tooltip({
   return (
     <div
       ref={wrapRef}
-      className={`relative ${className ?? ""} ${open ? "z-20" : ""}`}
+      data-tooltip-anchor=""
+      className={`relative ${className ?? ""}`}
       // 마우스만 올려서 연다. 터치는 누르는 순간 브라우저가 마우스 진입 이벤트를 먼저 흉내 내서,
       // 그것으로 열면 이어지는 클릭 토글이 바로 닫아 버린다(휴대폰에서 첫 탭에 안 열림).
       onPointerEnter={(e) => {
@@ -91,16 +163,25 @@ export function Tooltip({
       >
         {children}
       </button>
-      {open && (
-        <div
-          id={id}
-          role="tooltip"
-          data-placement={placement}
-          className={`ui-tooltip-reveal pointer-events-none absolute ${sizeClass} whitespace-normal break-keep rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-left text-[11px] font-normal leading-relaxed text-zinc-600 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ${placementClass} ${alignClass}`}
-        >
-          {content}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={tipRef}
+            id={id}
+            role="tooltip"
+            data-placement={position?.placement ?? placement}
+            style={{
+              position: "fixed",
+              top: position?.top ?? 0,
+              left: position?.left ?? 0,
+              visibility: position ? "visible" : "hidden",
+            }}
+            className={`${position ? "ui-tooltip-reveal" : ""} pointer-events-none z-[150] ${sizeClass} whitespace-normal break-keep rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-left text-[11px] font-normal leading-relaxed text-zinc-600 shadow-lg dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300`}
+          >
+            {content}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

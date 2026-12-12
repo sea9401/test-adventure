@@ -17,6 +17,7 @@ import {
 } from "@/adventure/profile/avatars";
 import { validateCharacterName } from "@/adventure/profile/characterNamePolicy";
 import { attributeReferral, REFERRAL_COOKIE } from "@/lib/server/referrals";
+import { recordCharacterMilestone } from "@/lib/server/characterMilestones";
 import { requireCurrentUgcConsent } from "@/lib/server/ugcSafety";
 
 // 트랜잭션 안에서 "이름 중복" 신호용 — Postgres 23505 또는 legacy hit 양쪽을 한곳에서 처리.
@@ -181,6 +182,8 @@ export async function POST(req: Request) {
         owned: starterOwned,
         equipped: starterEquipped,
       });
+      // 프로필 모험 이력의 시작일 — 캐릭터를 만든 시각은 다른 곳에 남지 않는다.
+      await recordCharacterMilestone(tx, uid, "character_created");
       const referral = await attributeReferral(tx, uid, referralCode, name);
       return {
         profile,

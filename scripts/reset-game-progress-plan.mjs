@@ -42,6 +42,7 @@ export const RESET_TABLES = Object.freeze([
   "bulletin_likes",
   "bulletin_posts",
   "bulletin_views",
+  "character_milestones",
   "chat_room_invites",
   "chat_room_members",
   "chat_rooms",

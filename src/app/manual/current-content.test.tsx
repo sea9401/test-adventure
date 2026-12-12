@@ -84,7 +84,7 @@ describe("최신 게임 안내서 내용", () => {
     expect(formulas).toContain("추가 MP와 장비 MP");
     expect(formulas).not.toContain("정신은 최대 MP를 직접 올리지 않습니다");
     for (const html of [formulas, renderToStaticMarkup(<StatsContent />)]) {
-      expect(html).toContain("기본 SPI − 15");
+      expect(html).toContain("기본 정신 − 15");
       expect(html).toContain("2 + 내림(S × 0.4)");
       expect(html).toContain("생애 시작 정신이 65");
       expect(html).toContain("이전 성장 방식");
@@ -448,7 +448,7 @@ describe("최신 게임 안내서 내용", () => {
 
     expect(stats).toContain("마법 공격 보조");
     expect(stats).toContain("지능을 초과한 정신");
-    expect(combat).toContain("마법 공격력은 INT가 주축이고 SPI가 보조");
+    expect(combat).toContain("마법 공격력은 지능이 주축이고 정신이 보조");
   });
 
   it("무기 종류에 따른 물리·마법 공격력 분기를 안내한다", () => {
@@ -572,9 +572,9 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("최종 HP 피해는");
     expect(html).toContain("최소 데미지");
     expect(html).toContain("물리 스킬은");
-    expect(html).toContain("STR·VIT");
+    expect(html).toContain("힘·활력");
     expect(html).toContain("마법 스킬은");
-    expect(html).toContain("INT·SPI");
+    expect(html).toContain("지능·정신");
     expect(html).toContain("전투 시작 방어력");
     expect(html).toContain("가드 등으로 최종 HP 피해가 0이어도 반사가 발생");
     expect(html).toContain("보호막이 공격을 전부 흡수하면 반사와 피격 반격은 발동하지 않습니다");
@@ -874,8 +874,8 @@ describe("최신 게임 안내서 내용", () => {
     const combat = renderToStaticMarkup(<CombatContent />);
     const skills = renderToStaticMarkup(<SkillsContent />);
 
-    expect(combat).toContain("최대 MP의 60% + (INT − 15) × 2");
-    expect(combat).toContain("45% × (INT − 15) ÷ ((INT − 15) + 250)");
+    expect(combat).toContain("최대 MP의 60% + (지능 − 15) × 2");
+    expect(combat).toContain("45% × (지능 − 15) ÷ ((지능 − 15) + 250)");
     expect(combat).toContain("30% × 최대 내구도 ÷ (최대 내구도 + 1,500)");
     expect(combat).toContain("방어·마법 방어·회피보다 먼저");
     expect(combat).toContain("지속 피해·반사·반격·일반 상태 피해");
@@ -1129,6 +1129,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("연장 횟수에는 제한이 없습니다");
     expect(html).toContain("최고 입찰자에게 전체 매물이 낙찰");
     expect(html).toContain("판매자가 취소할 수 없습니다");
+    expect(html).toContain("이미 최고 입찰자인 사람이 금액을 올리면 차액만 더 보관됩니다");
+    expect(html).toContain("올린 매물에는 입찰할 수 없습니다");
   });
 
   it("현재 홈·메인 탭 구조와 홈 위젯·콘텐츠 알림 설정을 안내한다", () => {
@@ -1186,7 +1188,7 @@ describe("최신 게임 안내서 내용", () => {
     expect(combat).toContain("한기·빙결");
     expect(combat).toContain("스킬 봉인");
     expect(formulas).toContain("한기 5중첩");
-    expect(formulas).toContain("INT × 0.7 + 최대 MP × 0.04 + 180");
+    expect(formulas).toContain("지능 × 0.7 + 최대 MP × 0.04 + 180");
   });
 
   it("지원권 거래소 혜택과 스태미나 포션 비축 상한을 안내한다", () => {

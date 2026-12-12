@@ -1,6 +1,7 @@
 import type { UnexploredTraceState } from "@/adventure/data/v2/unexploredRewards";
 import {
   UNEXPLORED_POOL_BY_ID,
+  UNEXPLORED_POOL_IDS,
   type UnexploredPoolId,
 } from "@/adventure/data/v2/unexploredMonsterPools";
 import { V2_EQUIPMENT } from "@/adventure/data/v2/v2Equipment";
@@ -376,6 +377,13 @@ export function buildUnexploredTreeModel(
         })()
       : [],
   );
+  // 켜 둔 특화 풀이 모두 무기를 주지 않으면 무기를 주는 군을 알려 준다(건의 #929).
+  const weaponPoolNames =
+    poolSummary.length > 0 && poolSummary.every((pool) => pool.weaponName == null)
+      ? UNEXPLORED_POOL_IDS.filter((poolId) => UNEXPLORED_POOL_BY_ID[poolId].weaponEquipmentId).map(
+          (poolId) => unexploredPoolName(poolId),
+        )
+      : [];
 
   return {
     nodes,
@@ -390,6 +398,7 @@ export function buildUnexploredTreeModel(
     selectedDifficultyApplication,
     selectedDifficultyOrder,
     poolSummary,
+    weaponPoolNames,
     baseShare,
     selectedPoolRewards,
   };

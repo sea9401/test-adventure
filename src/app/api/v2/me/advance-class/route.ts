@@ -81,6 +81,8 @@ import {
 } from "@/adventure/data/v2/tier7Advancement";
 import { rollInitialLifeResourceGrowth } from "@/adventure/data/v2/lifeResourceGrowth";
 import { lifeResourceRangesForProficiency } from "@/adventure/data/v2/statGrowth";
+import { tier7MilestoneJobId } from "@/adventure/data/v2/profileHistory";
+import { recordCharacterMilestone } from "@/lib/server/characterMilestones";
 
 // POST /api/v2/me/advance-class.
 // 코어루프 on: targetJobId 로 직업을 선택해 재전직한다. 게이트는 현재 직업별 필요 레벨 +
@@ -346,6 +348,11 @@ export async function POST(req: Request) {
         ),
       });
       await upsertSave(tx, userId, "proficiency.v2", nextProf);
+      // 프로필 모험 이력 — 7차 직업으로 처음 전직한 순간(전직 전 이력 기준).
+      const tier7Job = tier7MilestoneJobId(targetJobId, prof.jobHistory ?? []);
+      if (tier7Job) {
+        await recordCharacterMilestone(tx, userId, "tier7_job", tier7Job);
+      }
 
       return {
         status: 200,

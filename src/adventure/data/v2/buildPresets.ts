@@ -162,12 +162,12 @@ export const V2_BUILD_PRESETS: readonly V2BuildPreset[] = [
       "v2c_veteran_lethal",
     ],
     strengths: ["1:1 안정딜", "고방어 상대 관통", "추가타로 긴 전투 보정"],
-    weaknesses: ["다수전 대응 낮음", "회피형 적에게 명중 보정 필요"],
+    weaknesses: ["다수전 대응 낮음", "회피형 적에게 적중도 보정 필요"],
   },
   {
     id: "headwind_archer",
     name: "역풍 궁수",
-    summary: "활, 회피, 속도 버프를 묶어 선제권과 명중 안정성을 확보하는 빌드.",
+    summary: "활, 회피, 속도 버프를 묶어 선제권과 안정적인 적중을 확보하는 빌드.",
     tags: ["dex", "physical", "crit", "evasion", "speed", "pierce"],
     equipmentIds: [
       "v2_throne_sig_starfall_bow",
@@ -181,7 +181,7 @@ export const V2_BUILD_PRESETS: readonly V2BuildPreset[] = [
       "v2c_chief_strike",
       "v2c_chief_afterimage",
     ],
-    strengths: ["선제권과 회피", "치명타 기반 속도 상승", "명중 보조"],
+    strengths: ["선제권과 회피", "치명타 기반 속도 상승", "적중도 보조"],
     weaknesses: ["튼튼한 적에게 장기화", "폭딜 실패 시 효율 하락"],
   },
   {

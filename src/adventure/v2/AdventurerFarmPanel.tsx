@@ -260,9 +260,6 @@ export function AdventurerFarmPanel({
     [deliveries, farm, deliveryLimitReached, specialDeliveries, weeklyDeliveries],
   );
   const availableReputation = farm ? farmAvailableReputation(farm) : 0;
-  const affordableShopCount = farm
-    ? shopItems.filter((item) => availableReputation >= item.costReputation).length
-    : 0;
   const farmTabs = useMemo(
     () =>
       [
@@ -298,7 +295,7 @@ export function AdventurerFarmPanel({
           key: "shop",
           label: "상점",
           icon: <Sparkle size={16} weight="duotone" />,
-          badge: affordableShopCount > 0 ? affordableShopCount : undefined,
+          // 숫자를 달지 않는다. 할 일이 아니라 살 수 있는 상품 수여서 증표를 쓰게 부추겼다(건의 #931).
         },
       ] satisfies ReadonlyArray<{
         key: FarmSectionKey;
@@ -306,7 +303,7 @@ export function AdventurerFarmPanel({
         icon: ReactNode;
         badge?: number;
       }>,
-    [affordableShopCount, deliverableCount, readyPlotCount, readyRanchSlotCount],
+    [deliverableCount, readyPlotCount, readyRanchSlotCount],
   );
   const selectFarmSection = (next: FarmSectionKey) => {
     lastFarmSection = next;
@@ -564,7 +561,6 @@ export function AdventurerFarmPanel({
                   readyPlotCount={readyPlotCount}
                   readyRanchSlotCount={readyRanchSlotCount}
                   deliverableCount={deliverableCount}
-                  affordableShopCount={affordableShopCount}
                   onBuyPlotUpgrade={buyPlotUpgrade}
                   onOpenKitchen={onOpenKitchen}
                   onNavigate={selectFarmSection}
@@ -741,7 +737,6 @@ function FarmHome({
   readyPlotCount,
   readyRanchSlotCount,
   deliverableCount,
-  affordableShopCount,
   onBuyPlotUpgrade,
   onOpenKitchen,
   onNavigate,
@@ -751,7 +746,6 @@ function FarmHome({
   readyPlotCount: number;
   readyRanchSlotCount: number;
   deliverableCount: number;
-  affordableShopCount: number;
   onBuyPlotUpgrade: () => void;
   onOpenKitchen: () => void;
   onNavigate: (section: FarmSectionKey) => void;
@@ -804,11 +798,7 @@ function FarmHome({
         <FarmHomeShortcut
           icon={<Sparkle size={18} weight="duotone" />}
           label="상점"
-          status={
-            affordableShopCount > 0
-              ? `${affordableShopCount}개 구매`
-              : "상품 확인"
-          }
+          status="상품 확인"
           onClick={() => onNavigate("shop")}
         />
       </div>

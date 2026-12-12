@@ -117,7 +117,7 @@ export const BINGO_TASKS = {
   fishing: { label: "낚시", task: "물고기 2,000마리 낚기(통발 포함)", metric: "fish", goal: 2_000, unit: "마리", go: FISHING },
   fish_trap: { label: "통발", task: "통발 20회 걷기", metric: "trap", goal: 20, unit: "회", go: FISHING },
   enhance: { label: "강화", task: "장비 강화 30회", metric: "enhance", goal: 30, unit: "회", go: { label: "대장간으로 가기", href: "/town/smithy" } },
-  farm: { label: "농장", task: "농작물 600회 수확", metric: "farm", goal: 600, unit: "회", go: { label: "농장으로 가기", href: "/town/farm" } },
+  farm: { label: "농장", task: "농작물 300회 수확", metric: "farm", goal: 300, unit: "회", go: { label: "농장으로 가기", href: "/town/farm" } },
   woodcutting: { label: "벌목", task: "벌목 1,200회", metric: "woodcutting", goal: 1_200, unit: "회", go: LOGGING },
   log_pile: { label: "큰 벌목", task: "벌목 3,000회", metric: "woodcutting", goal: 3_000, unit: "회", go: LOGGING },
   mining: { label: "채광", task: "채광 1,200회", metric: "mining", goal: 1_200, unit: "회", go: MINING },

@@ -11,6 +11,7 @@ import type {
 } from "@/adventure/data/v2/skillSecretFrames";
 import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
 import type { V2SkillDefinition, V2SkillId } from "@/adventure/data/v2/v2Skills";
+import { windCurrentCap } from "./skillSecretCustom/crystal_artillery";
 
 /** 판정하는 순간의 전투 상태. PvE와 PvP가 각자 만들어 넘긴다(skillSecretContext.ts). */
 export type SecretContext = {
@@ -36,6 +37,9 @@ export type SecretContext = {
   holyPower?: number;
   /** 적에게 지속 피해 취약이 걸려 있는지. */
   enemyDotVuln?: boolean;
+  /** 지금 기류와, 가득 찼는지(합을 낼 때 낀 비결의 기류 최대 개수로 채운다). */
+  windCurrent?: number;
+  windFull?: boolean;
   /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수. */
   healAction?: number;
   /** 사망 극복 상태. 일어났고 다음 공격 강화도 쓴 뒤에는 undefined다. */
@@ -90,6 +94,8 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
       return (ctx.holyPower ?? 0) >= when.min;
     case "enemyDotVuln":
       return ctx.enemyDotVuln === true;
+    case "windFull":
+      return ctx.windFull === true;
     case "since": {
       const elapsed = ctx.healAction === undefined ? -1 : ctx.actionsElapsed - ctx.healAction;
       return elapsed >= 0 && elapsed <= when.within;
@@ -128,6 +134,9 @@ export function secretModifierValue(
   return n * (mod.factor ?? 1) * scaleRatio(mod, ctx);
 }
 
+const withWindFull = (ctx: SecretContext, secrets: readonly SkillSecretCombatEffect[]): SecretContext =>
+  ctx.windCurrent === undefined ? ctx : { ...ctx, windFull: ctx.windCurrent >= windCurrentCap(secrets) };
+
 /**
  * 낀 비결의 수정자가 이 판정에 주는 값의 합. ctx는 걸리는 수정자가 있을 때만 만든다.
  */
@@ -144,7 +153,7 @@ export function secretModifierTotal(
     if (!modifiers) continue;
     for (const mod of modifiers) {
       if (mod.channel !== channel) continue;
-      resolved ??= ctx();
+      resolved ??= withWindFull(ctx(), secrets);
       total += secretModifierValue(mod, effect.value, effect.skillId, channel, resolved);
     }
   }

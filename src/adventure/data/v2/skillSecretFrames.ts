@@ -126,6 +126,8 @@ export type SecretCondition =
   | { kind: "sanctuary" }
   /** 성력이 min 이상이다. */
   | { kind: "holyPower"; min: number }
+  /** 기류가 가득 찼다(농류를 끼면 2개). */
+  | { kind: "windFull" }
   /** 적에게 지속 피해 취약이 걸려 있다. */
   | { kind: "enemyDotVuln" }
   /** 표시한 일(heal = 회복 스킬 사용)이 있은 뒤 within행동이 지나지 않았다. */

@@ -43,6 +43,7 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
     sanctuaryTurns: state.stacks.holyPower?.sanctuaryTurns,
     holyPower: state.stacks.holyPower?.power,
     enemyDotVuln: state.stacks.enemyDotVulnTurns > 0,
+    windCurrent: state.stacks.windCurrent,
     healAction: state.stacks.skillSecretRuntime?.healAction,
   };
 }
@@ -69,6 +70,7 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
     sanctuaryTurns: side.stacks.holyPower?.sanctuaryTurns,
     holyPower: side.stacks.holyPower?.power,
     enemyDotVuln: opp.stacks.dotVulnTurns > 0,
+    windCurrent: side.stacks.windCurrent,
     healAction: side.stacks.skillSecretRuntime?.healAction,
   };
 }

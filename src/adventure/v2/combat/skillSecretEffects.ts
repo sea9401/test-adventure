@@ -5,6 +5,7 @@ import type { SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
 import { V2_SKILLS, type V2SkillDefinition, type V2SkillEffect, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { PlayerCombat } from "./engineState";
 import { manaBarrierSecretStats } from "./skillSecretCustom/mana_barrier";
+import { windCurrentAfterDodge } from "./skillSecretCustom/crystal_artillery";
 import { balancedStatsSecretStats } from "./skillSecretCustom/red_berserkers";
 import { secretFlagsAfterDodge } from "./skillSecretModifiers";
 import type { SecretFlag } from "@/adventure/data/v2/skillSecretFrames";
@@ -210,13 +211,17 @@ export function omenDotDamage(
 }
 
 /** 회피 지점(PvE 적 공격 회피·PvP 회피)에서 부른다. 바뀐 게 없으면 같은 객체. */
-export function withSkillSecretDodge<T extends { stacks: { skillSecretRuntime?: SkillSecretRuntime } }>(
+export function withSkillSecretDodge<T extends { stacks: { skillSecretRuntime?: SkillSecretRuntime; windCurrent?: number } }>(
   holder: T,
   effects: readonly SkillSecretCombatEffect[] | undefined,
 ): T {
   const runtime = skillSecretRuntimeAfterDodge(holder.stacks.skillSecretRuntime, effects);
-  if (runtime === holder.stacks.skillSecretRuntime) return holder;
-  return { ...holder, stacks: { ...holder.stacks, skillSecretRuntime: runtime } };
+  const windCurrent = windCurrentAfterDodge(holder.stacks.windCurrent, effects);
+  const stacks = {
+    ...(runtime !== holder.stacks.skillSecretRuntime ? { skillSecretRuntime: runtime } : {}),
+    ...(windCurrent !== holder.stacks.windCurrent ? { windCurrent } : {}),
+  };
+  return Object.keys(stacks).length === 0 ? holder : { ...holder, stacks: { ...holder.stacks, ...stacks } };
 }
 
 /** 피해 효과별 damagePct를 모은다. 타별 분배 값은 바로 고치고, 시전 총피해는 패턴 보정 뒤 scale로 맞춘다. */

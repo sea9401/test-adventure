@@ -9,6 +9,7 @@ import {
   skillSecretValue,
   type SkillSecretRuntime,
 } from "./skillSecretEffects";
+import { surgeSecretDefinition } from "./skillSecretCustom/crystal_artillery";
 import { rewriteSecretSkillDefinition } from "./skillSecretFrameDefinitions";
 
 /** 오행: 개벽 변형의 장착 요구 주문 수. */
@@ -132,7 +133,7 @@ function customSkillSecretDefinition(
     }
     case "v2c_elementallord_surge": {
       const pct = skillSecretValue(secrets, "ohaeng");
-      return pct === undefined || !equipped ? def : ohaengDefinition(def, pct, equipped);
+      return surgeSecretDefinition(pct === undefined || !equipped ? def : ohaengDefinition(def, pct, equipped), secrets, equipped);
     }
     case "v2c_mage_boltcast": {
       const pct = skillSecretValue(secrets, "ssangtan");

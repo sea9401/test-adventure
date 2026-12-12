@@ -71,7 +71,7 @@ describe("비결 종류표", () => {
     }
     expect(
       SKILL_SECRET_KINDS.filter((kind) => kind.step === 0.1).map((kind) => kind.id),
-    ).toEqual(["hyeolhyang"]);
+    ).toEqual(["hyeolhyang", "pungsik"]);
   });
 
   it("효과 문구에 수치가 들어간다", () => {

@@ -559,7 +559,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const castTier7Mechanic = result.castSkillId
     ? V2_SKILLS[result.castSkillId]?.tier7Mechanic
     : undefined;
-  const windPreview = previewPlayerWindCurrent(side.stacks, side.player, castDefinition?.windCurrent);
+  const windPreview = previewPlayerWindCurrent(side.stacks, side.player, castDefinition?.windCurrent, castDefinition?.id);
   const singleSkillDamage = Math.round(
     shadowFollowUp.damage *
       (tier7PvpDirectDamagePct(castTier7Mechanic) / 100) * windPreview.damageMultiplier,

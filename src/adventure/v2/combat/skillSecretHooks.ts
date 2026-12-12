@@ -3,3 +3,4 @@ export * from "./skillSecretEffects";
 export * from "./skillSecretCustom/mana_barrier";
 export * from "./skillSecretCustom/regenerating_swarm";
 export * from "./skillSecretCustom/red_berserkers";
+export * from "./skillSecretCustom/crystal_artillery";

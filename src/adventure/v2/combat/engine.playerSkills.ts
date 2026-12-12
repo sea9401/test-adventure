@@ -26,7 +26,7 @@ import { combatRandom } from "./combatRandom";
 import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
 import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, yeonroeBoltDamage, YEONROE_LOG_TEXT } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
-import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, patternWindCurrent, skillSecretCastDamagePct, skillSecretValue } from "./skillSecretHooks";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
@@ -188,7 +188,7 @@ export function applyPlayerV2SkillCast(
       classTier: player.classTier,
       pain: state.stacks.pain,
       holyPower: state.stacks.holyPower,
-      windCurrent: state.stacks.windCurrent,
+      windCurrent: patternWindCurrent(state.stacks.windCurrent, player.skillSecrets),
       fortressImpact: state.stacks.fortressImpact,
       ironWallReflectCharges: state.stacks.ironWallReflectCharges,
       fortressImpactDamagePctPerStack:
@@ -588,7 +588,7 @@ export function applyPlayerV2SkillCast(
       baseSingleSkillDamageBeforeEvasion * (1 + tier7FinalDamagePct / 100),
     ),
   });
-  const windPreview = previewPlayerWindCurrent(state.stacks, player, castDefinition?.windCurrent);
+  const windPreview = previewPlayerWindCurrent(state.stacks, player, castDefinition?.windCurrent, castDefinition?.id);
   const singleSkillDamage = Math.round(shadowFollowUp.damage * windPreview.damageMultiplier);
   let nextComboHitCount = state.stacks.comboHitCount;
   let landedSkillHits = 0;

@@ -1,3 +1,4 @@
+import { patternWindCurrent } from "./skillSecretCustom/crystal_artillery";
 import { V2_SKILL_PROC_IN_PATTERN } from "@/adventure/data/v2/coreLoopConfig";
 import { effectiveCombatPatternFromEquipped, smartDefaultPatternFromEquipped, V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { berserkerCastContext } from "./berserkerCombat";
@@ -129,7 +130,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
       pain: side.stacks.pain,
       skillShieldPowerPct: side.player.skillShieldPowerPct,
       holyPower: side.stacks.holyPower,
-      windCurrent: side.stacks.windCurrent,
+      windCurrent: patternWindCurrent(side.stacks.windCurrent, side.player.skillSecrets),
       fortressImpact: side.stacks.fortressImpact,
       ironWallReflectCharges: side.stacks.ironWallReflectCharges,
       fortressImpactDamagePctPerStack:

@@ -23,7 +23,7 @@ import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { cheolongIronWall } from "./fortressKnight";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
-import { ilseomTwoHitPct, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretHooks";
+import { ilseomTwoHitPct, manaRestoreCap, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime } from "./skillSecretHooks";
 import {
 BLEED_MAX_STACKS,
 DEFAULT_MAGIC_PENETRATION,
@@ -2004,7 +2004,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   // 유료 스킬의 MP 회복은 이번 시전에서 실제 지불한 MP를 넘지 않는다. MP 부족 강제
   // 시전에서도 자원이 생성되지 않게 하며, 비용 0 명상은 기존 최대 MP 비례 회복을 유지한다.
   const appliedManaRestore =
-    def.mpCost > 0 ? Math.min(manaRestore, mpSpent) : manaRestore;
+    def.mpCost > 0 ? Math.min(manaRestore, manaRestoreCap(mpSpent, id, input.attacker.skillSecrets)) : manaRestore;
   return {
     nextMp: Math.max(0, input.attacker.mp - effectiveMpCost) + appliedManaRestore,
     mpSpent,

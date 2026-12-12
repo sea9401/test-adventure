@@ -8,6 +8,7 @@ import { pveSecretModifier } from "./skillSecretContext";
 import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { bloodScentBonusPct, equippedBleedHunt, NANJO_LOG_TEXT } from "./skillSecretHooks";
 import { secretExtraHit } from "./skillSecretJudgements";
+import { venomSecretDots, YEOLJO_LOG_TEXT } from "./skillSecretVenom";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -81,10 +82,18 @@ describe("파상: 상처 덧내기가 출혈을 덧내지 않고 출혈 중인 �
 describe("연속 할퀴기(열조·난조)", () => {
   const CLAW = V2_SKILLS.v2c_beastkin_clawflurry;
 
-  it("열조: 한 번만 할퀴고 출혈을 n중첩 건다", () => {
-    const def = skillSecretDefinition(CLAW, secrets(["yeoljo", 5]));
-    expect(def.effects.filter((effect) => effect.kind === "damage")).toEqual([CLAW.effects[0]]);
-    expect(def.effects.find((effect) => effect.kind === "dot")).toMatchObject({ tag: "bleed", stacks: 5 });
+  it("열조: 두 번만 할퀴고(연타 그대로) 출혈은 그대로 걸며 n% 확률로 1중첩을 더 건다", () => {
+    const worn = secrets(["yeoljo", 30]);
+    const def = skillSecretDefinition(CLAW, worn);
+    expect(def.effects.filter((effect) => effect.kind === "damage")).toEqual([CLAW.effects[0], CLAW.effects[1]]);
+    expect(def.effects.find((effect) => effect.kind === "dot")).toMatchObject({ tag: "bleed", stacks: 2 });
+
+    vi.spyOn(Math, "random").mockReturnValue(0.29);
+    expect(venomSecretDots([bleed(2)], CLAW.id, worn, true, 0)).toEqual({ dots: [bleed(3)], notes: [YEOLJO_LOG_TEXT] });
+    expect(venomSecretDots([bleed(2)], CLAW.id, worn, false, 0).dots).toEqual([bleed(2)]);
+    expect(venomSecretDots([bleed(2)], "v2c_beastwarrior_reopen", worn, true, 0).dots).toEqual([bleed(2)]);
+    vi.spyOn(Math, "random").mockReturnValue(0.31);
+    expect(venomSecretDots([bleed(2)], CLAW.id, worn, true, 0)).toEqual({ dots: [bleed(2)], notes: [] });
   });
 
   it("난조: n% 확률로 할퀴기 한 번만큼의 피해를 더 준다", () => {

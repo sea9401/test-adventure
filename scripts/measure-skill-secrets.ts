@@ -6,6 +6,7 @@
 //   export NEXT_PUBLIC_V2_CORE_LOOP_V2=true NEXT_PUBLIC_V2_ATB_SKILLS=true NEXT_PUBLIC_V2_SKILL_PROC_IN_PATTERN=true
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts power <snapshot.json> <out.json> [kind,kind...]
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts drops <snapshot.json> <out.json>
+//   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts branch <snapshot.json> <out.json>
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts trace|raidtrace <snapshot.json> <kind>
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts combo <snapshot.json> <out.json> [우선 종류,...]
 //
@@ -54,6 +55,9 @@ import {
   type SkillSecretGrade,
   type SkillSecretKind,
 } from "../src/adventure/data/v2/skillSecrets";
+import { SECRET_REFINE_WEIGHT_MULT, SECRET_SALVAGE_BONUS, SECRET_TARGET_SHARE } from "../src/adventure/data/v2/skillSecretBranch";
+import { SECRET_BRANCH_POINT_CAP, SECRET_MASTERY_SCORE, SECRET_START_POINTS } from "../src/adventure/data/v2/skillSecretMastery";
+import { skillSecretGradeWeight } from "../src/adventure/data/v2/skillSecretRolls";
 import { parseUnexploredSave } from "../src/adventure/data/v2/unexploredState";
 import { deriveUnexploredEffects } from "../src/adventure/data/v2/unexploredTree";
 import { unexploredEncounterShares } from "../src/adventure/data/v2/unexploredEncounters";
@@ -270,6 +274,7 @@ type Metrics = {
   raidDamage: number;
   arenaWins: number;
   arenaBattles: number;
+  arenaDraws: number;
 };
 
 const SEED_SETS = Number(process.env.SECRETS_SEEDS ?? 1);
@@ -282,7 +287,7 @@ function measure(
   playerIndex: number,
   seedShift = 0,
 ): Metrics {
-  const total: Metrics = { wins: 0, battles: 0, winTurns: 0, winLogTurns: 0, hpLostPct: 0, raidDamage: 0, arenaWins: 0, arenaBattles: 0 };
+  const total: Metrics = { wins: 0, battles: 0, winTurns: 0, winLogTurns: 0, hpLostPct: 0, raidDamage: 0, arenaWins: 0, arenaBattles: 0, arenaDraws: 0 };
   for (let set = 0; set < SEED_SETS; set += 1) {
     const once = measureOnce(player, combat, opponents, playerIndex, seedShift + set * 1_000_003);
     for (const key of Object.keys(total) as (keyof Metrics)[]) total[key] += once[key];
@@ -297,7 +302,7 @@ function measureOnce(
   playerIndex: number,
   seedShift = 0,
 ): Metrics {
-  const metrics: Metrics = { wins: 0, battles: 0, winTurns: 0, winLogTurns: 0, hpLostPct: 0, raidDamage: 0, arenaWins: 0, arenaBattles: 0 };
+  const metrics: Metrics = { wins: 0, battles: 0, winTurns: 0, winLogTurns: 0, hpLostPct: 0, raidDamage: 0, arenaWins: 0, arenaBattles: 0, arenaDraws: 0 };
   const maxMp = combat.player.maxMp ?? 0;
   sampledMonsters(measureDifficulty(player)).forEach((entry, monsterIndex) => {
     for (let trial = 0; trial < UNEXPLORED_TRIALS; trial += 1) {
@@ -359,7 +364,10 @@ function measureOnce(
       );
       metrics.arenaBattles += 1;
       if (battle.outcome === (selfFirst ? "p1_win" : "p2_win")) metrics.arenaWins += 1;
-      else if (battle.outcome === "draw") metrics.arenaWins += 0.5;
+      else if (battle.outcome === "draw") {
+        metrics.arenaWins += 0.5;
+        metrics.arenaDraws += 1;
+      }
     }
   });
   return metrics;
@@ -372,6 +380,7 @@ type Summary = {
   hpLostPerWin: number;
   raidDamage: number;
   arenaWinRate: number;
+  arenaDrawRate: number;
 };
 
 function summarize(metrics: Metrics): Summary {
@@ -382,6 +391,7 @@ function summarize(metrics: Metrics): Summary {
     hpLostPerWin: metrics.hpLostPct / Math.max(1, metrics.wins),
     raidDamage: metrics.raidDamage,
     arenaWinRate: metrics.arenaWins / Math.max(1, metrics.arenaBattles),
+    arenaDrawRate: metrics.arenaDraws / Math.max(1, metrics.arenaBattles),
   };
 }
 
@@ -393,6 +403,7 @@ function gainOf(base: Summary, next: Summary) {
     hpLostPct: base.hpLostPerWin > 0 ? (next.hpLostPerWin / base.hpLostPerWin - 1) * 100 : 0,
     raidPct: base.raidDamage > 0 ? (next.raidDamage / base.raidDamage - 1) * 100 : 0,
     arenaPp: (next.arenaWinRate - base.arenaWinRate) * 100,
+    arenaDrawPp: (next.arenaDrawRate - base.arenaDrawRate) * 100,
   };
 }
 
@@ -403,6 +414,11 @@ function gainOf(base: Summary, next: Summary) {
 /** 측정에 쓰는 대상 스킬. 계열이면 첫 단계다(12-10 측정과 같은 스킬). */
 function measuredSkillId(kind: SkillSecretKind): V2SkillId {
   return skillSecretKindSkillIds(kind)[0];
+}
+
+/** 이 캐릭터가 실제로 쓰는 대상 스킬. 계열이면 쓰는 것 가운데 가장 높은 단계다. 안 쓰면 null. */
+function usedTargetSkillId(player: Prepared, kind: SkillSecretKind): V2SkillId | null {
+  return skillSecretKindSkillIds(kind).findLast((skillId) => usesSkill(player, skillId)) ?? null;
 }
 
 function usesSkill(player: Prepared, skillId: string): boolean {
@@ -451,7 +467,7 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
   const report: Record<string, unknown> = {};
   for (const kind of SKILL_SECRET_KINDS) {
     if (only && !only.has(kind.id)) continue;
-    const users = players.filter((player) => usesSkill(player, measuredSkillId(kind)));
+    const users = players.filter((player) => usedTargetSkillId(player, kind) !== null);
     const picked: Prepared[] = [];
     for (const player of users) {
       if (picked.length >= TOP_PER_KIND) break;
@@ -462,7 +478,7 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
         .filter((opponent) => opponent.key !== player.key)
         .sort((a, b) => Math.abs(a.difficulty - player.difficulty) - Math.abs(b.difficulty - player.difficulty) || b.rank - a.rank)
         .slice(0, ARENA_OPPONENTS);
-      const { skills, mode } = patternFor(player, measuredSkillId(kind));
+      const { skills, mode } = patternFor(player, usedTargetSkillId(player, kind)!);
       const subject = { ...player, skills };
       const baseCombat = skills === player.skills ? player.combat : deriveWith(subject);
       const rows = variantsOf(kind).map((variant) => {
@@ -640,6 +656,233 @@ function runDrops(rows: readonly SnapshotRow[], outPath: string): void {
   console.log(JSON.stringify({ byDailyWins: report.byDailyWins, serverApexPerMonth: report.serverApexPerMonth, constants: report.constants }));
 }
 
+// ---- 가지와 탐색 숙련 (완성판 설계 7.2·7.3) ----
+
+/** 쓰는 프리셋의 무리 비중(%)을 큰 순서로. 무리를 만나지 않는 프리셋이면 빈 배열. */
+function poolSharesOf(saves: SaveMap): number[] {
+  const effects = activePresetEffects(saves);
+  return unexploredEncounterShares(effects.encounterSelections, { baseMinShare: effects.baseMinShare })
+    .filter((entry) => entry.kind === "pool" && entry.share > 0)
+    .map((entry) => entry.share)
+    .sort((x, y) => y - x);
+}
+
+function poisson(mean: number, random: () => number): number {
+  if (mean <= 0) return 0;
+  const threshold = Math.exp(-mean);
+  let count = 0;
+  let product = random();
+  while (product > threshold) {
+    count += 1;
+    product *= random();
+  }
+  return count;
+}
+
+function rollGradeWith(random: () => number, refined: boolean): SkillSecretGrade {
+  const total = SKILL_SECRET_GRADES.reduce((sum, grade) => sum + skillSecretGradeWeight(grade, refined), 0);
+  let point = random() * total;
+  for (const grade of SKILL_SECRET_GRADES) {
+    point -= skillSecretGradeWeight(grade, refined);
+    if (point < 0) return grade;
+  }
+  return "low";
+}
+
+/** k번째 추가 포인트에 드는 숙련. 후보를 SECRETS_MASTERY_BASE·SECRETS_MASTERY_STEP으로 바꿔 본다(코드 상수는 2 + 3k). */
+const MASTERY_BASE = Number(process.env.SECRETS_MASTERY_BASE ?? 2);
+const MASTERY_STEP = Number(process.env.SECRETS_MASTERY_STEP ?? 3);
+const BRANCH_KINDS_PER_POOL = 20;
+
+function pointsForMastery(mastery: number): number {
+  let left = mastery;
+  let points = SECRET_START_POINTS;
+  while (points < SECRET_BRANCH_POINT_CAP) {
+    const need = MASTERY_BASE + MASTERY_STEP * (points - SECRET_START_POINTS + 1);
+    if (left < need) break;
+    left -= need;
+    points += 1;
+  }
+  return points;
+}
+
+type BranchPlan = "tall" | "wide";
+
+/**
+ * 포인트를 쓰는 순서. 칸은 [무리 순번, 종류]다.
+ * tall: 비중이 큰 무리부터 네 칸을 다 찍고 다음 무리로. wide: 만나는 무리의 탐색을 먼저 다 찍고 나머지를 찍는다.
+ */
+function branchOrder(plan: BranchPlan, pools: number): Array<[number, "search" | "target" | "refine" | "salvage"]> {
+  const order: Array<[number, "search" | "target" | "refine" | "salvage"]> = [[0, "search"], [0, "target"]];
+  if (plan === "wide") {
+    for (let pool = 1; pool < pools; pool += 1) order.push([pool, "search"]);
+    for (let pool = 0; pool < 12; pool += 1) {
+      if (pool >= pools) order.push([pool, "search"]);
+      if (pool > 0) order.push([pool, "target"]);
+      order.push([pool, "refine"], [pool, "salvage"]);
+    }
+  } else {
+    order.push([0, "refine"], [0, "salvage"]);
+    for (let pool = 1; pool < 12; pool += 1) order.push([pool, "search"], [pool, "target"], [pool, "refine"], [pool, "salvage"]);
+  }
+  return order;
+}
+
+type BranchRun = {
+  /** 포인트가 처음 그 수에 닿은 날. */
+  pointDay: Record<number, number>;
+  pointsAt: Record<number, number>;
+  dropsPerDay: number;
+  firstHighDay: number;
+  wantedHighDay: number;
+  threeWantedHighDay: number;
+  fragmentsPerDay: number;
+};
+
+/**
+ * 한 사람을 days일 굴린다. 첫 무리의 표적 스킬에서 원하는 종류 하나를 노리고(표적이면 표적 몫의 절반 + 나머지의 1/종류 수),
+ * 쓸 비결만 남기고 나머지는 분해해 조각으로 원하는 종류 상급을 만든다(12-10 측정과 같은 전략). useBranch가 false면
+ * 탐색과 표적만 찍은 채로 둔다(7.3의 기준 상태).
+ */
+function simulateBranch(args: { wins: number; shares: readonly number[]; plan: BranchPlan; useBranch: boolean; days: number; random: () => number }): BranchRun {
+  const { wins, shares, random } = args;
+  const order = branchOrder(args.plan, shares.length);
+  const has = Array.from({ length: 12 }, () => ({ search: false, target: false, refine: false, salvage: false }));
+  let spent = 0;
+  let mastery = 0;
+  let drops = 0;
+  let fragments = 0;
+  let fragmentsEarned = 0;
+  let wanted = 0;
+  const run: BranchRun = { pointDay: {}, pointsAt: {}, dropsPerDay: 0, firstHighDay: Infinity, wantedHighDay: Infinity, threeWantedHighDay: Infinity, fragmentsPerDay: 0 };
+  const allocate = () => {
+    const points = args.useBranch ? pointsForMastery(mastery) : SECRET_START_POINTS;
+    while (spent < points && spent < order.length) {
+      const [pool, kind] = order[spent];
+      has[pool][kind] = true;
+      spent += 1;
+    }
+    return pointsForMastery(mastery);
+  };
+  allocate();
+  for (let day = 1; day <= args.days; day += 1) {
+    for (let pool = 0; pool < shares.length; pool += 1) {
+      if (!has[pool].search) continue;
+      const count = poisson(((wins * shares[pool]) / 100) * SKILL_SECRET_DROP_CHANCE, random);
+      for (let index = 0; index < count; index += 1) {
+        drops += 1;
+        const grade = rollGradeWith(random, has[pool].refine);
+        mastery += SECRET_MASTERY_SCORE[grade];
+        const highOrBetter = grade === "high" || grade === "apex";
+        if (pool === 0 && highOrBetter && run.firstHighDay === Infinity) run.firstHighDay = day;
+        const wantedChance = pool !== 0
+          ? 0
+          : has[0].target
+            ? SECRET_TARGET_SHARE / 2 + (1 - SECRET_TARGET_SHARE) / BRANCH_KINDS_PER_POOL
+            : 1 / BRANCH_KINDS_PER_POOL;
+        if (highOrBetter && wanted < 1 && random() < wantedChance) {
+          wanted += 1;
+        } else {
+          const gained = SKILL_SECRET_DISMANTLE_FRAGMENTS[grade] * (has[pool].salvage ? 1 + SECRET_SALVAGE_BONUS : 1);
+          fragments += gained;
+          fragmentsEarned += gained;
+        }
+      }
+    }
+    while (fragments >= SKILL_SECRET_CRAFT_FRAGMENTS.high && wanted < 3) {
+      fragments -= SKILL_SECRET_CRAFT_FRAGMENTS.high;
+      wanted += 1;
+    }
+    if (wanted >= 1 && run.wantedHighDay === Infinity) run.wantedHighDay = day;
+    if (wanted >= 3 && run.threeWantedHighDay === Infinity) run.threeWantedHighDay = day;
+    const points = allocate();
+    for (const mark of [5, 10, 20, 30, 48]) if (points >= mark && run.pointDay[mark] === undefined) run.pointDay[mark] = day;
+    if (day === 7 || day === 30 || day === 90 || day === 180 || day === 365) run.pointsAt[day] = points;
+  }
+  run.dropsPerDay = drops / args.days;
+  run.fragmentsPerDay = fragmentsEarned / args.days;
+  return run;
+}
+
+function runBranch(rows: readonly SnapshotRow[], outPath: string): void {
+  applyDropOverrides();
+  const random = seededRandom(SEED);
+  const vectors = rows.map((row) => poolSharesOf(row.saves)).filter((shares) => shares.length > 0);
+  const median = (index: number) => quantile(vectors.map((shares) => shares[index] ?? 0), 0.5);
+  // 중앙 고참의 무리 비중: 순번마다 중앙값. 0이 되는 순번부터는 만나지 않는 무리다.
+  const medianShares = Array.from({ length: 12 }, (_, index) => median(index)).filter((share) => share > 0);
+  const report: Record<string, unknown> = {
+    accountsWithPoolFocus: vectors.length,
+    poolsMet: { p25: quantile(vectors.map((shares) => shares.length), 0.25), p50: quantile(vectors.map((shares) => shares.length), 0.5), p75: quantile(vectors.map((shares) => shares.length), 0.75) },
+    medianShares,
+    totalShare: { p25: quantile(vectors.map((shares) => shares.reduce((sum, share) => sum + share, 0)), 0.25), p50: quantile(vectors.map((shares) => shares.reduce((sum, share) => sum + share, 0)), 0.5), p75: quantile(vectors.map((shares) => shares.reduce((sum, share) => sum + share, 0)), 0.75) },
+    constants: { masteryBase: MASTERY_BASE, masteryStep: MASTERY_STEP, targetShare: SECRET_TARGET_SHARE, refine: SECRET_REFINE_WEIGHT_MULT, salvage: SECRET_SALVAGE_BONUS, craftHigh: SKILL_SECRET_CRAFT_FRAGMENTS.high },
+  };
+  const RUNS = 300;
+  const finite = (values: number[]) => values.map((value) => (Number.isFinite(value) ? value : 99_999));
+  const summarizeRuns = (runs: BranchRun[]) => ({
+    dropsPerDay: Number((runs.reduce((sum, run) => sum + run.dropsPerDay, 0) / runs.length).toFixed(2)),
+    fragmentsPerDay: Number((runs.reduce((sum, run) => sum + run.fragmentsPerDay, 0) / runs.length).toFixed(1)),
+    pointsAt: Object.fromEntries([7, 30, 90, 180, 365].map((day) => [day, quantile(runs.map((run) => run.pointsAt[day] ?? 0), 0.5)])),
+    pointDay: Object.fromEntries([5, 10, 20, 30, 48].map((mark) => [mark, quantile(finite(runs.map((run) => run.pointDay[mark] ?? Infinity)), 0.5)])),
+    firstHighDay: quantile(finite(runs.map((run) => run.firstHighDay)), 0.5),
+    wantedHighDay: quantile(finite(runs.map((run) => run.wantedHighDay)), 0.5),
+    threeWantedHighDay: quantile(finite(runs.map((run) => run.threeWantedHighDay)), 0.5),
+  });
+  const table: Record<string, unknown> = {};
+  for (const [label, wins] of Object.entries(DAILY_WINS)) {
+    const cell: Record<string, unknown> = {};
+    for (const [name, plan, useBranch] of [["기준(탐색+표적만)", "tall", false], ["한 무리부터", "tall", true], ["탐색 먼저", "wide", true]] as const) {
+      cell[name] = summarizeRuns(Array.from({ length: RUNS }, () => simulateBranch({ wins, shares: medianShares, plan, useBranch, days: 1_500, random })));
+    }
+    table[label] = { wins, ...cell };
+  }
+  report.medianVeteran = table;
+  // 실제 계정마다(무리 비중은 자기 프리셋, 하루 승수는 사분위를 고르게) 굴린 분포.
+  const winsCycle = Object.values(DAILY_WINS);
+  const population = vectors.map((shares, index) => simulateBranch({ wins: winsCycle[index % winsCycle.length], shares, plan: "wide", useBranch: true, days: 1_500, random }));
+  report.population = {
+    pointsAt: Object.fromEntries([7, 30, 90, 180, 365].map((day) => [day, {
+      p25: quantile(population.map((run) => run.pointsAt[day] ?? 0), 0.25),
+      p50: quantile(population.map((run) => run.pointsAt[day] ?? 0), 0.5),
+      p75: quantile(population.map((run) => run.pointsAt[day] ?? 0), 0.75),
+    }])),
+    pointDay: Object.fromEntries([5, 10, 20, 30, 48].map((mark) => [mark, {
+      p25: quantile(finite(population.map((run) => run.pointDay[mark] ?? Infinity)), 0.25),
+      p50: quantile(finite(population.map((run) => run.pointDay[mark] ?? Infinity)), 0.5),
+      p75: quantile(finite(population.map((run) => run.pointDay[mark] ?? Infinity)), 0.75),
+    }])),
+    dropsPerDay: { p25: quantile(population.map((run) => run.dropsPerDay), 0.25), p50: quantile(population.map((run) => run.dropsPerDay), 0.5), p75: quantile(population.map((run) => run.dropsPerDay), 0.75) },
+    wantedHighDay: quantile(finite(population.map((run) => run.wantedHighDay)), 0.5),
+    threeWantedHighDay: quantile(finite(population.map((run) => run.threeWantedHighDay)), 0.5),
+  };
+  // 서버 전체 극의(드롭): 계정마다 탐색 먼저 계획으로 한 달.
+  const apexWeight = (refined: boolean) => skillSecretGradeWeight("apex", refined) / SKILL_SECRET_GRADES.reduce((sum, grade) => sum + skillSecretGradeWeight(grade, refined), 0);
+  const monthlyDrops = population.reduce((sum, run) => sum + run.dropsPerDay * 30, 0);
+  if (process.env.SECRETS_BRIEF) {
+    const pop = report.population as { pointsAt: Record<number, { p50: number }>; pointDay: Record<number, { p25: number; p50: number; p75: number }> };
+    const med = (table.p50 as Record<string, { pointsAt: Record<number, number>; pointDay: Record<number, number> }>)["탐색 먼저"];
+    console.log(`need = ${MASTERY_BASE} + ${MASTERY_STEP}k | 실제 계정 중앙: 7일 ${pop.pointsAt[7].p50} · 30일 ${pop.pointsAt[30].p50} · 90일 ${pop.pointsAt[90].p50} · 180일 ${pop.pointsAt[180].p50} · 365일 ${pop.pointsAt[365].p50} · 48까지 ${pop.pointDay[48].p25}/${pop.pointDay[48].p50}/${pop.pointDay[48].p75}일 | 중앙 비중: 7일 ${med.pointsAt[7]} · 30일 ${med.pointsAt[30]} · 90일 ${med.pointsAt[90]} · 48까지 ${med.pointDay[48]}일`);
+    return;
+  }
+  // 가지를 찍지 않은 첫 상태(탐색 1개)의 서버 합계와, 조각·합성으로 극의를 만드는 길의 상한(모든 조각·상급을 극의에 넣을 때).
+  const baseline = vectors.map((shares, index) => simulateBranch({ wins: winsCycle[index % winsCycle.length], shares, plan: "tall", useBranch: false, days: 1_500, random }));
+  const baselineDrops = baseline.reduce((sum, run) => sum + run.dropsPerDay * 30, 0);
+  const highShare = (refined: boolean) => skillSecretGradeWeight("high", refined) / SKILL_SECRET_GRADES.reduce((sum, grade) => sum + skillSecretGradeWeight(grade, refined), 0);
+  const monthlyFragments = (runs: readonly BranchRun[]) => runs.reduce((sum, run) => sum + run.fragmentsPerDay * 30, 0);
+  report.serverApexPerMonth = {
+    dropsPerMonth: Math.round(monthlyDrops),
+    plain: Number((monthlyDrops * apexWeight(false)).toFixed(2)),
+    allRefined: Number((monthlyDrops * apexWeight(true)).toFixed(2)),
+    startState: { dropsPerMonth: Math.round(baselineDrops), apex: Number((baselineDrops * apexWeight(false)).toFixed(2)) },
+    craftIfAllFragments: { start: Number((monthlyFragments(baseline) / SKILL_SECRET_CRAFT_FRAGMENTS.apex).toFixed(2)), full: Number((monthlyFragments(population) / SKILL_SECRET_CRAFT_FRAGMENTS.apex).toFixed(2)) },
+    mergeIfAllHighMerged: { start: Number(((baselineDrops * highShare(false)) / 3 * SKILL_SECRET_MERGE_SUCCESS.high).toFixed(2)), full: Number(((monthlyDrops * highShare(true)) / 3 * SKILL_SECRET_MERGE_SUCCESS.high).toFixed(2)) },
+    fragmentsPerDay: { p25: quantile(population.map((run) => run.fragmentsPerDay), 0.25), p50: quantile(population.map((run) => run.fragmentsPerDay), 0.5), p75: quantile(population.map((run) => run.fragmentsPerDay), 0.75), p90: quantile(population.map((run) => run.fragmentsPerDay), 0.9) },
+  };
+  writeFileSync(outPath, JSON.stringify(report, null, 1));
+  console.log(JSON.stringify(report, null, 1));
+}
+
 /**
  * 한 종류를 한 판씩 펼쳐 본다: 측정 1위 사용자가 첫 몬스터와 싸운 기록에서 대상 스킬 시전 수, 비결 기록 줄 수,
  * 행동 수를 "없음"과 "극의 최댓값"으로 비교한다. 효과가 0으로 나온 종류가 정말 안 걸리는지 확인용.
@@ -654,12 +897,18 @@ function runTrace(rows: readonly SnapshotRow[], kindId: string): void {
     const withSecret = deriveWith(player, secretsRawOf([{ kindId: kind.id, grade: "apex", value: apex.value! }]))!;
     const monsters = sampledMonsters(measureDifficulty(player)).slice(0, 4);
     if (process.env.SECRETS_TRACE_PATTERN) console.log(JSON.stringify(player.skills.pattern?.blocks ?? []));
-    for (const [label, combat] of [["없음", player.combat], ["극의", withSecret]] as const) {
+    // SECRETS_TRACE_UNEQUIP=스킬 id: 그 스킬을 장착에서 뺀 경우를 함께 본다(비결의 효과가 "스킬을 빼는 것"과 같은지 확인용).
+    const unequipId = process.env.SECRETS_TRACE_UNEQUIP;
+    const bareSkills = unequipId ? { ...player.skills, equipped: player.skills.equipped.filter((id) => id !== unequipId) } : null;
+    const bare = bareSkills ? deriveWith({ ...player, skills: bareSkills }) : null;
+    const cases: [string, typeof player.combat, V2SkillsState][] = [["없음", player.combat, player.skills], ["극의", withSecret, player.skills]];
+    if (bare && bareSkills) cases.push(["스킬 뺌", bare, bareSkills]);
+    for (const [label, combat, skills] of cases) {
       const parts = monsters.map((entry, monsterIndex) => {
         const result = resolveBattle({ ...combat.player, hp: combat.maxHp, mp: combat.player.maxMp ?? 0 }, entry.monster, "측정", {
           pickAction: (state) => pickAutoAction(state, { rules: [], potions: {} }),
           potions: {},
-          v2Skills: player.skills,
+          v2Skills: skills,
           depth: entry.difficulty,
           random: seededRandom(SEED + monsterIndex),
         });
@@ -680,9 +929,12 @@ function runCombo(rows: readonly SnapshotRow[], outPath: string, priority: reado
   const players = preparePlayers(rows);
   const order = priority.length > 0 ? [...priority] : SKILL_SECRET_KINDS.map((kind) => kind.id);
   const picked = players.filter((player) => farmDifficulty(player) !== null).slice(0, Number(process.env.SECRETS_COMBO_PLAYERS ?? 5));
+  // SECRETS_COMBO_MAP=파일: { "전투력 N위 · 직업": [종류 id, …] } 캐릭터마다 단일 측정에서 폭이 컸던 순서. 없는 캐릭터는 공용 순서를 쓴다.
+  const ownOrder: Record<string, string[]> = process.env.SECRETS_COMBO_MAP ? JSON.parse(readFileSync(process.env.SECRETS_COMBO_MAP, "utf8")) : {};
   const report = picked.map((player, index) => {
     const chosen: SkillSecretKind[] = [];
-    for (const id of order) {
+    const own = ownOrder[`전투력 ${players.indexOf(player) + 1}위 · ${player.job}`];
+    for (const id of own ? [...own, ...order.filter((entry) => !own.includes(entry))] : order) {
       const kind = SKILL_SECRET_KINDS.find((entry) => entry.id === id)!;
       if (chosen.length >= 3 || chosen.some((entry) => entry.targetId === kind.targetId)) continue;
       if (usesSkill(player, measuredSkillId(kind)) && (V2_SKILLS[measuredSkillId(kind)]?.category === "passive" || probeCasts(player, player.skills, measuredSkillId(kind)) > 0)) chosen.push(kind);
@@ -736,7 +988,7 @@ function runRaidTrace(rows: readonly SnapshotRow[], kindId: string): void {
 }
 
 const [mode, snapshotPath, outPath, kindsArg] = process.argv.slice(2);
-if (mode !== "drops" && !V2_CORE_LOOP_V2) {
+if (mode !== "drops" && mode !== "branch" && !V2_CORE_LOOP_V2) {
   console.error("운영 전투 방식으로 재려면 NEXT_PUBLIC_V2_CORE_LOOP_V2=true NEXT_PUBLIC_V2_ATB_SKILLS=true NEXT_PUBLIC_V2_SKILL_PROC_IN_PATTERN=true 가 필요합니다.");
   process.exitCode = 1;
 } else if (!mode || !snapshotPath || !outPath) {
@@ -745,6 +997,7 @@ if (mode !== "drops" && !V2_CORE_LOOP_V2) {
 } else {
   const rows = JSON.parse(readFileSync(snapshotPath, "utf8")) as SnapshotRow[];
   if (mode === "drops") runDrops(rows, outPath);
+  else if (mode === "branch") runBranch(rows, outPath);
   else if (mode === "trace") runTrace(rows, outPath);
   else if (mode === "raidtrace") runRaidTrace(rows, outPath);
   else if (mode === "combo") runCombo(rows, outPath, kindsArg ? kindsArg.split(",") : []);

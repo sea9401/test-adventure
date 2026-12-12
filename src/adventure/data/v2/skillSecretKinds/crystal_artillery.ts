@@ -17,7 +17,7 @@ export const CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS = [
     "마력탄이 MP가 많이 남아 있을수록 강해져 피해가 최대 n% 늘어납니다."),
   // 템페스트 버스트
   kind("janpung", "v2c_stormbringer_burst", "잔풍", "boost", CUSTOM,
-    [[10, 12], [14, 17], [20, 24], [28, 33]],
+    [[1, 2], [3, 5], [7, 9], [14, 16]],
     "템페스트 버스트가 기류를 소비할 때 n% 확률로 기류 하나를 남깁니다."),
   // 질풍술
   kind("jeongpung", "v2c_windmage_tempest", "정풍", "convert",
@@ -33,8 +33,9 @@ export const CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS = [
       frame: "trade",
       effects: [{ op: "remove", kind: "selfHaste" }, { op: "set", kind: "damage", field: "pierceDamagePct" }],
     },
-    [[8, 9], [10, 12], [14, 16], [19, 22]],
-    "에어 블레이드가 다음 행동을 앞당기지 않고 방어 무시 추가 피해 n%를 줍니다."),
+    [[0.1, 0.8], [1.6, 2.3], [3.5, 4.3], [6.6, 7.7]],
+    "에어 블레이드가 다음 행동을 앞당기지 않고 방어 무시 추가 피해 n%를 줍니다.",
+    { step: 0.1 }),
   kind("seonpung", "v2c_aeromancer_blade", "선풍", "boost",
     { frame: "conditional", modifiers: [{ channel: "critDmgPct", ownSkillOnly: true, when: WIND_FULL }] },
     [[8, 10], [12, 15], [18, 22], [26, 32]],
@@ -42,8 +43,9 @@ export const CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS = [
   // 기류 제어
   kind("nongnyu", "v2c_aeromancer_current", "농류", "convert",
     { frame: "stacks", passive: [{ op: "set", key: "windCurrentDamagePctPerStack" }] },
-    [[10, 11], [12, 13], [14, 16], [18, 21]],
-    "기류 제어의 기류가 2개까지만 쌓이고 기류당 피해 증가가 n%가 됩니다."),
+    [[0.1, 0.4], [0.7, 1.1], [1.6, 2], [3.1, 3.5]],
+    "기류 제어의 기류가 2개까지만 쌓이고 기류당 피해 증가가 n%가 됩니다.",
+    { step: 0.1 }),
   kind("seollyu", "v2c_aeromancer_current", "선류", "boost",
     { frame: "conditional", modifiers: [{ channel: "critPct", attack: "magicSkill", when: WIND_FULL }] },
     [[2, 3], [4, 5], [6, 7], [9, 11]],
@@ -57,7 +59,7 @@ export const CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS = [
     [[7, 7], [8, 8], [9, 10], [11, 13]],
     "바람의 정신이 MP를 회복하지 않고 기류당 보호막이 최대 MP의 n%가 됩니다."),
   kind("pungsik", "v2c_aeromancer_spirit", "풍식", "boost", { frame: "refund" },
-    [[0.5, 0.7], [0.9, 1.2], [1.5, 1.9], [2.4, 3]],
+    [[0.1, 0.1], [0.2, 0.2], [0.3, 0.4], [0.6, 0.7]],
     "바람의 정신이 기류를 소비할 때도 소비한 기류당 최대 MP의 n%를 회복합니다.",
     { step: 0.1 }),
   // 폭풍의 의지

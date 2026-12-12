@@ -20,7 +20,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
   // 천룡의 호흡
   kind("josik", "v2c_celestialdragon_breath", "조식", "boost",
     { frame: "widen", passive: [{ op: "add", key: "comboFinisherBonusPct" }] },
-    [[3, 4], [5, 6], [8, 10], [13, 16]],
+    [[1, 1], [3, 4], [6, 7], [11, 13]],
     "천룡의 호흡의 폭발 피해 증가가 n%p 늘어납니다."),
   // 무극보법
   kind("jungbo", "v2c_dragonfist_footwork", "중보", "convert",
@@ -33,15 +33,17 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
       frame: "trade",
       passive: [{ op: "drop", key: "enemyPhysicalDefReductionPct" }, { op: "add", key: "physicalSkillDamagePct" }],
     },
-    [[4, 5], [6, 7], [8, 9], [11, 13]],
-    "파진경이 적 방어를 낮추지 않고 물리 스킬 피해가 n% 늘어납니다."),
+    [[4.2, 4.6], [5, 5.4], [6, 6.4], [7.6, 8.2]],
+    "파진경이 적 방어를 낮추지 않고 물리 스킬 피해가 n% 늘어납니다.",
+    { step: 0.1 }),
   kind("jinpa", "v2c_sensei_formationbreak", "진파", "boost",
     {
       frame: "conditional",
       modifiers: [{ channel: "defIgnorePct", attack: "physical", when: { kind: "enemyHp", op: "gte", pct: 50 } }],
     },
-    [[2, 3], [4, 5], [6, 7], [9, 11]],
-    "파진경을 장착하면 체력이 절반 이상인 적에게 물리 공격이 방어를 n% 더 무시합니다."),
+    [[0.1, 0.3], [0.5, 0.8], [1.2, 1.5], [2.3, 2.7]],
+    "파진경을 장착하면 체력이 절반 이상인 적에게 물리 공격이 방어를 n% 더 무시합니다.",
+    { step: 0.1 }),
   // 강건 계열
   kind("naegyeong", "v2c_martial_fortitude", "내경", "convert",
     {
@@ -66,22 +68,25 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
   // 절대 조화
   kind("geugil", "v2c_absolute_harmony", "극일", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "boost" }] },
-    [[8, 9], [10, 12], [14, 16], [19, 22]],
-    "절대 조화가 민첩을 뺀 능력치 가운데 가장 많이 기른 하나를 n% 더 올리고 나머지 능력치 증가는 절반이 됩니다."),
+    [[0.9, 1.4], [1.9, 2.4], [3.2, 3.7], [5.3, 6]],
+    "절대 조화가 민첩을 뺀 능력치 가운데 가장 많이 기른 하나를 n% 더 올리고 나머지 능력치 증가는 절반이 됩니다.",
+    { step: 0.1 }),
   kind("jungyong", "v2c_absolute_harmony", "중용", "boost",
     {
       frame: "conditional",
       modifiers: [{ channel: "damagePct", when: { kind: "all", of: [HP_HALF_UP, { kind: "selfMp", op: "gte", pct: 50 }] } }],
     },
-    [[1, 2], [3, 4], [5, 6], [8, 10]],
-    "절대 조화를 장착하면 체력과 MP가 모두 절반 이상일 때 직접 피해가 n% 늘어납니다."),
+    [[0.1, 0.4], [0.7, 1.1], [1.7, 2], [3.2, 3.7]],
+    "절대 조화를 장착하면 체력과 MP가 모두 절반 이상일 때 직접 피해가 n% 늘어납니다.",
+    { step: 0.1 }),
   // 초월 조화
   kind("ilgeuk", "v2c_transcendent_harmony", "일극", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "only" }] },
-    [[22, 24], [26, 28], [30, 33], [37, 42]],
-    "초월 조화가 민첩을 뺀 능력치 가운데 가장 많이 기른 하나만 n% 올리고 나머지는 올리지 않습니다."),
+    [[10.4, 11.1], [11.8, 12.5], [13.5, 14.2], [16.4, 17.4]],
+    "초월 조화가 민첩을 뺀 능력치 가운데 가장 많이 기른 하나만 n% 올리고 나머지는 올리지 않습니다.",
+    { step: 0.1 }),
   kind("yukhap", "v2c_transcendent_harmony", "육합", "boost", CUSTOM,
-    [[2, 3], [4, 5], [6, 8], [10, 12]],
+    [[1, 1], [2, 4], [5, 7], [10, 11]],
     "초월 조화를 장착하면 여섯 능력치의 차이가 작을수록 스킬 피해가 최대 n% 늘어납니다."),
   // 불굴
   kind("tuhon", "v2c_returner_undying", "투혼", "convert",
@@ -103,6 +108,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
     "극한 적응이 최대 체력을 올리지 않고 상태 피해를 n% 줄입니다."),
   kind("naeseong", "v2c_extremesurvivor_adaptation", "내성", "boost",
     { frame: "flow", modifiers: [{ channel: "damageTakenReductionPct", when: { kind: "actions", op: "gte", count: 5 } }] },
-    [[1, 1], [2, 2], [3, 4], [6, 7]],
-    "극한 적응을 장착하면 내 행동이 5번 끝난 뒤부터 받는 피해가 n% 줄어듭니다."),
+    [[0.1, 0.5], [1, 1.5], [2.3, 2.8], [4.3, 5]],
+    "극한 적응을 장착하면 내 행동이 5번 끝난 뒤부터 받는 피해가 n% 줄어듭니다.",
+    { step: 0.1 }),
 ] as const;

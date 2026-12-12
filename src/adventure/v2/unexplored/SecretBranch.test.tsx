@@ -71,7 +71,7 @@ describe("탐색 숙련 막대", () => {
   it("다음 포인트까지의 숙련과 남은 탐색 포인트를 보인다", () => {
     render(<SecretMasteryBar progress={secretBranchProgress({ mastery: 7, branch: [node("search")] })} />);
     const bar = screen.getByRole("region", { name: "탐색 숙련" });
-    expect(bar.textContent).toContain("다음 포인트까지 2 / 6");
+    expect(bar.textContent).toContain("다음 포인트까지 2 / 8");
     expect(bar.textContent).toContain("남은 탐색 포인트 2 / 3");
     expect(within(bar).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
   });

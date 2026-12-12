@@ -182,11 +182,14 @@ describe("기막·정좌(명상)", () => {
     expect(pvp.stacks.playerShield).toBe(15_000);
   });
 
-  it("정좌 PvE·PvP: MP가 절반 이하일 때만 n%를 회복한다", () => {
-    expect(pveCast(withSecret("jeongjwa", 12, low), skills).after.playerMp).toBe(52_000);
-    expect(pveCast(withSecret("jeongjwa", 12, { mp: 60_000 }), skills).after.playerMp).toBe(66_000);
-    expect(pvpCast(withSecret("jeongjwa", 12), skills, pvpMp(40_000)).after.p1.mp).toBe(52_000);
-    expect(pvpCast(withSecret("jeongjwa", 12), skills, pvpMp(60_000)).after.p1.mp).toBe(66_000);
+  it("정좌 PvE·PvP: MP가 절반 이하일 때 n% 확률로 두 배를 회복한다", () => {
+    // 난수 0.5: 수치 60이면 발동, 40이면 실패.
+    expect(pveCast(withSecret("jeongjwa", 60, low), skills).after.playerMp).toBe(52_000);
+    expect(pveCast(withSecret("jeongjwa", 40, low), skills).after.playerMp).toBe(46_000);
+    expect(pveCast(withSecret("jeongjwa", 60, { mp: 60_000 }), skills).after.playerMp).toBe(66_000);
+    expect(pvpCast(withSecret("jeongjwa", 60), skills, pvpMp(40_000)).after.p1.mp).toBe(52_000);
+    expect(pvpCast(withSecret("jeongjwa", 40), skills, pvpMp(40_000)).after.p1.mp).toBe(46_000);
+    expect(pvpCast(withSecret("jeongjwa", 60), skills, pvpMp(60_000)).after.p1.mp).toBe(66_000);
   });
 });
 

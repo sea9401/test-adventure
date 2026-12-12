@@ -315,14 +315,14 @@ Task 19~24에서 더 달라진 점(커밋 a77fa4fb8, ecb696e98, 5a85cccbd, 77ee7
 - Produces:
   - `type SecretBranchNodeKind = "search" | "target" | "refine" | "salvage"`; `secretBranchNodeId(poolId, kind): string`(`secret-<poolId>-<kind>`); `SECRET_BRANCH_NODES`(48개, `{ id, poolId, kind, x, y }`, 탐색 노드 좌표는 지금 `enh-<pool>-secret` 자리)
   - 상수: `SECRET_TARGET_SHARE = 0.6`, `SECRET_REFINE_WEIGHT_MULT = 1.5`, `SECRET_SALVAGE_BONUS = 0.3`, `SECRET_START_POINTS = 2`, `SECRET_MASTERY_SCORE = { low: 1, mid: 3, high: 10, apex: 50 }`
-  - `secretPointsForMastery(mastery: number): number` — 처음 2 + 누적 숙련으로 얻은 포인트(k번째에 4 + k).
+  - `secretPointsForMastery(mastery: number): number` — 처음 2 + 누적 숙련으로 얻은 포인트(k번째에 4 + k, Task 25 측정에서 2 + 3k로 확정).
   - `secretMasteryProgress(mastery): { points: number; intoNext: number; needNext: number }`
   - `SkillSecretSave`에 `mastery: number`, `branch: string[]`, `targets: Partial<Record<UnexploredPoolId, string>>`, `discovered: string[]`
   - `allocateSecretBranch(save, nodeId): SkillSecretSave | { error: "unknown" | "no_points" | "needs_search" | "already" }`, `refundSecretBranch(save, nodeId): SkillSecretSave | { error: "unknown" | "not_allocated" | "has_children" }`, `setSecretTarget(save, poolId, targetId | null): SkillSecretSave | { error: "no_target_node" | "wrong_pool" }`
   - `secretBranchState(save): { searchPoolIds: UnexploredPoolId[]; targetOf(poolId): string | undefined; refined(poolId): boolean; salvage(poolId): boolean; pointsLeft: number }`
 
 - [x] **Step 1: 실패하는 시험.**
-  - 포인트: 숙련 0 → 2, 17 → 4, 18 → 5, 68 → 10, 243 → 20, 1265 → 48(설계 7.2의 표).
+  - 포인트: 숙련 0 → 2, 17 → 4, 18 → 5, 68 → 10, 243 → 20, 1265 → 48(설계 7.2의 표). Task 25 뒤: 23 → 4, 24 → 5, 124 → 10, 549 → 20, 3335 → 48.
   - 탐색 없이 표적·정련·회수를 찍으면 `"needs_search"`. 포인트가 없으면 `"no_points"`.
   - 탐색을 되돌리려면 나머지 칸을 먼저 되돌려야 한다(`"has_children"`).
   - Review Focus 5: 표적 지정을 되돌리면 `targetOf(poolId)`가 `undefined`다(저장의 `targets`에서도 지운다).
@@ -402,11 +402,11 @@ Task 19~24에서 더 달라진 점(커밋 a77fa4fb8, ecb696e98, 5a85cccbd, 77ee7
 - Create: `docs/superpowers/reports/2026-12-skill-secrets-complete-measure.md`
 - Modify: `skillSecretKinds/*.ts`(범위), `skillSecretBranch.ts`(상수), `skillSecretBalance.test.ts`
 
-- [ ] 설계 11절의 다섯 단계를 돌린다. 운영 스냅숏은 이름·이메일 없이 받는다(읽기 전용).
-- [ ] 종류마다 본전값·상한값 → 등급 범위(하급 0~10, 중급 20~30, 상급 45~55, 극의 85~100). 상한을 못 맞추는 종류는 규칙을 고치고 목록에 적는다.
-- [ ] 얻는 속도: 표적 60%·정련 1.5배·회수 30%·숙련 필요량을 설계 7.2·7.3의 목표에 맞춘다.
-- [ ] 확정표를 보고서에 쓰고 오너에게 보인다(오너 확인 ②). 상한을 회귀 시험으로 남긴다.
-- [ ] 커밋 `feat: 비결 완성판 수치 확정`.
+- [x] 설계 11절의 다섯 단계를 돌린다. 운영 스냅숏은 이름·이메일 없이 받는다(읽기 전용).
+- [x] 종류마다 본전값·상한값 → 등급 범위(하급 0~10, 중급 20~30, 상급 45~55, 극의 85~100). 상한을 못 맞추는 종류는 규칙을 고치고 목록에 적는다.
+- [x] 얻는 속도: 표적 60%·정련 1.5배·회수 30%·숙련 필요량을 설계 7.2·7.3의 목표에 맞춘다.
+- [x] 확정표를 보고서에 쓰고 오너에게 보인다(오너 확인 ②). 상한을 회귀 시험으로 남긴다.
+- [x] 커밋 `feat: 비결 완성판 수치 확정`.
 
 ### Task 26: 문서, main 반영, 전체 시험
 

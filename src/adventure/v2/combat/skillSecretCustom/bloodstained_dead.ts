@@ -1,6 +1,6 @@
 // 피에 물든 망자 무리의 전용 처리.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
-import { V2_SKILLS, type V2SkillDefinition, type V2SkillEffect } from "@/adventure/data/v2/v2Skills";
+import { V2_SKILLS, type V2SkillDefinition } from "@/adventure/data/v2/v2Skills";
 import { combatRandom } from "../combatRandom";
 import { skillSecretValue } from "../skillSecretEffects";
 import { secretBleedHunt } from "./precision_hunters";
@@ -67,24 +67,20 @@ export function bloodScentBonusPct(stacks: number | undefined, perStack: number 
     : Math.min(counted, HYEOLCHWI_STACKS) * rate;
 }
 
-/** 파상(상처 덧내기가 출혈을 덧내지 않는다)·열조(연속 할퀴기가 한 번만 할퀴고 출혈 n중첩). */
+/** 열조가 남기는 할퀴기 수. 한 번으로 줄이면 단일 타격 강화(일검필살)를 받아 수치와 무관하게 강해지므로 연타로 남긴다. */
+export const YEOLJO_CLAWS = 2;
+
+/** 파상(상처 덧내기가 출혈을 덧내지 않는다)·열조(연속 할퀴기가 두 번만 할퀸다. 출혈 1중첩 추가 확률은 venomSecretDots). */
 export function beastSecretDefinition(def: V2SkillDefinition, secrets: Secrets): V2SkillDefinition {
   if (def.id === "v2c_beastwarrior_reopen") {
     return skillSecretValue(secrets, "pasang") === undefined ? def : { ...def, bleedHunt: undefined };
   }
   const yeoljo = skillSecretValue(secrets, "yeoljo");
   if (yeoljo === undefined) return def;
-  let clawed = false;
+  let claws = 0;
   return {
     ...def,
-    effects: def.effects.flatMap((effect): V2SkillEffect[] => {
-      if (effect.kind === "damage") {
-        if (clawed) return [];
-        clawed = true;
-        return [effect];
-      }
-      return [effect.kind === "dot" && effect.tag === "bleed" ? { ...effect, stacks: yeoljo } : effect];
-    }),
+    effects: def.effects.filter((effect) => effect.kind !== "damage" || (claws += 1) <= YEOLJO_CLAWS),
   };
 }
 

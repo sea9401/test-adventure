@@ -10,10 +10,11 @@ import {
 } from "./skillSecretMastery";
 
 describe("탐색 숙련", () => {
-  it("처음 2포인트에서 시작하고 k번째 추가 포인트에 숙련 4 + k가 든다(설계 7.2의 표)", () => {
+  it("처음 2포인트에서 시작하고 k번째 추가 포인트에 숙련 2 + 3k가 든다(측정 확정표)", () => {
     expect(SECRET_START_POINTS).toBe(2);
     expect(
-      [0, 4, 5, 10, 11, 17, 18, 68, 243, 1264, 1265].map((mastery) => secretPointsForMastery(mastery)),
+      // 누적 2k + 1.5k(k + 1): 5포인트 24, 10포인트 124, 20포인트 549, 48포인트 3,335.
+      [0, 4, 5, 12, 13, 23, 24, 124, 549, 3334, 3335].map((mastery) => secretPointsForMastery(mastery)),
     ).toEqual([2, 2, 3, 3, 4, 4, 5, 10, 20, 47, 48]);
   });
 
@@ -25,7 +26,7 @@ describe("탐색 숙련", () => {
 
   it("다음 포인트까지의 진행도를 알려 준다", () => {
     expect(secretMasteryProgress(0)).toEqual({ points: 2, intoNext: 0, needNext: 5 });
-    expect(secretMasteryProgress(7)).toEqual({ points: 3, intoNext: 2, needNext: 6 });
+    expect(secretMasteryProgress(7)).toEqual({ points: 3, intoNext: 2, needNext: 8 });
     expect(secretMasteryProgress(-3)).toEqual({ points: 2, intoNext: 0, needNext: 5 });
     expect(secretMasteryProgress(Number.NaN)).toEqual({ points: 2, intoNext: 0, needNext: 5 });
   });

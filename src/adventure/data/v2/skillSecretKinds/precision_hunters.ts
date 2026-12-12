@@ -13,12 +13,13 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
   // 명궁의 안목
   kind("simyan", "v2c_marksman_insight", "심안", "convert",
     { frame: "split", passive: [{ op: "drop", key: "accuracyToAtkCoef" }] },
-    [[2, 2], [3, 3], [4, 5], [6, 7]],
-    "명궁의 안목이 적중도 초과분을 공격력 대신 스킬 치명타 피해로 바꿉니다(초과분 100마다 n%)."),
+    [[0.9, 0.9], [1, 1], [1.1, 1.1], [1.2, 1.2]],
+    "명궁의 안목이 적중도 초과분을 공격력 대신 스킬 치명타 피해로 바꿉니다(초과분 100마다 n%).",
+    { step: 0.1 }),
   // 성도 조준
   kind("yuseong", "v2c_heavenlybow_starpath", "유성", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "spdToAtkMaxPct" }, { op: "set", key: "skillCritDmgPct" }] },
-    [[38, 40], [42, 45], [48, 52], [56, 62]],
+    [[50, 50], [51, 52], [53, 54], [57, 58]],
     "성도 조준이 속도를 공격력으로 바꾸지 않고 스킬 치명타 피해 증가가 n%가 됩니다."),
   // 조준
   kind("jeongjo", "v2c_marksman_aim", "정조", "convert",
@@ -72,8 +73,9 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
     "연사가 맞으면 n% 확률로 네 번째 화살을 쏩니다."),
   // 추격 본능
   kind("chuheun", "v2c_tracker_instinct", "추흔", "convert", CUSTOM,
-    [[4, 5], [6, 7], [8, 10], [12, 14]],
-    "추격 본능이 다음 행동을 앞당기지 않고, 출혈 5중첩 이상인 적에게 직접 물리 스킬 피해가 n% 늘어납니다."),
+    [[3, 3.3], [3.7, 4], [4.5, 4.9], [5.9, 6.4]],
+    "추격 본능이 다음 행동을 앞당기지 않고, 출혈 5중첩 이상인 적에게 직접 물리 스킬 피해가 n% 늘어납니다.",
+    { step: 0.1 }),
   kind("pochak", "v2c_tracker_instinct", "포착", "boost",
     { frame: "conditional", modifiers: [{ channel: "accuracyPct", when: BLEED_HUNT }] },
     [[4, 5], [6, 8], [10, 12], [15, 18]],
@@ -85,6 +87,7 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
     "예기가 민첩 대신 행운으로 공격력을 보조합니다(행운의 n%)."),
   kind("yeonma", "v2c_rogue_finesse", "연마", "boost",
     { frame: "next", modifiers: [{ channel: "damagePct", attack: "skill", when: { kind: "flag", flag: "afterSkillCrit" } }] },
-    [[3, 4], [5, 7], [9, 11], [14, 17]],
-    "예기를 장착하면 스킬이 치명타였을 때 다음 공격 스킬의 피해가 n% 늘어납니다."),
+    [[0.1, 0.4], [0.8, 1.2], [1.7, 2.1], [3.3, 3.8]],
+    "예기를 장착하면 스킬이 치명타였을 때 다음 공격 스킬의 피해가 n% 늘어납니다.",
+    { step: 0.1 }),
 ] as const;

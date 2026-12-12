@@ -1,6 +1,7 @@
 // 마력 결계 무리의 전용 처리. 엔진은 skillSecretHooks.ts를 거쳐 부른다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { MAGIC_VULN_STACK_CAP } from "@/adventure/data/v2/v2CombatConstants";
+import { combatRandom } from "../combatRandom";
 import type { PlayerCombat } from "../engineState";
 import { skillSecretValue } from "../skillSecretEffects";
 
@@ -48,11 +49,15 @@ export function manaBarrierSecretStats(player: PlayerCombat): PlayerCombat {
   return next;
 }
 
-/** 정좌: MP가 절반 이하일 때 명상의 회복 비율을 n%로. */
+/**
+ * 정좌: MP가 절반 이하일 때 n% 확률로 명상의 회복 비율이 두 배가 된다. 확률은 여기서 굴린다(시전 정산에서 한 번만 부른다).
+ * 회복 비율 자체를 올리면 "명상 한 번으로 다음 스킬 값을 채우는" 빌드가 가장 낮은 값에서도 계단처럼 강해져서 확률로 둔다.
+ */
 export function meditateRestorePct(basePct: number, skillId: string, secrets: Secrets, mp: number, maxMp: number): number {
   if (skillId !== "v2c_mage_meditate") return basePct;
   const jeongjwa = skillSecretValue(secrets, "jeongjwa");
-  return jeongjwa !== undefined && mp <= maxMp * JEONGJWA_MP_RATIO ? jeongjwa : basePct;
+  if (jeongjwa === undefined || mp > maxMp * JEONGJWA_MP_RATIO) return basePct;
+  return combatRandom() * 100 < jeongjwa ? basePct * 2 : basePct;
 }
 
 /** 귀류: 스킬이 치명타였으면 소비한 MP의 n%를 더한 MP(최대 MP까지). */

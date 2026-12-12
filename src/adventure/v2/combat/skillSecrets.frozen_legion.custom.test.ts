@@ -115,9 +115,10 @@ describe("원초 증폭(초변·초극)", () => {
   const stats = (worn: ReturnType<typeof secrets>, critChancePct: number, equipmentMagicSkillCritDmgPct: number) =>
     withSkillSecretPassives({ ...base, critChancePct, equipmentMagicSkillCritDmgPct, skillSecrets: worn }).equipmentMagicSkillCritDmgPct;
 
-  it("초변: 치명타 확률 1%마다 마법 스킬 치명타 피해 n%, 상한 75%", () => {
-    expect(stats(secrets(["chobyeon", 1.5]), 30, 60)).toBeCloseTo(45, 9);
-    expect(stats(secrets(["chobyeon", 1.5]), 80, 10)).toBe(75);
+  it("초변: 치명타 확률 1%마다 마법 스킬 치명타 피해 0.5%, 상한 n%", () => {
+    expect(stats(secrets(["chobyeon", 66]), 100, 60)).toBe(50);
+    expect(stats(secrets(["chobyeon", 66]), 170, 10)).toBe(66);
+    expect(stats(secrets(["chobyeon", 58]), 170, 70)).toBe(58);
   });
 
   it("초극: 변환 상한이 n%p 늘어난다", () => {

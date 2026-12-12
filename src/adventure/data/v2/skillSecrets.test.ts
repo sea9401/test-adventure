@@ -74,9 +74,11 @@ describe("비결 종류표", () => {
         }
       }
     }
-    expect(
-      SKILL_SECRET_KINDS.filter((kind) => kind.step === 0.1).map((kind) => kind.id),
-    ).toEqual(["hyeolhyang", "pungsik", "hyeolchwi", "chobyeon"]);
+    // 단위는 1 또는 0.1뿐이다. 측정에서 범위가 좁게 잡힌 종류는 0.1 단위를 쓴다(확정표: skillSecretBalanceComplete.test.ts).
+    expect(new Set(SKILL_SECRET_KINDS.map((kind) => kind.step))).toEqual(new Set([1, 0.1]));
+    expect(SKILL_SECRET_KINDS.filter((kind) => kind.step === 0.1).map((kind) => kind.id)).toEqual(
+      expect.arrayContaining(["hyeolhyang", "pungsik", "hyeolchwi"]),
+    );
   });
 
   it("효과 문구에 수치가 들어간다", () => {

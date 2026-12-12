@@ -34,16 +34,20 @@ export function formulaBonus(kind: "pierce" | "damage" | "haste", base: number, 
   return kind === "haste" ? 0 : Math.round((base * yaksik) / FORMULA_DAMAGE_PCT);
 }
 
+/** 초변: 치명타 확률 1%마다 바뀌는 마법 스킬 치명타 피해(%). */
+export const CHOBYEON_PCT_PER_CRIT = 0.5;
+
 /**
  * 원초 증폭. 전투 시작 전에 한 번 적용한다.
- *   초변: 장비의 치명타 피해 대신 내 치명타 확률 1%마다 마법 스킬 치명타 피해 n%(변환 상한까지).
+ *   초변: 장비의 치명타 피해 대신 내 치명타 확률 1%마다 마법 스킬 치명타 피해 0.5%, 상한 n%.
+ *     (수치를 변환율로 두면 치명타 확률이 높은 빌드가 가장 낮은 값에서도 상한에 닿아 등급이 뜻을 잃는다. 측정 보고서 참고)
  *   초극: 변환 상한이 n%p 늘어난다. 변환 곡선이 상한에 비례하므로 변환값도 같은 비율로 늘어난다.
  */
 export function amplifySecretStats(player: PlayerCombat): PlayerCombat {
   const cap = EQUIPMENT_MAGIC_SKILL_CRIT_MAX_MULT * 100;
   const chobyeon = skillSecretValue(player.skillSecrets, "chobyeon");
   if (chobyeon !== undefined) {
-    return { ...player, equipmentMagicSkillCritDmgPct: Math.min(cap, Math.max(0, player.critChancePct ?? 0) * chobyeon) };
+    return { ...player, equipmentMagicSkillCritDmgPct: Math.min(chobyeon, Math.max(0, player.critChancePct ?? 0) * CHOBYEON_PCT_PER_CRIT) };
   }
   const chogeuk = skillSecretValue(player.skillSecrets, "chogeuk");
   const converted = player.equipmentMagicSkillCritDmgPct ?? 0;

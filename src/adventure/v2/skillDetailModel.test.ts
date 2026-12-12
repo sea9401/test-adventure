@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { SKILL_SECRET_TARGETS } from "@/adventure/data/v2/skillSecretTargets";
+import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { buildSkillDetailModel } from "./skillDetailModel";
 
 describe("buildSkillDetailModel", () => {
@@ -111,5 +113,23 @@ describe("buildSkillDetailModel", () => {
       "1차 견습 병사",
     );
     expect(buildSkillDetailModel("v2_skill_strike")?.badges[0]).toBe("공용");
+  });
+});
+
+describe("스킬 상세의 비결", () => {
+  it("비결 대상 스킬이면 전환형과 강화형 두 줄과 나오는 무리를 보인다", () => {
+    const section = buildSkillDetailModel("v2c_rogue_poison" as never)!.sections.find((entry) => entry.id === "secrets")!;
+    expect(section.title).toBe("이 스킬의 비결");
+    expect(section.items).toEqual([
+      "전환형 · 농침 비결: 독침이 중독을 1중첩만 걸고 중첩당 피해가 125~185%가 됩니다.",
+      "강화형 · 삼침 비결: 독침이 맞으면 25~100% 확률로 중독을 1중첩 더 겁니다.",
+      "미개척지 맹독 군락에서 나옵니다.",
+    ]);
+  });
+
+  it("대상이 아닌 스킬에는 없다", () => {
+    const targetSkillIds = new Set(SKILL_SECRET_TARGETS.flatMap((target) => target.skillIds as readonly string[]));
+    const plain = Object.keys(V2_SKILLS).find((skillId) => !targetSkillIds.has(skillId))!;
+    expect(buildSkillDetailModel(plain as never)!.sections.some((entry) => entry.id === "secrets")).toBe(false);
   });
 });

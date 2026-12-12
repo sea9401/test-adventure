@@ -44,7 +44,7 @@ describe("비결 가지 노드", () => {
   it("탐색 노드는 12-10의 비결 탐색 노드 자리에 있다", () => {
     // 첫 무리는 지도 한가운데 위쪽(각도 -90°, 반지름 745)이다.
     const first = SECRET_BRANCH_NODES[0];
-    expect(first).toMatchObject({ id: id(IRON, "search"), x: 900, y: 155 });
+    expect(first).toMatchObject({ id: id(IRON, "search"), x: 900, y: 204 });
   });
 
   it("탐사망 노드와도, 가지 노드끼리도 겹치지 않는다", () => {
@@ -57,6 +57,24 @@ describe("비결 가지 노드", () => {
         if (other === branch) continue;
         const gap = Math.hypot(branch.x - other.x, branch.y - other.y) - branch.r - other.r;
         expect(gap, `${branch.id} ~ ${other.id}`).toBeGreaterThanOrEqual(10);
+      }
+    }
+  });
+
+  it("탐사망 노드의 이름표를 가리지 않는다", () => {
+    // 이름표는 작은 노드와 강화 노드를 뺀 노드 아래에 19px 글씨로 적힌다(V2UnexploredTreeView).
+    const width = (name: string) => [...name].reduce((sum, ch) => sum + (ch === " " ? 6 : /[\u0000-\u007f·]/.test(ch) ? 11 : 19), 0);
+    const labels = UNEXPLORED_NODES.filter((node) => node.kind !== "small" && node.kind !== "enhancer").map((node) => {
+      const radius = unexploredNodeRadius(node);
+      const half = width(node.name) / 2;
+      return { id: node.id, left: node.x - half, right: node.x + half, top: node.y + radius + 7, bottom: node.y + radius + 30 };
+    });
+    for (const branch of SECRET_BRANCH_NODES) {
+      for (const label of labels) {
+        const dx = Math.max(label.left - branch.x, 0, branch.x - label.right);
+        const dy = Math.max(label.top - branch.y, 0, branch.y - label.bottom);
+        const gap = Math.hypot(dx, dy) - SECRET_BRANCH_NODE_RADIUS[branch.kind];
+        expect(gap, `${branch.id} ~ ${label.id} 이름표`).toBeGreaterThanOrEqual(3);
       }
     }
   });

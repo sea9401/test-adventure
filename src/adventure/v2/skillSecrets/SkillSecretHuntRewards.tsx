@@ -2,6 +2,7 @@
 
 import { GameIcon } from "@/adventure/v2/GameIcon";
 import { RewardNotice } from "@/adventure/v2/RewardNotice";
+import { SECRET_MASTERY_SCORE } from "@/adventure/data/v2/skillSecretMastery";
 import { skillSecretDisplayName, type SkillSecretGrade } from "@/adventure/data/v2/skillSecrets";
 
 export type SkillSecretHuntDrop = { kindId: string; grade: SkillSecretGrade; value: number };
@@ -12,6 +13,7 @@ export type SkillSecretHuntDrop = { kindId: string; grade: SkillSecretGrade; val
  */
 export function SkillSecretHuntRewards({ drops }: { drops: readonly SkillSecretHuntDrop[] }) {
   if (drops.length === 0) return null;
+  const mastery = drops.reduce((sum, drop) => sum + SECRET_MASTERY_SCORE[drop.grade], 0);
   const apex = drops.filter((drop) => drop.grade === "apex");
   const others = drops.filter((drop) => drop.grade !== "apex");
   return (
@@ -27,9 +29,10 @@ export function SkillSecretHuntRewards({ drops }: { drops: readonly SkillSecretH
       ))}
       {others.length > 0 && (
         <RewardNotice className="mb-2">
-          비결 획득 · {others.map((drop) => skillSecretDisplayName(drop.kindId, drop.grade)).join(", ")}
+          비결 획득 · {others.map((drop) => skillSecretDisplayName(drop.kindId, drop.grade)).join(", ")} · 탐색 숙련 +{mastery}
         </RewardNotice>
       )}
+      {others.length === 0 && <RewardNotice className="mb-2">탐색 숙련 +{mastery}</RewardNotice>}
     </>
   );
 }

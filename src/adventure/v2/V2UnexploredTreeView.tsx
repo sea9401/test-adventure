@@ -63,7 +63,14 @@ import {
 import { unexploredNodeRadius } from "./unexploredTreeGeometry";
 import { UnexploredTreeViewport } from "./UnexploredTreeViewport";
 import { useGameResourceState } from "./GameResourceContext";
+import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 import { ItemSearchInput } from "./ItemSearchInput";
+import type { SkillSecretsView } from "./skillSecrets/skillSecretViewModel";
+import { SecretBranchDetail } from "./unexplored/SecretBranchDetail";
+import { SecretBranchLayer } from "./unexplored/SecretBranchLayer";
+import { SecretMasteryBar } from "./unexplored/SecretMasteryBar";
+import { buildSecretBranchModel, secretBranchMatchesSearch } from "./unexplored/secretBranchModel";
+import { useSecretBranch } from "./unexplored/useSecretBranch";
 
 const CRAFTING_LOCKED_TEXT =
   "우두머리의 흔적 노드를 활성화하면 제작할 수 있습니다.";
@@ -162,10 +169,13 @@ function formatRiskMultiplier(value: number): string {
 
 export function V2UnexploredTreeView({
   initialSnapshot = null,
+  initialSecretView = null,
   onBack,
   onOpenCoopBosses,
 }: {
   initialSnapshot?: UnexploredClientSnapshot | null;
+  /** 미리 읽은 비결 저장(시험·미리보기). 스냅샷을 직접 읽을 때는 비결 가지도 함께 읽는다. */
+  initialSecretView?: SkillSecretsView | null;
   onBack: () => void;
   onOpenCoopBosses?: () => void;
 }) {
@@ -180,6 +190,13 @@ export function V2UnexploredTreeView({
   const mutationPending = useRef(false);
   const [activeTab, setActiveTab] = useState<UnexploredTab>("tree");
   const [nodeSearch, setNodeSearch] = useState("");
+  // 비결 가지는 비결 저장에 있어 탐사망 스냅샷과 따로 읽고, 고른 칸도 따로 둔다.
+  const secretBranch = useSecretBranch({ initial: initialSecretView, fetchOnMount: initialSnapshot === null });
+  const [secretNodeId, setSecretNodeId] = useState<string | null>(null);
+  const secretModel = useMemo(
+    () => (secretBranch.view ? buildSecretBranchModel(secretBranch.view.save) : null),
+    [secretBranch.view],
+  );
   const [bossBusy, setBossBusy] = useState<UnexploredBossId | null>(null);
   const [pickedRisk, setPickedRisk] = useState<Partial<Record<UnexploredBossId, number>>>({});
   const [equipmentCraftBusy, setEquipmentCraftBusy] =
@@ -502,6 +519,9 @@ export function V2UnexploredTreeView({
       .filter((node) => unexploredNodeMatchesSearch(node, nodeSearch))
       .map((node) => node.id),
   );
+  const secretMatchCount = secretModel
+    ? secretModel.nodes.filter((node) => secretBranchMatchesSearch(node, nodeSearch)).length
+    : 0;
   const completedAchievementIds = new Set(snapshot.achievementIds);
   const spendableGold = snapshot.gold + snapshot.bankedGold;
   const refundGoldCost = snapshot.refundGoldCost * (model.plan?.nodeIds.length ?? 0);
@@ -720,10 +740,14 @@ export function V2UnexploredTreeView({
                 role="status"
                 className="px-1 text-xs font-medium text-zinc-600 dark:text-zinc-300"
               >
-                {searchMatchIds.size > 0
-                  ? `검색 결과 ${searchMatchIds.size}개`
+                {searchMatchIds.size + secretMatchCount > 0
+                  ? `검색 결과 ${searchMatchIds.size + secretMatchCount}개`
                   : "일치하는 노드가 없습니다."}
               </p>
+            )}
+            {secretModel && <SecretMasteryBar progress={secretModel.progress} />}
+            {secretBranch.loadError && (
+              <LoadErrorBanner message={secretBranch.loadError} onRetry={secretBranch.reload} />
             )}
           </div>
           <UnexploredTreeViewport ariaLabel={`미개척지 ${UNEXPLORED_NODES.length}노드 탐사망`}>
@@ -749,7 +773,7 @@ export function V2UnexploredTreeView({
                 );
               })}
               {model.nodes.map((node) => {
-                const isSelected = node.id === selectedNodeId;
+                const isSelected = node.id === selectedNodeId && secretNodeId === null;
                 const colors = nodeColors(node, isSelected);
                 const radius = unexploredNodeRadius(node);
                 const capped = isDifficultyCapped(node);
@@ -775,10 +799,11 @@ export function V2UnexploredTreeView({
                     }${capped ? ` · ${model.difficultyCap}단 초과로 보상 덜 반영` : ""}${
                       searchMatch ? " · 검색 일치" : ""
                     }`}
-                    onClick={() => setSelectedNodeId(node.id)}
+                    onClick={() => { setSelectedNodeId(node.id); setSecretNodeId(null); }}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         setSelectedNodeId(node.id);
+                        setSecretNodeId(null);
                       }
                     }}
                     className="cursor-pointer outline-none"
@@ -827,11 +852,15 @@ export function V2UnexploredTreeView({
                   </g>
                 );
               })}
+              {secretModel && (
+                <SecretBranchLayer model={secretModel} selectedId={secretNodeId} onSelect={setSecretNodeId} search={nodeSearch} />
+              )}
           </UnexploredTreeViewport>
         </section>
 
         <aside className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
-          <section className={`${SURFACE_CARD} p-4`}>
+          {secretNodeId && <SecretBranchDetail controller={secretBranch} nodeId={secretNodeId} />}
+          <section hidden={secretNodeId !== null} className={`${SURFACE_CARD} p-4`}>
             <div className="mb-3 flex items-center gap-2">
               <MapTrifold size={22} className="text-violet-500" />
               <div>

@@ -13,6 +13,7 @@ import {
   activeSkillSecretTargetSkill,
   skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
+import type { SecretBranchProgress } from "@/adventure/data/v2/skillSecretBranch";
 import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import type { SkillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
 import { SKILL_SECRET_TARGETS, skillSecretTargetsForPool } from "@/adventure/data/v2/skillSecretTargets";
@@ -22,6 +23,8 @@ import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
 /** GET/POST /api/v2/skill-secrets 응답 중 화면이 쓰는 부분. */
 export type SkillSecretsView = {
   save: SkillSecretSave;
+  /** 탐색 포인트와 숙련 진행도, 가지 한 칸을 되돌리는 골드. */
+  branch: SecretBranchProgress & { refundGoldCost: number };
   slotStatus: SkillSecretSlotStatus[];
   equippedSkillIds: V2SkillId[];
   wallet: { gold: number; bankedGold: number };
@@ -266,6 +269,14 @@ export const SKILL_SECRET_ERRORS: Record<string, string> = {
   same_target: "같은 스킬의 비결은 한 칸에만 낄 수 있습니다.",
   gold: "골드가 모자랍니다. 소지금과 은행을 합쳐 냅니다.",
   material: "특화 재료가 모자랍니다.",
+  unknown: "가지 칸을 찾지 못했습니다. 화면을 다시 불러와 주세요.",
+  no_points: "탐색 포인트가 없습니다.",
+  needs_search: "비결 탐색을 먼저 찍어야 합니다.",
+  already: "이미 찍은 칸입니다.",
+  not_allocated: "찍지 않은 칸입니다.",
+  has_children: "이 무리의 나머지 칸을 먼저 되돌려야 합니다.",
+  no_target_node: "표적 지정을 먼저 찍어야 합니다.",
+  wrong_pool: "이 무리에서 비결이 나오는 스킬만 표적으로 고를 수 있습니다.",
   unauthorized: "로그인 상태를 확인해 주세요.",
   rate_limited: "요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",
 };

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { emptySkillSecretSave, type SkillSecretItem, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import { secretBranchProgress } from "@/adventure/data/v2/skillSecretBranch";
 import { skillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SkillSecretsView } from "./skillSecrets/skillSecretViewModel";
 import { V2SkillSecretsView } from "./V2SkillSecretsView";
@@ -19,6 +20,7 @@ function viewOf(parts: Pick<SkillSecretSave, "items" | "fragments" | "slots">, e
   const save = { ...emptySkillSecretSave(), ...parts };
   return {
     save,
+    branch: { ...secretBranchProgress(save), refundGoldCost: 500_000 },
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds),
     equippedSkillIds: equippedSkillIds as never,
     wallet: { gold: 50_000_000, bankedGold: 0 },

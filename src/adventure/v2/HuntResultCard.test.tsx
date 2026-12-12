@@ -430,6 +430,8 @@ describe("사냥 결과의 비결 줄", () => {
     );
     expect(html).toContain("극의 「독류 비결」 획득!");
     expect(html).toContain("비결 획득 · 사연 비결(하급)");
+    // 극의 50 + 하급 1.
+    expect(html).toContain("탐색 숙련 +51");
   });
 
   it("여러 번 사냥 요약에도 판마다 얻은 비결을 모두 보여 준다", () => {

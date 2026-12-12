@@ -37,14 +37,15 @@ export function secretBranchNodeId(poolId: UnexploredPoolId, kind: SecretBranchN
 // 탐사망 지도의 좌표계(unexploredTree.ts와 같다): 가운데 (900, 900), 무리는 위쪽부터 30°씩 돈다.
 const CENTER = { x: 900, y: 900 };
 /**
- * 무리 강화 묶음(빈도·재료·전리품·집중 네 노드) 안쪽의 빈 자리에 둔다. 탐색은 12-10의 비결 탐색
- * 자리이고, 나머지 셋은 그 아래로 갈라진다. 바깥쪽은 중간 노드로 가는 간선이 지나가 쓰지 않는다.
+ * 무리 강화 묶음(빈도·재료·전리품·집중 네 노드) 사이에서 안쪽으로 뻗는 빈 자리에 둔다. 탐색이
+ * 가장 바깥이고 나머지 셋은 그 아래로 갈라진다. 더 바깥쪽은 중간 노드로 가는 간선과 중간 노드의
+ * 이름표(노드 아래에 적힌다)가 있어 쓰지 않는다.
  */
 const PLACEMENT: Record<SecretBranchNodeKind, { radius: number; turn: number }> = {
-  search: { radius: 745, turn: 0 },
-  target: { radius: 717, turn: -3.6 },
-  refine: { radius: 717, turn: 3.6 },
-  salvage: { radius: 690, turn: 0 },
+  search: { radius: 696, turn: 0 },
+  target: { radius: 660, turn: -3.6 },
+  refine: { radius: 660, turn: 3.6 },
+  salvage: { radius: 644, turn: 0 },
 };
 /** 지도에 그리는 반지름. 탐색은 강화 노드, 나머지는 작은 노드 크기다. */
 export const SECRET_BRANCH_NODE_RADIUS: Record<SecretBranchNodeKind, number> = {

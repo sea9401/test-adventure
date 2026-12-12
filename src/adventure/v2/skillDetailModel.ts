@@ -12,6 +12,9 @@ import {
   V2_ELEMENT_LABEL,
   type V2Element,
 } from "@/adventure/data/v2/elements";
+import { skillSecretTargetOfSkill } from "@/adventure/data/v2/skillSecretTargets";
+import { UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
+import { secretCatalog, type SecretCatalog } from "./skillSecrets/skillSecretViewModel";
 import {
   classifySkillForLibrary,
   SKILL_DAMAGE_TYPE_LABELS,
@@ -25,7 +28,8 @@ export type SkillDetailSectionId =
   | "mechanics"
   | "synergies"
   | "limitations"
-  | "pvp";
+  | "pvp"
+  | "secrets";
 
 export type SkillDetailSection = {
   id: SkillDetailSectionId;
@@ -49,7 +53,24 @@ const SECTION_TITLES: Record<SkillDetailSectionId, string> = {
   synergies: "연계",
   limitations: "제약",
   pvp: "PvP 차이",
+  secrets: "이 스킬의 비결",
 };
+
+let secretKindCatalog: SecretCatalog | undefined;
+
+/** 비결 대상 스킬이면 전환형·강화형 두 줄과 나오는 무리. 대상이 아니면 없다. */
+function skillSecretLines(skillId: V2SkillId): string[] | undefined {
+  const target = skillSecretTargetOfSkill(skillId);
+  if (!target) return undefined;
+  secretKindCatalog ??= secretCatalog([]);
+  const pool = secretKindCatalog.pools.find((entry) => entry.poolId === target.poolId);
+  const kinds = pool?.targets.find((entry) => entry.targetId === target.id)?.kinds ?? [];
+  if (kinds.length === 0) return undefined;
+  return [
+    ...kinds.map((kind) => `${kind.typeLabel} · ${kind.name}: ${kind.text}`),
+    `미개척지 ${UNEXPLORED_POOL_BY_ID[target.poolId].name}에서 나옵니다.`,
+  ];
+}
 
 const CATEGORY_LABELS: Record<V2SkillDefinition["category"], string> = {
   attack: "공격",
@@ -183,6 +204,7 @@ export function buildSkillDetailModel(skillId: string): SkillDetailModel | null 
     section("synergies", skill.detail?.synergies),
     section("limitations", skill.detail?.limitations),
     section("pvp", skill.detail?.pvp),
+    section("secrets", skillSecretLines(skill.id)),
   ].filter((value): value is SkillDetailSection => value !== null);
 
   return {

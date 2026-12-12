@@ -1607,7 +1607,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ironWallReflectCharges:
       result.ironWallReflectToApply?.charges ??
       side.stacks.ironWallReflectCharges,
-    ...skillSecretRuntimeAfterCast(side.stacks.skillSecretRuntime, result.skillSecretRuntime, side.player.skillSecrets, result.enemyDamage > 0, skillCritFired, { frozeAtEnemyAction: frostChill.triggered ? opp.turn.completedPlayerTurns : undefined, shieldAfter: side.stacks.playerShield + shieldGain + healShieldAmount, cast: castDefinition }),
+    ...skillSecretRuntimeAfterCast(side.stacks.skillSecretRuntime, result.skillSecretRuntime, side.player.skillSecrets, result.enemyDamage > 0, skillCritFired, { frozeAtEnemyAction: frostChill.triggered ? opp.turn.completedPlayerTurns : undefined, shieldAfter: side.stacks.playerShield + shieldGain + healShieldAmount, cast: castDefinition, actions: side.turn.completedPlayerTurns }),
     ...((side.stacks.lawInscriptions != null ||
       side.player.lawInscription ||
       result.lawInscriptionsToConsume != null)

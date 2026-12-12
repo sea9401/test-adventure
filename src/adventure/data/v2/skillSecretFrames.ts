@@ -67,13 +67,15 @@ export type SecretPassiveOp =
  *   scale      그 종류 효과의 field를 pct%로 한다(pct가 없으면 n%)
  *   damagePct  직접 피해 효과의 최종 피해를 n%로 한다
  *   add        effect를 뒤에 더한다. field가 있으면 그 값을 n으로 채운다
+ *   const      그 종류 효과의 field를 정해진 값으로 한다
  */
 export type SecretEffectOp =
   | { op: "remove"; kind: V2SkillEffect["kind"] }
   | { op: "set"; kind: V2SkillEffect["kind"]; field: string }
   | { op: "scale"; kind: V2SkillEffect["kind"]; field: string; pct?: number }
   | { op: "damagePct" }
-  | { op: "add"; effect: V2SkillEffect; field?: string };
+  | { op: "add"; effect: V2SkillEffect; field?: string }
+  | { op: "const"; kind: V2SkillEffect["kind"]; field: string; value: number };
 
 /** 수정자가 닿는 판정. 값은 모두 % 또는 %p다. */
 export type SecretChannel =
@@ -117,6 +119,14 @@ export type SecretCondition =
   | { kind: "selfShield" }
   /** 마나 실드 내구도가 남아 있다. */
   | { kind: "selfBarrier" }
+  /** 성역 선포가 이어지고 있다. */
+  | { kind: "sanctuary" }
+  /** 성력이 min 이상이다. */
+  | { kind: "holyPower"; min: number }
+  /** 적에게 지속 피해 취약이 걸려 있다. */
+  | { kind: "enemyDotVuln" }
+  /** 표시한 일(heal = 회복 스킬 사용)이 있은 뒤 within행동이 지나지 않았다. */
+  | { kind: "since"; mark: "heal"; within: number }
   | { kind: "enemyStatus"; tag: SecretStatusTag; min: number }
   | { kind: "crit" }
   | { kind: "notCrit" }

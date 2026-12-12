@@ -31,6 +31,13 @@ export type SecretContext = {
   flags?: readonly SecretFlag[];
   /** 마나 실드 내구도가 남아 있는지. */
   selfBarrier?: boolean;
+  /** 성역 선포의 남은 행동 수와 성력. */
+  sanctuaryTurns?: number;
+  holyPower?: number;
+  /** 적에게 지속 피해 취약이 걸려 있는지. */
+  enemyDotVuln?: boolean;
+  /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수. */
+  healAction?: number;
   /** 사망 극복 상태. 일어났고 다음 공격 강화도 쓴 뒤에는 undefined다. */
   deathDefy?: "unused" | "ready";
 };
@@ -77,6 +84,16 @@ function conditionHolds(when: SecretCondition | undefined, ctx: SecretContext): 
       return ctx.flags?.includes(when.flag) === true;
     case "selfBarrier":
       return ctx.selfBarrier === true;
+    case "sanctuary":
+      return (ctx.sanctuaryTurns ?? 0) > 0;
+    case "holyPower":
+      return (ctx.holyPower ?? 0) >= when.min;
+    case "enemyDotVuln":
+      return ctx.enemyDotVuln === true;
+    case "since": {
+      const elapsed = ctx.healAction === undefined ? -1 : ctx.actionsElapsed - ctx.healAction;
+      return elapsed >= 0 && elapsed <= when.within;
+    }
     case "deathDefy":
       return ctx.deathDefy === when.state;
     case "all":
@@ -198,4 +215,15 @@ export function secretFlagsAfterCast(
   if (cast.def.effects.some((effect) => effect.kind === "heal")) add("afterHeal");
   if (ownSkillUsed) add("afterOwnSkill");
   return sameFlags(flags, next) ? flags : next;
+}
+
+function watchesHeal(when: SecretCondition | undefined): boolean {
+  if (!when) return false;
+  return when.kind === "since" ? when.mark === "heal" : when.kind === "all" && when.of.some(watchesHeal);
+}
+
+/** 낀 비결 가운데 "회복 스킬을 쓴 뒤" 조건을 쓰는 것이 있는지. */
+export function secretsWatchHeal(secrets: readonly SkillSecretCombatEffect[] | undefined): boolean {
+  return (secrets ?? []).some((effect) =>
+    (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => watchesHeal(mod.when)));
 }

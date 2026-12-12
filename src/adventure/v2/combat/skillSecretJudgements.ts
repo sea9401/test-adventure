@@ -5,7 +5,7 @@ import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/d
 import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
-import { secretFlagsAfterCast } from "./skillSecretModifiers";
+import { secretFlagsAfterCast, secretsWatchHeal } from "./skillSecretModifiers";
 
 /** 연뢰: 낙뢰 피해(한 번 시전 피해 대비 %). */
 export const YEONROE_BOLT_PCT = 30;
@@ -64,6 +64,8 @@ export function skillSecretRuntimeAfterCast(
     shieldAfter?: number;
     /** 이번에 쓴 스킬 정의. 틀 종류의 "다음 행동" 표시를 쓰고 남긴다. */
     cast?: V2SkillDefinition;
+    /** 이번 시전 시점의 내 행동 수. 회복 스킬을 쓴 때를 적는다. */
+    actions?: number;
   } = {},
 ): { skillSecretRuntime?: SkillSecretRuntime } {
   let runtime = castRuntime ?? before;
@@ -82,6 +84,9 @@ export function skillSecretRuntimeAfterCast(
   if (extra.cast) {
     const flags = secretFlagsAfterCast(runtime?.flags, effects, { def: extra.cast, damaged, critical });
     if (flags !== runtime?.flags) runtime = { ...runtime, flags };
+    if (extra.actions !== undefined && secretsWatchHeal(effects) && extra.cast.effects.some((effect) => effect.kind === "heal")) {
+      runtime = { ...runtime, healAction: extra.actions };
+    }
   }
   return runtime === before ? {} : { skillSecretRuntime: runtime };
 }

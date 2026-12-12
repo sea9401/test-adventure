@@ -13,11 +13,15 @@ export function castHolyPower(value: Partial<HolyPowerState> | undefined, action
   return action === "sanctuary" ? { ...state, sanctuaryTurns: 4 } : { ...state, power: 0 };
 }
 
-export function tickHolyPower(value: Partial<HolyPowerState>) {
+/** secretGain(비결 성축)이 있으면 회복 없이 그만큼의 성력을 얻는다. */
+export function tickHolyPower(value: Partial<HolyPowerState>, secretGain?: number) {
   const state = normalizeHolyPower(value);
-  if (state.sanctuaryTurns === 0) return { state, healPct: 0, gained: 0 };
-  const power = Math.min(100, state.power + 10);
-  return { state: { power, sanctuaryTurns: state.sanctuaryTurns - 1 }, healPct: 4, gained: power - state.power };
+  if (state.sanctuaryTurns === 0) return { state, healPct: 0, gained: 0, active: false };
+  const power = Math.min(100, state.power + Math.max(0, Math.floor(secretGain ?? 10)));
+  return {
+    state: { power, sanctuaryTurns: state.sanctuaryTurns - 1 },
+    healPct: secretGain === undefined ? 4 : 0, gained: power - state.power, active: true,
+  };
 }
 
 /** 공통 차수 감쇠 전 카탈로그 값이 아닌, 합의된 실제 ATK/STR/SPI 계수. */

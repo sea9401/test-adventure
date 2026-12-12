@@ -2,9 +2,11 @@
 import { IRON_LEGION_SKILL_SECRET_KINDS } from "./iron_legion";
 import { LEGACY_SKILL_SECRET_KINDS } from "./legacy";
 import { MANA_BARRIER_SKILL_SECRET_KINDS } from "./mana_barrier";
+import { REGENERATING_SWARM_SKILL_SECRET_KINDS } from "./regenerating_swarm";
 
 export const ALL_SKILL_SECRET_KINDS = [
   ...LEGACY_SKILL_SECRET_KINDS,
   ...IRON_LEGION_SKILL_SECRET_KINDS,
   ...MANA_BARRIER_SKILL_SECRET_KINDS,
+  ...REGENERATING_SWARM_SKILL_SECRET_KINDS,
 ] as const;

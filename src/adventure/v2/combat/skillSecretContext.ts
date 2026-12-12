@@ -40,6 +40,10 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
     flags: state.stacks.skillSecretRuntime?.flags,
     deathDefy: deathDefy(state.berserker),
     selfBarrier: (state.playerMagicBarrier ?? 0) > 0,
+    sanctuaryTurns: state.stacks.holyPower?.sanctuaryTurns,
+    holyPower: state.stacks.holyPower?.power,
+    enemyDotVuln: state.stacks.enemyDotVulnTurns > 0,
+    healAction: state.stacks.skillSecretRuntime?.healAction,
   };
 }
 
@@ -62,6 +66,10 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
     flags: side.stacks.skillSecretRuntime?.flags,
     deathDefy: deathDefy(side.berserker),
     selfBarrier: (side.magicBarrier ?? 0) > 0,
+    sanctuaryTurns: side.stacks.holyPower?.sanctuaryTurns,
+    holyPower: side.stacks.holyPower?.power,
+    enemyDotVuln: opp.stacks.dotVulnTurns > 0,
+    healAction: side.stacks.skillSecretRuntime?.healAction,
   };
 }
 

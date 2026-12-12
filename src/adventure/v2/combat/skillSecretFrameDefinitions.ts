@@ -128,6 +128,9 @@ export function applySecretEffectOps(
       case "add":
         next = [...next, op.field ? withField(op.effect, op.field, n) : op.effect];
         break;
+      case "const":
+        next = next.map((effect) => (effect.kind === op.kind ? withField(effect, op.field, op.value) : effect));
+        break;
     }
   }
   return next;

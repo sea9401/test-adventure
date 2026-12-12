@@ -86,6 +86,8 @@ export type SkillSecretRuntime = {
   bunyeongReady?: boolean;
   /** 틀 종류의 "다음 행동" 표시(skillSecretModifiers.ts). */
   flags?: readonly SecretFlag[];
+  /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수("회복 스킬을 쓴 뒤 몇 행동 동안" 조건). 쓰는 비결이 있을 때만 적는다. */
+  healAction?: number;
 };
 
 function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {

@@ -7,6 +7,7 @@ import type {
   SecretCondition,
   SecretFlag,
   SecretModifier,
+  SecretStreak,
   SecretStatusTag,
 } from "@/adventure/data/v2/skillSecretFrames";
 import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
@@ -39,8 +40,10 @@ export type SecretContext = {
   enemyDotVuln?: boolean;
   /** 적에게 취약이 걸려 있는지. */
   enemyVuln?: boolean;
-  /** 공격 스킬이 잇달아 맞은 횟수(빗나가면 0). */
+  /** 공격 스킬이 이어질 때 세는 횟수(SecretStreak). */
   hitStreak?: number;
+  critStreak?: number;
+  critDrought?: number;
   /** 지금 기류와, 가득 찼는지(합을 낼 때 낀 비결의 기류 최대 개수로 채운다). */
   windCurrent?: number;
   windFull?: boolean;
@@ -122,9 +125,9 @@ function scaleRatio(mod: SecretModifier, ctx: SecretContext): number {
         ? ctx.selfMpPct
         : mod.scale.by === "missingHpPct"
           ? 100 - ctx.selfHpPct
-          : mod.scale.by === "hitStreak"
-            ? (ctx.hitStreak ?? 0)
-            : ctx.actionsElapsed;
+          : mod.scale.by === "actionsElapsed"
+            ? ctx.actionsElapsed
+            : (ctx[mod.scale.by] ?? 0);
   return Math.min(1, Math.max(0, amount / mod.scale.full));
 }
 
@@ -246,11 +249,14 @@ export function secretsWatchHeal(secrets: readonly SkillSecretCombatEffect[] | u
     (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => watchesHeal(mod.when)));
 }
 
-/** 응시: 잇달아 맞은 횟수의 상한. */
-export const HIT_STREAK_MAX = 3;
-
-/** 낀 비결 가운데 잇달아 맞은 횟수로 커지는 수정자가 있는지. */
-export function secretsWatchHitStreak(secrets: readonly SkillSecretCombatEffect[] | undefined): boolean {
-  return (secrets ?? []).some((effect) =>
-    (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => mod.scale?.by === "hitStreak"));
+/** 낀 비결의 수정자가 비례 기준으로 쓰는 횟수들. */
+export function secretStreaksWatched(secrets: readonly SkillSecretCombatEffect[] | undefined): ReadonlySet<SecretStreak> {
+  const watched = new Set<SecretStreak>();
+  for (const effect of secrets ?? []) {
+    for (const mod of skillSecretKind(effect.kindId)?.frame.modifiers ?? []) {
+      const by = mod.scale?.by;
+      if (by === "hitStreak" || by === "critStreak" || by === "critDrought") watched.add(by);
+    }
+  }
+  return watched;
 }

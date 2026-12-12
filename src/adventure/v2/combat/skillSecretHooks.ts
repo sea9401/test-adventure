@@ -5,3 +5,4 @@ export * from "./skillSecretCustom/regenerating_swarm";
 export * from "./skillSecretCustom/red_berserkers";
 export * from "./skillSecretCustom/crystal_artillery";
 export * from "./skillSecretCustom/precision_hunters";
+export * from "./skillSecretCustom/runaway_machines";

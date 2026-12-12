@@ -1,12 +1,13 @@
 // 판정형 비결(연뢰·방전·과전) — 엔진이 시전 피해를 정하는 지점에서 부른다.
 //   비결이 없으면 0·{}를 돌려주고 난수도 굴리지 않는다(기존 난수 흐름 보존).
+import { SECRET_STREAK_MAX, type SecretStreak } from "@/adventure/data/v2/skillSecretFrames";
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import type { BleedChangeIntent, V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
 import { sasiArrowDamage, SASI_LOG_TEXT } from "./skillSecretCustom/precision_hunters";
-import { HIT_STREAK_MAX, secretFlagsAfterCast, secretsWatchHeal, secretsWatchHitStreak } from "./skillSecretModifiers";
+import { secretFlagsAfterCast, secretStreaksWatched, secretsWatchHeal } from "./skillSecretModifiers";
 
 /** 연뢰: 낙뢰 피해(한 번 시전 피해 대비 %). */
 export const YEONROE_BOLT_PCT = 30;
@@ -96,8 +97,12 @@ export function skillSecretRuntimeAfterCast(
   if (extra.cast) {
     const flags = secretFlagsAfterCast(runtime?.flags, effects, { def: extra.cast, damaged, critical });
     if (flags !== runtime?.flags) runtime = { ...runtime, flags };
-    if (secretsWatchHitStreak(effects) && extra.cast.effects.some((effect) => effect.kind === "damage")) {
-      runtime = { ...runtime, hitStreak: damaged ? Math.min(HIT_STREAK_MAX, (runtime?.hitStreak ?? 0) + 1) : 0 };
+    const watched = secretStreaksWatched(effects);
+    if (watched.size > 0 && extra.cast.effects.some((effect) => effect.kind === "damage")) {
+      const grown = (key: SecretStreak) => Math.min(SECRET_STREAK_MAX[key], (runtime?.[key] ?? 0) + 1);
+      if (watched.has("hitStreak")) runtime = { ...runtime, hitStreak: damaged ? grown("hitStreak") : 0 };
+      if (damaged && watched.has("critStreak")) runtime = { ...runtime, critStreak: critical ? grown("critStreak") : 0 };
+      if (damaged && watched.has("critDrought")) runtime = { ...runtime, critDrought: critical ? 0 : grown("critDrought") };
     }
     if (extra.actions !== undefined && secretsWatchHeal(effects) && extra.cast.effects.some((effect) => effect.kind === "heal")) {
       runtime = { ...runtime, healAction: extra.actions };

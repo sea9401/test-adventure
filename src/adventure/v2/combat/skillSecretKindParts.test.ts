@@ -62,7 +62,7 @@ describe("틀 종류의 부품", () => {
             expect(BANNED_PASSIVE_KEYS.test(op.key), `${kind.id} ${op.key}`).toBe(false);
           }
         }
-        expect(applySecretPassiveOps(passive!, ops, kind.ranges.apex[1], { topStat: "str" }), `${kind.id} ${skillId}`).not.toEqual(passive);
+        expect(applySecretPassiveOps(passive!, ops, kind.ranges.apex[1], { grown: { str: 1 } }), `${kind.id} ${skillId}`).not.toEqual(passive);
       }
     }
   });

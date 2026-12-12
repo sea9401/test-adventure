@@ -56,11 +56,16 @@ describe("패시브 고치기 연산", () => {
 
   it("가장 많이 기른 능력치에 몰아 준다(focusStat)", () => {
     const harmony = { statPct: { str: 10, vit: 10, dex: 10 }, maxHpPct: 10 };
-    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "boost" }], 15, { topStat: "vit" })).toEqual({
+    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "boost" }], 15, { grown: { str: 10, vit: 30, dex: 20 } })).toEqual({
       statPct: { str: 5, vit: 25, dex: 5 }, maxHpPct: 10,
     });
-    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "only" }], 30, { topStat: "dex" })).toEqual({
+    expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "only" }], 30, { grown: { dex: 5 } })).toEqual({
       statPct: { dex: 30 }, maxHpPct: 10,
+    });
+    // 패시브가 올리는 능력치 가운데서만 고른다(가장 많이 기른 행운은 후보가 아니다).
+    const rune = { statPct: { str: 14, int: 14 }, critPct: 5 };
+    expect(applySecretPassiveOps(rune, [{ op: "focusStat", mode: "only" }], 22, { grown: { luk: 900, int: 200, str: 100 } })).toEqual({
+      statPct: { int: 22 }, critPct: 5,
     });
     // 기른 능력치를 모르면(전투 밖 미리보기) 그대로 둔다.
     expect(applySecretPassiveOps(harmony, [{ op: "focusStat", mode: "only" }], 30)).toBe(harmony);

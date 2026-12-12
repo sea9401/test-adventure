@@ -3,7 +3,7 @@
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SecretEffectOp, SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
 import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
-import type { V2StatKey } from "@/adventure/data/v2/v2StatKeys";
+import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import type {
   V2PassiveSkillEffect,
   V2SkillDefinition,
@@ -45,14 +45,25 @@ const numberAt = (root: Bag, key: string): number | undefined => {
 
 /** 패시브 연산이 정의 밖에서 받아야 하는 것. */
 export type SecretPassiveContext = {
-  /** 가장 많이 기른 능력치(focusStat). */
-  topStat?: V2StatKey;
+  /** 능력치별 성장분(focusStat). 전투 능력치를 구할 때만 준다. */
+  grown?: Partial<Record<V2StatKey, number>>;
 };
 
-function focusStat(passive: Bag, mode: "boost" | "only", n: number, topStat: V2StatKey | undefined): Bag {
+/** 후보 가운데 가장 많이 기른 능력치. 같으면 능력치 순서가 앞선 쪽이다. */
+function topGrownStat(grown: Partial<Record<V2StatKey, number>>, among: readonly string[]): V2StatKey | undefined {
+  let top: V2StatKey | undefined;
+  for (const key of V2_STAT_KEYS) {
+    if (among.includes(key) && (top === undefined || (grown[key] ?? 0) > (grown[top] ?? 0))) top = key;
+  }
+  return top;
+}
+
+function focusStat(passive: Bag, mode: "boost" | "only", n: number, grown: SecretPassiveContext["grown"]): Bag {
   const stats = passive.statPct;
-  if (!topStat || typeof stats !== "object" || stats === null) return passive;
+  if (!grown || typeof stats !== "object" || stats === null) return passive;
   const entries = Object.entries(stats as Record<string, number>);
+  const topStat = topGrownStat(grown, entries.map(([key]) => key));
+  if (!topStat) return passive;
   const focused =
     mode === "only"
       ? { [topStat]: n }
@@ -70,7 +81,7 @@ export function applySecretPassiveOps(
   let next = passive as Bag;
   for (const op of ops) {
     if (op.op === "focusStat") {
-      next = focusStat(next, op.mode, n, ctx.topStat);
+      next = focusStat(next, op.mode, n, ctx.grown);
       continue;
     }
     const current = numberAt(next, op.key);

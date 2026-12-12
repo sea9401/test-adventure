@@ -50,7 +50,7 @@ export const SKILL_SECRET_FRAME_LABEL: Record<SkillSecretFrameName, string> = {
  *   add       그 수치에 n × factor(기본 1)를 더한다
  *   const     그 수치를 정해진 값으로 한다
  *   move      그 수치를 to 자리로 옮긴다(물리·마법 방어 증가를 물리 방어에만 걸리는 몫으로 옮기는 식)
- *   focusStat 능력치 증가(statPct)를 가장 많이 기른 능력치에 몬다. boost = 그 능력치 +n, 나머지 절반.
+ *   focusStat 능력치 증가(statPct)를 그 패시브가 올리는 능력치 가운데 가장 많이 기른 것에 몬다. boost = 그 능력치 +n, 나머지 절반.
  *             only = 그 능력치만 n. 기른 능력치를 모르는 곳(전투 밖)에서는 아무것도 하지 않는다.
  */
 export type SecretPassiveOp =
@@ -109,6 +109,15 @@ export type SecretStatusTag = "poison" | "bleed" | "burn" | "chill" | "magicVuln
  *   afterHeal           회복 스킬을 쓴 뒤
  *   afterOwnSkill       대상 스킬을 쓴 뒤
  */
+/**
+ * 공격 스킬이 이어질 때 세는 횟수(전투 한정). 쓰는 비결이 있을 때만 센다.
+ *   hitStreak   잇달아 맞은 횟수. 빗나가면 0
+ *   critStreak  잇달아 난 스킬 치명타. 치명타가 아닌 적중에서 0
+ *   critDrought 치명타가 아닌 적중이 이어진 횟수. 치명타가 나면 0
+ */
+export type SecretStreak = "hitStreak" | "critStreak" | "critDrought";
+export const SECRET_STREAK_MAX: Record<SecretStreak, number> = { hitStreak: 3, critStreak: 3, critDrought: 5 };
+
 export type SecretFlag =
   | "afterDodge"
   | "afterSkillCrit"
@@ -159,7 +168,7 @@ export type SecretModifier = {
   attack?: "basic" | "skill" | "physicalSkill" | "magicSkill" | "physical";
   ownSkillOnly?: boolean;
   when?: SecretCondition;
-  scale?: { by: "selfHpPct" | "selfMpPct" | "missingHpPct" | "actionsElapsed" | "hitStreak"; full: number };
+  scale?: { by: "selfHpPct" | "selfMpPct" | "missingHpPct" | "actionsElapsed" | SecretStreak; full: number };
   factor?: number;
 };
 

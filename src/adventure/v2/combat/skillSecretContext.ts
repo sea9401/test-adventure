@@ -46,6 +46,8 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
     windCurrent: state.stacks.windCurrent,
     enemyVuln: state.stacks.enemyVulnTurns > 0,
     hitStreak: state.stacks.skillSecretRuntime?.hitStreak,
+    critStreak: state.stacks.skillSecretRuntime?.critStreak,
+    critDrought: state.stacks.skillSecretRuntime?.critDrought,
     healAction: state.stacks.skillSecretRuntime?.healAction,
   };
 }
@@ -76,6 +78,8 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
     // 취약은 건 쪽의 기록이고, 행동을 시작할 때 한 번 줄어든 뒤에도 남아야 걸려 있는 것이다.
     enemyVuln: side.stacks.enemyVulnTurns > 1,
     hitStreak: side.stacks.skillSecretRuntime?.hitStreak,
+    critStreak: side.stacks.skillSecretRuntime?.critStreak,
+    critDrought: side.stacks.skillSecretRuntime?.critDrought,
     healAction: side.stacks.skillSecretRuntime?.healAction,
   };
 }

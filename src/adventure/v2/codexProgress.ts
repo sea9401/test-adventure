@@ -21,6 +21,8 @@ export function spFruitCodexSource(tier: SpFruitTier): string {
   if (def.materialId === STORM_EXPEDITION_SP_FRUIT_MATERIAL_ID) {
     sources.push("폭풍 원정 완주 보상");
   }
+  if (tier === 6) sources.push("미개척지 사냥 보상");
+  if (tier === 7) sources.push("미답의 왕 보상");
   return sources.join(" · ");
 }
 

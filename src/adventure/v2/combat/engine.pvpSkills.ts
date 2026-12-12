@@ -67,6 +67,7 @@ import { type EnemyHitResolution } from "./unexploredSetEffects";
 import { appendIronWallGainLogPvP, beginUnexploredAttackPvP, finishUnexploredAttackPvP, recordUnexploredHitPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
 import { previewPlayerWindCurrent, settlePlayerWindCurrent } from "./windCurrentCast";
 import { lightningCritHastePct, skillCritChanceBonusPct } from "./lightningCast";
+import { pvpSecretModifier, secretAttackOfSkill } from "./skillSecretContext";
 export { applyImmediateProvokedBasicAttacksPvP } from "./engine.pvpProvoke";
 
 
@@ -496,6 +497,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ? SKILL_CRIT_MULT +
       Math.max(0, side.player.skillCritDmgPct ?? 0) / 100 +
       skillSecretCritDmgPct(side.player.skillSecrets, side.stacks.skillSecretRuntime) / 100 +
+      pvpSecretModifier(side, opp, "critDmgPct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: true }) / 100 +
       result.berserkerTransition.bonusSkillCritDamagePct / 100 +
       (side.player.skillCritOverflow
         ? guaranteedSkillCrit
@@ -544,6 +546,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   }
   if (formulaPreview?.completes) tier7FinalDamagePct += 30;
   tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition, skillCritFired, opp.turn.completedPlayerTurns);
+  tier7FinalDamagePct += pvpSecretModifier(side, opp, "damagePct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: skillCritFired });
   const shadowFollowUp = consumeShadowFollowUp({
     pendingPct: side.stacks.tier7?.shadowFollowUpPct ?? 0,
     isSinglePhysical: Boolean(isSinglePhysicalSkill),
@@ -629,7 +632,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     }
     const finalDirectHits = perHitAfterEvasion.map((hit, index) => index < comboResult.hitDamages.length
       ? Math.floor(hit * unexploredAttack.damageMult + 1e-9) : hit);
-    const damageReductionPct = pvpSideDamageTakenReductionPct(opp);
+    const damageReductionPct = pvpSideDamageTakenReductionPct(opp, side);
     const perHitBeforeReduction = finalDirectHits.map((hit) =>
       scalePvPDamage(st, hit),
     );
@@ -1024,7 +1027,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
             bodyRawDamage,
             skillEvasionReductionPct,
           );
-          const damageReductionPct = pvpSideDamageTakenReductionPct(opp);
+          const damageReductionPct = pvpSideDamageTakenReductionPct(opp, side);
           const afterReduction =
             damageReductionPct > 0
               ? Math.max(

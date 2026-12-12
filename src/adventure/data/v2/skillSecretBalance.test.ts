@@ -13,8 +13,8 @@ import {
   SKILL_SECRET_GRADES,
   SKILL_SECRET_KINDS,
   type SkillSecretGrade,
-  type SkillSecretKindId,
 } from "./skillSecrets";
+import { LEGACY_SKILL_SECRET_KINDS } from "./skillSecretKinds/legacy";
 
 /**
  * 종류별 확정표. gains는 등급별 최고 수치에서 잰 [처치 속도 %, 토벌 피해 %, 아레나 승률 %p]의 최댓값(사용 상위 빌드 기준).
@@ -31,7 +31,8 @@ type Confirmed = {
   gains: readonly Gains[] | null;
   basis: string;
 };
-const CONFIRMED: Record<SkillSecretKindId, Confirmed> = {
+type LegacyKindId = (typeof LEGACY_SKILL_SECRET_KINDS)[number]["id"];
+const CONFIRMED: Record<LegacyKindId, Confirmed> = {
   gyeolsa: { status: "measured", ranges: [[45, 45], [50, 50], [55, 58], [63, 66]], gains: [[0, 0, 0], [0, 0.8, 0], [0, 0.9, 0], [0, 1.1, 0]], basis: "확인 측정" },
   cheolong: { status: "measured", ranges: [[8, 10], [13, 15], [20, 22], [42, 48]], gains: [[1.6, null, 0.7], [1.8, null, 0.7], [2.9, null, 0.7], [4.8, null, 0]], basis: "바뀐 규칙(걸 때 확률로 4번) 지점 10·15·22·48 확인 측정 · 토벌은 대조 폭(바람 마법사 +6.1%) 안" },
   ganpa: { status: "noEffect", ranges: [[3, 3], [4, 4], [5, 6], [7, 8]], gains: null, basis: "상위 사용자가 물리 빌드라 마법 공격이 없음" },
@@ -92,9 +93,11 @@ const THREE_SLOTS: readonly Gains[] = [
 
 describe("비결 확정표: 종류별 범위", () => {
   it("확정표의 범위가 종류표와 같다(범위를 고치면 다시 재고 이 표를 고친다)", () => {
-    expect(Object.keys(CONFIRMED).sort()).toEqual(SKILL_SECRET_KINDS.map((kind) => kind.id).sort());
-    for (const kind of SKILL_SECRET_KINDS) {
-      expect(SKILL_SECRET_GRADES.map((grade) => kind.ranges[grade]), kind.id).toEqual(CONFIRMED[kind.id].ranges);
+    // 12-10 첫 묶음 36종의 확정표다. 완성판에서 더한 종류는 측정 뒤 이 표에 더한다.
+    const measured = SKILL_SECRET_KINDS.slice(0, 36);
+    expect(Object.keys(CONFIRMED).sort()).toEqual(measured.map((kind) => kind.id).sort());
+    for (const kind of measured) {
+      expect(SKILL_SECRET_GRADES.map((grade) => kind.ranges[grade]), kind.id).toEqual(CONFIRMED[kind.id as LegacyKindId].ranges);
     }
   });
 

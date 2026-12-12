@@ -24,6 +24,7 @@ import { releaseSwordShadow } from "./shadowBladeCombat";
 import { healToShield, lowHpDamageReductionPct, onDodgeSpeedBuff, onHitTakenDefGain, resolveTrackedShieldAbsorption, statusBlockOnce, trackedShieldBreakEffect } from "./signatureEffects";
 import { applyTier6UniquePveEvent } from "./tier6UniquePveAdapter";
 import { consumePurificationWard, resolveTripleWardDamage, TRIPLE_WARD_LABELS, tripleWardStabilityReductionPct } from "./tripleWard";
+import { pveSecretModifier } from "./skillSecretContext";
 
 // 치명형 몹(SPI PR-3b) 기본 치명 배수 — Monster.critMult 미지정 시. 플레이어 CRIT_MULT_BASE(1.4)
 //   보다 약간 높게 둬 "치명 위협" 체감(잡몹은 critPct 0 이라 무관).
@@ -1055,6 +1056,7 @@ function resolveEnemyPhaseHit(
       : 0;
   const passiveReducePct =
     (player.passiveDamageTakenReductionPct ?? 0) +
+    pveSecretModifier(state, player, "damageTakenReductionPct", { attack: "incoming" }) +
     openingMagicReducePct +
     buffReducePct +
     ironWallReducePct +

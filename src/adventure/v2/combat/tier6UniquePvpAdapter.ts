@@ -176,7 +176,7 @@ function applyCommand(
         const reduced = tier6MagicDamageAfterMitigation({
           rawDamage: bodyRawDamage,
           magicDefense,
-          damageTakenReductionPct: pvpSideDamageTakenReductionPct(target),
+          damageTakenReductionPct: pvpSideDamageTakenReductionPct(target, actor),
         });
         const afterStability = stabilityPct > 0 && reduced > 0
           ? Math.max(1, Math.floor(reduced * (1 - stabilityPct / 100)))

@@ -61,6 +61,7 @@ import { refreshTripleWardState } from "./tripleWard";
 import { chainDriveFollowUp, manaRedeployment, type UnexploredAttackContext } from "./unexploredSetEffects";
 import { previewPlayerWindCurrent, settlePlayerWindCurrent } from "./windCurrentCast";
 import { lightningCritHastePct, skillCritChanceBonusPct } from "./lightningCast";
+import { pveSecretModifier, secretAttackOfSkill } from "./skillSecretContext";
 export { applyImmediateProvokedEnemyBasicAttacks } from "./engine.pveProvoke";
 
 // v2 플레이어 스킬 시전 + 효과 적용 — resolveBattleLegacy 에서 추출(ATB 경로 공유용).
@@ -521,6 +522,7 @@ export function applyPlayerV2SkillCast(
     ? SKILL_CRIT_MULT +
       Math.max(0, player.skillCritDmgPct ?? 0) / 100 +
       skillSecretCritDmgPct(player.skillSecrets, state.stacks.skillSecretRuntime) / 100 +
+      pveSecretModifier(state, player, "critDmgPct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: true }) / 100 +
       result.berserkerTransition.bonusSkillCritDamagePct / 100 +
       (player.skillCritOverflow
         ? computeCritOverflowBonus(player.critChancePct ?? 0)
@@ -575,6 +577,7 @@ export function applyPlayerV2SkillCast(
   }
   if (formulaPreview?.completes) tier7FinalDamagePct += 50;
   tier7FinalDamagePct += skillSecretCastDamagePct(player.skillSecrets, state.stacks.skillSecretRuntime, castDefinition, skillCritFired, state.turn.enemyPhasesCompleted);
+  tier7FinalDamagePct += pveSecretModifier(state, player, "damagePct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: skillCritFired });
   const shadowFollowUp = consumeShadowFollowUp({
     pendingPct: state.stacks.tier7?.shadowFollowUpPct ?? 0,
     isSinglePhysical: Boolean(isSinglePhysicalSkill),

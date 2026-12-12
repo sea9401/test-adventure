@@ -2,8 +2,10 @@ import { type PvPSide } from "./engine.pvpState";
 import { ironWallDamageReductionPct } from "./fortressKnight";
 import { lowHpDamageReductionPct } from "./signatureEffects";
 import { weightFullDamageTakenReductionPct } from "./mutationCombat";
+import { pvpSecretModifier } from "./skillSecretContext";
 
-export function pvpSideDamageTakenReductionPct(side: PvPSide): number {
+/** side가 받는 쪽, attacker가 때리는 쪽이다. attacker가 없으면 비결의 조건부 감소는 빠진다(전투 밖 계산용). */
+export function pvpSideDamageTakenReductionPct(side: PvPSide, attacker?: PvPSide): number {
   const activePct =
     side.stacks.skillDmgReduceTurns > 0
       ? side.stacks.skillDmgReducePct
@@ -16,6 +18,7 @@ export function pvpSideDamageTakenReductionPct(side: PvPSide): number {
   return Math.max(
     0,
     (side.player.passiveDamageTakenReductionPct ?? 0) +
+      (attacker ? pvpSecretModifier(side, attacker, "damageTakenReductionPct", { attack: "incoming" }) : 0) +
       activePct +
       ironWallDamageReductionPct(side.stacks.ironWallReflectCharges) +
       signaturePct +

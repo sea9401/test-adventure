@@ -32,6 +32,7 @@ import { canApplyShock } from "./shockAction";
 import { everyNHitsEffect, firesOnCritPoison, formatChillSlowLog, formatDefDebuffLog, formatShockAppliedLog, onCritEnemyChill, onCritEnemyDefDebuff, onCritSpeedBuff, rollOnHitBleed, rollOnHitPoison, rollOnHitShock, SIGNATURE_CRIT_POISON_PCT_MAX_HP_PER_STACK, SIGNATURE_HIT_POISON_PCT_MAX_HP_PER_STACK } from "./signatureEffects";
 import { applyTier6UniquePveEvent, tier6DotContext, tier6StatusKindCount } from "./tier6UniquePveAdapter";
 import { type UnexploredAttackContext } from "./unexploredSetEffects";
+import { pveSecretModifier } from "./skillSecretContext";
 
 type AttackDamageResult = {
   assassinFires: boolean;
@@ -533,7 +534,7 @@ export function resolvePlayerPhase(
     unexploredAttack.context.kind === "manual_basic"
       ? player.basicAttackDamagePct ?? 0 : player.extraBasicAttackDamagePct ?? 0
   ) / 100);
-  const dmg = Math.floor(directDamageAfterEvasion * basicDamageMult * unexploredAttack.damageMult * hyeolhyangBasicAttackMult(player.skillSecrets, state.enemyV2Dots) + 1e-9);
+  const dmg = Math.floor(directDamageAfterEvasion * basicDamageMult * unexploredAttack.damageMult * hyeolhyangBasicAttackMult(player.skillSecrets, state.enemyV2Dots) * (1 + pveSecretModifier(state, player, "damagePct", { attack: "basic" }) / 100) + 1e-9);
   // Independent equipment/AP damage is outside the direct-body multipliers.
   const totalDmg = totalDamageAfterEvasion - directDamageAfterEvasion + dmg;
   const labels: string[] = [];

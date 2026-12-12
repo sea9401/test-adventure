@@ -1,0 +1,81 @@
+// 비결 수정자가 보는 전투 상태를 PvE·PvP 상태에서 뽑는다.
+//   두 엔진은 상태 모양이 달라 여기서만 맞춘다. 수정자 판정(skillSecretModifiers.ts)은 엔진을 모른다.
+import type { SecretChannel } from "@/adventure/data/v2/skillSecretFrames";
+import type { V2SkillDefinition } from "@/adventure/data/v2/v2Skills";
+import type { V2Dot } from "./combatDots";
+import type { PvPSide } from "./engine.pvpState";
+import type { BattleState, PlayerCombat } from "./engineState";
+import { secretModifierTotal, type SecretContext } from "./skillSecretModifiers";
+
+/** 판정마다 달라지는 부분. 나머지는 전투 상태에서 읽는다. */
+export type SecretContextPatch = Pick<SecretContext, "attack"> &
+  Partial<Pick<SecretContext, "castSkillId" | "dot" | "isCrit">>;
+
+const pct = (value: number, max: number) => (max > 0 ? (Math.max(0, value) / max) * 100 : 0);
+
+function dotStacks(dots: readonly V2Dot[], tag: V2Dot["tag"]): number {
+  return dots.reduce((sum, dot) => (dot.tag === tag && dot.turns > 0 ? sum + dot.stacks : sum), 0);
+}
+
+/** 스킬이 물리인지 마법인지. 직접 피해가 없으면 물리로 본다. */
+export function secretAttackOfSkill(def: V2SkillDefinition | undefined): "physicalSkill" | "magicSkill" {
+  const magic = def?.effects.some((effect) => effect.kind === "damage" && effect.scaling === "magic");
+  return magic ? "magicSkill" : "physicalSkill";
+}
+
+export function pveSecretContext(state: BattleState, patch: SecretContextPatch): SecretContext {
+  return {
+    ...patch,
+    selfHpPct: pct(state.playerHp, state.playerMaxHp),
+    selfMpPct: pct(state.playerMp, state.playerMaxMp),
+    selfShield: state.stacks.playerShield > 0,
+    enemyHpPct: pct(state.enemyHp, state.enemy.hp),
+    enemyStatus: {
+      poison: dotStacks(state.enemyV2Dots, "poison"),
+      bleed: dotStacks(state.enemyV2Dots, "bleed"),
+      burn: dotStacks(state.enemyV2Dots, "burn"),
+      chill: state.stacks.enemyFrostChillStacks ?? 0,
+      magicVuln: state.stacks.enemyMagicVulnStacks,
+    },
+    actionsElapsed: state.turn.completedPlayerTurns,
+  };
+}
+
+/** side가 비결을 낀 쪽, opp가 상대다. */
+export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretContextPatch): SecretContext {
+  return {
+    ...patch,
+    selfHpPct: pct(side.hp, side.maxHp),
+    selfMpPct: pct(side.mp, side.maxMp),
+    selfShield: side.stacks.playerShield > 0,
+    enemyHpPct: pct(opp.hp, opp.maxHp),
+    enemyStatus: {
+      poison: dotStacks(opp.v2Dots, "poison"),
+      bleed: dotStacks(opp.v2Dots, "bleed"),
+      burn: dotStacks(opp.v2Dots, "burn"),
+      chill: opp.stacks.frostChillStacks ?? 0,
+      magicVuln: opp.stacks.magicVulnStacks,
+    },
+    actionsElapsed: side.turn.completedPlayerTurns,
+  };
+}
+
+/** PvE에서 플레이어의 비결 수정자 합. 비결이 없으면 전투 상태를 읽지 않고 0이다. */
+export function pveSecretModifier(
+  state: BattleState,
+  player: PlayerCombat,
+  channel: SecretChannel,
+  patch: SecretContextPatch,
+): number {
+  return secretModifierTotal(player.skillSecrets, channel, () => pveSecretContext(state, patch));
+}
+
+/** PvP에서 side의 비결 수정자 합. */
+export function pvpSecretModifier(
+  side: PvPSide,
+  opp: PvPSide,
+  channel: SecretChannel,
+  patch: SecretContextPatch,
+): number {
+  return secretModifierTotal(side.player.skillSecrets, channel, () => pvpSecretContext(side, opp, patch));
+}

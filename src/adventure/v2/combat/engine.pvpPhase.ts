@@ -45,6 +45,7 @@ import { applyTier6UniquePvpEvent, tier6PvpDotContext, tier6PvpStatusKindCount }
 import { consumePurificationWard, resolveTripleWardDamage, TRIPLE_WARD_LABELS, tripleWardStabilityReductionPct } from "./tripleWard";
 import { type UnexploredAttackContext } from "./unexploredSetEffects";
 import { appendIronWallGainLogPvP, beginUnexploredAttackPvP, finishUnexploredActionPvP, finishUnexploredAttackPvP, recordUnexploredHitPvP, unexploredDefensePvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
+import { pvpSecretModifier } from "./skillSecretContext";
 
 // 평타 1회 데미지 캐스케이드 (engine.ts computeAttackDamage 의 PvP 미러).
 // 암살/분쇄/방어관통 → ATK 보너스 → 크리 → 베이스뎀 → 처형·크리·행운별·암살 배수 →
@@ -559,7 +560,7 @@ function advanceTurnPvPBody(
     unexploredAttack.context.kind === "manual_basic"
       ? attacker.player.basicAttackDamagePct ?? 0 : attacker.player.extraBasicAttackDamagePct ?? 0
   ) / 100);
-  const finalDirectMult = basicDamageMult * unexploredAttack.damageMult * hyeolhyangBasicAttackMult(attacker.player.skillSecrets, defender.v2Dots);
+  const finalDirectMult = basicDamageMult * unexploredAttack.damageMult * hyeolhyangBasicAttackMult(attacker.player.skillSecrets, defender.v2Dots) * (1 + pvpSecretModifier(attacker, defender, "damagePct", { attack: "basic" }) / 100);
   const dmg = Math.floor(applyEvasionDamageReduction(
     dmgBeforeEvasion,
     evasionReductionPct,
@@ -596,7 +597,7 @@ function advanceTurnPvPBody(
   const endurePct = defender.player.enchantEndurePct ?? 0;
   let enduredDmg = 0;
   // 받피감 — 패시브 + 액티브 임시 버프 + 저체력 성물을 합산해 인내 다음·가드 전에 적용한다.
-  const passiveReducePct = pvpSideDamageTakenReductionPct(defender);
+  const passiveReducePct = pvpSideDamageTakenReductionPct(defender, attacker);
   let passiveReduced = 0;
   let stabilityReduced = 0;
   let wardReduced = 0;

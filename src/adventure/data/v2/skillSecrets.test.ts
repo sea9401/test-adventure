@@ -9,13 +9,18 @@ import {
   skillSecretKindSkillIds,
   skillSecretKindsForPool,
 } from "./skillSecrets";
+import { LEGACY_SKILL_SECRET_KINDS } from "./skillSecretKinds/legacy";
 
 describe("비결 종류표", () => {
-  it("36종이고 무리마다 3종이다", () => {
-    expect(SKILL_SECRET_KINDS).toHaveLength(36);
+  it("12-10 첫 묶음 36종은 무리마다 3종이고 종류표의 맨 앞에 있다", () => {
+    expect(LEGACY_SKILL_SECRET_KINDS).toHaveLength(36);
+    expect(SKILL_SECRET_KINDS.slice(0, 36).map((kind) => kind.id)).toEqual(
+      LEGACY_SKILL_SECRET_KINDS.map((kind) => kind.id),
+    );
     expect(UNEXPLORED_MONSTER_POOLS).toHaveLength(12);
     for (const pool of UNEXPLORED_MONSTER_POOLS) {
-      expect(skillSecretKindsForPool(pool.id)).toHaveLength(3);
+      expect(LEGACY_SKILL_SECRET_KINDS.filter((kind) => kind.poolId === pool.id)).toHaveLength(3);
+      expect(skillSecretKindsForPool(pool.id).length).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -28,7 +33,9 @@ describe("비결 종류표", () => {
         expect(skillId.startsWith("mob_")).toBe(false);
       }
     }
-    expect(new Set(SKILL_SECRET_KINDS.map((kind) => kind.targetId)).size).toBe(36);
+    // 대상마다 전환형 하나, 강화형 하나까지다.
+    const slots = SKILL_SECRET_KINDS.map((kind) => `${kind.targetId}:${kind.type}`);
+    expect(new Set(slots).size).toBe(SKILL_SECRET_KINDS.length);
   });
 
   it("등급 범위가 겹치지 않고 높은 등급이 늘 낫다", () => {
@@ -47,7 +54,8 @@ describe("비결 종류표", () => {
 
   it("이름이 겹치지 않는다", () => {
     const names = SKILL_SECRET_KINDS.map((kind) => kind.name);
-    expect(new Set(names).size).toBe(36);
+    expect(new Set(names).size).toBe(SKILL_SECRET_KINDS.length);
+    expect(new Set(SKILL_SECRET_KINDS.map((kind) => kind.id)).size).toBe(SKILL_SECRET_KINDS.length);
     const skillNames = new Set(Object.values(V2_SKILLS).map((skill) => skill.name));
     for (const name of names) expect(skillNames.has(name), name).toBe(false);
   });

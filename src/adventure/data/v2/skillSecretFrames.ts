@@ -73,6 +73,53 @@ export type SecretEffectOp =
   | { op: "damagePct" }
   | { op: "add"; effect: V2SkillEffect; field?: string };
 
+/** 수정자가 닿는 판정. 값은 모두 % 또는 %p다. */
+export type SecretChannel =
+  /** 직접 피해(기본 공격·스킬) 증가 % */
+  | "damagePct"
+  /** 지속 피해 증가 % */
+  | "dotDamagePct"
+  /** 치명타 확률 %p */
+  | "critPct"
+  /** 치명타 피해 % */
+  | "critDmgPct"
+  /** 적중도 % */
+  | "accuracyPct"
+  /** 적 방어 무시 % */
+  | "defIgnorePct"
+  /** 받는 직접 피해 감소 %p */
+  | "damageTakenReductionPct";
+
+export type SecretStatusTag = "poison" | "bleed" | "burn" | "chill" | "magicVuln";
+
+export type SecretCondition =
+  | { kind: "selfHp" | "selfMp" | "enemyHp"; op: "gte" | "lte"; pct: number }
+  | { kind: "selfShield" }
+  | { kind: "enemyStatus"; tag: SecretStatusTag; min: number }
+  | { kind: "crit" }
+  | { kind: "notCrit" }
+  /** 내가 끝낸 행동 수 */
+  | { kind: "actions"; op: "gte" | "lte"; count: number }
+  | { kind: "all"; of: readonly SecretCondition[] };
+
+/**
+ * 조건이 맞을 때 판정 하나에 n을 더하는 부품.
+ *   attack        걸리는 공격. 없으면 직접 피해 전부(지속 피해는 dotDamagePct만).
+ *   ownSkillOnly  대상 스킬을 시전할 때만
+ *   dot           dotDamagePct에서 걸리는 지속 피해 종류. 없으면 전부.
+ *   scale         n을 다 받는 기준. by 값이 full에 못 미치면 그 비율만큼만 받는다.
+ *   factor        n에 곱하는 배수(기본 1)
+ */
+export type SecretModifier = {
+  channel: SecretChannel;
+  attack?: "basic" | "skill" | "physicalSkill" | "magicSkill" | "physical";
+  ownSkillOnly?: boolean;
+  dot?: "poison" | "bleed" | "burn";
+  when?: SecretCondition;
+  scale?: { by: "selfHpPct" | "selfMpPct" | "missingHpPct" | "actionsElapsed"; full: number };
+  factor?: number;
+};
+
 /**
  * 틀. 부품이 하나도 없으면 종류마다 전용 함수가 처리한다는 뜻이다(전투 코드의 skillSecretCustom).
  * 부품과 전용 함수를 함께 쓸 수 있다(예: 패시브 수치를 버리는 것은 부품, 조건 판정은 전용).
@@ -81,6 +128,7 @@ export type SkillSecretFrame = {
   frame: SkillSecretFrameName;
   passive?: readonly SecretPassiveOp[];
   effects?: readonly SecretEffectOp[];
+  modifiers?: readonly SecretModifier[];
 };
 
 export const CUSTOM: SkillSecretFrame = { frame: "custom" };

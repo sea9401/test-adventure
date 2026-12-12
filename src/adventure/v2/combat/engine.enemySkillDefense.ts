@@ -37,6 +37,7 @@ import {
   type TripleWardState,
 } from "./tripleWard";
 import { type EnemyHitResolution } from "./unexploredSetEffects";
+import { pveSecretModifier } from "./skillSecretContext";
 
 export type EnemySkillMitigation = {
   damage: number;
@@ -132,6 +133,7 @@ export function reduceIncomingEnemySkillDamage(
   );
   const generalReductionPct =
     (player.passiveDamageTakenReductionPct ?? 0) +
+    pveSecretModifier(state, player, "damageTakenReductionPct", { attack: "incoming" }) +
     activeReductionPct +
     ironWallDamageReductionPct(state.stacks.ironWallReflectCharges) +
     lowHpReductionPct + weightFullDamageTakenReductionPct(state.stacks.mutationWeight, state.v2Skills?.equipped);

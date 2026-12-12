@@ -22,7 +22,7 @@ function viewOf(parts: Pick<SkillSecretSave, "items" | "fragments" | "slots">, e
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds),
     equippedSkillIds: equippedSkillIds as never,
     wallet: { gold: 50_000_000, bankedGold: 0 },
-    poolMaterials: { red_berserkers: 40 },
+    poolMaterials: { red_berserkers: 40, venom_colony: 40 },
   };
 }
 function respondWith(view: SkillSecretsView, result?: Record<string, unknown>) {
@@ -40,13 +40,72 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("비결 화면", () => {
-  it("비결이 없으면 얻는 법과 무리별 종류를 보여 준다", async () => {
+  it("비결이 없으면 얻는 법을 알리고, 비결 목록에서 무리별 종류를 볼 수 있다", async () => {
     respondWith(viewOf({ items: [], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] }));
     render(<V2SkillSecretsView />);
     expect(await screen.findByText("아직 비결이 없습니다")).toBeTruthy();
+    expect(screen.getByText(/비결 탐색을 찍고 그 무리의 특화 몬스터를 이기면 얻습니다/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "탐사망 열기" }).getAttribute("href")).toBe("/character/unexplored");
-    const kinds = screen.getByRole("region", { name: "무리별 비결 종류" });
-    expect(kinds.textContent).toContain("사연(천룡의 호흡)");
+    fireEvent.click(screen.getByRole("tab", { name: "비결 목록" }));
+    const catalog = screen.getByRole("region", { name: "비결 목록" });
+    expect(catalog.textContent).toContain("얻은 종류 0 / 260");
+  });
+
+  it("처음에는 장착한 스킬의 비결만 보이고, 전체로 바꾸면 모두 보인다", async () => {
+    const save = { items: [item("a"), item("p", { kindId: "samchim", value: 27 })], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] };
+    respondWith(viewOf(save, ["v2c_celestialdragon_breath"]));
+    render(<V2SkillSecretsView />);
+    const list = await screen.findByRole("region", { name: "가진 비결" });
+    expect(within(list).getByRole("button", { name: /사연 비결/ })).toBeTruthy();
+    expect(within(list).queryByRole("button", { name: /삼침 비결/ })).toBeNull();
+    fireEvent.click(within(list).getByRole("button", { name: "전체" }));
+    expect(within(list).getByRole("button", { name: /삼침 비결/ })).toBeTruthy();
+    // 무리 이름으로 묶여 있다.
+    expect(within(list).getByRole("heading", { name: /맹독 군락/ })).toBeTruthy();
+  });
+
+  it("찾기는 스킬 이름과 비결 이름에 걸리고, 없으면 알린다", async () => {
+    const save = { items: [item("a"), item("p", { kindId: "samchim", value: 27 })], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] };
+    respondWith(viewOf(save));
+    render(<V2SkillSecretsView />);
+    const list = await screen.findByRole("region", { name: "가진 비결" });
+    const search = within(list).getByRole("searchbox", { name: "비결 찾기" });
+    fireEvent.change(search, { target: { value: "독침" } });
+    expect(within(list).queryByRole("button", { name: /사연 비결/ })).toBeNull();
+    expect(within(list).getByRole("button", { name: /삼침 비결/ })).toBeTruthy();
+    fireEvent.change(search, { target: { value: "없는 이름" } });
+    expect(within(list).getByText("조건에 맞는 비결이 없습니다.")).toBeTruthy();
+  });
+
+  it("비결 목록은 무리의 종류와 규칙 문장을 보이고 얻은 종류를 표시한다", async () => {
+    const save = { ...emptySkillSecretSave(), items: [item("a")], discovered: ["sayeon" as const, "samchim" as const] };
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true, ...viewOf(save), save }) });
+    render(<V2SkillSecretsView />);
+    fireEvent.click(await screen.findByRole("tab", { name: "비결 목록" }));
+    const catalog = screen.getByRole("region", { name: "비결 목록" });
+    expect(catalog.textContent).toContain("얻은 종류 2 / 260");
+    fireEvent.change(within(catalog).getByRole("combobox", { name: "무리" }), { target: { value: "venom_colony" } });
+    const poison = within(catalog).getByRole("listitem", { name: "독침" });
+    expect(poison.textContent).toContain("독침이 맞으면 25~100% 확률로 중독을 1중첩 더 겁니다.");
+    expect(within(poison).getAllByText("얻음")).toHaveLength(1);
+    expect(poison.textContent).toContain("전환형");
+    expect(poison.textContent).toContain("강화형");
+  });
+
+  it("제작은 무리, 대상 스킬, 전환형·강화형, 등급 순서로 고른다", async () => {
+    respondWith(viewOf({ items: [], fragments: 9999, slots: [null, null, null] as SkillSecretSave["slots"] }));
+    render(<V2SkillSecretsView />);
+    fireEvent.click(await screen.findByRole("tab", { name: "제작" }));
+    const panel = screen.getByRole("region", { name: "제작" });
+    fireEvent.change(within(panel).getByRole("combobox", { name: "무리" }), { target: { value: "venom_colony" } });
+    fireEvent.change(within(panel).getByRole("combobox", { name: "대상 스킬" }), { target: { value: "v2c_rogue_poison" } });
+    fireEvent.click(within(panel).getByRole("button", { name: /강화형/ }));
+    fireEvent.click(within(panel).getByRole("button", { name: "하급" }));
+    expect(panel.textContent).toContain("독침이 맞으면 25~30% 확률로 중독을 1중첩 더 겁니다.");
+    respondWith(viewOf({ items: [item("made", { kindId: "samchim", value: 27 })], fragments: 9959, slots: [null, null, null] as SkillSecretSave["slots"] }), { item: item("made", { kindId: "samchim", value: 27 }) });
+    fireEvent.click(within(panel).getByRole("button", { name: "제작" }));
+    await screen.findByText("삼침 비결(하급)을 만들었습니다.");
+    expect(postBodies().find((body) => body.action === "craft")).toEqual({ action: "craft", kindId: "samchim", grade: "low" });
   });
 
   it("칸에 낀 비결의 대상 스킬을 장착하지 않았으면 효과 없음 이유를 칸에 적는다", async () => {

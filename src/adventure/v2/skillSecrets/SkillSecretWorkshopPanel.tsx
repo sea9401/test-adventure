@@ -13,7 +13,6 @@ import {
   SKILL_SECRET_GRADE_LABEL,
   SKILL_SECRET_MERGE_SUCCESS,
   skillSecretKind,
-  skillSecretKindsForPool,
   type SkillSecretGrade,
   type SkillSecretKindId,
 } from "@/adventure/data/v2/skillSecrets";
@@ -22,6 +21,8 @@ import { pickMergeMaterials } from "@/adventure/data/v2/skillSecretWorkshop";
 import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID, type UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
 import {
   SKILL_SECRET_GRADE_TONE,
+  SKILL_SECRET_TYPE_LABEL,
+  craftChoices,
   skillSecretEffectRangeText,
   skillSecretText,
   walletTotal,
@@ -140,7 +141,7 @@ export function SkillSecretMergePanel({
   );
 }
 
-/** 제작: 조각과 비용으로 고른 종류·등급 1개를 확정으로 얻는다. */
+/** 제작: 무리 → 대상 스킬 → 전환형·강화형 → 등급 순서로 골라 조각과 비용으로 1개를 확정으로 얻는다. */
 export function SkillSecretCraftPanel({
   view,
   busy,
@@ -152,26 +153,36 @@ export function SkillSecretCraftPanel({
   onCraft: (kindId: SkillSecretKindId, grade: SkillSecretGrade) => void;
   notice: React.ReactNode;
 }) {
-  const [poolId, setPoolId] = useState<UnexploredPoolId>(UNEXPLORED_MONSTER_POOLS[0].id);
-  const kinds = skillSecretKindsForPool(poolId);
-  const [kindId, setKindId] = useState<SkillSecretKindId>(kinds[0].id);
+  // 처음에는 장착한 스킬이 대상인 무리를 연다(없으면 첫 무리).
+  const [poolId, setPoolId] = useState<UnexploredPoolId>(
+    () => UNEXPLORED_MONSTER_POOLS.find((pool) => craftChoices(pool.id, view.equippedSkillIds)[0]?.equipped)?.id ?? UNEXPLORED_MONSTER_POOLS[0].id,
+  );
+  const choices = craftChoices(poolId, view.equippedSkillIds);
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [type, setType] = useState<"convert" | "boost">("convert");
   const [grade, setGrade] = useState<SkillSecretGrade>("high");
-  const kind = kinds.find((entry) => entry.id === kindId) ?? kinds[0];
+  const choice = choices.find((entry) => entry.targetId === targetId) ?? choices[0];
+  const kind = choice[type];
   const cost = SKILL_SECRET_CRAFT_FRAGMENTS[grade];
-  const sample = skillSecretText({ kindId: kind.id, grade, value: kind.ranges[grade][1] });
   return (
     <Card as="section" aria-label="제작" padding="md" className="space-y-3">
-      <select aria-label="무리" className={SELECT} value={poolId} onChange={(event) => {
-        const next = event.target.value as UnexploredPoolId;
-        setPoolId(next);
-        setKindId(skillSecretKindsForPool(next)[0].id);
-      }}>
-        {UNEXPLORED_MONSTER_POOLS.map((pool) => <option key={pool.id} value={pool.id}>{pool.name}</option>)}
-      </select>
-      <SegmentedControl ariaLabel="종류" value={kind.id} onChange={setKindId} options={kinds.map((entry) => ({ key: entry.id, label: entry.name }))} />
+      <div className="grid gap-2 lg:grid-cols-2">
+        <select aria-label="무리" className={SELECT} value={poolId} onChange={(event) => { setPoolId(event.target.value as UnexploredPoolId); setTargetId(null); }}>
+          {UNEXPLORED_MONSTER_POOLS.map((pool) => <option key={pool.id} value={pool.id}>{pool.name}</option>)}
+        </select>
+        <select aria-label="대상 스킬" className={SELECT} value={choice.targetId} onChange={(event) => setTargetId(event.target.value)}>
+          {choices.map((entry) => <option key={entry.targetId} value={entry.targetId}>{entry.name}{entry.equipped ? " · 장착 중" : ""}</option>)}
+        </select>
+      </div>
+      <SegmentedControl
+        ariaLabel="종류"
+        value={type}
+        onChange={setType}
+        options={(["convert", "boost"] as const).map((key) => ({ key, label: `${SKILL_SECRET_TYPE_LABEL[key]} · ${choice[key].name}` }))}
+      />
       <SegmentedControl ariaLabel="등급" value={grade} onChange={setGrade} options={SKILL_SECRET_GRADES.map((key) => ({ key, label: SKILL_SECRET_GRADE_LABEL[key] }))} />
       <div className="space-y-1 text-sm">
-        <p className="font-semibold">{sample.name} · {sample.skillName}</p>
+        <p className="font-semibold">{kind.name} 비결 · {choice.name}</p>
         <p>{skillSecretEffectRangeText(kind.id, grade)}</p>
         <p className="text-xs text-zinc-600 dark:text-zinc-300">수치는 범위 안에서 무작위입니다. 만든 비결은 묶이지 않은 새 비결입니다.</p>
       </div>

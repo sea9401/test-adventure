@@ -8,7 +8,7 @@ import { skillSecretTarget } from "./skillSecretTargets";
 import type { UnexploredPoolId } from "./unexploredMonsterPools";
 import type { V2SkillId } from "./v2Skills";
 
-export { formatSkillSecretValue } from "./skillSecretFrames";
+export { fillSkillSecretRule, formatSkillSecretValue } from "./skillSecretFrames";
 
 export const SKILL_SECRET_GRADES = ["low", "mid", "high", "apex"] as const;
 export type SkillSecretGrade = (typeof SKILL_SECRET_GRADES)[number];

@@ -5,21 +5,18 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TwoPane } from "@/components/ui/TwoPane";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
-import { SKILL_SECRET_GRADES, SKILL_SECRET_GRADE_LABEL, activeSkillSecretTargetSkill, skillSecretKind } from "@/adventure/data/v2/skillSecrets";
+import { activeSkillSecretTargetSkill, skillSecretKind } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import { skillSecretRequirementText } from "@/adventure/data/v2/skillSecretLoadout";
-import { UNEXPLORED_MONSTER_POOLS } from "@/adventure/data/v2/unexploredMonsterPools";
+import { SkillSecretFilterBar } from "./SkillSecretFilterBar";
 import {
   SKILL_SECRET_GRADE_TONE,
-  filterSkillSecrets,
-  skillSecretTargetOptions,
+  ownedSecretRows,
   skillSecretText,
   slotIndexOf,
-  type SkillSecretFilter,
+  type SecretOwnedFilter,
   type SkillSecretsView,
 } from "./skillSecretViewModel";
-
-const SELECT = "min-h-10 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-600 dark:bg-zinc-900";
 
 export type SkillSecretOwnedActions = {
   equip: (item: SkillSecretItem, slot: number) => void;
@@ -40,15 +37,17 @@ export function SkillSecretOwnedPanel({
   notice,
 }: {
   view: SkillSecretsView;
-  filter: SkillSecretFilter;
-  onFilter: (next: SkillSecretFilter) => void;
+  filter: SecretOwnedFilter;
+  onFilter: (next: SecretOwnedFilter) => void;
   selectedIid: string | null;
   onSelect: (iid: string) => void;
   busy: boolean;
   actions: SkillSecretOwnedActions;
   notice: React.ReactNode;
 }) {
-  const items = filterSkillSecrets(view.save, filter, view.equippedSkillIds);
+  const groups = ownedSecretRows(view.save, view.equippedSkillIds, filter);
+  // 장착한 스킬 보기에서 찾는 말 없이 비었으면 전체로 넘어가는 길을 준다.
+  const noneForEquipped = groups.length === 0 && filter.view === "equipped" && filter.query.trim() === "";
   const selected = view.save.items.find((item) => item.iid === selectedIid) ?? null;
   return (
     <TwoPane
@@ -56,26 +55,22 @@ export function SkillSecretOwnedPanel({
       stickyMain
       aside={
         <Card as="section" aria-label="가진 비결" padding="md" className="space-y-2.5">
-          <div className="flex flex-wrap gap-2">
-            <select aria-label="무리" className={SELECT} value={filter.poolId} onChange={(event) => onFilter({ ...filter, poolId: event.target.value as SkillSecretFilter["poolId"] })}>
-              <option value="all">무리 전체</option>
-              {UNEXPLORED_MONSTER_POOLS.map((pool) => <option key={pool.id} value={pool.id}>{pool.name}</option>)}
-            </select>
-            <select aria-label="등급" className={SELECT} value={filter.grade} onChange={(event) => onFilter({ ...filter, grade: event.target.value as SkillSecretFilter["grade"] })}>
-              <option value="all">등급 전체</option>
-              {SKILL_SECRET_GRADES.map((grade) => <option key={grade} value={grade}>{SKILL_SECRET_GRADE_LABEL[grade]}</option>)}
-            </select>
-          </div>
-          <select aria-label="대상 스킬" className={`${SELECT} w-full`} value={filter.targetId} onChange={(event) => onFilter({ ...filter, targetId: event.target.value as SkillSecretFilter["targetId"] })}>
-            <option value="all">대상 스킬 전체</option>
-            <option value="equipped">장착한 스킬만</option>
-            {skillSecretTargetOptions(view.save).map((option) => <option key={option.targetId} value={option.targetId}>{option.name}</option>)}
-          </select>
-          {items.length === 0
-            ? <p className="py-3 text-sm text-zinc-600 dark:text-zinc-300">조건에 맞는 비결이 없습니다.</p>
-            : (
+          <SkillSecretFilterBar filter={filter} onFilter={onFilter} />
+          {noneForEquipped && (
+            <div className="space-y-2 py-3">
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">장착한 스킬에 걸리는 비결이 없습니다.</p>
+              <Button size="sm" onClick={() => onFilter({ ...filter, view: "all" })}>전체 보기</Button>
+            </div>
+          )}
+          {groups.length === 0 && !noneForEquipped && <p className="py-3 text-sm text-zinc-600 dark:text-zinc-300">조건에 맞는 비결이 없습니다.</p>}
+          {groups.map((group) => (
+            <div key={group.key} className="space-y-1">
+              <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                <span className="truncate">{group.label}</span>
+                <span className="shrink-0 tabular-nums">{group.items.length}개</span>
+              </h3>
               <ul className="divide-y divide-zinc-200 dark:divide-zinc-700">
-                {items.map((item) => {
+                {group.items.map((item) => {
                   const text = skillSecretText(item);
                   const slot = slotIndexOf(view.save, item.iid);
                   const open = selectedIid === item.iid;
@@ -108,7 +103,8 @@ export function SkillSecretOwnedPanel({
                   );
                 })}
               </ul>
-            )}
+            </div>
+          ))}
         </Card>
       }
     >

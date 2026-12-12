@@ -217,6 +217,11 @@ export function formatSkillSecretValue(value: number, step: 1 | 0.1 = 1): string
 /** 문장 속 수치 자리. 한글 문장 안에 홀로 선 n이다. */
 const VALUE_SLOT = /(?<![A-Za-z])n(?![A-Za-z])/g;
 
+/** 규칙 문장(ruleText)의 수치 자리에 글을 넣는다. 범위("25~100")를 넣을 때 쓴다. */
+export function fillSkillSecretRule(ruleText: string, value: string): string {
+  return ruleText.replace(VALUE_SLOT, value);
+}
+
 /**
  * 종류 한 줄. 문장은 수치 자리를 n으로 둔 글이거나 수치를 받아 글을 만드는 함수다.
  * ID를 리터럴로 남겨 전투 코드가 종류 이름을 틀리면 타입 검사에서 걸리게 한다.

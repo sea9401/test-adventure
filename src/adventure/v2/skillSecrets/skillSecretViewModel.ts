@@ -3,15 +3,20 @@ import {
   SKILL_SECRET_DISMANTLE_FRAGMENTS,
   SKILL_SECRET_GRADE_LABEL,
   SKILL_SECRET_ITEM_CAP,
+  SKILL_SECRET_KINDS,
+  fillSkillSecretRule,
   formatSkillSecretValue,
   skillSecretKind,
   type SkillSecretGrade,
+  type SkillSecretKind,
+  type SkillSecretKindId,
   activeSkillSecretTargetSkill,
   skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import type { SkillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
-import { UNEXPLORED_POOL_BY_ID, type UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
+import { SKILL_SECRET_TARGETS, skillSecretTargetsForPool } from "@/adventure/data/v2/skillSecretTargets";
+import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID, type UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
 import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
 
 /** GET/POST /api/v2/skill-secrets 응답 중 화면이 쓰는 부분. */
@@ -33,54 +38,174 @@ export const SKILL_SECRET_GRADE_TONE: Record<SkillSecretGrade, string> = {
 
 const GRADE_RANK: Record<SkillSecretGrade, number> = { low: 0, mid: 1, high: 2, apex: 3 };
 
-export type SkillSecretFilter = {
-  poolId: UnexploredPoolId | "all";
-  grade: SkillSecretGrade | "all";
-  /** 대상(스킬 또는 계열). "equipped"는 지금 장착한 스킬에 걸리는 것 전부. */
-  targetId: string | "equipped" | "all";
-};
-
-export const ALL_SKILL_SECRETS: SkillSecretFilter = { poolId: "all", grade: "all", targetId: "all" };
-
-/** 대상 거르기 선택지: 가진 비결의 대상만, 이름순. */
-export function skillSecretTargetOptions(save: SkillSecretSave): Array<{ targetId: string; name: string }> {
-  const names = new Map<string, string>();
-  for (const item of save.items) {
-    const kind = skillSecretKind(item.kindId);
-    if (kind) names.set(kind.targetId, skillSecretKindTargetName(kind));
-  }
-  return [...names]
-    .map(([targetId, name]) => ({ targetId, name }))
-    .sort((a, b) => a.name.localeCompare(b.name, "ko"));
-}
-
 export function slotIndexOf(save: SkillSecretSave, iid: string): number {
   return save.slots.findIndex((slot) => slot === iid);
 }
 
-/** 낀 것 → 등급 높은 것 → 종류표 순서 → 좋은 수치 순. */
-export function filterSkillSecrets(
+/** 가진 비결 보기: 장착한 스킬의 비결만 또는 전체, 이름으로 찾기, 묶는 기준. */
+export type SecretOwnedFilter = {
+  view: "equipped" | "all";
+  query: string;
+  groupBy: "pool" | "target" | "grade";
+};
+
+export const SECRET_GROUP_LABEL: Record<SecretOwnedFilter["groupBy"], string> = {
+  pool: "무리별",
+  target: "대상 스킬별",
+  grade: "등급별",
+};
+
+export type SecretOwnedGroup = { key: string; label: string; items: SkillSecretItem[] };
+
+const KIND_ORDER = new Map<string, number>(SKILL_SECRET_KINDS.map((kind, index) => [kind.id, index]));
+const TARGET_ORDER = new Map<string, number>(SKILL_SECRET_TARGETS.map((target, index) => [target.id, index]));
+const POOL_ORDER = new Map<string, number>(UNEXPLORED_MONSTER_POOLS.map((pool, index) => [pool.id, index]));
+
+/** 장착한 스킬에 걸리는 비결이거나 칸에 낀 비결. 낀 비결은 대상 스킬을 빼 두었어도 보인다. */
+function inEquippedView(save: SkillSecretSave, item: SkillSecretItem, equippedSkillIds: readonly V2SkillId[]): boolean {
+  const kind = skillSecretKind(item.kindId);
+  if (!kind) return false;
+  return slotIndexOf(save, item.iid) >= 0 || activeSkillSecretTargetSkill(kind, equippedSkillIds) !== undefined;
+}
+
+/** 처음 보기: 장착한 스킬의 비결이 하나라도 있으면 그것부터, 없으면 전체. */
+export function defaultSecretOwnedFilter(save: SkillSecretSave, equippedSkillIds: readonly V2SkillId[]): SecretOwnedFilter {
+  const view = save.items.some((item) => inEquippedView(save, item, equippedSkillIds)) ? "equipped" : "all";
+  return { view, query: "", groupBy: "pool" };
+}
+
+/**
+ * 가진 비결을 거르고 묶는다. 찾기는 비결 이름과 대상 스킬 이름에 걸린다.
+ * 묶음 안은 낀 것 → 등급 높은 것 → 종류표 순서 → 좋은 수치 순이다.
+ */
+export function ownedSecretRows(
   save: SkillSecretSave,
-  filter: SkillSecretFilter,
   equippedSkillIds: readonly V2SkillId[],
-): SkillSecretItem[] {
-  return save.items
-    .filter((item) => {
-      const kind = skillSecretKind(item.kindId);
-      if (!kind) return false;
-      if (filter.poolId !== "all" && kind.poolId !== filter.poolId) return false;
-      if (filter.grade !== "all" && item.grade !== filter.grade) return false;
-      if (filter.targetId === "equipped") return activeSkillSecretTargetSkill(kind, equippedSkillIds) !== undefined;
-      return filter.targetId === "all" || kind.targetId === filter.targetId;
+  filter: SecretOwnedFilter,
+): SecretOwnedGroup[] {
+  const query = filter.query.trim().toLowerCase();
+  const groups = new Map<string, SecretOwnedGroup & { order: number }>();
+  for (const item of save.items) {
+    const kind = skillSecretKind(item.kindId);
+    if (!kind) continue;
+    if (filter.view === "equipped" && !inEquippedView(save, item, equippedSkillIds)) continue;
+    const targetName = skillSecretKindTargetName(kind);
+    if (query && !`${kind.name} 비결`.toLowerCase().includes(query) && !targetName.toLowerCase().includes(query)) continue;
+    const group =
+      filter.groupBy === "pool"
+        ? { key: kind.poolId, label: UNEXPLORED_POOL_BY_ID[kind.poolId].name, order: POOL_ORDER.get(kind.poolId)! }
+        : filter.groupBy === "target"
+          ? { key: kind.targetId, label: targetName, order: TARGET_ORDER.get(kind.targetId) ?? 0 }
+          : { key: item.grade, label: SKILL_SECRET_GRADE_LABEL[item.grade], order: -GRADE_RANK[item.grade] };
+    const existing = groups.get(group.key) ?? { ...group, items: [] };
+    existing.items.push(item);
+    groups.set(group.key, existing);
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.order - b.order)
+    .map(({ key, label, items }) => ({
+      key,
+      label,
+      items: items.sort((a, b) => {
+        const slotted = Number(slotIndexOf(save, b.iid) >= 0) - Number(slotIndexOf(save, a.iid) >= 0);
+        if (slotted) return slotted;
+        const grade = GRADE_RANK[b.grade] - GRADE_RANK[a.grade];
+        if (grade) return grade;
+        const order = KIND_ORDER.get(a.kindId)! - KIND_ORDER.get(b.kindId)!;
+        return order || b.value - a.value;
+      }),
+    }));
+}
+
+export const SKILL_SECRET_TYPE_LABEL: Record<SkillSecretKind["type"], string> = { convert: "전환형", boost: "강화형" };
+
+export type SecretCatalogKind = {
+  id: SkillSecretKindId;
+  /** "삼침 비결" */
+  name: string;
+  typeLabel: string;
+  /** 하급 최소에서 극의 최대까지의 범위를 넣은 규칙 문장. */
+  text: string;
+  found: boolean;
+};
+
+export type SecretCatalog = {
+  found: number;
+  total: number;
+  pools: Array<{
+    poolId: UnexploredPoolId;
+    poolName: string;
+    found: number;
+    total: number;
+    targets: Array<{ targetId: string; name: string; kinds: SecretCatalogKind[] }>;
+  }>;
+};
+
+/** 대상의 두 종류. 전환형이 먼저다. */
+function kindsOfTarget(targetId: string): SkillSecretKind[] {
+  return SKILL_SECRET_KINDS.filter((kind) => kind.targetId === targetId).sort(
+    (a, b) => Number(a.type === "boost") - Number(b.type === "boost"),
+  );
+}
+
+/** 비결 목록: 무리별 전체 종류와 한 번이라도 얻었는지. 보상은 없고 무엇이 있는지 보는 자리다. */
+export function secretCatalog(discovered: readonly string[]): SecretCatalog {
+  const known = new Set(discovered);
+  const pools = UNEXPLORED_MONSTER_POOLS.map((pool) => {
+    const targets = skillSecretTargetsForPool(pool.id).map((target) => ({
+      targetId: target.id,
+      name: target.name,
+      kinds: kindsOfTarget(target.id).map((kind): SecretCatalogKind => ({
+        id: kind.id,
+        name: `${kind.name} 비결`,
+        typeLabel: SKILL_SECRET_TYPE_LABEL[kind.type],
+        text: fillSkillSecretRule(
+          kind.ruleText,
+          `${formatSkillSecretValue(kind.ranges.low[0], kind.step)}~${formatSkillSecretValue(kind.ranges.apex[1], kind.step)}`,
+        ),
+        found: known.has(kind.id),
+      })),
+    }));
+    const kinds = targets.flatMap((target) => target.kinds);
+    return {
+      poolId: pool.id,
+      poolName: pool.name,
+      found: kinds.filter((kind) => kind.found).length,
+      total: kinds.length,
+      targets,
+    };
+  });
+  return {
+    found: pools.reduce((sum, pool) => sum + pool.found, 0),
+    total: pools.reduce((sum, pool) => sum + pool.total, 0),
+    pools,
+  };
+}
+
+export type SecretCraftChoice = {
+  targetId: string;
+  name: string;
+  /** 이 대상의 스킬을 지금 장착했는지. 장착한 대상이 위에 온다. */
+  equipped: boolean;
+  convert: SkillSecretKind;
+  boost: SkillSecretKind;
+};
+
+/** 제작에서 고를 대상 스킬. 무리 → 대상 스킬 → 전환형·강화형 → 등급 순서의 둘째 단계다. */
+export function craftChoices(poolId: UnexploredPoolId, equippedSkillIds: readonly string[]): SecretCraftChoice[] {
+  const equipped = new Set(equippedSkillIds);
+  return skillSecretTargetsForPool(poolId)
+    .map((target): SecretCraftChoice => {
+      const [convert, boost] = kindsOfTarget(target.id);
+      return {
+        targetId: target.id,
+        name: target.name,
+        equipped: target.skillIds.some((skillId) => equipped.has(skillId)),
+        convert,
+        boost,
+      };
     })
-    .sort((a, b) => {
-      const slotted = Number(slotIndexOf(save, b.iid) >= 0) - Number(slotIndexOf(save, a.iid) >= 0);
-      if (slotted) return slotted;
-      const grade = GRADE_RANK[b.grade] - GRADE_RANK[a.grade];
-      if (grade) return grade;
-      if (a.kindId !== b.kindId) return a.kindId.localeCompare(b.kindId);
-      return b.value - a.value;
-    });
+    .sort((a, b) => Number(b.equipped) - Number(a.equipped));
 }
 
 export type SkillSecretText = {
@@ -115,13 +240,12 @@ export function skillSecretText(item: Pick<SkillSecretItem, "kindId" | "grade" |
   };
 }
 
-/** 효과 문장의 수치 자리에 등급 범위를 넣는다. 예: "출혈 1중첩당 기본 공격 피해 +1~2%". */
+/** 규칙 문장의 수치 자리에 등급 범위를 넣는다. 예: "출혈 1중첩당 기본 공격 피해 +1~2%". */
 export function skillSecretEffectRangeText(kindId: SkillSecretItem["kindId"], grade: SkillSecretGrade): string {
   const kind = skillSecretKind(kindId)!;
   const [min, max] = kind.ranges[grade];
   const maxText = formatSkillSecretValue(max, kind.step);
-  if (min === max) return kind.effectText(max);
-  return kind.effectText(max).replace(maxText, `${formatSkillSecretValue(min, kind.step)}~${maxText}`);
+  return fillSkillSecretRule(kind.ruleText, min === max ? maxText : `${formatSkillSecretValue(min, kind.step)}~${maxText}`);
 }
 
 export function walletTotal(view: Pick<SkillSecretsView, "wallet">): number {

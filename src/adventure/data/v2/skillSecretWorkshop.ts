@@ -1,7 +1,10 @@
 // 비결 합성·분해·제작의 순수 계산. 골드·특화 재료 차감은 서버(API)가 한다.
 //   거래소에 올린 비결은 저장 items에서 빠져 있으므로 여기서는 따로 보지 않는다.
+//   가지(skillSecretBranch.ts): 합성 결과는 표적 지정을, 분해는 회수를 읽는다. 숙련은 여기서 오르지 않는다.
+import { SECRET_SALVAGE_BONUS, secretBranchState } from "./skillSecretBranch";
 import { mintSkillSecretItem, rollSkillSecretKind, rollSkillSecretValue } from "./skillSecretRolls";
 import {
+  discoveredSkillSecretKinds,
   isSkillSecretEquipped,
   skillSecretCapReached,
   type SkillSecretItem,
@@ -121,7 +124,7 @@ export function mergeSkillSecrets(
     return { ok: true, save: { ...save, items: remaining }, success, poolId, fromGrade, item: null };
   }
   const toGrade = SKILL_SECRET_GRADES[SKILL_SECRET_GRADES.indexOf(fromGrade) + 1];
-  const kind = rollSkillSecretKind(poolId, rng);
+  const kind = rollSkillSecretKind(poolId, rng, secretBranchState(save).targetOf(poolId));
   const item = {
     ...mintSkillSecretItem(
       { kindId: kind.id, grade: toGrade, value: rollSkillSecretValue(kind, toGrade, rng) },
@@ -132,7 +135,11 @@ export function mergeSkillSecrets(
   };
   return {
     ok: true,
-    save: { ...save, items: [...remaining, item] },
+    save: {
+      ...save,
+      items: [...remaining, item],
+      discovered: discoveredSkillSecretKinds(save.discovered, [item]),
+    },
     success,
     poolId,
     fromGrade,
@@ -140,18 +147,33 @@ export function mergeSkillSecrets(
   };
 }
 
+/**
+ * 분해. 회수를 찍은 무리의 비결은 조각을 30% 더 주고, 한 번에 분해한 몫을 합친 뒤 소수를 확률로
+ * 올린다. 회수 몫에 소수가 없으면 굴리지 않는다.
+ */
 export function dismantleSkillSecrets(
   save: SkillSecretSave,
   iids: readonly string[],
-): { ok: true; save: SkillSecretSave; fragmentsGained: number } | Failure {
+  rng: () => number = Math.random,
+): { ok: true; save: SkillSecretSave; fragmentsGained: number; salvageBonus: number } | Failure {
   const unique = [...new Set(iids)];
   if (unique.length === 0) return { ok: false, error: "not_found" };
   const taken = takeMaterials(save, unique);
   if (!taken.ok) return taken;
-  const fragmentsGained = taken.items.reduce(
-    (sum, entry) => sum + SKILL_SECRET_DISMANTLE_FRAGMENTS[entry.grade],
-    0,
-  );
+  const branch = secretBranchState(save);
+  let base = 0;
+  let salvageable = 0;
+  for (const entry of taken.items) {
+    const fragments = SKILL_SECRET_DISMANTLE_FRAGMENTS[entry.grade];
+    base += fragments;
+    if (branch.salvage(poolOf(entry))) salvageable += fragments;
+  }
+  // 천분율 정수로 계산해 부동소수 오차로 한 조각이 오가지 않게 한다.
+  const bonusMilli = Math.round(salvageable * SECRET_SALVAGE_BONUS * 1000);
+  const remainder = bonusMilli % 1000;
+  const salvageBonus =
+    Math.floor(bonusMilli / 1000) + (remainder > 0 && unit(rng) < remainder / 1000 ? 1 : 0);
+  const fragmentsGained = base + salvageBonus;
   return {
     ok: true,
     save: {
@@ -160,6 +182,7 @@ export function dismantleSkillSecrets(
       fragments: save.fragments + fragmentsGained,
     },
     fragmentsGained,
+    salvageBonus,
   };
 }
 
@@ -186,7 +209,12 @@ export function craftSkillSecret(
   };
   return {
     ok: true,
-    save: { ...save, items: [...save.items, item], fragments: save.fragments - cost },
+    save: {
+      ...save,
+      items: [...save.items, item],
+      fragments: save.fragments - cost,
+      discovered: discoveredSkillSecretKinds(save.discovered, [item]),
+    },
     item,
   };
 }

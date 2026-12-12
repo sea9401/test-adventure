@@ -1,5 +1,6 @@
 // 탐색 숙련과 탐색 포인트(설계 7.2). 숙련은 사냥에서 떨어진 비결로만 오른다.
 //   숙련 점수와 필요량은 측정 전 시작값이다.
+import type { SkillSecretSave } from "./skillSecretSave";
 import type { SkillSecretGrade } from "./skillSecrets";
 
 /** 처음부터 가진 탐색 포인트. 한 무리의 탐색과 표적 지정을 찍을 수 있다. */
@@ -35,4 +36,9 @@ export function secretMasteryProgress(mastery: number): SecretMasteryProgress {
 
 export function secretPointsForMastery(mastery: number): number {
   return secretMasteryProgress(mastery).points;
+}
+
+/** 사냥에서 떨어진 비결 하나의 숙련을 더한다. 합성·제작·거래·분해에서는 부르지 않는다. */
+export function grantSecretMastery(save: SkillSecretSave, grade: SkillSecretGrade): SkillSecretSave {
+  return { ...save, mastery: save.mastery + SECRET_MASTERY_SCORE[grade] };
 }

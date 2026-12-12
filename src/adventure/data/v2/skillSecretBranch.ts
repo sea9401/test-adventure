@@ -2,6 +2,7 @@
 //   탐사망 노드와 달리 연결 조건과 프리셋이 없고 비결 저장에 따로 남는다.
 import { secretPointsForMastery } from "./skillSecretMastery";
 import type { SkillSecretSave } from "./skillSecretSave";
+import { SKILL_SECRET_DROP_CHANCE } from "./skillSecrets";
 import { skillSecretTarget } from "./skillSecretTargets";
 import {
   UNEXPLORED_MONSTER_POOLS,
@@ -35,12 +36,22 @@ export function secretBranchNodeId(poolId: UnexploredPoolId, kind: SecretBranchN
 
 // 탐사망 지도의 좌표계(unexploredTree.ts와 같다): 가운데 (900, 900), 무리는 위쪽부터 30°씩 돈다.
 const CENTER = { x: 900, y: 900 };
-/** 탐색은 12-10의 비결 탐색 자리, 표적·정련은 그 바깥 양옆, 회수는 안쪽이다. */
+/**
+ * 무리 강화 묶음(빈도·재료·전리품·집중 네 노드) 안쪽의 빈 자리에 둔다. 탐색은 12-10의 비결 탐색
+ * 자리이고, 나머지 셋은 그 아래로 갈라진다. 바깥쪽은 중간 노드로 가는 간선이 지나가 쓰지 않는다.
+ */
 const PLACEMENT: Record<SecretBranchNodeKind, { radius: number; turn: number }> = {
   search: { radius: 745, turn: 0 },
-  target: { radius: 775, turn: -4 },
-  refine: { radius: 775, turn: 4 },
+  target: { radius: 717, turn: -3.6 },
+  refine: { radius: 717, turn: 3.6 },
   salvage: { radius: 690, turn: 0 },
+};
+/** 지도에 그리는 반지름. 탐색은 강화 노드, 나머지는 작은 노드 크기다. */
+export const SECRET_BRANCH_NODE_RADIUS: Record<SecretBranchNodeKind, number> = {
+  search: 22,
+  target: 15,
+  refine: 15,
+  salvage: 15,
 };
 
 function polar(radius: number, degree: number): { x: number; y: number } {
@@ -55,7 +66,8 @@ const pct = (value: number) => `${Math.round(value * 100)}%`;
 const LABEL: Record<SecretBranchNodeKind, { name: string; describe: (poolName: string) => string }> = {
   search: {
     name: "비결 탐색",
-    describe: (poolName) => `${poolName} 특화 몬스터를 이기면 낮은 확률로 비결을 얻습니다.`,
+    describe: (poolName) =>
+      `${poolName} 특화 몬스터를 이기면 1/${Math.round(1 / SKILL_SECRET_DROP_CHANCE).toLocaleString("ko-KR")} 확률로 비결을 얻습니다.`,
   },
   target: {
     name: "표적 지정",

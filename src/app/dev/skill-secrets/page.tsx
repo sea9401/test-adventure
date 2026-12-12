@@ -4,10 +4,10 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MapTrifold } from "@phosphor-icons/react";
 import { equipSkillSecret, markSkillSecretsSeen, setSkillSecretLocked, skillSecretSlotStatus, unequipSkillSecret } from "@/adventure/data/v2/skillSecretLoadout";
+import { secretBranchNode, secretBranchNodeId } from "@/adventure/data/v2/skillSecretBranch";
 import { emptySkillSecretSave, type SkillSecretItem, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { craftSkillSecret, dismantleSkillSecrets, mergeSkillSecrets } from "@/adventure/data/v2/skillSecretWorkshop";
 import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
-import { UNEXPLORED_NODES } from "@/adventure/data/v2/unexploredTree";
 import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
 import { CombatLoadoutPresetList } from "@/adventure/v2/V2CombatLoadoutPresetsView";
 import { UnexploredHuntSummaryPanel } from "@/adventure/v2/V2DungeonFloorView";
@@ -130,8 +130,8 @@ const listing = (id: number, itemId: string, value: number, price: number, bidCo
 });
 
 function OtherSurfaces() {
-  const node = UNEXPLORED_NODES.find((entry) => entry.id === "enh-red_berserkers-secret")!;
-  const poolId = node.poolId!;
+  const node = secretBranchNode(secretBranchNodeId("red_berserkers", "search"))!;
+  const poolId = node.poolId;
   const [tab, setTab] = useState<string>("skill_secret");
   const [sellPrices, setSellPrices] = useState<Record<string, string>>({});
   return (
@@ -141,7 +141,7 @@ function OtherSurfaces() {
         <div className="mb-3 flex items-center gap-2">
           <MapTrifold size={22} className="text-violet-500" />
           <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">{node.region}</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">비결 가지</p>
             <h2 className="font-bold">{node.name}</h2>
           </div>
         </div>

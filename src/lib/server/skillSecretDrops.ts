@@ -1,7 +1,16 @@
-// 미개척지 사냥의 비결 드롭. 드롭이 났을 때만 비결 저장을 잠그고 쓴다(1/1,500이라 드물다).
+// 미개척지 사냥의 비결 드롭. 확률에 든 판에서만 비결 저장을 잠그고 읽는다(1/1,500이라 드물다).
+//   탐색·표적 지정·정련 가지는 비결 저장에 있으므로, 확률을 먼저 굴리고 든 판에서만 가지를 읽는다.
 //   huntExecution.ts·huntRequest.ts는 모듈 예산이 꽉 차 있어 판정·합치기·소식 고르기를 여기 둔다.
 import { randomUUID } from "node:crypto";
-import { mintSkillSecretItem, rollSkillSecretDrop } from "@/adventure/data/v2/skillSecretRolls";
+import { secretBranchState } from "@/adventure/data/v2/skillSecretBranch";
+import { grantSecretMastery } from "@/adventure/data/v2/skillSecretMastery";
+import {
+  mintSkillSecretItem,
+  rollSkillSecretDrop,
+  rollSkillSecretReward,
+  skillSecretDropChanceHit,
+  type RolledSkillSecret,
+} from "@/adventure/data/v2/skillSecretRolls";
 import {
   SKILL_SECRETS_SAVE_KEY,
   addSkillSecretItems,
@@ -11,7 +20,6 @@ import {
 } from "@/adventure/data/v2/skillSecretSave";
 import type { SkillSecretGrade, SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
 import type { UnexploredRuntimeMonster } from "@/adventure/data/v2/unexploredMonsters";
-import type { UnexploredEffects } from "@/adventure/data/v2/unexploredTree";
 import { lockSaveForUpdate, upsertSave, type DbExecutor } from "@/lib/server/savesKv";
 import type { PreparedUnexploredHunt } from "@/lib/server/unexploredHunt";
 
@@ -21,10 +29,20 @@ export type SkillSecretDropSummary = {
   value: number;
 };
 
+/** 드롭한 비결을 저장에 넣고 탐색 숙련을 올린다. 숙련은 여기서만 오른다. */
+function withDroppedSecret(
+  save: SkillSecretSave,
+  rolled: RolledSkillSecret,
+  iid: string,
+  now: Date,
+): { save: SkillSecretSave; item: SkillSecretItem } {
+  const item = mintSkillSecretItem(rolled, iid, now);
+  return { save: grantSecretMastery(addSkillSecretItems(save, [item]), item.grade), item };
+}
+
 export function grantUnexploredSkillSecret(params: {
   save: SkillSecretSave;
   runtime: Pick<UnexploredRuntimeMonster, "kind" | "poolId">;
-  effects: Pick<UnexploredEffects, "secretPoolIds">;
   rng: () => number;
   now: Date;
   newIid: () => string;
@@ -33,37 +51,32 @@ export function grantUnexploredSkillSecret(params: {
     {
       monsterKind: params.runtime.kind,
       poolId: params.runtime.poolId,
-      secretPoolIds: params.effects.secretPoolIds,
+      branch: secretBranchState(params.save),
     },
     params.rng,
   );
   if (!rolled) return { save: params.save, item: null };
-  const item = mintSkillSecretItem(rolled, params.newIid(), params.now);
-  return { save: addSkillSecretItems(params.save, [item]), item };
+  return withDroppedSecret(params.save, rolled, params.newIid(), params.now);
 }
 
-/** 이긴 미개척지 사냥 한 판의 비결 드롭. 드롭이 없으면 저장을 건드리지 않는다. */
+/** 이긴 미개척지 사냥 한 판의 비결 드롭. 확률에 들지 않으면 저장을 읽지도 않는다. */
 export async function grantHuntSkillSecrets(
   tx: DbExecutor,
   userId: string,
-  hunt: Pick<PreparedUnexploredHunt, "runtime" | "effects"> | null,
+  hunt: Pick<PreparedUnexploredHunt, "runtime"> | null,
   rng: () => number = Math.random,
 ): Promise<SkillSecretDropSummary[]> {
-  if (!hunt || hunt.effects.secretPoolIds.length === 0) return [];
-  const probe = grantUnexploredSkillSecret({
-    save: parseSkillSecretSave(undefined),
-    runtime: hunt.runtime,
-    effects: hunt.effects,
-    rng,
-    now: new Date(),
-    newIid: randomUUID,
-  });
-  if (!probe.item) return [];
+  if (!hunt) return [];
+  const encounter = { monsterKind: hunt.runtime.kind, poolId: hunt.runtime.poolId };
+  if (!skillSecretDropChanceHit(encounter, rng)) return [];
   const save = parseSkillSecretSave(
     await lockSaveForUpdate<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
   );
-  await upsertSave(tx, userId, SKILL_SECRETS_SAVE_KEY, addSkillSecretItems(save, [probe.item]));
-  const { kindId, grade, value } = probe.item;
+  const rolled = rollSkillSecretReward(encounter.poolId, secretBranchState(save), rng);
+  if (!rolled) return [];
+  const dropped = withDroppedSecret(save, rolled, randomUUID(), new Date());
+  await upsertSave(tx, userId, SKILL_SECRETS_SAVE_KEY, dropped.save);
+  const { kindId, grade, value } = dropped.item;
   return [{ kindId, grade, value }];
 }
 

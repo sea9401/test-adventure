@@ -70,6 +70,8 @@ export type SkillSecretActionResult =
         success?: boolean;
         item?: SkillSecretItem | null;
         fragmentsGained?: number;
+        /** fragmentsGained 가운데 회수 가지로 더 얻은 몫. */
+        salvageBonus?: number;
       };
       effects: { economy?: SkillSecretEconomyEffect; apexKindId?: SkillSecretKindId };
     }
@@ -221,10 +223,10 @@ export async function runSkillSecretAction(
       next = markSkillSecretsSeen(save, body.iids);
       break;
     case "dismantle": {
-      const dismantled = dismantleSkillSecrets(save, body.iids);
+      const dismantled = dismantleSkillSecrets(save, body.iids, deps.rng);
       if (!dismantled.ok) return dismantled;
       next = dismantled.save;
-      result = { fragmentsGained: dismantled.fragmentsGained };
+      result = { fragmentsGained: dismantled.fragmentsGained, salvageBonus: dismantled.salvageBonus };
       break;
     }
   }

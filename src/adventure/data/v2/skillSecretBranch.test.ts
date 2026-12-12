@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { unexploredNodeRadius } from "@/adventure/v2/unexploredTreeGeometry";
+import { UNEXPLORED_NODES } from "./unexploredTree";
 import {
+  SECRET_BRANCH_NODE_RADIUS,
   SECRET_BRANCH_NODES,
   SECRET_REFINE_WEIGHT_MULT,
   SECRET_SALVAGE_BONUS,
@@ -42,6 +45,28 @@ describe("비결 가지 노드", () => {
     // 첫 무리는 지도 한가운데 위쪽(각도 -90°, 반지름 745)이다.
     const first = SECRET_BRANCH_NODES[0];
     expect(first).toMatchObject({ id: id(IRON, "search"), x: 900, y: 155 });
+  });
+
+  it("탐사망 노드와도, 가지 노드끼리도 겹치지 않는다", () => {
+    const circles = [
+      ...UNEXPLORED_NODES.map((node) => ({ id: node.id, x: node.x, y: node.y, r: unexploredNodeRadius(node) })),
+      ...SECRET_BRANCH_NODES.map((node) => ({ id: node.id, x: node.x, y: node.y, r: SECRET_BRANCH_NODE_RADIUS[node.kind] })),
+    ];
+    for (const branch of circles.slice(UNEXPLORED_NODES.length)) {
+      for (const other of circles) {
+        if (other === branch) continue;
+        const gap = Math.hypot(branch.x - other.x, branch.y - other.y) - branch.r - other.r;
+        expect(gap, `${branch.id} ~ ${other.id}`).toBeGreaterThanOrEqual(10);
+      }
+    }
+  });
+
+  it("칸마다 효과를 수치로 적는다", () => {
+    const text = (kind: Parameters<typeof id>[1]) => SECRET_BRANCH_NODES.find((node) => node.id === id(IRON, kind))!.description;
+    expect(text("search")).toContain("1/1,500");
+    expect(text("target")).toContain("60%");
+    expect(text("refine")).toContain("1.5배");
+    expect(text("salvage")).toContain("30%");
   });
 
   it("시작값", () => {

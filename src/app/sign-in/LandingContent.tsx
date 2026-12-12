@@ -198,8 +198,10 @@ export function LandingContent({
               <Link href="/manual" className="transition-colors hover:text-zinc-300">
                 게임 가이드
               </Link>
+              {/* Android 앱 안에서는 웹 가격 안내로 이어지지 않게 가린다(globals.css). */}
               <Link
                 href="/products/museun-coin"
+                data-web-only
                 className="transition-colors hover:text-zinc-300"
               >
                 무슨 코인 상품

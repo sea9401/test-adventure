@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { V2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { applyPlayerV2SkillCast, initialBattleState, type PlayerCombat } from "./engine";
 import { castV2SkillOnAttackerTurnPvP, initialBattleStatePvP } from "./engine-pvp";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -15,7 +16,7 @@ const base: PlayerCombat = {
 const foe: PlayerCombat = { ...base, def: 0, magicDef: 0, spd: 50 };
 const withSecret = (player: PlayerCombat, kindId: string, value: number): PlayerCombat => ({
   ...player,
-  skillSecrets: [{ kindId: kindId as never, value }],
+  skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 const only = (...ids: string[]): V2SkillsState => ({ learned: ids as never, equipped: ids as never });
 

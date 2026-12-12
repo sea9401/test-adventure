@@ -6,6 +6,7 @@ import {
   SKILL_SECRET_KINDS,
   isSkillSecretKindId,
   skillSecretKind,
+  skillSecretKindSkillIds,
   skillSecretKindsForPool,
 } from "./skillSecrets";
 
@@ -18,13 +19,16 @@ describe("비결 종류표", () => {
     }
   });
 
-  it("대상 스킬이 실제로 있고 겹치지 않는다", () => {
-    const skillIds = SKILL_SECRET_KINDS.map((kind) => kind.skillId);
-    for (const skillId of skillIds) {
-      expect(V2_SKILLS[skillId], skillId).toBeDefined();
-      expect(skillId.startsWith("mob_")).toBe(false);
+  it("대상 스킬이 실제로 있고 대상이 겹치지 않는다", () => {
+    for (const kind of SKILL_SECRET_KINDS) {
+      const skillIds = skillSecretKindSkillIds(kind);
+      expect(skillIds.length, kind.id).toBeGreaterThan(0);
+      for (const skillId of skillIds) {
+        expect(V2_SKILLS[skillId], skillId).toBeDefined();
+        expect(skillId.startsWith("mob_")).toBe(false);
+      }
     }
-    expect(new Set(skillIds).size).toBe(36);
+    expect(new Set(SKILL_SECRET_KINDS.map((kind) => kind.targetId)).size).toBe(36);
   });
 
   it("등급 범위가 겹치지 않고 높은 등급이 늘 낫다", () => {
@@ -75,6 +79,6 @@ describe("비결 종류표", () => {
   it("종류 ID를 알아본다", () => {
     expect(isSkillSecretKindId("samchim")).toBe(true);
     expect(isSkillSecretKindId("nope")).toBe(false);
-    expect(skillSecretKind("gyeolsa")?.skillId).toBe("v2c_ruinblade_limitstrike");
+    expect(skillSecretKind("gyeolsa")?.targetId).toBe("v2c_ruinblade_limitstrike");
   });
 });

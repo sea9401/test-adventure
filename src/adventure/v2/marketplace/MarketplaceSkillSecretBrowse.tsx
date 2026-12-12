@@ -10,9 +10,9 @@ import {
   skillSecretKind,
   type SkillSecretGrade,
   type SkillSecretKind,
+  skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
 import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID, type UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
-import { V2_SKILLS, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import { SKILL_SECRET_GRADE_TONE } from "@/adventure/v2/skillSecrets/skillSecretViewModel";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -36,7 +36,7 @@ export function readSkillSecretListing(listing: Listing): SecretListing | null {
   return { listing, kind, grade, value: typeof payload?.value === "number" ? payload.value : null };
 }
 
-type Filter = { poolId: UnexploredPoolId | "all"; grade: SkillSecretGrade | "all"; skillId: V2SkillId | "all" };
+type Filter = { poolId: UnexploredPoolId | "all"; grade: SkillSecretGrade | "all"; targetId: string | "all" };
 
 /** 거래소 비결 분류: 무리·등급·대상 스킬로 거르고, 종류·등급으로 묶어 물품마다 수치를 보인다. */
 export function MarketplaceSkillSecretBrowse({
@@ -50,15 +50,15 @@ export function MarketplaceSkillSecretBrowse({
   busy: boolean;
   onBid: (listing: Listing) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>({ poolId: "all", grade: "all", skillId: "all" });
+  const [filter, setFilter] = useState<Filter>({ poolId: "all", grade: "all", targetId: "all" });
   const all = listings.map(readSkillSecretListing).filter((entry): entry is SecretListing => entry !== null);
-  const skills = [...new Set(all.map((entry) => entry.kind.skillId))]
-    .map((skillId) => ({ skillId, name: V2_SKILLS[skillId]?.name ?? skillId }))
+  const targets = [...new Map(all.map((entry) => [entry.kind.targetId, skillSecretKindTargetName(entry.kind)]))]
+    .map(([targetId, name]) => ({ targetId, name }))
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const shown = all.filter((entry) =>
     (filter.poolId === "all" || entry.kind.poolId === filter.poolId) &&
     (filter.grade === "all" || entry.grade === filter.grade) &&
-    (filter.skillId === "all" || entry.kind.skillId === filter.skillId),
+    (filter.targetId === "all" || entry.kind.targetId === filter.targetId),
   );
   const groups = new Map<string, SecretListing[]>();
   for (const entry of shown) {
@@ -76,9 +76,9 @@ export function MarketplaceSkillSecretBrowse({
           <option value="all">등급 전체</option>
           {SKILL_SECRET_GRADES.map((grade) => <option key={grade} value={grade}>{SKILL_SECRET_GRADE_LABEL[grade]}</option>)}
         </select>
-        <select aria-label="대상 스킬" className={SELECT} value={filter.skillId} onChange={(event) => setFilter({ ...filter, skillId: event.target.value as Filter["skillId"] })}>
+        <select aria-label="대상 스킬" className={SELECT} value={filter.targetId} onChange={(event) => setFilter({ ...filter, targetId: event.target.value as Filter["targetId"] })}>
           <option value="all">대상 스킬 전체</option>
-          {skills.map((option) => <option key={option.skillId} value={option.skillId}>{option.name}</option>)}
+          {targets.map((option) => <option key={option.targetId} value={option.targetId}>{option.name}</option>)}
         </select>
       </div>
       {groups.size === 0 ? (
@@ -99,7 +99,7 @@ export function MarketplaceSkillSecretBrowse({
                     <span className={`text-xs font-bold ${SKILL_SECRET_GRADE_TONE[grade]}`}>{SKILL_SECRET_GRADE_LABEL[grade]}</span>
                   </p>
                   <p className="truncate text-xs text-zinc-600 dark:text-zinc-300">
-                    {V2_SKILLS[kind.skillId]?.name ?? kind.skillId} · {UNEXPLORED_POOL_BY_ID[kind.poolId].name} · 매물 {entries.length}
+                    {skillSecretKindTargetName(kind)} · {UNEXPLORED_POOL_BY_ID[kind.poolId].name} · 매물 {entries.length}
                   </p>
                 </div>
               </div>

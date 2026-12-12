@@ -3,6 +3,7 @@ import type { V2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { applyPlayerV2SkillCast, initialBattleState, type PlayerCombat } from "./engine";
 import { castV2SkillOnAttackerTurnPvP, initialBattleStatePvP } from "./engine-pvp";
 import type { V2Dot } from "./combatDots";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -15,7 +16,7 @@ const base: PlayerCombat = {
 };
 const withSecret = (kindId: string, value: number): PlayerCombat => ({
   ...base,
-  skillSecrets: [{ kindId: kindId as never, value }],
+  skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 const only = (id: string): V2SkillsState => ({ learned: [id as never], equipped: [id as never] });
 const burnOf = (dots: readonly V2Dot[]) => dots.find((dot) => dot.tag === "burn");

@@ -3,6 +3,7 @@ import type { V2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { derivePlayerCombatV2FromSaves } from "@/lib/server/derivePlayerCombatV2";
 import { applyPlayerV2SkillCast, initialBattleState, type PlayerCombat } from "./engine";
 import { castV2SkillOnAttackerTurnPvP, initialBattleStatePvP } from "./engine-pvp";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -16,7 +17,7 @@ const base: PlayerCombat = {
 const withSecret = (kindId: string, value: number, extra: Partial<PlayerCombat> = {}): PlayerCombat => ({
   ...base,
   ...extra,
-  skillSecrets: [{ kindId: kindId as never, value }],
+  skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 const only = (...ids: string[]): V2SkillsState => ({ learned: ids as never, equipped: ids as never });
 

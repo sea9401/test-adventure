@@ -47,7 +47,7 @@ describe("비결 칸", () => {
   it("같은 스킬 비결은 다른 칸에 낄 수 없고 같은 칸에서는 바꿀 수 있다", () => {
     const first = equipSkillSecret(base, 0, "poison1");
     if (!first.ok) throw new Error("equip failed");
-    expect(equipSkillSecret(first.save, 1, "poison2")).toEqual({ ok: false, error: "same_skill" });
+    expect(equipSkillSecret(first.save, 1, "poison2")).toEqual({ ok: false, error: "same_target" });
     expect(equipSkillSecret(first.save, 0, "poison2")).toMatchObject({ ok: true });
   });
 
@@ -69,12 +69,12 @@ describe("비결 칸", () => {
     const withInsight = equipSkillSecret(equipped.save, 1, "insight");
     if (!withInsight.ok) throw new Error("equip failed");
     expect(activeSkillSecretEffects(withInsight.save, ["v2c_rogue_poison"])).toEqual([
-      { kindId: "samchim", value: 27 },
+      { kindId: "samchim", value: 27, skillId: "v2c_rogue_poison" },
     ]);
     expect(activeSkillSecretEffects(withInsight.save, [])).toEqual([]);
     expect(skillSecretSlotStatus(withInsight.save, [])).toEqual([
       { iid: "poison1", active: false, inactiveReason: "독침을 장착해야 효과가 있습니다" },
-      { iid: "insight", active: false, inactiveReason: "갑주 간파 I을 장착해야 효과가 있습니다" },
+      { iid: "insight", active: false, inactiveReason: "갑주 간파 계열을 장착해야 효과가 있습니다" },
       { iid: null, active: false, inactiveReason: null },
     ]);
     expect(skillSecretSlotStatus(withInsight.save, ["v2c_rogue_poison"])[0]).toEqual({
@@ -84,13 +84,17 @@ describe("비결 칸", () => {
     });
   });
 
-  it("받침 없는 스킬 이름에는 '를'을 붙인다", () => {
-    const omen = parseSkillSecretSave({ items: [item("omen", { kindId: "heungeum", value: 1 })] });
-    const equipped = equipSkillSecret(omen, 0, "omen");
-    if (!equipped.ok) throw new Error("equip failed");
-    expect(skillSecretSlotStatus(equipped.save, [])[0].inactiveReason).toBe(
-      "흉조를 장착해야 효과가 있습니다",
-    );
+  it("받침 없는 스킬 이름에는 '를'을, 계열에는 '을'을 붙인다", () => {
+    const save = parseSkillSecretSave({
+      items: [item("dance", { kindId: "yeongnin", value: 30 }), item("omen", { kindId: "heungeum", value: 1 })],
+    });
+    const first = equipSkillSecret(save, 0, "dance");
+    if (!first.ok) throw new Error("equip failed");
+    const second = equipSkillSecret(first.save, 1, "omen");
+    if (!second.ok) throw new Error("equip failed");
+    const status = skillSecretSlotStatus(second.save, []);
+    expect(status[0].inactiveReason).toBe("천룡난무를 장착해야 효과가 있습니다");
+    expect(status[1].inactiveReason).toBe("흉조 계열을 장착해야 효과가 있습니다");
   });
 
   it("프리셋은 없는 비결과 스킬이 겹치는 칸만 비운다", () => {

@@ -36,7 +36,7 @@ const ERROR_STATUS: Record<SkillSecretActionError, number> = {
   cap: 409,
   fragments: 409,
   slot: 400,
-  same_skill: 409,
+  same_target: 409,
   gold: 409,
   material: 409,
 };

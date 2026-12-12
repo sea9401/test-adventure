@@ -6,6 +6,7 @@ import { castV2SkillOnAttackerTurnPvP, initialBattleStatePvP } from "./engine-pv
 import { ironWallDamageReductionPct } from "./fortressKnight";
 import { pvpSideDamageTakenReductionPct } from "./pvpDamageReduction";
 import { skillTargetMagicDef } from "./engine.pvpStats";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -18,7 +19,7 @@ const base: PlayerCombat = {
 };
 const withSecret = (kindId: string, value: number): PlayerCombat => ({
   ...base,
-  skillSecrets: [{ kindId: kindId as never, value }],
+  skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 
 describe("결사 비결(극한일격)", () => {

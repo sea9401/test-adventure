@@ -22,10 +22,10 @@ import {
   skillSecretKindsForPool,
   type SkillSecretGrade,
   type SkillSecretKindId,
+  skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import { UNEXPLORED_MONSTER_POOLS, type UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { SkillSecretOwnedPanel } from "./skillSecrets/SkillSecretOwnedPanel";
 import { SkillSecretSlotsCard } from "./skillSecrets/SkillSecretSlotsCard";
 import { SkillSecretCraftPanel, SkillSecretMergePanel } from "./skillSecrets/SkillSecretWorkshopPanel";
@@ -76,7 +76,7 @@ export function SkillSecretsEmpty() {
             <li key={pool.id} className="grid gap-1 py-2 text-sm lg:grid-cols-[10rem_minmax(0,1fr)]">
               <span className="font-semibold">{pool.name}</span>
               <span className="text-zinc-600 dark:text-zinc-300">
-                {skillSecretKindsForPool(pool.id).map((kind) => `${kind.name}(${V2_SKILLS[kind.skillId]?.name ?? kind.skillId})`).join(" · ")}
+                {skillSecretKindsForPool(pool.id).map((kind) => `${kind.name}(${skillSecretKindTargetName(kind)})`).join(" · ")}
               </span>
             </li>
           ))}

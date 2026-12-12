@@ -31,11 +31,11 @@ function derive(equipped: string[], skillSecretsRaw?: unknown, includeCookingBuf
 
 describe("비결을 전투 능력치에 싣기", () => {
   it("대상 스킬을 장착하면 효과가 실린다", () => {
-    expect(derive([poison], secrets).skillSecrets).toEqual([{ kindId: "samchim", value: 44 }]);
+    expect(derive([poison], secrets).skillSecrets).toEqual([{ kindId: "samchim", value: 44, skillId: poison }]);
   });
 
   it("아레나처럼 음식을 빼는 전투에도 실린다", () => {
-    expect(derive([poison], secrets, false).skillSecrets).toEqual([{ kindId: "samchim", value: 44 }]);
+    expect(derive([poison], secrets, false).skillSecrets).toEqual([{ kindId: "samchim", value: 44, skillId: poison }]);
   });
 
   it("대상 스킬을 빼거나 비결이 없으면 필드가 없다", () => {

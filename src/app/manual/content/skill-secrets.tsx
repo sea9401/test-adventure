@@ -15,9 +15,9 @@ import {
   formatSkillSecretValue,
   skillSecretKindsForPool,
   type SkillSecretKind,
+  skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
 import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 
 const won = (value: number) => value.toLocaleString("ko-KR");
 const pct = (ratio: number) => {
@@ -127,7 +127,7 @@ export function SkillSecretsContent() {
         rows={SKILL_SECRET_KINDS.map((kind) => [
           kind.name,
           UNEXPLORED_POOL_BY_ID[kind.poolId].name,
-          V2_SKILLS[kind.skillId]?.name ?? kind.skillId,
+          skillSecretKindTargetName(kind),
           kind.ruleText,
           rangeText(kind),
         ])}

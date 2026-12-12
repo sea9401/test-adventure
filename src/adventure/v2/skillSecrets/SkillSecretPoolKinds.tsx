@@ -1,8 +1,7 @@
 "use client";
 
-import { skillSecretKindsForPool, SKILL_SECRET_GRADE_LABEL } from "@/adventure/data/v2/skillSecrets";
+import { skillSecretKindsForPool, skillSecretKindTargetName, SKILL_SECRET_GRADE_LABEL } from "@/adventure/data/v2/skillSecrets";
 import type { UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 import { skillSecretEffectRangeText } from "./skillSecretViewModel";
 
@@ -17,7 +16,7 @@ export function SkillSecretPoolKinds({ poolId, title }: { poolId: UnexploredPool
           <li key={kind.id} className="text-sm">
             <p className="flex flex-wrap items-baseline gap-x-2">
               <strong>{kind.name} 비결</strong>
-              <span className="text-xs text-zinc-600 dark:text-zinc-300">{V2_SKILLS[kind.skillId]?.name ?? kind.skillId}</span>
+              <span className="text-xs text-zinc-600 dark:text-zinc-300">{skillSecretKindTargetName(kind)}</span>
             </p>
             <p className="text-xs text-zinc-600 dark:text-zinc-300">
               {SKILL_SECRET_GRADE_LABEL.high} · {skillSecretEffectRangeText(kind.id, "high")}

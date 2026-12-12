@@ -49,6 +49,8 @@ import {
   SKILL_SECRET_GRADE_WEIGHTS,
   SKILL_SECRET_KINDS,
   SKILL_SECRET_MERGE_SUCCESS,
+  skillSecretKindSkillIds,
+  skillSecretKindTargetName,
   type SkillSecretGrade,
   type SkillSecretKind,
 } from "../src/adventure/data/v2/skillSecrets";
@@ -398,6 +400,11 @@ function gainOf(base: Summary, next: Summary) {
  * 실제로 쓰는 캐릭터만 잰다. 패시브는 장착이면 되고, 그 밖의 스킬은 패턴에 그 스킬 블록이 있어야 한다
  * (장착만 하고 패턴에 없으면 시전하지 않는다). 패턴이 비어 있으면 자동 순서가 장착 스킬을 쓰므로 장착으로 본다.
  */
+/** 측정에 쓰는 대상 스킬. 계열이면 첫 단계다(12-10 측정과 같은 스킬). */
+function measuredSkillId(kind: SkillSecretKind): V2SkillId {
+  return skillSecretKindSkillIds(kind)[0];
+}
+
 function usesSkill(player: Prepared, skillId: string): boolean {
   if (!player.skills.equipped.includes(skillId as never)) return false;
   if (V2_SKILLS[skillId as V2SkillId]?.category === "passive") return true;
@@ -444,7 +451,7 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
   const report: Record<string, unknown> = {};
   for (const kind of SKILL_SECRET_KINDS) {
     if (only && !only.has(kind.id)) continue;
-    const users = players.filter((player) => usesSkill(player, kind.skillId));
+    const users = players.filter((player) => usesSkill(player, measuredSkillId(kind)));
     const picked: Prepared[] = [];
     for (const player of users) {
       if (picked.length >= TOP_PER_KIND) break;
@@ -455,7 +462,7 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
         .filter((opponent) => opponent.key !== player.key)
         .sort((a, b) => Math.abs(a.difficulty - player.difficulty) - Math.abs(b.difficulty - player.difficulty) || b.rank - a.rank)
         .slice(0, ARENA_OPPONENTS);
-      const { skills, mode } = patternFor(player, kind.skillId);
+      const { skills, mode } = patternFor(player, measuredSkillId(kind));
       const subject = { ...player, skills };
       const baseCombat = skills === player.skills ? player.combat : deriveWith(subject);
       const rows = variantsOf(kind).map((variant) => {
@@ -474,7 +481,7 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
         rows: rows.map((row) => ({ ...row, gain: gainOf(base, row.summary), ...(own ? { vsOwn: gainOf(own, row.summary) } : {}) })),
       };
     });
-    report[kind.id] = { name: kind.name, skillId: kind.skillId, users: users.length, perPlayer };
+    report[kind.id] = { name: kind.name, skillId: measuredSkillId(kind), users: users.length, perPlayer };
     const line = perPlayer
       .map((entry) =>
         `${entry.player}: ` +
@@ -641,9 +648,9 @@ function runTrace(rows: readonly SnapshotRow[], kindId: string): void {
   const players = preparePlayers(rows);
   const kind = SKILL_SECRET_KINDS.find((entry) => entry.id === kindId);
   if (!kind) throw new Error(`종류 없음: ${kindId}`);
-  const skillName = V2_SKILLS[kind.skillId]?.name ?? kind.skillId;
+  const skillName = skillSecretKindTargetName(kind);
   const apex = variantsOf(kind).at(-1)!;
-  for (const player of players.filter((entry) => usesSkill(entry, kind.skillId) && farmDifficulty(entry) !== null).slice(0, TOP_PER_KIND)) {
+  for (const player of players.filter((entry) => usesSkill(entry, measuredSkillId(kind)) && farmDifficulty(entry) !== null).slice(0, TOP_PER_KIND)) {
     const withSecret = deriveWith(player, secretsRawOf([{ kindId: kind.id, grade: "apex", value: apex.value! }]))!;
     const monsters = sampledMonsters(measureDifficulty(player)).slice(0, 4);
     if (process.env.SECRETS_TRACE_PATTERN) console.log(JSON.stringify(player.skills.pattern?.blocks ?? []));
@@ -677,8 +684,8 @@ function runCombo(rows: readonly SnapshotRow[], outPath: string, priority: reado
     const chosen: SkillSecretKind[] = [];
     for (const id of order) {
       const kind = SKILL_SECRET_KINDS.find((entry) => entry.id === id)!;
-      if (chosen.length >= 3 || chosen.some((entry) => entry.skillId === kind.skillId)) continue;
-      if (usesSkill(player, kind.skillId) && (V2_SKILLS[kind.skillId]?.category === "passive" || probeCasts(player, player.skills, kind.skillId) > 0)) chosen.push(kind);
+      if (chosen.length >= 3 || chosen.some((entry) => entry.targetId === kind.targetId)) continue;
+      if (usesSkill(player, measuredSkillId(kind)) && (V2_SKILLS[measuredSkillId(kind)]?.category === "passive" || probeCasts(player, player.skills, measuredSkillId(kind)) > 0)) chosen.push(kind);
     }
     const opponents = players
       .filter((opponent) => opponent.key !== player.key)
@@ -705,13 +712,13 @@ function runRaidTrace(rows: readonly SnapshotRow[], kindId: string): void {
   const players = preparePlayers(rows);
   const kind = SKILL_SECRET_KINDS.find((entry) => entry.id === kindId)!;
   const apex = variantsOf(kind).at(-1)!;
-  for (const player of players.filter((entry) => usesSkill(entry, kind.skillId) && farmDifficulty(entry) !== null).slice(0, 2)) {
-    const { skills, mode } = process.env.SECRETS_RAW_PATTERN ? { skills: player.skills, mode: "운영 패턴" } : patternFor(player, kind.skillId);
+  for (const player of players.filter((entry) => usesSkill(entry, measuredSkillId(kind)) && farmDifficulty(entry) !== null).slice(0, 2)) {
+    const { skills, mode } = process.env.SECRETS_RAW_PATTERN ? { skills: player.skills, mode: "운영 패턴" } : patternFor(player, measuredSkillId(kind));
     const subject = { ...player, skills };
     for (const [label, combat] of [["없음", deriveWith(subject)!], ["극의", deriveWith(subject, secretsRawOf([{ kindId: kind.id, grade: "apex", value: apex.value! }]))!]] as const) {
       const raid = withSeededRandom(SEED, () => resolveGuildRaidBattle({ bossId: "canyon_predator_raid", player: combat.player, playerMaxHp: combat.maxHp, skills, playerName: "측정" }));
       const log = (raid.replay as { log?: unknown[] } | undefined)?.log ?? [];
-      const skillName = V2_SKILLS[kind.skillId]?.name ?? kind.skillId;
+      const skillName = skillSecretKindTargetName(kind);
       const casts = log.filter((line) => JSON.stringify(line).includes(skillName)).length;
       if (process.env.SECRETS_TRACE_NAMES) {
         const names = new Map<string, number>();

@@ -6,6 +6,7 @@ import { resolveEnemyPhase } from "./engine.enemyPhase";
 import { applyDodgeEffects } from "./engine.pvpOperations";
 import { playerPvpEvasionReductionPct } from "./engine.pvpStats";
 import { playerPveEvasionReductionPct } from "./engineSupport";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -19,7 +20,7 @@ const base: PlayerCombat = {
 const withSecret = (kindId: string, value: number, extra: Partial<PlayerCombat> = {}): PlayerCombat => ({
   ...base,
   ...extra,
-  skillSecrets: [{ kindId: kindId as never, value }],
+  skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 const only = (...ids: string[]): V2SkillsState => ({ learned: ids as never, equipped: ids as never });
 const hasLog = (log: readonly { text: string }[], text: string) => log.some((entry) => entry.text.includes(text));

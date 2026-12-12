@@ -1,11 +1,19 @@
-// 비결 칸 규칙: 같은 스킬은 한 칸, 처음 끼면 귀속, 대상 스킬을 장착해야 효과가 있다.
+// 비결 칸 규칙: 같은 대상은 한 칸, 처음 끼면 귀속, 대상 스킬을 장착해야 효과가 있다.
 import type { SkillSecretItem, SkillSecretSave, SkillSecretSlots } from "./skillSecretSave";
-import { SKILL_SECRET_SLOT_COUNT, skillSecretKind, type SkillSecretKindId } from "./skillSecrets";
-import { V2_SKILLS, type V2SkillId } from "./v2Skills";
+import {
+  SKILL_SECRET_SLOT_COUNT,
+  activeSkillSecretTargetSkill,
+  skillSecretKind,
+  skillSecretKindSkillIds,
+  skillSecretKindTargetName,
+  type SkillSecretKindId,
+} from "./skillSecrets";
+import type { V2SkillId } from "./v2Skills";
 
-export type SkillSecretLoadoutError = "not_found" | "slot" | "same_skill" | "listed";
+export type SkillSecretLoadoutError = "not_found" | "slot" | "same_target" | "listed";
 
-export type SkillSecretCombatEffect = { kindId: SkillSecretKindId; value: number };
+/** skillId는 실제로 걸린 스킬이다. 계열을 여러 단계 장착했으면 가장 높은 단계다. */
+export type SkillSecretCombatEffect = { kindId: SkillSecretKindId; value: number; skillId: V2SkillId };
 
 export type SkillSecretSlotStatus = {
   iid: string | null;
@@ -17,8 +25,8 @@ function isSlotIndex(slot: number): slot is 0 | 1 | 2 {
   return Number.isInteger(slot) && slot >= 0 && slot < SKILL_SECRET_SLOT_COUNT;
 }
 
-function targetSkillOf(entry: SkillSecretItem): V2SkillId {
-  return skillSecretKind(entry.kindId)!.skillId;
+function targetOf(entry: SkillSecretItem): string {
+  return skillSecretKind(entry.kindId)!.targetId;
 }
 
 function bindItem(items: SkillSecretItem[], iid: string): SkillSecretItem[] {
@@ -33,14 +41,14 @@ export function equipSkillSecret(
   if (!isSlotIndex(slot)) return { ok: false, error: "slot" };
   const entry = save.items.find((candidate) => candidate.iid === iid);
   if (!entry) return { ok: false, error: "not_found" };
-  const skillId = targetSkillOf(entry);
+  const targetId = targetOf(entry);
   const byIid = new Map(save.items.map((candidate) => [candidate.iid, candidate]));
   const clash = save.slots.some((other, index) => {
     if (index === slot || other === null || other === iid) return false;
     const otherItem = byIid.get(other);
-    return otherItem !== undefined && targetSkillOf(otherItem) === skillId;
+    return otherItem !== undefined && targetOf(otherItem) === targetId;
   });
-  if (clash) return { ok: false, error: "same_skill" };
+  if (clash) return { ok: false, error: "same_target" };
   const slots = save.slots.map((other) => (other === iid ? null : other)) as SkillSecretSlots;
   slots[slot] = iid;
   return {
@@ -84,15 +92,35 @@ function slotItems(save: SkillSecretSave): Array<SkillSecretItem | null> {
   return save.slots.map((iid) => (iid === null ? null : (byIid.get(iid) ?? null)));
 }
 
+/**
+ * 종류와 수치로 전투 효과 하나를 만든다. 장착 스킬을 주면 그 가운데 가장 높은 단계에,
+ * 주지 않으면 대상의 가장 높은 단계에 건다. 측정과 시험이 쓴다.
+ */
+export function skillSecretCombatEffect(
+  kindId: string,
+  value: number,
+  equippedSkillIds?: readonly string[],
+): SkillSecretCombatEffect {
+  const kind = skillSecretKind(kindId);
+  if (!kind) throw new Error(`비결 종류 없음: ${kindId}`);
+  const skillIds = skillSecretKindSkillIds(kind);
+  const skillId = equippedSkillIds
+    ? activeSkillSecretTargetSkill(kind, equippedSkillIds)
+    : skillIds[skillIds.length - 1];
+  if (skillId === undefined) throw new Error(`비결 ${kindId}: 대상 스킬 미장착`);
+  return { kindId: kind.id, value, skillId };
+}
+
 /** 전투에 실을 효과. 칸 순서대로, 대상 스킬을 장착한 것만. */
 export function activeSkillSecretEffects(
   save: SkillSecretSave,
   equippedSkillIds: readonly string[],
 ): SkillSecretCombatEffect[] {
-  const equipped = new Set(equippedSkillIds);
-  return slotItems(save)
-    .filter((entry): entry is SkillSecretItem => entry !== null && equipped.has(targetSkillOf(entry)))
-    .map((entry) => ({ kindId: entry.kindId, value: entry.value }));
+  return slotItems(save).flatMap((entry) => {
+    if (entry === null) return [];
+    const skillId = activeSkillSecretTargetSkill(skillSecretKind(entry.kindId)!, equippedSkillIds);
+    return skillId === undefined ? [] : [{ kindId: entry.kindId, value: entry.value, skillId }];
+  });
 }
 
 const ROMAN_WITH_FINAL_CONSONANT = new Set(["I", "III"]);
@@ -105,8 +133,10 @@ function objectParticle(word: string): "을" | "를" {
   return code % 28 === 0 ? "를" : "을";
 }
 
-export function skillSecretRequirementText(skillId: V2SkillId): string {
-  const name = V2_SKILLS[skillId]?.name ?? skillId;
+/** kindId의 대상 스킬(계열이면 그 가운데 하나)을 장착하라는 안내. */
+export function skillSecretRequirementText(kindId: string): string {
+  const kind = skillSecretKind(kindId);
+  const name = kind ? skillSecretKindTargetName(kind) : kindId;
   return `${name}${objectParticle(name)} 장착해야 효과가 있습니다`;
 }
 
@@ -114,23 +144,21 @@ export function skillSecretSlotStatus(
   save: SkillSecretSave,
   equippedSkillIds: readonly string[],
 ): SkillSecretSlotStatus[] {
-  const equipped = new Set(equippedSkillIds);
   return slotItems(save).map((entry) => {
     if (!entry) return { iid: null, active: false, inactiveReason: null };
-    const skillId = targetSkillOf(entry);
-    return equipped.has(skillId)
+    return activeSkillSecretTargetSkill(skillSecretKind(entry.kindId)!, equippedSkillIds) !== undefined
       ? { iid: entry.iid, active: true, inactiveReason: null }
-      : { iid: entry.iid, active: false, inactiveReason: skillSecretRequirementText(skillId) };
+      : { iid: entry.iid, active: false, inactiveReason: skillSecretRequirementText(entry.kindId) };
   });
 }
 
-/** 프리셋의 비결 칸을 적용한다. 없는 비결과 앞 칸과 스킬이 겹치는 칸은 비운다. */
+/** 프리셋의 비결 칸을 적용한다. 없는 비결과 앞 칸과 대상이 겹치는 칸은 비운다. */
 export function applyPresetSkillSecrets(
   save: SkillSecretSave,
   presetSlots: readonly (string | null)[],
 ): SkillSecretSave {
   const byIid = new Map(save.items.map((entry) => [entry.iid, entry]));
-  const usedSkills = new Set<V2SkillId>();
+  const usedTargets = new Set<string>();
   const usedIids = new Set<string>();
   const slots: SkillSecretSlots = [null, null, null];
   let items = save.items;
@@ -139,9 +167,9 @@ export function applyPresetSkillSecrets(
     if (typeof iid !== "string" || usedIids.has(iid)) continue;
     const entry = byIid.get(iid);
     if (!entry) continue;
-    const skillId = targetSkillOf(entry);
-    if (usedSkills.has(skillId)) continue;
-    usedSkills.add(skillId);
+    const targetId = targetOf(entry);
+    if (usedTargets.has(targetId)) continue;
+    usedTargets.add(targetId);
     usedIids.add(iid);
     slots[index] = iid;
     items = bindItem(items, iid);

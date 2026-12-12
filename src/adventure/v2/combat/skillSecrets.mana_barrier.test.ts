@@ -5,6 +5,7 @@ import { castV2SkillOnAttackerTurnPvP, initialBattleStatePvP } from "./engine-pv
 import { tickEnemyDotsOnAction } from "./engine.atb";
 import { tickPvPSideDotsOnAction } from "./engine.pvpOperations";
 import type { V2Dot } from "./combatDots";
+import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -17,7 +18,7 @@ const base: PlayerCombat = {
 };
 const withSecret = (kindId: string, value: number): PlayerCombat => ({
   ...base,
-  skillSecrets: [{ kindId: kindId as never, value }],
+  skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 
 describe("붕락 비결(비전 붕괴)", () => {

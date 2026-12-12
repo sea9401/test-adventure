@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TwoPane } from "@/components/ui/TwoPane";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
-import { SKILL_SECRET_GRADES, SKILL_SECRET_GRADE_LABEL, skillSecretKind } from "@/adventure/data/v2/skillSecrets";
+import { SKILL_SECRET_GRADES, SKILL_SECRET_GRADE_LABEL, activeSkillSecretTargetSkill, skillSecretKind } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import { skillSecretRequirementText } from "@/adventure/data/v2/skillSecretLoadout";
 import { UNEXPLORED_MONSTER_POOLS } from "@/adventure/data/v2/unexploredMonsterPools";
 import {
   SKILL_SECRET_GRADE_TONE,
   filterSkillSecrets,
-  skillSecretSkillOptions,
+  skillSecretTargetOptions,
   skillSecretText,
   slotIndexOf,
   type SkillSecretFilter,
@@ -66,10 +66,10 @@ export function SkillSecretOwnedPanel({
               {SKILL_SECRET_GRADES.map((grade) => <option key={grade} value={grade}>{SKILL_SECRET_GRADE_LABEL[grade]}</option>)}
             </select>
           </div>
-          <select aria-label="대상 스킬" className={`${SELECT} w-full`} value={filter.skillId} onChange={(event) => onFilter({ ...filter, skillId: event.target.value as SkillSecretFilter["skillId"] })}>
+          <select aria-label="대상 스킬" className={`${SELECT} w-full`} value={filter.targetId} onChange={(event) => onFilter({ ...filter, targetId: event.target.value as SkillSecretFilter["targetId"] })}>
             <option value="all">대상 스킬 전체</option>
             <option value="equipped">장착한 스킬만</option>
-            {skillSecretSkillOptions(view.save).map((option) => <option key={option.skillId} value={option.skillId}>{option.name}</option>)}
+            {skillSecretTargetOptions(view.save).map((option) => <option key={option.targetId} value={option.targetId}>{option.name}</option>)}
           </select>
           {items.length === 0
             ? <p className="py-3 text-sm text-zinc-600 dark:text-zinc-300">조건에 맞는 비결이 없습니다.</p>
@@ -146,12 +146,12 @@ function SkillSecretDetail({
   const text = skillSecretText(item);
   const kind = skillSecretKind(item.kindId)!;
   const slot = slotIndexOf(view.save, item.iid);
-  const skillEquipped = view.equippedSkillIds.includes(kind.skillId);
-  // 같은 스킬의 비결이 다른 칸에 있으면 그 칸에만 바꿔 낄 수 있다.
+  const skillEquipped = activeSkillSecretTargetSkill(kind, view.equippedSkillIds) !== undefined;
+  // 같은 대상의 비결이 다른 칸에 있으면 그 칸에만 바꿔 낄 수 있다.
   const sameSkillSlot = view.save.slots.findIndex((iid, index) => {
     if (!iid || index === slot) return false;
     const other = view.save.items.find((entry) => entry.iid === iid);
-    return other ? skillSecretKind(other.kindId)?.skillId === kind.skillId : false;
+    return other ? skillSecretKind(other.kindId)?.targetId === kind.targetId : false;
   });
   return (
     <DetailFrame inline={inline} label={`${text.name} 상세`}>
@@ -172,7 +172,7 @@ function SkillSecretDetail({
         <dt className="text-zinc-600 dark:text-zinc-300">거래</dt>
         <dd>{item.bound ? "계정에 묶임 · 거래할 수 없음" : "묶이지 않음 · 거래소에 올릴 수 있음"}</dd>
       </dl>
-      {!skillEquipped && <p className="text-sm font-medium text-amber-700 dark:text-amber-300">{skillSecretRequirementText(kind.skillId)}</p>}
+      {!skillEquipped && <p className="text-sm font-medium text-amber-700 dark:text-amber-300">{skillSecretRequirementText(kind.id)}</p>}
       <div className="space-y-1.5">
         <p className="text-sm font-semibold">{slot >= 0 ? `칸 ${slot + 1}에 끼어 있음` : "낄 칸"}</p>
         {slot >= 0

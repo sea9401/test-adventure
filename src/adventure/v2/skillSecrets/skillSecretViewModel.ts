@@ -6,11 +6,13 @@ import {
   formatSkillSecretValue,
   skillSecretKind,
   type SkillSecretGrade,
+  activeSkillSecretTargetSkill,
+  skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import type { SkillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
 import { UNEXPLORED_POOL_BY_ID, type UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
-import { V2_SKILLS, type V2SkillId } from "@/adventure/data/v2/v2Skills";
+import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
 
 /** GET/POST /api/v2/skill-secrets 응답 중 화면이 쓰는 부분. */
 export type SkillSecretsView = {
@@ -34,21 +36,21 @@ const GRADE_RANK: Record<SkillSecretGrade, number> = { low: 0, mid: 1, high: 2, 
 export type SkillSecretFilter = {
   poolId: UnexploredPoolId | "all";
   grade: SkillSecretGrade | "all";
-  /** 대상 스킬. "equipped"는 지금 장착한 스킬 전부. */
-  skillId: V2SkillId | "equipped" | "all";
+  /** 대상(스킬 또는 계열). "equipped"는 지금 장착한 스킬에 걸리는 것 전부. */
+  targetId: string | "equipped" | "all";
 };
 
-export const ALL_SKILL_SECRETS: SkillSecretFilter = { poolId: "all", grade: "all", skillId: "all" };
+export const ALL_SKILL_SECRETS: SkillSecretFilter = { poolId: "all", grade: "all", targetId: "all" };
 
-/** 대상 스킬 거르기 선택지: 가진 비결의 대상 스킬만, 이름순. */
-export function skillSecretSkillOptions(save: SkillSecretSave): Array<{ skillId: V2SkillId; name: string }> {
-  const ids = new Set<V2SkillId>();
+/** 대상 거르기 선택지: 가진 비결의 대상만, 이름순. */
+export function skillSecretTargetOptions(save: SkillSecretSave): Array<{ targetId: string; name: string }> {
+  const names = new Map<string, string>();
   for (const item of save.items) {
     const kind = skillSecretKind(item.kindId);
-    if (kind) ids.add(kind.skillId);
+    if (kind) names.set(kind.targetId, skillSecretKindTargetName(kind));
   }
-  return [...ids]
-    .map((skillId) => ({ skillId, name: V2_SKILLS[skillId]?.name ?? skillId }))
+  return [...names]
+    .map(([targetId, name]) => ({ targetId, name }))
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
 }
 
@@ -62,15 +64,14 @@ export function filterSkillSecrets(
   filter: SkillSecretFilter,
   equippedSkillIds: readonly V2SkillId[],
 ): SkillSecretItem[] {
-  const equippedSkills = new Set(equippedSkillIds);
   return save.items
     .filter((item) => {
       const kind = skillSecretKind(item.kindId);
       if (!kind) return false;
       if (filter.poolId !== "all" && kind.poolId !== filter.poolId) return false;
       if (filter.grade !== "all" && item.grade !== filter.grade) return false;
-      if (filter.skillId === "equipped") return equippedSkills.has(kind.skillId);
-      return filter.skillId === "all" || kind.skillId === filter.skillId;
+      if (filter.targetId === "equipped") return activeSkillSecretTargetSkill(kind, equippedSkillIds) !== undefined;
+      return filter.targetId === "all" || kind.targetId === filter.targetId;
     })
     .sort((a, b) => {
       const slotted = Number(slotIndexOf(save, b.iid) >= 0) - Number(slotIndexOf(save, a.iid) >= 0);
@@ -107,7 +108,7 @@ export function skillSecretText(item: Pick<SkillSecretItem, "kindId" | "grade" |
     rangeText: min === max
       ? `${SKILL_SECRET_GRADE_LABEL[item.grade]} ${formatSkillSecretValue(min, kind.step)}`
       : `${SKILL_SECRET_GRADE_LABEL[item.grade]} ${formatSkillSecretValue(min, kind.step)}~${formatSkillSecretValue(max, kind.step)}`,
-    skillName: V2_SKILLS[kind.skillId]?.name ?? kind.skillId,
+    skillName: skillSecretKindTargetName(kind),
     poolName: pool.name,
     materialName: pool.materialName,
     dismantleFragments: SKILL_SECRET_DISMANTLE_FRAGMENTS[item.grade],
@@ -138,7 +139,7 @@ export const SKILL_SECRET_ERRORS: Record<string, string> = {
   cap: `비결은 ${SKILL_SECRET_ITEM_CAP}개까지 가질 수 있습니다.`,
   fragments: "비결 조각이 모자랍니다.",
   slot: "칸을 다시 골라 주세요.",
-  same_skill: "같은 스킬의 비결은 한 칸에만 낄 수 있습니다.",
+  same_target: "같은 스킬의 비결은 한 칸에만 낄 수 있습니다.",
   gold: "골드가 모자랍니다. 소지금과 은행을 합쳐 냅니다.",
   material: "특화 재료가 모자랍니다.",
   unauthorized: "로그인 상태를 확인해 주세요.",

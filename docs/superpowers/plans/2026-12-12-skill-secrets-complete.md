@@ -1,0 +1,334 @@
+# 비결 완성판 Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 비결을 대상 130개·종류 260종으로 넓히고, 무리마다 4칸짜리 비결 가지(탐색·표적 지정·정련·회수)와 탐색 숙련을 더한다.
+
+**Architecture:** 종류는 "틀 + 매개변수"로 적는다. 정의 틀 넷은 스킬 정의(패시브 값, 액티브 효과)의 사본을 고치는 연산 목록이고, 판정 틀 아홉은 "채널 · 범위 · 조건" 수정자와 전투 중 사건 기록으로 처리한다. 전용 46종은 기존 36종처럼 종류마다 함수를 둔다. 가지와 숙련은 탐사망 프리셋과 떨어진 순수 계산 모듈에 두고 `skill-secrets.v1` 저장에 싣는다.
+
+**Tech Stack:** TypeScript, Next.js(이 저장소 판은 `node_modules/next/dist/docs/`를 먼저 읽는다), vitest, Tailwind. 작업 공간 `/tmp/wt-skill-secrets`, 브랜치 `feat/skill-secrets`.
+
+**Spec:** `docs/superpowers/specs/2026-12-12-skill-secrets-complete-design.md`(이하 "설계"). 종류표는 설계 6절이 원본이다. 앞선 설계 `2026-12-10-skill-secrets-design.md`와 확정표 `docs/superpowers/reports/2026-12-skill-secrets-measure.md`가 그대로 유효하다.
+
+## Global Constraints
+
+- 기존 36종의 종류 ID, 등급 범위, 전투 결과를 바꾸지 않는다. 기존 시험(`skillSecrets.<무리>.test.ts` 12개)이 그대로 통과해야 한다.
+- 비결이 없으면 전투 결과가 지금과 같다. 틀 함수는 걸리는 비결이 없으면 받은 객체를 그대로 돌려준다.
+- 넣지 않는 효과: 행동 속도 직접 증가, 사망 방지·무적, 회복량 증가, 적을 묶는 효과 증가, 전투 첫 공격만 강화(설계 4.2).
+- 종류 ID는 이름의 로마자 표기다. 겹치면 뒤에 대상 스킬의 짧은 이름을 붙인다. 한 번 커밋한 ID는 바꾸지 않는다.
+- 수치(등급 범위)는 Task 25의 측정이 정한다. 그 전에는 임시 범위를 넣되, 하급 최솟값이 "끼기 전과 같은 값"이 되게 적는다.
+- 한 파일은 950줄 예산 안에 둔다. 12px 미만 글씨를 늘리지 않는다. 패널·카드는 `src/components/ui/surfaces.ts`의 불투명 표면을 쓴다.
+- 플레이어에게 보이는 글에 마크다운, 줄표, "v2"를 쓰지 않는다. 능력치 이름은 `feat/explain-clarity-terms-rules`에서 통일한 표기(적중도 등)를 따른다.
+- PvE와 PvP 엔진은 코드가 따로다. 전투 연결은 항상 양쪽(`engine.playerSkills.ts`/`engine.pvpSkills.ts`, `engine.enemyPhase.ts`/`engine.pvpOperations.ts`)에 넣고 양쪽을 시험한다.
+- 서브에이전트를 쓰지 않는다. 푸시·병합·배포는 하지 않는다. 커밋 메시지 끝에 `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`.
+- 시험은 `npx vitest run <파일>`로 해당 파일만 돌리고, Task 26에서 전체를 돌린다(동시 세션 메모리 문제로 평소에는 전체를 돌리지 않는다).
+
+## Review Focus
+
+1. **같은 계열을 두 단계 장착:** 근력 I과 근력 III을 함께 장착하고 계열 비결을 끼면 가장 높은 단계 하나에만 걸려야 한다. → Task 1 시험.
+2. **대상 스킬의 값이 다른 출처와 합쳐진 뒤 빼기:** "버리고 얻기"가 패시브 값을 뺄 때, 같은 수치를 주는 다른 스킬·장비 몫까지 빼면 안 된다. → Task 2 시험(같은 키를 주는 스킬 둘을 장착).
+3. **조건이 전투 중에 바뀜:** 체력 조건부 종류가 한 전투 안에서 켜졌다 꺼졌다 해야 한다. 전투 시작 값으로 굳으면 안 된다. → Task 4 시험.
+4. **"다음 행동" 표시가 남음:** 회피 뒤 다음 공격 강화가 빗나간 공격이나 회복 스킬에 소모되는지, 전투가 바뀌면 지워지는지. → Task 5 시험.
+5. **가지를 되돌린 뒤 표적이 남음:** 표적 지정을 되돌리면 그 무리의 표적이 드롭에 걸리지 않아야 한다. → Task 19·20 시험.
+
+---
+
+## 파일 구조
+
+| 파일 | 책임 |
+| --- | --- |
+| `src/adventure/data/v2/skillSecrets.ts` (수정) | 상수·등급·타입, 종류표를 모아 내보냄 |
+| `src/adventure/data/v2/skillSecretTargets.ts` (새) | 대상 130개 |
+| `src/adventure/data/v2/skillSecretFrames.ts` (새) | 틀 타입, 연산·수정자 타입, 문장 만드는 함수 |
+| `src/adventure/data/v2/skillSecretKinds/<poolId>.ts` 12개 (새) | 무리별 종류표 |
+| `src/adventure/data/v2/skillSecretKinds/legacy.ts` (새) | 기존 36종(본문을 `skillSecrets.ts`에서 옮김) |
+| `src/adventure/data/v2/skillSecretBranch.ts` (새) | 가지 노드 48개, 가지 상수 |
+| `src/adventure/data/v2/skillSecretMastery.ts` (새) | 숙련 점수, 포인트 계산, 가지 찍기·되돌리기 |
+| `src/adventure/v2/combat/skillSecretFrameDefinitions.ts` (새) | 정의 틀: 패시브·액티브 사본 고치기 |
+| `src/adventure/v2/combat/skillSecretModifiers.ts` (새) | 판정 틀: 수정자 평가, 사건 기록 |
+| `src/adventure/v2/combat/skillSecretCustom/<poolId>.ts` (새, 필요한 무리만) | 전용 종류 |
+| 기존 `skillSecretRolls.ts`, `skillSecretWorkshop.ts`, `skillSecretLoadout.ts`, `skillSecretSave.ts` (수정) | 표적·정련·회수·숙련·같은 대상 |
+| `src/lib/server/skillSecretDrops.ts`, `skillSecretActions.ts`, `src/app/api/v2/skill-secrets/route.ts` (수정) | 서버 |
+| `src/adventure/v2/skillSecrets/*`, `V2SkillSecretsView.tsx`, `V2UnexploredTreeView.tsx` (수정·분리) | 화면 |
+
+---
+
+### Task 1: 대상과 종류 데이터 구조
+
+**Files:**
+- Create: `src/adventure/data/v2/skillSecretTargets.ts`, `src/adventure/data/v2/skillSecretFrames.ts`, `src/adventure/data/v2/skillSecretKinds/legacy.ts`, `src/adventure/data/v2/skillSecretKinds/index.ts`
+- Modify: `src/adventure/data/v2/skillSecrets.ts`, `src/adventure/data/v2/skillSecretLoadout.ts`
+- Test: `src/adventure/data/v2/skillSecretTargets.test.ts`, 기존 `skillSecrets.test.ts`, `skillSecretLoadout.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `type SkillSecretTarget = { id: string; poolId: UnexploredPoolId; name: string; skillIds: readonly V2SkillId[] }` — 계열은 `skillIds`가 낮은 단계부터 높은 단계 순이다.
+  - `SKILL_SECRET_TARGETS: readonly SkillSecretTarget[]`, `skillSecretTarget(id: string)`, `skillSecretTargetOfSkill(skillId: string): SkillSecretTarget | undefined`
+  - `SkillSecretKind`에 `targetId: string`, `type: "convert" | "boost"`, `frame: SkillSecretFrame`을 더한다. `skillId`는 지우고 `skillSecretKindSkillIds(kind): readonly V2SkillId[]`로 읽는다.
+  - `activeSkillSecretTargetSkill(kind, equippedSkillIds): V2SkillId | undefined` — 장착한 것 가운데 가장 높은 단계.
+  - `SkillSecretCombatEffect`에 `skillId: V2SkillId`(실제로 걸린 스킬)를 더한다.
+  - `SkillSecretLoadoutError`의 `"same_skill"`은 `"same_target"`으로 바꾼다.
+
+- [ ] **Step 1: 실패하는 시험을 쓴다** (`skillSecretTargets.test.ts`)
+  - 기존 36종이 대상 36개에 하나씩 매달려 있고 종류 ID 36개가 지금과 같다(`SKILL_SECRET_KIND_IDS`의 앞 36개).
+  - `skillSecretTargetOfSkill("v2c_veteran_armorinsight")`의 `skillIds`에 갑주 간파 I·II·III이 모두 있다.
+  - 한 스킬이 두 대상에 들어가지 않는다. 대상의 모든 `skillIds`가 `V2_SKILLS`에 있다.
+  - Review Focus 1: 근력 I·III을 장착하면 `activeSkillSecretTargetSkill`이 III을 돌려준다.
+  - 같은 대상의 전환형과 강화형을 함께 끼면 `"same_target"`.
+- [ ] **Step 2:** `npx vitest run src/adventure/data/v2/skillSecretTargets.test.ts` → 모듈 없음으로 실패.
+- [ ] **Step 3: 구현.** 기존 36종 정의를 `skillSecretKinds/legacy.ts`로 옮기고 `frame: { frame: "custom" }`, `type`(설계 6절 표의 자리)을 붙인다. 계열로 넓어진 간파·흉음·잠영은 문장의 스킬 이름을 계열 이름으로 바꾼다. `SkillSecretKindId`는 리터럴 유니온에서 `string` 브랜드로 바꾸고 `isSkillSecretKindId`가 지킨다.
+- [ ] **Step 4:** 위 시험과 기존 `skillSecrets.test.ts`, `skillSecretLoadout.test.ts`, `skillSecrets.*.test.ts` 12개, `derivePlayerCombatV2.skillSecrets.test.ts`가 통과한다. `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit` 통과.
+- [ ] **Step 5:** 커밋 `refactor: 비결 종류를 대상·틀 구조로 옮김`.
+
+### Task 2: 정의 틀 — 패시브 고치기
+
+**Files:**
+- Create: `src/adventure/v2/combat/skillSecretFrameDefinitions.ts`
+- Modify: `src/adventure/data/v2/skillSecretFrames.ts`, `src/adventure/data/v2/v2Skills.ts`(`aggregateEquippedPassives`), `src/lib/server/derivePlayerCombatV2FromSaves.ts`
+- Test: `src/adventure/v2/combat/skillSecretFrameDefinitions.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `type PassiveOp = { op: "drop"; key: string } | { op: "scale"; key: string; pct: number } | { op: "set"; key: string } | { op: "add"; key: string } | { op: "addFrom"; key: string; from: string; }` — `key`는 패시브 경로(`"defPct"`, `"statPct.str"`). `set`·`add`·`addFrom`은 비결 수치 n을 쓴다(`addFrom`은 `from` 값의 n%를 `key`에 더함).
+  - 틀: `{ frame: "trade" | "split" | "widen"; passive: readonly PassiveOp[] }`
+  - `rewriteSecretPassive(skillId: V2SkillId, passive: V2PassiveSkillEffect, secrets: readonly SkillSecretCombatEffect[] | undefined): V2PassiveSkillEffect`
+  - `aggregateEquippedPassives(equipped, jobId?, rewrite?: (skillId, passive) => passive)` — 셋째 인자가 없으면 지금과 같다.
+- Consumes: Task 1의 `SkillSecretCombatEffect.skillId`.
+
+- [ ] **Step 1: 실패하는 시험.** 시험용 종류를 직접 만들어 넣는다(종류표에 의존하지 않는다).
+  - `trade`: 기사도(`statPct.str 10`, `defPct 10`)에 `[drop defPct, set statPct.str]`, n=14 → `{ statPct: { str: 14 } }`, `defPct` 없음.
+  - `split`: 근력에 `[scale statPct.str 50, add physicalSkillDamagePct]`, n=4 → 힘 증가가 절반, 물리 스킬 피해 +4.
+  - Review Focus 2: 방벽과 기사도를 함께 장착하고 방벽에만 `drop defPct`를 걸면 집계 `defPct`가 기사도 몫 10으로 남는다.
+  - 걸리는 비결이 없으면 `rewriteSecretPassive`가 받은 객체를 그대로(`toBe`) 돌려준다.
+  - 없는 키를 `drop`하는 연산은 종류표 시험에서 걸러지므로 여기서는 무시한다.
+- [ ] **Step 2:** 실행 → 실패.
+- [ ] **Step 3: 구현.** 패시브 객체를 얕게 복사해 경로별로 고친다. `derivePlayerCombatV2FromSaves.ts`가 `activeSkillSecretEffects` 결과로 `rewrite`를 만들어 `aggregateEquippedPassives`에 넘긴다. 엔진 안의 `aggregateEquippedPassives` 호출 넷(`tripleWardRank`만 읽음)은 그대로 둔다.
+- [ ] **Step 4:** 시험 통과, `derivePlayerCombatV2.skillSecrets.test.ts` 통과.
+- [ ] **Step 5:** 커밋 `feat: 비결 정의 틀(패시브)`.
+
+### Task 3: 정의 틀 — 액티브 효과 고치기와 중첩 바꾸기
+
+**Files:**
+- Modify: `src/adventure/v2/combat/skillSecretFrameDefinitions.ts`, `src/adventure/v2/combat/skillSecretDefinitions.ts`(끝의 `default`에서 틀 처리로 넘김)
+- Test: 같은 시험 파일
+
+**Interfaces:**
+- Produces:
+  - `type EffectOp = { op: "remove"; kind: V2SkillEffect["kind"] } | { op: "setField"; kind: V2SkillEffect["kind"]; field: string } | { op: "scaleField"; kind: ...; field: string; pct: number } | { op: "damagePct" } | { op: "setTurns"; kind: ...; turns: number }`
+  - 틀: `{ frame: "trade" | "split" | "widen"; effects: readonly EffectOp[] }`, `{ frame: "stacks"; maxStacks: number; passiveKey: string }`
+  - `rewriteSecretSkillDefinition(def: V2SkillDefinition, secrets): V2SkillDefinition` — `skillSecretDefinition`이 전용 분기에 안 걸린 스킬에 부른다.
+- 중첩 상한은 엔진이 스킬마다 다르게 읽는다. `stacks` 틀이 닿는 여섯 종류(심흉, 응역, 농류, 혈취, 조준 응시, 치명타 예감)의 상한 읽는 자리를 이 Task에서 찾아 `secretMaxStacks(secrets, kindId, 기본값)` 하나로 통일한다.
+
+- [ ] **Step 1: 실패하는 시험.**
+  - 지각진 사본에 `[remove enemyDelay, setField shield pctMaxHp]`, n=9 → 지연 효과 없음, 보호막 9. (기존 암벽과 같은 결과가 나오는지로 틀을 검증한다.)
+  - `damagePct`: 직접 피해 효과에 `damagePct: n`이 붙는다.
+  - `stacks`: `secretMaxStacks`가 비결이 있으면 틀의 상한, 없으면 기본값.
+- [ ] **Step 2~4:** 실패 확인 → 구현 → 통과. 기존 12개 무리 시험 통과.
+- [ ] **Step 5:** 커밋 `feat: 비결 정의 틀(액티브·중첩)`.
+
+### Task 4: 판정 틀 — 수정자(조건부 증가, 범위 넓히기, 피해 대응, 전투 흐름)
+
+**Files:**
+- Create: `src/adventure/v2/combat/skillSecretModifiers.ts`
+- Modify: `skillSecretFrames.ts`, 엔진 연결 지점(PvE `engine.playerSkills.ts`·`engine.playerPhase.ts`·`engine.enemyPhase.ts`, PvP `engine.pvpSkills.ts`·`engine.pvpPhase.ts`·`engine.pvpOperations.ts`)
+- Test: `src/adventure/v2/combat/skillSecretModifiers.test.ts`, `skillSecretModifiers.engine.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `type SecretChannel = "damagePct" | "critPct" | "critDmgPct" | "accuracyPct" | "penetrationPct" | "damageTakenReductionPct" | "statusDamageTakenReductionPct"`
+  - `type SecretScope = { attack: "any" | "basic" | "skill" | "physicalSkill" | "magicSkill" | "dot"; ownSkillOnly?: boolean }` — `ownSkillOnly`면 대상 스킬을 시전할 때만.
+  - `type SecretCondition = { kind: "always" } | { kind: "selfHp" | "selfMp" | "enemyHp"; op: "gte" | "lte"; pct: number } | { kind: "selfShield" } | { kind: "enemyStatus"; tag: "poison" | "bleed" | "burn" | "chill" | "frozen" | "vuln" | "magicVuln" | "weaken"; minStacks: number } | { kind: "crit" } | { kind: "flag"; flag: SecretFlag } | { kind: "actionsElapsed"; op: "lte" | "gte"; count: number } | { kind: "scaleBy"; source: "selfHp" | "selfMp" | "actionsElapsed"; cap: number }`
+  - 틀: `{ frame: "conditional" | "extend" | "guard" | "flow"; channel: SecretChannel; scope: SecretScope; when: SecretCondition }`
+  - `type SecretContext = { castSkillId?: V2SkillId; attack: "basic" | "physicalSkill" | "magicSkill" | "dot"; isCrit?: boolean; selfHpPct: number; selfMpPct: number; selfShield: boolean; enemyHpPct: number; enemyStacks: Partial<Record<...>>; flags: ReadonlySet<SecretFlag>; actionsElapsed: number; incoming?: { isCrit: boolean; kind: "direct" | "status"; repeatedKind: boolean; attackerChilled: boolean } }`
+  - `secretModifierTotal(secrets, channel, ctx): number` — 조건이 맞는 틀 종류의 n 합(없으면 0).
+- 엔진 연결(양쪽 엔진에 같은 자리):
+  - `damagePct`: 기존 `skillSecretCastDamagePct`를 더하는 줄과 기본 공격의 `hyeolhyangBasicAttackMult` 줄.
+  - `critDmgPct`: 기존 `skillSecretCritDmgPct` 줄. `critPct`·`accuracyPct`·`penetrationPct`: 해당 판정 직전.
+  - `damageTakenReductionPct`: 적 공격 피해를 확정하는 자리(패시브 받는 피해 감소를 곱하는 줄 옆).
+
+- [ ] **Step 1: 실패하는 시험(순수).** 조건 종류마다 참·거짓 한 쌍, `scaleBy`의 상한, 범위(`ownSkillOnly`, 물리/마법), 비결이 없으면 0.
+- [ ] **Step 2: 실패하는 시험(엔진).** 고정 시드 전투 두 판을 비교한다.
+  - Review Focus 3: `selfHp gte 50` 조건의 `damagePct` 종류를 끼고, 체력이 50% 아래로 내려간 뒤의 타격에는 보너스가 없다(전투 기록의 피해로 확인). PvE와 PvP 각각.
+  - `damageTakenReductionPct` + `selfHp lte 50`: 체력이 낮을 때 받는 피해가 준다.
+  - 비결이 없을 때 전투 기록이 이 Task 전과 같다(스냅숏 비교).
+- [ ] **Step 3~4:** 구현 → 통과. 기존 12개 무리 시험 통과.
+- [ ] **Step 5:** 커밋 `feat: 비결 판정 틀(수정자)`.
+
+### Task 5: 판정 틀 — 사건(다음 행동, 추가 발동, 한 번 더, 보호막 바꾸기, MP 환류)
+
+**Files:**
+- Modify: `skillSecretModifiers.ts`, `skillSecretEffects.ts`(`SkillSecretRuntime`), 엔진 연결 지점
+- Test: `skillSecretModifiers.events.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `type SecretFlag = "afterDodge" | "afterCrit" | "afterBasicCrit" | "afterHeal" | "afterMiss" | "afterPhysicalSkill" | "afterMagicSkill" | "afterStatusHit"`
+  - `SkillSecretRuntime`에 `flags?: SecretFlag[]`, `actionsElapsed?: number`, `onceUsed?: string[]`을 더한다.
+  - `secretRuntimeAfterEvent(runtime, secrets, event: SecretFlag): SkillSecretRuntime` — 그 사건을 쓰는 비결이 있을 때만 표시를 남긴다.
+  - `secretRuntimeAfterAction(runtime, used: { dealtDirectDamage: boolean }): SkillSecretRuntime` — 직접 피해를 준 행동이 표시를 소모한다. 빗나간 공격과 회복·버프 스킬은 소모하지 않는다.
+  - 틀: `{ frame: "next"; trigger: SecretFlag; channel: SecretChannel; scope: SecretScope }`, `{ frame: "extra"; target: ExtraTarget }`, `{ frame: "again"; skillEffect: "heal" | "shield" | "barrier" }`, `{ frame: "shield"; mode: "replaceHeal" | "overflow" | "onEvent"; base: "maxHp" | "maxMp" | "amount"; turns?: number; trigger?: SecretFlag }`, `{ frame: "refund"; trigger: "skillCrit" | "windConsume" | "cast"; base: "spentMp" | "maxMp" }`
+  - `secretHealOutcome(secrets, castSkillId, { heal: number; overflow: number; maxHp: number; maxMp: number }): { heal: number; shield: number; shieldTurns: number }`
+  - `secretMpRefund(secrets, ctx): number`
+  - `secretExtraProc(secrets, kindId, rng): boolean` — 추가 발동 일곱 종류는 발동 자리가 스킬마다 달라, 자리는 Task 6~17의 무리 작업에서 잇고 여기서는 확률 판정만 둔다.
+
+- [ ] **Step 1: 실패하는 시험.**
+  - Review Focus 4: `afterDodge` 표시가 (가) 빗나간 공격으로는 남고, (나) 적중한 직접 피해 스킬로 소모되고, (다) 회복 스킬로는 남고, (라) 새 전투에서는 없다.
+  - `replaceHeal`: 회복이 0이 되고 보호막이 n%만큼 생긴다. `overflow`: 넘친 회복의 n%만 보호막이 된다. 회복량 자체는 늘지 않는다.
+  - `again`: 전투당 한 번 스킬의 두 번째 사용이 n% 위력이다(기존 `onceSkillSecondUseValue`를 틀로 일반화).
+  - `refund`: 돌려받는 MP가 최대 MP를 넘기지 않는다.
+- [ ] **Step 2~4:** 실패 확인 → 구현(PvE·PvP 양쪽 연결) → 통과.
+- [ ] **Step 5:** 커밋 `feat: 비결 판정 틀(사건)`.
+
+### Task 6~17: 무리별 종류 채우기 (무리 하나가 Task 하나)
+
+순서: iron_legion, mana_barrier, regenerating_swarm, red_berserkers, crystal_artillery, precision_hunters, runaway_machines, shadow_stalkers, venom_colony, bloodstained_dead, frozen_legion, crushing_colossi.
+
+**Files (무리마다):**
+- Create: `src/adventure/data/v2/skillSecretKinds/<poolId>.ts`, 전용이 있으면 `src/adventure/v2/combat/skillSecretCustom/<poolId>.ts`
+- Modify: `skillSecretTargets.ts`(그 무리의 대상), `skillSecretKinds/index.ts`
+- Test: `src/adventure/v2/combat/skillSecretKinds.<poolId>.test.ts`
+
+**Interfaces:**
+- Consumes: Task 1~5의 틀. 종류 한 줄은 `kind(id, targetId, name, type, frame, ranges, text)`.
+- Produces: 그 무리의 새 종류 전부(설계 6절 표의 그 무리 칸).
+
+**무리마다 같은 절차:**
+
+- [ ] **Step 1: 실패하는 시험.** 표로 돌리는 시험 하나와 전용 종류마다 시험 하나.
+  - 표 시험: 그 무리의 틀 종류 전부에 대해 (가) 건드리는 패시브 키·효과 종류가 대상 스킬 정의에 실제로 있고, (나) 극의 최댓값으로 끼웠을 때 패시브 집계·스킬 정의·수정자 합 가운데 하나가 끼기 전과 다르고, (다) 대상 스킬을 빼면 같다.
+  - 전용 시험: 규칙 문장이 말하는 변화 하나를 고정 시드 전투나 순수 함수로 확인한다. PvE와 PvP 각각.
+- [ ] **Step 2:** 실행 → 실패.
+- [ ] **Step 3: 구현.** 설계 6절의 문장을 그대로 옮긴다. 아래 "문장을 고치는 규칙"에 걸리면 문장을 고치고, 고친 줄을 설계 6절 표에도 반영한다.
+- [ ] **Step 4:** 그 무리 시험과 `skillSecretTargets.test.ts`(이름·ID 겹침, 대상마다 전환형 하나·강화형 하나) 통과.
+- [ ] **Step 5:** 커밋 `feat: <무리 이름> 비결 <n>종`.
+
+**문장을 고치는 규칙 (설계 6절 초안 → 구현):**
+
+- 조건부 증가 종류가 "능력치 증가가 늘어난다"고 쓴 줄은 같은 뜻의 전투 채널로 바꾼다. 능력치는 전투 전에 굳어서 전투 중 조건으로 바꿀 수 없고, 민첩은 행동 속도에 닿아 설계 4.2에 걸린다.
+  - 힘·지능 → 물리/마법 직접 피해 n%. 활력·방어력 → 받는 피해 n% 감소. 민첩 → 적중도 n%. 행운 → 치명타 확률 n%p.
+  - 해당: 분기, 총혜, 금신, 기민, 중용, 견수, 호위, 역혈, 지기, 임계(이미 채널), 축독·부란(이미 채널).
+- "가장 높은 능력치 하나"를 고르는 줄(극일, 일극, 편검, 단각)은 전투 전 능력치로 한 번 정한다. `derivePlayerCombatV2FromSaves.ts`의 패시브 고치기 단계에서 기본 능력치를 보고 키를 고른다.
+- 문장이 말하는 효과를 엔진이 따로 세지 않아 자리를 찾을 수 없으면(예: "넘친 흡혈량") 그 종류는 전용으로 옮기고, 그래도 안 되면 같은 대상의 다른 규칙으로 바꾼 뒤 진행 기록에 적는다. 바꾼 종류는 오너 보고 목록에 넣는다.
+- 면려(수련)는 전투 밖 효과다. 사냥 보상에서 숙달 포인트를 주는 자리(`profPerKillBonus`를 읽는 곳)에 확률 판정을 넣는다.
+
+**무리별 수 (설계 6절):** 철갑 군단 대상 12(새 21종) · 마력 방벽체 12(21) · 재생 군체 12(21) · 붉은 광전대 10(17) · 수정 포격대 10(17) · 정밀 사냥단 10(17) · 폭주 기계 11(19) · 그림자 추적자 8(13) · 맹독 군락 12(21) · 혈흔 망자 12(21) · 혹한 군단 10(17) · 파쇄 거수 11(19). 합 224.
+
+### Task 18: 종류표 전체 시험
+
+**Files:** Test: `src/adventure/data/v2/skillSecrets.test.ts`
+
+- [ ] 종류 260, 대상 130, 대상마다 전환형 1·강화형 1, ID·이름 유일, 이름이 `V2_SKILLS`·장비·몬스터 이름과 겹치지 않음, 등급 범위가 등급 순서대로 겹치지 않음, 규칙 문장에 수치 자리가 있음, 무리당 16~24종.
+- [ ] 금지 효과 검사: 틀 종류의 채널·연산에 행동 속도(`spd`, `haste`), 회복량(`healPowerPct`, `lifestealPct`, `pctLostHp`를 키우는 연산), 지연(`enemyDelay`를 키우는 연산)이 없다.
+- [ ] 커밋 `test: 비결 종류표 전체 검사`.
+
+### Task 19: 가지 데이터와 탐색 숙련
+
+**Files:**
+- Create: `src/adventure/data/v2/skillSecretBranch.ts`, `src/adventure/data/v2/skillSecretMastery.ts`
+- Modify: `src/adventure/data/v2/unexploredTree.ts`(`pool_secret` 노드 12개와 효과 종류를 뺌, 노드 수 단언 172 → 160), `skillSecretSave.ts`
+- Test: `skillSecretBranch.test.ts`, `skillSecretMastery.test.ts`, 기존 `unexploredTree` 시험
+
+**Interfaces:**
+- Produces:
+  - `type SecretBranchNodeKind = "search" | "target" | "refine" | "salvage"`; `secretBranchNodeId(poolId, kind): string`(`secret-<poolId>-<kind>`); `SECRET_BRANCH_NODES`(48개, `{ id, poolId, kind, x, y }`, 탐색 노드 좌표는 지금 `enh-<pool>-secret` 자리)
+  - 상수: `SECRET_TARGET_SHARE = 0.6`, `SECRET_REFINE_WEIGHT_MULT = 1.5`, `SECRET_SALVAGE_BONUS = 0.3`, `SECRET_START_POINTS = 2`, `SECRET_MASTERY_SCORE = { low: 1, mid: 3, high: 10, apex: 50 }`
+  - `secretPointsForMastery(mastery: number): number` — 처음 2 + 누적 숙련으로 얻은 포인트(k번째에 4 + k).
+  - `secretMasteryProgress(mastery): { points: number; intoNext: number; needNext: number }`
+  - `SkillSecretSave`에 `mastery: number`, `branch: string[]`, `targets: Partial<Record<UnexploredPoolId, string>>`, `discovered: string[]`
+  - `allocateSecretBranch(save, nodeId): SkillSecretSave | { error: "unknown" | "no_points" | "needs_search" | "already" }`, `refundSecretBranch(save, nodeId): SkillSecretSave | { error: "unknown" | "not_allocated" | "has_children" }`, `setSecretTarget(save, poolId, targetId | null): SkillSecretSave | { error: "no_target_node" | "wrong_pool" }`
+  - `secretBranchState(save): { searchPoolIds: UnexploredPoolId[]; targetOf(poolId): string | undefined; refined(poolId): boolean; salvage(poolId): boolean; pointsLeft: number }`
+
+- [ ] **Step 1: 실패하는 시험.**
+  - 포인트: 숙련 0 → 2, 17 → 4, 18 → 5, 68 → 10, 243 → 20, 1265 → 48(설계 7.2의 표).
+  - 탐색 없이 표적·정련·회수를 찍으면 `"needs_search"`. 포인트가 없으면 `"no_points"`.
+  - 탐색을 되돌리려면 나머지 칸을 먼저 되돌려야 한다(`"has_children"`).
+  - Review Focus 5: 표적 지정을 되돌리면 `targetOf(poolId)`가 `undefined`다(저장의 `targets`에서도 지운다).
+  - 새 필드가 없는 저장을 읽으면 숙련 0, 가지 없음.
+- [ ] **Step 2~4:** 실패 확인 → 구현 → 통과. 탐사망 시험에서 노드 160개, 프리셋에 `enh-*-secret`이 남아 있으면 읽을 때 버린다.
+- [ ] **Step 5:** 커밋 `feat: 비결 가지와 탐색 숙련`.
+
+### Task 20: 드롭·합성·분해에 가지 반영
+
+**Files:**
+- Modify: `skillSecretRolls.ts`, `skillSecretWorkshop.ts`, `src/lib/server/skillSecretDrops.ts`, `skillSecretActions.ts`
+- Test: 기존 `skillSecretRolls.test.ts`, `skillSecretWorkshop.test.ts`, `skillSecretDrops.test.ts`
+
+**Interfaces:**
+- Consumes: Task 19의 `secretBranchState`.
+- Produces:
+  - `rollSkillSecretDrop(input: { monsterKind; poolId; branch: ReturnType<typeof secretBranchState> }, rng)` — `secretPoolIds` 인자를 `branch`로 바꾼다.
+  - `rollSkillSecretKind(poolId, rng, targetId?: string)` — 표적이 있으면 `SECRET_TARGET_SHARE` 확률로 표적의 두 종류 가운데 하나.
+  - `rollSkillSecretGrade(rng, refined = false)`
+  - `mergeSkillSecrets(..., targetId?)`, `dismantleSkillSecrets(..., salvagePoolIds)`
+  - `grantSecretMastery(save, grade): SkillSecretSave` — 드롭에서만 부른다.
+
+- [ ] **Step 1: 실패하는 시험.** 고정 난수 열로:
+  - 표적이 있으면 1만 번 가운데 표적 스킬 종류가 60% ± 2%p + 나머지 몫, 표적이 없으면 고르다.
+  - 정련: 등급 가중치 7,600 : 3,000 : 600 : 3.
+  - Review Focus 5: 표적은 저장에 남아 있어도 표적 지정 노드가 없으면 걸리지 않는다.
+  - 회수: 하급 10개 분해 → 조각 10 + 확률 올림(난수 고정으로 13).
+  - 숙련은 드롭에서만 오른다. 합성·제작·거래 수령·분해 뒤에는 그대로다.
+  - 드롭한 종류가 `discovered`에 들어간다(합성·제작·구매로 얻은 것도 넣는다).
+- [ ] **Step 2~4:** 실패 확인 → 구현 → 통과.
+- [ ] **Step 5:** 커밋 `feat: 비결 표적·정련·회수와 숙련 적립`.
+
+### Task 21: API
+
+**Files:**
+- Modify: `src/app/api/v2/skill-secrets/route.ts`, `src/lib/server/skillSecretActions.ts`
+- Test: `skillSecretActions.test.ts`
+
+**Interfaces:**
+- Produces: 액션 `branch_allocate { nodeId }`, `branch_refund { nodeId }`, `set_target { poolId, targetId | null }`. 응답 상태에 `mastery`, `points`, `pointsLeft`, `branch`, `targets`, `discovered`.
+- 되돌리기 비용과 제한은 탐사망 노드 되돌리기와 같은 규칙을 쓴다. 구현 전에 탐사망 되돌리기 API를 읽고 같은 함수를 부른다.
+
+- [ ] 시험: 잘못된 노드·무리·대상 거부, 다른 무리의 대상을 표적으로 못 정함, 동시 요청에서 포인트가 두 번 쓰이지 않음(저장 revision 검사). → 구현 → 통과 → 커밋 `feat: 비결 가지 API`.
+
+### Task 22: 비결 화면
+
+**Files:**
+- Modify: `src/adventure/v2/V2SkillSecretsView.tsx`, `src/adventure/v2/skillSecrets/*`, `skillSecretViewModel.ts`
+- Create: `src/adventure/v2/skillSecrets/SkillSecretCatalogPanel.tsx`, `SkillSecretFilterBar.tsx`
+- Modify: `src/app/dev/skill-secrets/page.tsx`
+- Test: `V2SkillSecretsView.test.tsx`, `skillSecretViewModel.test.ts`
+
+**Interfaces:**
+- Produces(뷰 모델): `ownedSecretRows(save, equippedSkillIds, filter: { view: "equipped" | "all"; query: string; groupBy: "pool" | "target" | "grade" })`, `secretCatalog(save.discovered)`(무리별 260종과 얻음 표시), `craftChoices(poolId)`(대상 → 전환형/강화형 → 등급).
+
+- [ ] 시험: 기본 보기에 장착 스킬의 비결만 보임, 찾기는 스킬 이름·비결 이름에 걸림, 비결 목록의 얻음 표시, 제작 흐름 네 단계, 빈 상태 문구. → 구현(12-10 시안 양식, 불투명 표면) → 통과 → 커밋 `feat: 비결 화면 보기·목록·제작 흐름`.
+
+### Task 23: 탐사망 가지 화면, 스킬 상세, 사냥 결과
+
+**Files:**
+- Create: `src/adventure/v2/unexplored/SecretBranchLayer.tsx`, `SecretTargetDialog.tsx`, `SecretMasteryBar.tsx`
+- Modify: `src/adventure/v2/V2UnexploredTreeView.tsx`(가지 그리기를 위 컴포넌트에 맡김), 스킬 상세 컴포넌트, `SkillSecretHuntRewards.tsx`
+- Test: 각 컴포넌트 시험
+
+- [ ] 시험: 가지 노드 네 종류가 무리마다 보임, 탐색 전에는 나머지 칸이 잠김(글자 색으로, 카드 전체 투명도 금지), 표적 창에 장착 스킬이 위에 옴, 숙련 막대의 "다음 포인트까지 a/b", 스킬 상세에 대상 스킬이면 두 줄·아니면 없음, 사냥 결과에 숙련 증가량. → 구현 → 통과 → `/dev/skill-secrets`와 탐사망 미리보기로 캡처(오너 확인 ③) → 커밋 `feat: 탐사망 비결 가지 화면`.
+
+### Task 24: 거래소와 미뤄 둔 셋
+
+**Files:** `src/lib/server/marketplaceSkillSecrets.ts`, 거래소 화면의 비결 분류
+
+- [ ] 시험과 구현: 대상 스킬 이름으로 찾기, 등록 오류 문구의 "장비"를 "비결"로, 판매 목록 등급 색, 최근 거래의 비결 분류. → 커밋 `feat: 거래소 비결 찾기와 표기 정리`.
+
+### Task 25: 측정과 확정표
+
+**Files:**
+- Modify: `scripts/measure-skill-secrets.ts`(대상별로 나눠 돌리기, 본전값·상한값 찾기, 무승부율, 가지·숙련 시뮬레이션)
+- Create: `docs/superpowers/reports/2026-12-skill-secrets-complete-measure.md`
+- Modify: `skillSecretKinds/*.ts`(범위), `skillSecretBranch.ts`(상수), `skillSecretBalance.test.ts`
+
+- [ ] 설계 11절의 다섯 단계를 돌린다. 운영 스냅숏은 이름·이메일 없이 받는다(읽기 전용).
+- [ ] 종류마다 본전값·상한값 → 등급 범위(하급 0~10, 중급 20~30, 상급 45~55, 극의 85~100). 상한을 못 맞추는 종류는 규칙을 고치고 목록에 적는다.
+- [ ] 얻는 속도: 표적 60%·정련 1.5배·회수 30%·숙련 필요량을 설계 7.2·7.3의 목표에 맞춘다.
+- [ ] 확정표를 보고서에 쓰고 오너에게 보인다(오너 확인 ②). 상한을 회귀 시험으로 남긴다.
+- [ ] 커밋 `feat: 비결 완성판 수치 확정`.
+
+### Task 26: 문서, main 반영, 전체 시험
+
+- [ ] 안내서(비결 종류표를 무리별로, 가지와 탐색 숙련), 패치노트 초안(`docs/patch-notes/2026-12-skill-secrets-draft.md`를 260종 기준으로 다시 씀, 세부 수치 포함), 내용 수정 기록.
+- [ ] 설계 6절 표와 검토 페이지를 구현에서 바뀐 문장으로 맞춘다.
+- [ ] `git merge origin/main` 뒤 충돌 정리.
+- [ ] 전체: `npx vitest run`, `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit`, `npx eslint .`, 모듈 예산, `designSystemBudget`, 슬롭 검사, `npm run check-images`. 다른 세션이 돌고 있지 않을 때 돌린다.
+- [ ] 커밋. 푸시·병합·배포는 오너 지시를 기다린다.

@@ -473,9 +473,30 @@ export async function listMuseunCoinPaymentOperations(filter: {
   const filteredOrders = orders.filter((row) => {
     if (filter.status && row.status !== filter.status) return false;
     if (!query) return true;
-    return row.orderId.toLowerCase().includes(query) || row.userId?.toLowerCase().includes(query) || row.packageId.toLowerCase().includes(query);
+    return (
+      row.orderId.toLowerCase().includes(query) ||
+      row.userId?.toLowerCase().includes(query) ||
+      row.packageId.toLowerCase().includes(query) ||
+      // Play Console에서 본 Google 주문번호(GPA.…)로도 찾는다.
+      row.providerOrderId?.toLowerCase().includes(query)
+    );
   });
   const orderIds = new Set(filteredOrders.map((row) => row.orderId));
+  // 환불 승인 화면이 결제 수단에 맞는 안내를 보이도록, 목록 밖 주문의 결제 수단도 찾아 둔다.
+  const providers = new Map(orders.map((row) => [row.orderId, row.provider]));
+  const unknownOrderIds = [
+    ...new Set(refunds.map((row) => row.orderId).filter((id) => !providers.has(id))),
+  ];
+  if (unknownOrderIds.length > 0) {
+    const rows = await db
+      .select({
+        orderId: museunCoinPaymentOrders.orderId,
+        provider: museunCoinPaymentOrders.provider,
+      })
+      .from(museunCoinPaymentOrders)
+      .where(inArray(museunCoinPaymentOrders.orderId, unknownOrderIds));
+    for (const row of rows) providers.set(row.orderId, row.provider);
+  }
   return {
     orders: filteredOrders.map((row) => ({
       orderId: row.orderId,
@@ -485,6 +506,9 @@ export async function listMuseunCoinPaymentOperations(filter: {
       amountKrw: row.amountKrw,
       status: row.status,
       method: row.method,
+      provider: row.provider,
+      providerOrderId: row.providerOrderId,
+      consumedAt: row.consumedAt?.toISOString() ?? null,
       requestedAt: row.requestedAt.toISOString(),
       approvedAt: row.approvedAt?.toISOString() ?? null,
     })),
@@ -498,6 +522,7 @@ export async function listMuseunCoinPaymentOperations(filter: {
         amountKrw: row.amountKrw,
         reason: row.reason,
         status: row.status,
+        provider: providers.get(row.orderId) ?? "toss",
         processedByEmail: row.processedByEmail,
         createdAt: row.createdAt.toISOString(),
       })),

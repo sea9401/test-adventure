@@ -9,6 +9,8 @@
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts branch <snapshot.json> <out.json>
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts trace|raidtrace <snapshot.json> <kind>
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts combo <snapshot.json> <out.json> [우선 종류,...]
+//   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts sp <snapshot.json> <out.json>   (SP +3, SP 열매 VII)
+//   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts hp <snapshot.json> <out.json>   (HP 성장 단계의 사냥·탑 영향)
 //
 // power: 종류마다 상위 빌드 몇 명 × (비결 없음 / 하급 최솟값 / 등급별 최댓값)으로
 //   미개척지 120(한 판 처치 행동 수·승률·받은 피해), 토벌전 피해, 아레나 승률(HP 3배)을 잰다.
@@ -16,8 +18,11 @@
 // drops: 무리 비중(쓰는 프리셋)과 하루 승수 분포로 드롭·합성·제작 속도를 몬테카를로로 잰다.
 import { readFileSync, writeFileSync } from "node:fs";
 import { derivePlayerCombatV2FromSaves, type SavedCharacterV2 } from "../src/lib/server/derivePlayerCombatV2";
-import { parseV2SkillsState, V2_SKILLS, type V2SkillId, type V2SkillsState } from "../src/adventure/data/v2/v2Skills";
-import { sanitizeCombatLoadout } from "../src/lib/server/v2Skills";
+import { parseV2SkillsState, spCostOf, V2_SKILLS, type V2SkillId, type V2SkillsState } from "../src/adventure/data/v2/v2Skills";
+import { resolveElementalResonanceLoadout } from "../src/adventure/data/v2/elementalResonance";
+import { MASTERY_TOWER_MAX_FLOOR, masteryTowerGuardianForFloor } from "../src/adventure/data/v2/masteryTower";
+import { currentJobSpBudget, sanitizeCombatLoadout } from "../src/lib/server/v2Skills";
+import { sanitizeLoadout } from "../src/adventure/data/v2/v2Loadout";
 import { codexSpBonusFromRaw } from "../src/lib/server/codexSpBonus";
 import { jobUnlockContextFromSaves } from "../src/lib/server/jobUnlockContext";
 import { parseClaimed } from "../src/lib/server/v2QuestContext";
@@ -512,6 +517,130 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
   }
 }
 
+// ---- SP +3 (SP 열매 VII 세 개) ----
+
+/**
+ * sp: 상위 빌드에 SP 한도 +3을 주고, 그 SP로 새로 낄 수 있는 스킬(배웠지만 안 낀 것) 하나를 더했을 때의 변화를 잰다.
+ * 패시브는 그대로 더하고, 액티브는 패턴 맨 앞과 맨 뒤(항상) 두 자리에 넣어 본다. 후보마다 같은 씨앗을 쓴다.
+ * SECRETS_SP_TOP: 잴 캐릭터 수(기본 10). SECRETS_SP_DRY=1: 후보 수만 본다.
+ */
+function runSp(rows: readonly SnapshotRow[], outPath: string): void {
+  const players = preparePlayers(rows);
+  const picked = players.filter((player) => farmDifficulty(player) !== null).slice(0, Number(process.env.SECRETS_SP_TOP ?? 10));
+  const report: unknown[] = [];
+  picked.forEach((player, index) => {
+    const codexBonus = codexSpBonusFromRaw(player.saves["fishing-codex.v1"], player.saves["equipment-codex.v1"]);
+    const unlockContext = jobUnlockContextFromSaves({
+      farmRaw: player.saves["farm.v2"],
+      cookingRaw: player.saves["cooking.v2"],
+      woodcuttingRaw: player.saves["woodcutting-log.v1"],
+      miningRaw: player.saves["mining-log.v1"],
+      completedQuestIds: parseClaimed(player.saves["guide-quests.v2"]),
+    });
+    const budget = currentJobSpBudget(player.character, player.saves["proficiency.v2"], codexBonus.total, unlockContext);
+    const equipped = player.skills.equipped;
+    const used = resolveElementalResonanceLoadout({ learned: player.skills.learned, equipped }).spUsed;
+    const candidates = player.skills.learned.filter((skillId) => {
+      const def = V2_SKILLS[skillId];
+      if (!def || equipped.includes(skillId) || spCostOf(def) <= 0) return false;
+      const next = sanitizeLoadout([...equipped, skillId], player.skills.learned, budget + 3);
+      // 기존 장착이 하나도 빠지지 않고 후보가 들어가야 한다. 지금 한도로도 낄 수 있는 스킬(안 끼기로 한 것)은 뺀다.
+      if (!next.includes(skillId) || equipped.some((id) => !next.includes(id))) return false;
+      return !sanitizeLoadout([...equipped, skillId], player.skills.learned, budget).includes(skillId);
+    });
+    const label = `전투력 ${players.indexOf(player) + 1}위 · ${player.job} · SP ${used}/${budget} · 후보 ${candidates.length}종`;
+    if (process.env.SECRETS_SP_DRY) {
+      console.log(`${label}: ${candidates.map((id) => `${V2_SKILLS[id].name}(${spCostOf(V2_SKILLS[id])})`).join(", ")}`);
+      return;
+    }
+    const opponents = players
+      .filter((opponent) => opponent.key !== player.key)
+      .sort((a, b) => Math.abs(a.difficulty - player.difficulty) - Math.abs(b.difficulty - player.difficulty) || b.rank - a.rank)
+      .slice(0, ARENA_OPPONENTS);
+    const base = summarize(measure(player, player.combat, opponents, index));
+    const results: { skill: string; cost: number; place: string; gain: ReturnType<typeof gainOf> }[] = [];
+    for (const skillId of candidates) {
+      const def = V2_SKILLS[skillId];
+      const withSkill = [...equipped, skillId];
+      const blocks = player.skills.pattern?.blocks ?? [];
+      const block = { action: { kind: "skill" as const, skillId }, condition: { kind: "always" as const } };
+      const variants: { place: string; skills: V2SkillsState }[] =
+        def.category === "passive" || blocks.length === 0
+          ? [{ place: def.category === "passive" ? "패시브" : "자동", skills: { ...player.skills, equipped: withSkill } }]
+          : [
+              { place: "패턴 맨 앞", skills: { ...player.skills, equipped: withSkill, pattern: { ...player.skills.pattern!, blocks: [block, ...blocks] } as V2SkillsState["pattern"] } },
+              { place: "패턴 맨 뒤", skills: { ...player.skills, equipped: withSkill, pattern: { ...player.skills.pattern!, blocks: [...blocks, block] } as V2SkillsState["pattern"] } },
+            ];
+      for (const variant of variants) {
+        const subject = { ...player, skills: variant.skills };
+        const combat = deriveWith(subject);
+        if (!combat) continue;
+        results.push({ skill: def.name, cost: spCostOf(def), place: variant.place, gain: gainOf(base, summarize(measure(subject, combat, opponents, index))) });
+      }
+    }
+    const best = (pick: (gain: ReturnType<typeof gainOf>) => number) =>
+      results.reduce<(typeof results)[number] | null>((top, row) => (!top || pick(row.gain) > pick(top.gain) ? row : top), null);
+    const kill = best((gain) => gain.killSpeedPct), raid = best((gain) => gain.raidPct), arena = best((gain) => gain.arenaPp);
+    const show = (row: (typeof results)[number] | null, pick: (gain: ReturnType<typeof gainOf>) => number, unit: string) =>
+      row ? `${row.skill}(${row.cost}, ${row.place}) ${pick(row.gain).toFixed(1)}${unit}` : "없음";
+    console.log(`${label}\n    처치 속도 최고: ${show(kill, (g) => g.killSpeedPct, "%")} · 토벌 최고: ${show(raid, (g) => g.raidPct, "%")} · 아레나 최고: ${show(arena, (g) => g.arenaPp, "%p")}`);
+    report.push({ player: label, base, results });
+    writeFileSync(outPath, JSON.stringify(report, null, 1));
+  });
+}
+
+// ---- HP 성장 단계가 사냥·탑에 주는 영향 ----
+
+/**
+ * hp: 상위 빌드의 최대 HP에 배율(SECRETS_HP_MULTS, 기본 1,1.065,1.108)을 걸고
+ * 미개척지(자기 난이도, 상한 120) 승률·처치 행동 수·받은 피해, 토벌전 피해, 숙련의 탑 도달 층을 잰다.
+ * 탑 도달 층: 층마다 세 판 가운데 두 판을 이기면 통과로 보고, 처음 막히는 층의 앞 층이다.
+ */
+function runHp(rows: readonly SnapshotRow[], outPath: string): void {
+  const players = preparePlayers(rows);
+  const picked = players.filter((player) => farmDifficulty(player) !== null).slice(0, Number(process.env.SECRETS_HP_TOP ?? 24));
+  const mults = (process.env.SECRETS_HP_MULTS ?? "1,1.065,1.108").split(",").map(Number);
+  const towerFloor = (player: Prepared, combat: Prepared["combat"], index: number): number => {
+    const best = Number((player.saves["mastery-tower.v1"] as { lifetimeBestFloor?: number } | undefined)?.lifetimeBestFloor ?? 0);
+    let floor = Math.max(1, best - 20);
+    for (; floor <= MASTERY_TOWER_MAX_FLOOR; floor += 1) {
+      let wins = 0;
+      for (let trial = 0; trial < 3; trial += 1) {
+        const battle = resolveBattle(
+          { ...combat.player, hp: combat.maxHp, mp: combat.player.maxMp ?? 0 },
+          masteryTowerGuardianForFloor(floor),
+          "측정",
+          {
+            pickAction: (state) => pickAutoAction(state, { rules: [], potions: {} }),
+            potions: {}, v2Skills: player.skills, maxTurns: 80, logMode: "summary",
+            random: seededRandom(SEED + index * 100_000 + floor * 10 + trial),
+          },
+        );
+        if (battle.outcome === "win") wins += 1;
+      }
+      if (wins < 2) break;
+    }
+    return floor - 1;
+  };
+  const report = picked.map((player, index) => {
+    const rowsOut = mults.map((mult) => {
+      const maxHp = Math.floor(player.combat.maxHp * mult);
+      const combat = { ...player.combat, maxHp, player: { ...player.combat.player, maxHp, hp: maxHp } } as Prepared["combat"];
+      const summary = summarize(measure(player, combat, [], index));
+      return { mult, winRate: summary.winRate, turnsPerWin: summary.turnsPerWin, hpLostPerWin: summary.hpLostPerWin, raidDamage: summary.raidDamage, tower: towerFloor(player, combat, index) };
+    });
+    console.log(`전투력 ${players.indexOf(player) + 1}위 · ${player.job} · 난이도 ${measureDifficulty(player)}: ` +
+      rowsOut.map((row) => `×${row.mult} 승률 ${(row.winRate * 100).toFixed(1)}% 행동 ${row.turnsPerWin.toFixed(1)} 받은 피해 ${(row.hpLostPerWin * 100).toFixed(1)}% 토벌 ${Math.round(row.raidDamage)} 탑 ${row.tower}층`).join(" | "));
+    return { player: players.indexOf(player) + 1, job: player.job, rows: rowsOut };
+  });
+  writeFileSync(outPath, JSON.stringify(report, null, 1));
+  const mean = (pick: (row: (typeof report)[number]["rows"][number]) => number, at: number) =>
+    report.reduce((sum, entry) => sum + pick(entry.rows[at]), 0) / Math.max(1, report.length);
+  mults.forEach((mult, at) => {
+    console.log(`[평균 ${report.length}명] ×${mult}: 승률 ${(mean((row) => row.winRate, at) * 100).toFixed(2)}% · 행동 ${mean((row) => row.turnsPerWin, at).toFixed(2)} · 받은 피해 ${(mean((row) => row.hpLostPerWin, at) * 100).toFixed(2)}% · 토벌 ${Math.round(mean((row) => row.raidDamage, at))} · 탑 ${mean((row) => row.tower, at).toFixed(2)}층 (오른 계정 ${report.filter((entry) => entry.rows[at].tower > entry.rows[0].tower).length}명)`);
+  });
+}
+
 // ---- 드롭 속도 ----
 
 const DAILY_WINS = { p25: 3_900, p50: 7_700, p75: 13_900, p90: 19_300 } as const;
@@ -1000,6 +1129,8 @@ if (mode !== "drops" && mode !== "branch" && !V2_CORE_LOOP_V2) {
   else if (mode === "branch") runBranch(rows, outPath);
   else if (mode === "trace") runTrace(rows, outPath);
   else if (mode === "raidtrace") runRaidTrace(rows, outPath);
+  else if (mode === "sp") runSp(rows, outPath);
+  else if (mode === "hp") runHp(rows, outPath);
   else if (mode === "combo") runCombo(rows, outPath, kindsArg ? kindsArg.split(",") : []);
   else runPower(rows, outPath, kindsArg ? new Set(kindsArg.split(",")) : undefined);
 }

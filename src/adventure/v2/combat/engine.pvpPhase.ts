@@ -37,6 +37,7 @@ import { applyNextAttackDamageDown, consumeNextAttackDamageDown, paragonBasicBon
 import { makePlayerPoisonDot } from "./playerDotDamage";
 import { pvpSideDamageTakenReductionPct } from "./pvpDamageReduction";
 import { applyBerserkerHostileDamagePvP } from "./pvpHostileDamage";
+import { statusBlockedSincePvp } from "./pvpStatusBlock";
 import { recordChargeHpLoss } from "./ruinBladeCombat";
 import { canApplyShock } from "./shockAction";
 import { everyNHitsEffect, firesOnCritPoison, formatChillSlowLog, formatDefDebuffLog, formatShockAppliedLog, healToShield, onCritEnemyChill, onCritEnemyDefDebuff, onCritSpeedBuff, onHitTakenDefGain, rollOnHitBleed, rollOnHitPoison, rollOnHitShock, SIGNATURE_CRIT_POISON_PCT_MAX_HP_PER_STACK, SIGNATURE_HIT_POISON_PCT_MAX_HP_PER_STACK, statusBlockOnce } from "./signatureEffects";
@@ -1462,9 +1463,7 @@ function advanceTurnPvPBody(
   next = finishUnexploredAttackPvP(next, atkKey, defKey, {
     ...unexploredAttack.context, hit: dmg > 0, anyCrit: critRoll,
     // 적중 출혈·중독(applyPvPOnHitDots)이 이 행동에서 방어 수단을 소비한 경우도 포함한다.
-    statusBlocked: blockSigStatus ||
-      newDefender.stacks.tripleWard.purification < defender.stacks.tripleWard.purification ||
-      (newDefender.flags.statusBlockUsed && !defender.flags.statusBlockUsed),
+    statusBlocked: blockSigStatus || statusBlockedSincePvp(defender, newDefender),
   }, directHpDamage);
   if (
     newDefender.stacks.tier6Uniques &&
@@ -1501,7 +1500,7 @@ function advanceTurnPvPBody(
       maxHp: attacker.maxHp,
       suppressGeneratedAttacks: !allowGeneratedAttackHooks,
       origin: { actionId: turnNumber, eventId: next.log.length + 1 },
-    });
+    }, defender);
   }
   if (next[defKey].stacks.tier6Uniques) {
     next = applyTier6UniquePvpEvent(next, defKey, atkKey, {

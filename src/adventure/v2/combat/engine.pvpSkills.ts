@@ -2067,7 +2067,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         magicAtk: tier6UnityMagicAtk,
         maxHp: side.maxHp,
         origin: { actionId, eventId: next.log.length + index + 1 },
-      });
+      }, opp);
       tier6ExtraActions += Math.max(
         0,
         next[who].attacksLeft - attacksBefore,

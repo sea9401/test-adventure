@@ -10,8 +10,7 @@ import { appendLog } from "./engineSupport";
 import { applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
 import { appendPvPSurvivalLogs, resolvePvPHostileDamageSurvival } from "./pvpHostileDamage";
 import { canApplyShock } from "./shockAction";
-import { statusBlockOnce } from "./signatureEffects";
-import { consumePurificationWard, TRIPLE_WARD_LABELS } from "./tripleWard";
+import { canBlockStatusPvp, consumeStatusBlockPvp } from "./pvpStatusBlock";
 import {
   beginBossUniqueAttack,
   bossUniqueBeginLogText,
@@ -55,29 +54,6 @@ export function peekBossUniqueDefenseMultPvp(side: PvPSide): number {
 const withRuntime = (side: PvPSide, runtime: BossUniqueRuntime): PvPSide =>
   ({ ...side, stacks: { ...side.stacks, unexploredBoss: runtime } });
 
-/** 대상이 새 상태이상을 막을 수단(장비 1회 방어·정화결계)을 아직 갖고 있는지. */
-const canBlockStatus = (side: PvPSide): boolean =>
-  (!!statusBlockOnce(side.player.equipSignatures) && !side.flags.statusBlockUsed) ||
-  side.stacks.tripleWard.purification > 0;
-
-/** 다른 상태이상과 같은 순서로 소비한다: 장비 1회 방어가 먼저, 그다음 정화결계. */
-function consumeStatusBlock(state: PvPBattleState, key: Key): PvPBattleState {
-  const side = state[key];
-  const equipment = statusBlockOnce(side.player.equipSignatures);
-  if (equipment && !side.flags.statusBlockUsed) {
-    return setSide({
-      ...state,
-      log: appendLog(state.log, { kind: "info", side: otherKey(key), text: `[${equipment.label}] ${side.name} 상태이상을 막았다.` }),
-    }, key, { ...side, flags: { ...side.flags, statusBlockUsed: true } });
-  }
-  const ward = consumePurificationWard(side.stacks.tripleWard);
-  if (!ward.consumed) return state;
-  return setSide({
-    ...state,
-    log: appendLog(state.log, { kind: "info", side: key, text: `[${TRIPLE_WARD_LABELS.purification}] ${side.name} 상태이상을 막았다. (${ward.remaining}회 남음)` }),
-  }, key, { ...side, stacks: { ...side.stacks, tripleWard: ward.state } });
-}
-
 export function beginBossUniqueAttackPvp(
   state: PvPBattleState, actor: Key, kind: UnexploredAttackContext["kind"],
 ): { state: PvPBattleState; damageMult: number; defenseMult: number } {
@@ -118,10 +94,10 @@ export function finishBossUniqueAttackPvp(
     crit: context.anyCrit,
     atk: side.player.atk,
     magicAtk: side.player.magicAtk ?? side.player.atk,
-    blockTargetStatus: alreadyBlocked || canBlockStatus(state[target]),
+    blockTargetStatus: alreadyBlocked || canBlockStatusPvp(state[target]),
   });
   state = setSide(state, actor, withRuntime(side, done.runtime));
-  if (done.statusBlocked && !alreadyBlocked) state = consumeStatusBlock(state, target);
+  if (done.statusBlocked && !alreadyBlocked) state = consumeStatusBlockPvp(state, target);
   return applyBossUniqueCommandsPvp(state, actor, done.commands);
 }
 
@@ -161,10 +137,10 @@ export function finishBossUniqueActionPvp(
       maxHp: defender.maxHp,
       hasDots: defender.v2Dots.some(dot => dot.turns > 0 && dot.stacks > 0),
       scaleShield: amount => scalePvPShield(state, amount),
-      blockAttackerStatus: canBlockStatus(state[actor]),
+      blockAttackerStatus: canBlockStatusPvp(state[actor]),
     });
     state = setSide(state, target, withRuntime(defender, done.runtime));
-    if (done.statusBlocked) state = consumeStatusBlock(state, actor);
+    if (done.statusBlocked) state = consumeStatusBlockPvp(state, actor);
     state = applyBossUniqueCommandsPvp(state, target, done.commands);
   }
   const acting = state[actor];

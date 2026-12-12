@@ -68,7 +68,7 @@ export type SecretPassiveOp =
  * 대상 스킬(액티브)의 효과 목록을 고치는 연산. kind는 효과 종류다("shield", "enemyDelay").
  *   remove     그 종류의 효과를 뺀다
  *   set        그 종류 효과의 field를 n으로 한다
- *   scale      그 종류 효과의 field를 pct%로 한다(pct가 없으면 n%)
+ *   scale      그 종류 효과의 field를 pct%로 한다(pct가 없으면 n%). plus가 있으면 그만큼 더한 비율이다(plus 100 = n% 늘어난다)
  *   damagePct  직접 피해 효과의 최종 피해를 n%로 한다
  *   add        effect를 뒤에 더한다. field가 있으면 그 값을 n으로 채운다
  *   const      그 종류 효과의 field를 정해진 값으로 한다
@@ -76,7 +76,7 @@ export type SecretPassiveOp =
 export type SecretEffectOp =
   | { op: "remove"; kind: V2SkillEffect["kind"] }
   | { op: "set"; kind: V2SkillEffect["kind"]; field: string }
-  | { op: "scale"; kind: V2SkillEffect["kind"]; field: string; pct?: number }
+  | { op: "scale"; kind: V2SkillEffect["kind"]; field: string; pct?: number; plus?: number }
   | { op: "damagePct" }
   | { op: "add"; effect: V2SkillEffect; field?: string }
   | { op: "const"; kind: V2SkillEffect["kind"]; field: string; value: number };
@@ -138,6 +138,8 @@ export type SecretCondition =
   | { kind: "sanctuary" }
   /** 성력이 min 이상이다. */
   | { kind: "holyPower"; min: number }
+  /** 내게 지속 피해가 걸려 있다. */
+  | { kind: "selfDot" }
   /** 고통(검은 축복의 유예된 피해)이 쌓여 있다. */
   | { kind: "pain" }
   /** 적에게 취약이 걸려 있다. */

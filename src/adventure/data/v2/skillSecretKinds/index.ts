@@ -8,6 +8,7 @@ import { RED_BERSERKERS_SKILL_SECRET_KINDS } from "./red_berserkers";
 import { REGENERATING_SWARM_SKILL_SECRET_KINDS } from "./regenerating_swarm";
 import { RUNAWAY_MACHINES_SKILL_SECRET_KINDS } from "./runaway_machines";
 import { SHADOW_STALKERS_SKILL_SECRET_KINDS } from "./shadow_stalkers";
+import { VENOM_COLONY_SKILL_SECRET_KINDS } from "./venom_colony";
 
 export const ALL_SKILL_SECRET_KINDS = [
   ...LEGACY_SKILL_SECRET_KINDS,
@@ -19,4 +20,5 @@ export const ALL_SKILL_SECRET_KINDS = [
   ...PRECISION_HUNTERS_SKILL_SECRET_KINDS,
   ...RUNAWAY_MACHINES_SKILL_SECRET_KINDS,
   ...SHADOW_STALKERS_SKILL_SECRET_KINDS,
+  ...VENOM_COLONY_SKILL_SECRET_KINDS,
 ] as const;

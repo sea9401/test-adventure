@@ -160,4 +160,11 @@ describe("액티브 효과 고치기 연산", () => {
     const legacy = skillSecretDefinition(TECTONIC, [skillSecretCombatEffect("ambyeok", 9)]);
     expect(legacy.effects.some((effect) => effect.kind === "enemyDelay")).toBe(false);
   });
+
+  it("효과 연산 scale의 plus는 n에 더한 비율을 쓴다(n% 늘어난다)", () => {
+    const effects = [{ kind: "stackPayoffDamage", tag: "poison", statCoef: 0.3, perStackFlat: 60, scaling: "luk" }] as never;
+    expect(applySecretEffectOps(effects, [{ op: "scale", kind: "stackPayoffDamage", field: "perStackFlat", plus: 100 }], 25)).toEqual([
+      { kind: "stackPayoffDamage", tag: "poison", statCoef: 0.3, perStackFlat: 75, scaling: "luk" },
+    ]);
+  });
 });

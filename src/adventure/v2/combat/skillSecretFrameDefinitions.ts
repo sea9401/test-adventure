@@ -154,7 +154,7 @@ export function applySecretEffectOps(
         next = next.map((effect) => {
           const current = (effect as Bag)[op.field];
           return effect.kind === op.kind && typeof current === "number"
-            ? withField(effect, op.field, (current * (op.pct ?? n)) / 100)
+            ? withField(effect, op.field, (current * ((op.pct ?? n) + (op.plus ?? 0))) / 100)
             : effect;
         });
         break;

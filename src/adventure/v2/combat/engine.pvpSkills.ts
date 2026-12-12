@@ -1789,7 +1789,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         yeolsang.change,
       );
   const baldok = baldokBurstDamage({ castSkillId: result.castSkillId, effects: side.player.skillSecrets, landed: landedSkillHits > 0 && !blockHostileStatus, targetDots: nextOppDots, targetMaxHp: opp.maxHp, dotVulnPct: result.enemyDotVulnToApply?.pct ?? (opp.stacks.dotVulnTurns > 0 ? opp.stacks.dotVulnPct : 0), magicVulnStacks: opp.stacks.magicVulnStacks, statusDamageReductionPct: opp.player.statusDamageReductionPct });
-  if (baldok > 0) { nextOppHp = Math.max(0, nextOppHp - scalePvPDamage(st, baldok)); nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(scalePvPDamage(st, baldok)), side: who }); }
+  if (baldok > 0) { nextOppHp = Math.max(0, nextOppHp - scalePvPDamage(st, baldok)); nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(scalePvPDamage(st, baldok), side.player.skillSecrets, result.castSkillId), side: who }); }
   const bleedBeforeChange = dotsBeforeBleedHunt.find(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );

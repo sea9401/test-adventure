@@ -1201,7 +1201,7 @@ export function applyPlayerV2SkillCast(
     damageMeterSkillTotal += baldok;
     recordCombatDamage("skill_secret:baldok", "enemy", nextEnemyHp, baldok);
     nextEnemyHp = Math.max(0, nextEnemyHp - baldok);
-    nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(baldok), turn: "player" });
+    nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(baldok, player.skillSecrets, result.castSkillId), turn: "player" });
   }
   const bleedBeforeChange = dotsBeforeBleedHunt.find(
     (dot) => dot.tag === "bleed" && dot.turns > 0,

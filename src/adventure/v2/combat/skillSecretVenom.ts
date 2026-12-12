@@ -2,7 +2,7 @@
 //   비결이 없으면 입력을 그대로 돌려주고 난수도 굴리지 않는다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { V2_DOT_PRESETS } from "@/adventure/data/v2/statusEffects";
-import type { V2SkillId } from "@/adventure/data/v2/v2Skills";
+import { V2_SKILLS, type V2SkillId } from "@/adventure/data/v2/v2Skills";
 import { dotTickDamage, v2DotPerStackDamage, type V2Dot } from "./combatDots";
 import { combatRandom } from "./combatRandom";
 import { statusDamageAfterReduction } from "./combatShared";
@@ -10,7 +10,18 @@ import { omenDotDamage, skillSecretValue } from "./skillSecretEffects";
 
 export const SAMCHIM_LOG_TEXT = "[삼침 비결] 중독을 1중첩 더 걸었다.";
 export const dokryuLogText = (stacks: number) => `[독류 비결] 터뜨린 뒤 중독을 ${stacks}중첩 더했다.`;
-export const baldokLogText = (damage: number) => `[발독 비결] 중독 1회분이 바로 터져 ${damage} 피해를 입혔다.`;
+/** 발독(만독개화)과 급독(중독을 거는 스킬) 가운데 이번에 터진 쪽의 이름을 붙인다. */
+export function baldokLogText(
+  damage: number,
+  effects?: readonly SkillSecretCombatEffect[],
+  castSkillId?: V2SkillId | null,
+): string {
+  const names = [
+    castSkillId !== "v2c_myriadvenom_mutation" || skillSecretValue(effects, "baldok") === undefined ? null : "발독",
+    skillSecretValue(effects, "geupdok") === undefined ? null : "급독",
+  ].filter((name) => name !== null);
+  return `[${names.length > 0 ? names.join("·") : "발독"} 비결] 중독 1회분이 바로 터져 ${damage} 피해를 입혔다.`;
+}
 
 /** 삼침(독침 중독 +1중첩 확률)·독류(무저갱 개방 뒤 중독 n중첩)를 시전 지속 피해 목록에 반영한다. */
 export function venomSecretDots(
@@ -37,7 +48,10 @@ export function venomSecretDots(
   return { dots, notes: [] };
 }
 
-/** 발독: 만독개화가 맞으면 대상 중독의 1회 틱 피해 × n%를 바로 준다(주기 틱 전용 증폭은 제외). */
+/**
+ * 발독: 만독개화가 맞으면 대상 중독의 1회 틱 피해 × n%를 바로 준다(주기 틱 전용 증폭은 제외).
+ * 급독: 중독을 거는 스킬이 맞으면 같은 방식으로 n%를 바로 준다.
+ */
 export function baldokBurstDamage(args: {
   castSkillId: V2SkillId | null | undefined;
   effects: readonly SkillSecretCombatEffect[] | undefined;
@@ -49,8 +63,13 @@ export function baldokBurstDamage(args: {
   magicVulnStacks: number | undefined;
   statusDamageReductionPct: number | undefined;
 }): number {
-  if (args.castSkillId !== "v2c_myriadvenom_mutation" || !args.landed) return 0;
-  const pct = skillSecretValue(args.effects, "baldok");
+  if (!args.castSkillId || !args.landed) return 0;
+  const baldok = args.castSkillId === "v2c_myriadvenom_mutation" ? skillSecretValue(args.effects, "baldok") : undefined;
+  // 급독: 중독을 거는 스킬이면 어느 것이든 터진다.
+  const geupdok = V2_SKILLS[args.castSkillId]?.effects.some((effect) => effect.kind === "dot" && effect.tag === "poison")
+    ? skillSecretValue(args.effects, "geupdok")
+    : undefined;
+  const pct = baldok === undefined && geupdok === undefined ? undefined : (baldok ?? 0) + (geupdok ?? 0);
   const poison = args.targetDots.find((dot) => dot.tag === "poison" && dot.turns > 0 && dot.stacks > 0);
   if (pct === undefined || !poison) return 0;
   const tick = dotTickDamage(poison.stacks, v2DotPerStackDamage(poison, args.targetMaxHp, args.maxHpDamageMult ?? 1));

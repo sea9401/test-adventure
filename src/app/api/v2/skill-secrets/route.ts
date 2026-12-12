@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/db";
+import { secretBranchProgress } from "@/adventure/data/v2/skillSecretBranch";
 import { skillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
 import {
   SKILL_SECRETS_SAVE_KEY,
@@ -17,10 +18,12 @@ import {
   runSkillSecretAction,
   type SkillSecretActionError,
 } from "@/lib/server/skillSecretActions";
+import { UNEXPLORED_REFUND_GOLD_COST } from "@/lib/server/unexploredService";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 
 // GET  /api/v2/skill-secrets — 비결 저장, 칸 효과 여부, 합성·제작 비용을 낼 골드와 특화 재료.
-// POST /api/v2/skill-secrets — 끼기·빼기·잠금·읽음·분해·합성·제작. 처리는 skillSecretActions.
+// POST /api/v2/skill-secrets — 끼기·빼기·잠금·읽음·분해·합성·제작, 가지 찍기·되돌리기·표적 지정.
+//   처리는 skillSecretActions.
 // 잠금 순서: character.v2 → skill-secrets.v1 (미개척지 사냥 드롭과 같은 순서).
 
 type CharacterSave = { gold?: unknown; bankedGold?: unknown; materials?: unknown };
@@ -39,6 +42,14 @@ const ERROR_STATUS: Record<SkillSecretActionError, number> = {
   same_target: 409,
   gold: 409,
   material: 409,
+  unknown: 404,
+  no_points: 409,
+  needs_search: 409,
+  already: 409,
+  not_allocated: 409,
+  has_children: 409,
+  no_target_node: 409,
+  wrong_pool: 400,
 };
 
 async function view(executor: DbExecutor, userId: string, save: SkillSecretSave) {
@@ -52,6 +63,7 @@ async function view(executor: DbExecutor, userId: string, save: SkillSecretSave)
   ) as Record<string, unknown>;
   return {
     save,
+    branch: { ...secretBranchProgress(save), refundGoldCost: UNEXPLORED_REFUND_GOLD_COST },
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds),
     equippedSkillIds,
     wallet: {

@@ -1,7 +1,16 @@
-// 비결 화면의 요청 처리(끼기·빼기·잠금·읽음·분해·합성·제작). 라우트는 인증과 트랜잭션만 맡는다.
+// 비결 화면과 비결 가지의 요청 처리(끼기·빼기·잠금·읽음·분해·합성·제작, 가지 찍기·되돌리기·표적).
+//   라우트는 인증과 트랜잭션만 맡는다. 가지 되돌리기는 탐사망 노드 되돌리기와 같은 골드를 받는다.
 //   잠금 순서는 사냥과 같게 character.v2 → skill-secrets.v1 이다(교착 방지).
 //   소모 기록과 극의 소식은 커밋 뒤 라우트가 effects를 보고 남긴다.
-import { spendGoldWalletFirstWithBank } from "@/adventure/data/v2/coreLoopConfig";
+import { spendGold, spendGoldWalletFirstWithBank } from "@/adventure/data/v2/coreLoopConfig";
+import {
+  allocateSecretBranch,
+  refundSecretBranch,
+  setSecretTarget,
+  type SecretBranchAllocateError,
+  type SecretBranchRefundError,
+  type SecretTargetError,
+} from "@/adventure/data/v2/skillSecretBranch";
 import {
   equipSkillSecret,
   markSkillSecretsSeen,
@@ -33,9 +42,11 @@ import {
 } from "@/adventure/data/v2/skillSecrets";
 import {
   UNEXPLORED_POOL_BY_ID,
+  UNEXPLORED_POOL_IDS,
   type UnexploredPoolId,
 } from "@/adventure/data/v2/unexploredMonsterPools";
 import { lockSaveForUpdate, upsertSave, type DbExecutor } from "@/lib/server/savesKv";
+import { UNEXPLORED_REFUND_GOLD_COST } from "@/lib/server/unexploredService";
 
 export type SkillSecretActionBody =
   | { action: "equip"; slot: number; iid: string }
@@ -44,11 +55,17 @@ export type SkillSecretActionBody =
   | { action: "seen"; iids: string[] }
   | { action: "dismantle"; iids: string[] }
   | { action: "merge"; iids: string[] }
-  | { action: "craft"; kindId: SkillSecretKindId; grade: SkillSecretGrade };
+  | { action: "craft"; kindId: SkillSecretKindId; grade: SkillSecretGrade }
+  | { action: "branch_allocate"; nodeId: string }
+  | { action: "branch_refund"; nodeId: string }
+  | { action: "set_target"; poolId: UnexploredPoolId; targetId: string | null };
 
 export type SkillSecretActionError =
   | SkillSecretWorkshopError
   | SkillSecretLoadoutError
+  | SecretBranchAllocateError
+  | SecretBranchRefundError
+  | SecretTargetError
   | "gold"
   | "material";
 
@@ -110,6 +127,18 @@ export function parseSkillSecretActionBody(raw: unknown): SkillSecretActionBody 
       return isSkillSecretKindId(body.kindId) && isSkillSecretGrade(body.grade)
         ? { action: "craft", kindId: body.kindId, grade: body.grade }
         : null;
+    case "branch_allocate":
+    case "branch_refund":
+      return typeof body.nodeId === "string" && body.nodeId.length > 0
+        ? { action: body.action, nodeId: body.nodeId }
+        : null;
+    case "set_target": {
+      const poolId = UNEXPLORED_POOL_IDS.find((id) => id === body.poolId);
+      const targetId = body.targetId === null || (typeof body.targetId === "string" && body.targetId.length > 0);
+      return poolId && targetId
+        ? { action: "set_target", poolId, targetId: body.targetId as string | null }
+        : null;
+    }
     default:
       return null;
   }
@@ -199,6 +228,18 @@ export async function runSkillSecretAction(
     };
   }
 
+  if (body.action === "branch_refund") {
+    const character = await lockSaveForUpdate<CharacterSave>(tx, userId, "character.v2", {});
+    const save = await lockSecrets(tx, userId);
+    const refunded = refundSecretBranch(save, body.nodeId);
+    if ("error" in refunded) return { ok: false, error: refunded.error };
+    const payment = spendGold(Number(character.gold) || 0, Number(character.bankedGold) || 0, UNEXPLORED_REFUND_GOLD_COST);
+    if (!payment.ok) return { ok: false, error: "gold" };
+    await upsertSave(tx, userId, "character.v2", { ...character, gold: payment.gold, bankedGold: payment.bankedGold });
+    await upsertSave(tx, userId, SKILL_SECRETS_SAVE_KEY, refunded);
+    return { ok: true, save: refunded, effects: {} };
+  }
+
   const save = await lockSecrets(tx, userId);
   let next: SkillSecretSave;
   let result: NonNullable<Extract<SkillSecretActionResult, { ok: true }>["result"]> | undefined;
@@ -227,6 +268,16 @@ export async function runSkillSecretAction(
       if (!dismantled.ok) return dismantled;
       next = dismantled.save;
       result = { fragmentsGained: dismantled.fragmentsGained, salvageBonus: dismantled.salvageBonus };
+      break;
+    }
+    case "branch_allocate":
+    case "set_target": {
+      const changed =
+        body.action === "branch_allocate"
+          ? allocateSecretBranch(save, body.nodeId)
+          : setSecretTarget(save, body.poolId, body.targetId);
+      if ("error" in changed) return { ok: false, error: changed.error };
+      next = changed;
       break;
     }
   }

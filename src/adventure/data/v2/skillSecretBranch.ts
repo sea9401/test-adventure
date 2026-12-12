@@ -1,6 +1,6 @@
 // 탐사망 비결 가지(설계 7절). 무리마다 네 칸이고 탐색 포인트로만 찍는다.
 //   탐사망 노드와 달리 연결 조건과 프리셋이 없고 비결 저장에 따로 남는다.
-import { secretPointsForMastery } from "./skillSecretMastery";
+import { secretMasteryProgress, secretPointsForMastery } from "./skillSecretMastery";
 import type { SkillSecretSave } from "./skillSecretSave";
 import { SKILL_SECRET_DROP_CHANCE } from "./skillSecrets";
 import { skillSecretTarget } from "./skillSecretTargets";
@@ -149,6 +149,21 @@ export function secretBranchState(save: Pick<SkillSecretSave, "mastery" | "branc
     salvage: (poolId) => has(poolId, "salvage"),
     pointsLeft: Math.max(0, secretPointsForMastery(save.mastery) - allocated.size),
   };
+}
+
+export type SecretBranchProgress = {
+  /** 지금까지 얻은 탐색 포인트(처음 2 포함)와 남은 포인트. */
+  points: number;
+  pointsLeft: number;
+  /** 다음 포인트까지의 숙련 진행. 포인트를 다 얻었으면 needNext가 0이다. */
+  intoNext: number;
+  needNext: number;
+};
+
+/** 화면에 보일 숙련 진행도와 포인트. */
+export function secretBranchProgress(save: Pick<SkillSecretSave, "mastery" | "branch">): SecretBranchProgress {
+  const progress = secretMasteryProgress(save.mastery);
+  return { ...progress, pointsLeft: Math.max(0, progress.points - save.branch.length) };
 }
 
 export type SecretBranchAllocateError = "unknown" | "no_points" | "needs_search" | "already";

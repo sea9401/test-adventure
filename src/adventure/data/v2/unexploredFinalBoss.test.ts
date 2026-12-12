@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { UNEXPLORED_BOSSES, UNEXPLORED_BOSS_IDS, UNEXPLORED_BOSS_SHARED_MAX_HP } from "./unexploredBosses";
+import { parseUnexploredSave } from "./unexploredState";
+import {
+  FINAL_BOSS_FRUIT_BASE_PCT,
+  FINAL_BOSS_FRUIT_PER_RISK_PCT,
+  FINAL_BOSS_FRUIT_PITY,
+  FINAL_BOSS_FRUIT_RISK_CAP,
+  UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
+  UNEXPLORED_FINAL_BOSS_STONE_COST,
+  canSummonFinalBoss,
+  finalBossFruitChancePct,
+  finalBossSegmentIndex,
+  finalBossSegmentMonster,
+  parseUnexploredFinalBoss,
+  rollFinalBossFruit,
+} from "./unexploredFinalBoss";
+
+describe("미답의 왕 정의", () => {
+  it("시작값", () => {
+    expect(UNEXPLORED_FINAL_BOSS_ID).toBe("unreached_king");
+    expect(UNEXPLORED_FINAL_BOSS).toMatchObject({
+      id: "unreached_king",
+      name: "미답의 왕",
+      summonMaterialId: "v2_unexplored_unreached_king_summon_stone",
+      titleId: "v2_unexplored_unreached_king",
+      sharedMaxHp: 63_180_000,
+      anchorDepth: 120,
+    });
+    expect(UNEXPLORED_FINAL_BOSS.sharedMaxHp).toBe(UNEXPLORED_BOSS_SHARED_MAX_HP * 1.5);
+    expect(UNEXPLORED_FINAL_BOSS_STONE_COST).toEqual({ bossCore: 30, gold: 10_000_000 });
+    expect([FINAL_BOSS_FRUIT_BASE_PCT, FINAL_BOSS_FRUIT_PER_RISK_PCT, FINAL_BOSS_FRUIT_RISK_CAP, FINAL_BOSS_FRUIT_PITY]).toEqual([4, 0.4, 10, 25]);
+  });
+
+  it("여섯 보스 표에는 들어가지 않는다", () => {
+    expect(UNEXPLORED_BOSS_IDS).toHaveLength(6);
+    expect(UNEXPLORED_BOSS_IDS as readonly string[]).not.toContain(UNEXPLORED_FINAL_BOSS_ID);
+    expect([...UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER].sort()).toEqual([...UNEXPLORED_BOSS_IDS].sort());
+    expect(UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER).toEqual([
+      "tracking_weapon", "toxic_blood_lord", "glacial_colossus", "invincible_fortress", "skyward_crystal_eye", "immortal_berserker",
+    ]);
+  });
+
+  it("세션 체력 구간", () => {
+    const max = 63_180_000;
+    expect(finalBossSegmentIndex(max, max)).toBe(0);
+    expect(finalBossSegmentIndex(max - max / 6 + 1, max)).toBe(0);
+    expect(finalBossSegmentIndex(max - max / 6, max)).toBe(1);
+    expect(finalBossSegmentIndex(max / 2, max)).toBe(3);
+    expect(finalBossSegmentIndex(1, max)).toBe(5);
+    expect(finalBossSegmentIndex(0, max)).toBe(5);
+    expect(finalBossSegmentIndex(max * 1.5, max * 1.5)).toBe(0); // 위험도로 커진 세션
+    expect(finalBossSegmentIndex(max * 1.5 - (max * 1.5) / 6, max * 1.5)).toBe(1);
+    expect(new Set([0, 1, 2, 3, 4, 5].map((i) => finalBossSegmentMonster(i).atk)).size).toBeGreaterThan(1);
+  });
+
+  it("체력이 최대보다 크거나 입력이 잘못되면 첫 구간이다", () => {
+    expect(finalBossSegmentIndex(200, 100)).toBe(0);
+    expect(finalBossSegmentIndex(Number.NaN, 100)).toBe(0);
+    expect(finalBossSegmentIndex(50, 0)).toBe(0);
+    expect(finalBossSegmentIndex(50, Number.NaN)).toBe(0);
+    expect(finalBossSegmentIndex(-5, 100)).toBe(5);
+  });
+
+  it("구간의 모습은 그 보스의 수치와 스킬을 빌리고 이름만 미답의 왕이다", () => {
+    UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER.forEach((bossId, index) => {
+      const monster = finalBossSegmentMonster(index);
+      const { name: _name, ...borrowed } = monster;
+      const { name: _sourceName, ...source } = UNEXPLORED_BOSSES[bossId].monster;
+      expect(monster.name).toBe("미답의 왕");
+      expect(borrowed).toEqual(source);
+    });
+    expect(finalBossSegmentMonster(9).atk).toBe(finalBossSegmentMonster(5).atk);
+    expect(finalBossSegmentMonster(-1).atk).toBe(finalBossSegmentMonster(0).atk);
+    expect(UNEXPLORED_BOSSES.tracking_weapon.monster.name).toBe("추적 병기");
+  });
+
+  it("소환 조건", () => {
+    expect(canSummonFinalBoss([])).toEqual({ ok: false, defeated: 0 });
+    expect(canSummonFinalBoss(UNEXPLORED_BOSS_IDS.slice(0, 5).map((id) => `defeat_${id}`))).toEqual({ ok: false, defeated: 5 });
+    expect(canSummonFinalBoss(UNEXPLORED_BOSS_IDS.map((id) => `defeat_${id}`))).toEqual({ ok: true, defeated: 6 });
+    expect(canSummonFinalBoss(["defeat_all_personal_bosses", "first_personal_boss", "defeat_tracking_weapon", "defeat_tracking_weapon"])).toEqual({ ok: false, defeated: 1 });
+  });
+
+  it("열매 확률과 천장", () => {
+    expect(finalBossFruitChancePct(0)).toBe(4);
+    expect(finalBossFruitChancePct(5)).toBe(6);
+    expect(finalBossFruitChancePct(10)).toBe(8);
+    expect(finalBossFruitChancePct(60)).toBe(8);
+    expect(finalBossFruitChancePct(-3)).toBe(4);
+    expect(finalBossFruitChancePct(Number.NaN)).toBe(4);
+    expect(rollFinalBossFruit(0, 0, () => 0.99)).toEqual({ fruit: 0, pity: 1 });
+    expect(rollFinalBossFruit(24, 0, () => 0.99)).toEqual({ fruit: 0, pity: 25 });
+    expect(rollFinalBossFruit(25, 0, () => 0.99)).toEqual({ fruit: 1, pity: 0 });
+    expect(rollFinalBossFruit(7, 0, () => 0.01)).toEqual({ fruit: 1, pity: 0 });
+    expect(rollFinalBossFruit(7, 0, () => 0.04)).toEqual({ fruit: 0, pity: 8 });
+    expect(rollFinalBossFruit(7, 10, () => 0.079)).toEqual({ fruit: 1, pity: 0 });
+    expect(rollFinalBossFruit(999, 0, () => 0.99)).toEqual({ fruit: 1, pity: 0 });
+  });
+
+  it("저장 파싱", () => {
+    expect(parseUnexploredFinalBoss(undefined)).toEqual({ defeated: false, bestRisk: 0, fruitPity: 0 });
+    expect(parseUnexploredFinalBoss("x")).toEqual({ defeated: false, bestRisk: 0, fruitPity: 0 });
+    expect(parseUnexploredFinalBoss({ defeated: "yes", bestRisk: -2, fruitPity: 3.9 })).toEqual({ defeated: false, bestRisk: 0, fruitPity: 3 });
+    expect(parseUnexploredFinalBoss({ defeated: true, bestRisk: 999, fruitPity: 999 })).toEqual({ defeated: true, bestRisk: 60, fruitPity: 25 });
+  });
+
+  it("저장에 finalBoss가 없으면 처치 전이다", () => {
+    expect(parseUnexploredSave({}).finalBoss).toEqual({ defeated: false, bestRisk: 0, fruitPity: 0 });
+    expect(parseUnexploredSave({ finalBoss: { defeated: true, bestRisk: 4, fruitPity: 2 } }).finalBoss).toEqual({ defeated: true, bestRisk: 4, fruitPity: 2 });
+  });
+});

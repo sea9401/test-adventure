@@ -211,6 +211,11 @@ function addCounts(into: Record<string, number>, from: Record<string, number>, s
   for (const [key, value] of Object.entries(from)) into[key] = (into[key] ?? 0) + value / seeds;
 }
 
+// 세트 비교 기준 구간. 허용 범위(장기전·PvP 비율)는 3,000틱 구간으로 잰 값에 맞춰 정했으므로, 실제 전투 상한이
+// 6,000틱으로 오른 뒤(2026-12-13)에도 이 시뮬은 같은 구간으로 잰다. 6,000틱 구간의 값은
+// docs/content-modification-records/2026-12-13-battle-tick-cap-6000.md에 적어 두었다.
+const REFERENCE_TICK_WINDOW = 3_000;
+
 export function runExpansionPve(build: ExpansionBuild, seeds: number, maxTurns: number, realMp: boolean) {
   return runPve(build, seeds, maxTurns, realMp);
 }
@@ -235,6 +240,7 @@ function runPve(build: ExpansionBuild, seeds: number, maxTurns: number, realMp: 
         v2Skills: skillState(skills),
         forceAtbSkills: true,
         maxTurns,
+        tickCap: REFERENCE_TICK_WINDOW,
       }),
     );
     samples.push(DUMMY.hp - result.finalState.enemyHp);
@@ -259,6 +265,7 @@ function runPvp(build: ExpansionBuild, seeds: number, realMp: boolean) {
         potions: { p1: {}, p2: {} },
         initiativeRoll: 0,
         v2Skills: { p1: skillState(skills), p2: emptyV2SkillsState() },
+        tickCap: REFERENCE_TICK_WINDOW,
       }),
     );
     samples.push(defender.maxHp - result.finalState.p2.hp);

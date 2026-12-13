@@ -1,6 +1,7 @@
 // ATB 타임라인 순수 헬퍼 — 단위테스트. 구간별 속도 점감·동점 player 우선·몬스터 매핑.
 import { describe, it, expect } from "vitest";
 import {
+  ATB_TIMELINE_TICK_CAP,
   RATE_CAP,
   actionRate,
   actionInterval,
@@ -68,10 +69,10 @@ describe("actionInterval — 완만한 고속 성장 곡선", () => {
     expect(actionInterval(10_000)).toBe(12);
   });
 
-  it("속도 20,000부터 10틱으로 고정해 3,000틱 기본 행동을 301개로 제한한다", () => {
+  it("속도 20,000부터 10틱으로 고정해 6,000틱 기본 행동을 601개로 제한한다", () => {
     expect(actionInterval(20_000)).toBe(10);
     expect(actionInterval(200_000)).toBe(10);
-    expect(Math.floor(3_000 / actionInterval(200_000)) + 1).toBe(301);
+    expect(Math.floor(ATB_TIMELINE_TICK_CAP / actionInterval(200_000)) + 1).toBe(601);
   });
 });
 

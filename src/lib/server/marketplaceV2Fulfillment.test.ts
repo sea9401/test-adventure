@@ -135,3 +135,39 @@ describe("거래소 요리 배송", () => {
     expect(store.get("inventory.v2")).toEqual({ cookingFoods: { [itemId]: 2 } });
   });
 });
+
+describe("거래소 룬 배송", () => {
+  beforeEach(() => {
+    store.clear();
+    store.set("character.v2", { rareMaps: [] });
+  });
+
+  it("낙찰자 룬 저장에 묶이지 않은 새 개체로 더하고 희귀 지도는 건드리지 않는다", async () => {
+    const full = Array.from({ length: 500 }, (_, index) => ({
+      iid: `s${index}`, kindId: "samchim", grade: "low", value: 27,
+      bound: false, locked: false, obtainedAt: "", seen: true,
+    }));
+    store.set("skill-secrets.v1", { items: full, fragments: 0, slots: [null, null, null] });
+
+    const result = await deliverMarketplaceListing(
+      {} as Parameters<typeof deliverMarketplaceListing>[0],
+      "buyer",
+      {
+        kind: "consumable",
+        itemId: "skill_secret:samchim:apex",
+        quantity: 1,
+        instancePayload: { kind: "skill_secret", iid: "seller-iid", grade: "apex", value: 97, obtainedAt: "t" },
+      } as Parameters<typeof deliverMarketplaceListing>[2],
+      { enforceRareMapCap: false },
+    );
+
+    expect(result).toBeNull();
+    const saved = store.get("skill-secrets.v1") as { items: Array<Record<string, unknown>> };
+    expect(saved.items).toHaveLength(501);
+    expect(saved.items.at(-1)).toMatchObject({
+      kindId: "samchim", grade: "apex", value: 97, bound: false, seen: false,
+    });
+    expect(saved.items.at(-1)?.iid).not.toBe("seller-iid");
+    expect(store.get("character.v2")).toEqual({ rareMaps: [] });
+  });
+});

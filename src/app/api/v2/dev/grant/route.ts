@@ -20,6 +20,7 @@ import {
 } from "@/adventure/data/v2/proficiency";
 import { jobIdFromLegacy } from "@/adventure/data/v2/v2JobCatalog";
 import { applyLevelTargetGrant } from "@/lib/server/levelTargetGrant";
+import { resolveHpGrowthStages } from "@/lib/server/hpGrowthStages";
 import {
   V2_MATERIALS,
   mergeDrops,
@@ -174,10 +175,13 @@ export async function POST(req: Request) {
       );
       let nextProf = parseProficiencyForChar(profSave, charSave);
       if (levelsGained > 0) {
+        const hpGrowth = await resolveHpGrowthStages(tx, userId, charSave, Date.now());
         const growth = applyLevelTargetGrant(
           { ...charSave, level: startingLevel },
           nextProf,
           level,
+          Math.random,
+          hpGrowth.count,
         );
         nextProf = growth.proficiency;
         hpGain = growth.hpGain;

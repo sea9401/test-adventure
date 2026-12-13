@@ -11,6 +11,7 @@ import { Sword } from "@phosphor-icons/react";
 import { outpostDisplayName as outpostName } from "@/adventure/data/v2/tileWarfare";
 import { V2_EQUIPMENT } from "@/adventure/data/v2/v2Equipment";
 import { RARE_MAP_KINDS } from "@/adventure/data/v2/rareMaps";
+import { skillSecretDisplayName } from "@/adventure/data/v2/skillSecrets";
 import {
   parseCoopBossKindId,
   coopBossDurationMs,
@@ -149,6 +150,9 @@ export function warTickerText(
   }
   if (e.type === "cultivation_awakening") {
     return `${e.actorName} 님이 수행에서 각성! 스탯 한계치 증가량 ×5`;
+  }
+  if (e.type === "skill_secret_apex") {
+    return `${e.actorName} 님이 ${skillSecretDisplayName((e.payload as { kindId: string }).kindId, "apex")}을 얻었습니다`;
   }
   if (e.type === "newcomer") {
     return `새 모험가 ${e.actorName} 님이 모험을 시작했습니다!`;

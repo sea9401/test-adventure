@@ -7,7 +7,6 @@ HEAVEN_DECREE_HP_PCT,
 LUCKY_STAR_DAMAGE_MULT,
 RAMPAGE_START_TURN,
 } from "@/adventure/data/v2/v2CombatConstants";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { finishBerserkerCurrentActionGuard, finishBerserkerOwnAction, finishBerserkerPlayerAttack, type BerserkerCombatState } from "./berserkerCombat";
 import { healingAfterBurn, healingReductionPct } from "./burnHealing";
 import { recordCombatDamage, recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
@@ -32,6 +31,11 @@ import { healToShield, onDodgeSpeedBuff, resolveTrackedShieldAbsorption, rollEva
 import { applyTier6UniquePvpEvent } from "./tier6UniquePvpAdapter";
 import { consumePurificationWard } from "./tripleWard";
 import { finishUnexploredActionPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
+import { omenDotDamage, withSkillSecretDodge } from "./skillSecretEffects";
+import { equippedBleedHunt } from "./skillSecretCustom/bloodstained_dead";
+import { BUNYEONG_REFILL_LOG_TEXT, consumeGuaranteedEvade } from "./skillSecretEvade";
+import { withSecretBonusPct } from "./skillSecretModifiers";
+import { pvpSecretModifier } from "./skillSecretContext";
 export { buildSide, initialBattleStatePvP } from "./engine.pvpInitialState";
 export { releaseSwordShadowAfterPvPAction } from "./engine.pvpShadow";
 export { actorKeys, setSide } from "./engine.pvpSide";
@@ -525,7 +529,7 @@ export function applyDodgeEffects(
   const berserkerAtAttackStart = state[atkKey].berserker;
   let st: PvPBattleState = {
     ...state,
-    [defKey]: markBossUniqueDodgePvp(state[defKey]),
+    [defKey]: withSkillSecretDodge(markBossUniqueDodgePvp(state[defKey]), state[defKey].player.skillSecrets),
     log: appendLog(state.log, { kind: "info", text: dodgeLogText }),
   };
   if (st[defKey].stacks.tier6Uniques) {
@@ -633,13 +637,11 @@ export function applyDodgeEffects(
   if (consumeEvade) {
     const d = st[defKey];
     if (d.stacks.evadesRemaining > 0) {
-      st = setSide(st, defKey, {
-        ...d,
-        stacks: {
-          ...d.stacks,
-          evadesRemaining: d.stacks.evadesRemaining - 1,
-        },
-      });
+      const evade = consumeGuaranteedEvade(d.stacks, d.player.skillSecrets);
+      st = setSide(st, defKey, { ...d, stacks: evade.stacks });
+      if (evade.refilled) {
+        st = { ...st, log: appendLog(st.log, { kind: "info", text: BUNYEONG_REFILL_LOG_TEXT, side: defKey }) };
+      }
     }
   }
   // 무한 가시 + 반사 회피 — 적 ATK 기반 / 추정 raw 데미지 기반 원량을 구한 뒤
@@ -909,6 +911,8 @@ export function applyOnHitReflect(
     impact: defender.stacks.fortressImpact,
     impactOnHit: defender.player.fortressImpactOnHit ?? false,
     ironWallReflectCharges: defender.stacks.ironWallReflectCharges,
+    secrets: defender.player.skillSecrets,
+    maxHp: defender.maxHp,
   });
   const reactiveDefenseCharges = consumeReactiveDefenseCharges(
     {
@@ -940,6 +944,9 @@ export function applyOnHitReflect(
       skillReflectBoostTurns: reactiveDefenseCharges.reflect,
       fortressImpact: fortressReaction.impact,
       ironWallReflectCharges: fortressReaction.ironWallReflectCharges,
+      ...(fortressReaction.secretShieldGain > 0
+        ? { playerShield: defender.stacks.playerShield + fortressReaction.secretShieldGain }
+        : {}),
     },
   });
   if (fortressReaction.impact > defender.stacks.fortressImpact) {
@@ -947,7 +954,7 @@ export function applyOnHitReflect(
       ...reactedState,
       log: appendLog(reactedState.log, {
         kind: "info",
-        text: `[충격 방벽] ${defender.name} 충격 +1 (현재 ${fortressReaction.impact}/3)`,
+        text: `[충격 방벽] ${defender.name} 충격 +${fortressReaction.impact - defender.stacks.fortressImpact} (현재 ${fortressReaction.impact}/3)`,
         side: defKey,
       }),
     };
@@ -1338,10 +1345,11 @@ export function tickPvPSideDotsOnAction(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );
   const dotTick = tickV2Dots(target.v2Dots, target.maxHp);
-  const rawDotDamage =
+  const rawDotDamage = withSecretBonusPct(omenDotDamage(
     dotTick.totalDmg > 0 && target.stacks.dotVulnTurns > 0
       ? Math.floor(dotTick.totalDmg * (1 + target.stacks.dotVulnPct / 100))
-      : dotTick.totalDmg;
+      : dotTick.totalDmg, source.player.skillSecrets, target.stacks.magicVulnStacks),
+    pvpSecretModifier(source, target, "dotDamagePct", { attack: "dot" }));
   let barrier = resolveMagicBarrierDamage({
     rawDamage: rawDotDamage,
     durability: target.magicBarrier ?? 0,
@@ -1458,9 +1466,7 @@ export function tickPvPSideDotsOnAction(
   const bleedTickHealPct =
     bleedBeforeTick && bleedBeforeTick.stacks >= BLEED_MAX_STACKS
       ? source.v2Skills.equipped.reduce((sum, skillId) => {
-          const mechanic = V2_SKILLS[skillId]?.passive
-            ? V2_SKILLS[skillId]?.bleedHunt
-            : undefined;
+          const mechanic = equippedBleedHunt(skillId, source.player.skillSecrets);
           return sum + Math.max(0, mechanic?.bleedTickHealMaxHpPct ?? 0);
         }, 0)
       : 0;

@@ -6,6 +6,7 @@
 // 싸운 상대의 이름만 "방금 전투" 머리(HuntEncounter)에 한 줄로 적는다.
 
 import type { ReactNode } from "react";
+import { SkillSecretHuntRewards, type SkillSecretHuntDrop } from "./skillSecrets/SkillSecretHuntRewards";
 import { Card } from "@/components/ui/Card";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
@@ -320,6 +321,7 @@ export function HuntResultCard({
   hasMp,
   onEnterRareMap,
   encounter,
+  skillSecretDrops = [],
 }: {
   /**
    * 싸운 상대와 승패를 보여 주는 머리. 주면 "전투 결과" 한 줄을 대신하고, 보상은 보유량 큰 칸
@@ -332,6 +334,8 @@ export function HuntResultCard({
   mpCharges?: number;
   hasMp?: boolean;
   onEnterRareMap?: (map: RareMapInstance) => void;
+  /** 이번 판에 얻은 룬(미개척지). */
+  skillSecretDrops?: readonly SkillSecretHuntDrop[];
 }) {
   const won = result.won;
   const drops = result.drops
@@ -450,6 +454,7 @@ export function HuntResultCard({
           )}
         </DiscoveryNotice>
       )}
+      <SkillSecretHuntRewards drops={skillSecretDrops} />
       {droppedUniques.length > 0 && (
         <div className="ui-reward-flash mb-2 flex items-center justify-center gap-1.5 rounded-md border border-violet-400 bg-violet-50 px-2 py-1.5 text-center text-xs font-semibold text-violet-800 dark:border-violet-600 dark:bg-violet-950 dark:text-violet-200">
           <GameIcon name="Sparkle" size={15} className="shrink-0" />

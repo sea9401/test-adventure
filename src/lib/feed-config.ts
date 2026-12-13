@@ -62,6 +62,8 @@ export const FEED_TYPES = [
   "life_discovery",
   "cooking_discovery",
   "codex_research_result",
+  // 미개척지 룬 극의 획득(드롭·합성). 서버 전체 월 1~2개를 목표로 한 희귀 사건이다.
+  "skill_secret_apex",
 ] as const;
 export type FeedType = (typeof FEED_TYPES)[number];
 
@@ -92,6 +94,7 @@ export const WAR_FEED_TYPES: readonly FeedType[] = [
   "life_discovery",
   "cooking_discovery",
   "codex_research_result",
+  "skill_secret_apex",
 ];
 
 // 전광판(티커) 표시 범위 — 이 시간(분) 안의 사건만 순환. 0건이면 띠 자체를 숨긴다
@@ -120,6 +123,7 @@ export const FEED_CATEGORY_TYPES: Record<FeedCategory, readonly FeedType[]> = {
     "life_blueprint",
     "life_discovery",
     "cooking_discovery",
+    "skill_secret_apex",
   ],
   // 강화 — 고강(+9 이상) 성공/파괴.
   enhance: ["enhance_high", "enhance_destroy"],
@@ -178,6 +182,8 @@ export type FeedPayload =
   | { cultivationMult: number }
   // newcomer — 새 모험가 합류(첫 캐릭터 생성). 닉네임은 actorName 에 스냅샷되므로 payload 는 비움.
   | { newcomer: true }
+  // skill_secret_apex — 극의 룬 획득. 이름은 클라가 룬 종류표로 해석.
+  | { kindId: string }
   | { recipeId: string; recipeName?: string }
   | { discoveryId: string }
   | {

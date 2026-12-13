@@ -35,6 +35,9 @@ export type ResolveContext = {
   forceAtbSkills?: boolean;
   // 무한 루프 가드 턴 상한(플레이어 턴 기준). 미지정이면 500(기본 안전캡). 스파링처럼
   // "안 죽는 샌드백을 N턴만 두들기는" 용도면 낮춰 넘긴다(예: 50) — 도달 시 lose 로 종료.
+  // 밸런스 시뮬레이터·엔진 테스트 전용. 전투 길이 상한(틱)을 낮춰 고정된 측정 구간으로 잰다.
+  // 일반 게임 호출부는 넘기지 않으며, 공통 상한(ATB_TIMELINE_TICK_CAP)보다 길게는 늘릴 수 없다.
+  tickCap?: number;
   maxTurns?: number;
   // 던전 깊이 — ATB(코어루프) 전용. 몬스터 SPD 깊이 보정(depthSpdCorrection)에 쓴다. 미지정/
   // 비-던전 전투(토벌·협동보스 등)면 보정 0. 레거시 엔진은 무시(flag-off byte-identical).

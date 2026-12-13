@@ -1,5 +1,7 @@
 import type { Monster } from "@/adventure/data/monsters";
 import { markBossUniqueDodgePve } from "./unexploredBossUniquePveAdapter";
+import { withSkillSecretDodge } from "./skillSecretEffects";
+import { BUNYEONG_REFILL_LOG_TEXT, consumeGuaranteedEvade } from "./skillSecretEvade";
 import { applyEvasionDamageReduction } from "@/adventure/data/v2/v2CombatConstants";
 import { martialCounterVitality, canMartialCounterHit } from "./martialCounter";
 import { deferPain } from "./darkPriest";
@@ -22,6 +24,7 @@ import { releaseSwordShadow } from "./shadowBladeCombat";
 import { healToShield, lowHpDamageReductionPct, onDodgeSpeedBuff, onHitTakenDefGain, resolveTrackedShieldAbsorption, statusBlockOnce, trackedShieldBreakEffect } from "./signatureEffects";
 import { applyTier6UniquePveEvent } from "./tier6UniquePveAdapter";
 import { consumePurificationWard, resolveTripleWardDamage, TRIPLE_WARD_LABELS, tripleWardStabilityReductionPct } from "./tripleWard";
+import { pveSecretModifier } from "./skillSecretContext";
 
 // 치명형 몹(SPI PR-3b) 기본 치명 배수 — Monster.critMult 미지정 시. 플레이어 CRIT_MULT_BASE(1.4)
 //   보다 약간 높게 둬 "치명 위협" 체감(잡몹은 critPct 0 이라 무관).
@@ -313,7 +316,7 @@ function resolveEnemyPhaseHit(
       ? basePlayer
       : { ...basePlayer, def: effectiveDef };
   const applyTier6Dodge = (next: BattleState): BattleState => {
-    next = markBossUniqueDodgePve(next);
+    next = withSkillSecretDodge(markBossUniqueDodgePve(next), player.skillSecrets);
     return next.stacks.tier6Uniques
       ? applyTier6UniquePveEvent(next, player, {
           kind: "dodge",
@@ -719,10 +722,12 @@ function resolveEnemyPhaseHit(
   }
   if (state.stacks.evadesRemaining > 0) {
     const healedHp = healOnDodge(state.playerHp);
+    const evade = consumeGuaranteedEvade(state.stacks, player.skillSecrets);
     let log = appendLog(state.log, {
       kind: "info",
       text: `[회피 강화] ${state.enemy.name}의 공격을 회피했다!`,
     });
+    if (evade.refilled) log = appendLog(log, { kind: "info", text: BUNYEONG_REFILL_LOG_TEXT });
     log = appendDodgeSpeedBuffLog(log);
     if (player.skillCritAfterEvade && !state.flags.skillCritAfterEvadePending) {
       log = appendLog(log, {
@@ -743,10 +748,7 @@ function resolveEnemyPhaseHit(
         playerHp: healedHp,
         enemyHp: 0,
         flags: dodgeFlags,
-        stacks: {
-          ...state.stacks,
-          evadesRemaining: state.stacks.evadesRemaining - 1,
-        },
+        stacks: evade.stacks,
         turn: {
           ...state.turn,
           enemyPhasesCompleted: state.turn.enemyPhasesCompleted + 1,
@@ -765,10 +767,7 @@ function resolveEnemyPhaseHit(
       enemyHp: reflect.enemyHp,
       flags: dodgeFlags,
       buffs: dodgeBuffs, // on-dodge 속도 버프(미발동=state.buffs → byte-identical)
-      stacks: {
-        ...state.stacks,
-        evadesRemaining: state.stacks.evadesRemaining - 1,
-      },
+      stacks: evade.stacks,
       turn: {
         ...state.turn,
         enemyPhasesCompleted: state.turn.enemyPhasesCompleted + 1,
@@ -1042,6 +1041,7 @@ function resolveEnemyPhaseHit(
     state.stacks.skillDmgReduceTurns > 0 ? state.stacks.skillDmgReducePct : 0;
   const ironWallReducePct = ironWallDamageReductionPct(
     state.stacks.ironWallReflectCharges,
+    player.skillSecrets,
   );
   // 고유 시그니처(성물·Phase 2) — 저체력(HP≤임계%) 시 받피감 추가. 미장착/조건미충족=0 → byte-identical.
   const sigReducePct = lowHpDamageReductionPct(
@@ -1057,6 +1057,7 @@ function resolveEnemyPhaseHit(
       : 0;
   const passiveReducePct =
     (player.passiveDamageTakenReductionPct ?? 0) +
+    pveSecretModifier(state, player, "damageTakenReductionPct", { attack: "incoming" }) +
     openingMagicReducePct +
     buffReducePct +
     ironWallReducePct +
@@ -1386,12 +1387,17 @@ function resolveEnemyPhaseHit(
     impact: state.stacks.fortressImpact,
     impactOnHit: player.fortressImpactOnHit ?? false,
     ironWallReflectCharges: state.stacks.ironWallReflectCharges,
+    secrets: player.skillSecrets,
+    maxHp: state.playerMaxHp,
   });
   if (fortressReaction.impact > state.stacks.fortressImpact) {
     log = appendLog(log, {
       kind: "info",
-      text: `[충격 방벽] 충격 +1 (현재 ${fortressReaction.impact}/3)`,
+      text: `[충격 방벽] 충격 +${fortressReaction.impact - state.stacks.fortressImpact} (현재 ${fortressReaction.impact}/3)`,
     });
+  }
+  if (fortressReaction.secretShieldGain > 0) {
+    log = appendLog(log, { kind: "info", text: `[룬] 보호막 +${fortressReaction.secretShieldGain}` });
   }
   // 반사 갑주 (특기) + 가시 갑옷 (5티어) — 보호막을 뚫고 적이 넣은 피해가 있을 때,
   // 가드/굳건/철벽 감산 전 원량(heavyBlow 반영)의
@@ -1587,7 +1593,7 @@ function resolveEnemyPhaseHit(
       skillEvasionTurns: reactiveDefenseCharges.evasion,
       skillDmgReduceTurns: reactiveDefenseCharges.damageReduction,
       skillReflectBoostTurns: reactiveDefenseCharges.reflect,
-      playerShield: nextPlayerShield,
+      playerShield: nextPlayerShield + fortressReaction.secretShieldGain,
       ...(state.stacks.trackedSetShield != null
         ? { trackedSetShield: trackedShieldResolution.remaining }
         : {}),

@@ -16,6 +16,8 @@ import {
 } from "./engineState";
 import { appendLog, playerPveEvasionReductionPct } from "./engineSupport";
 import { ironWallDamageReductionPct } from "./fortressKnight";
+import { withSkillSecretDodge } from "./skillSecretEffects";
+import { BUNYEONG_REFILL_LOG_TEXT, consumeGuaranteedEvade } from "./skillSecretEvade";
 import {
   resolveMagicBarrierDamage,
   type MagicBarrierDamageResult,
@@ -35,6 +37,7 @@ import {
   type TripleWardState,
 } from "./tripleWard";
 import { type EnemyHitResolution } from "./unexploredSetEffects";
+import { pveSecretModifier } from "./skillSecretContext";
 
 export type EnemySkillMitigation = {
   damage: number;
@@ -130,8 +133,9 @@ export function reduceIncomingEnemySkillDamage(
   );
   const generalReductionPct =
     (player.passiveDamageTakenReductionPct ?? 0) +
+    pveSecretModifier(state, player, "damageTakenReductionPct", { attack: "incoming" }) +
     activeReductionPct +
-    ironWallDamageReductionPct(state.stacks.ironWallReflectCharges) +
+    ironWallDamageReductionPct(state.stacks.ironWallReflectCharges, player.skillSecrets) +
     lowHpReductionPct + weightFullDamageTakenReductionPct(state.stacks.mutationWeight, state.v2Skills?.equipped);
   const openingMagicReductionPct =
     result.magicEnemyDamage > 0 &&
@@ -453,6 +457,8 @@ export function evadeIncomingEnemySkill(
   }
   const activeSpeedMult =
     state.buffs.playerSpdTurnsLeft > 0 ? state.buffs.playerSpdMult : 1;
+  const evade = consumeGuaranteedEvade(state.stacks, player.skillSecrets);
+  if (evade.refilled) nextLog = appendLog(nextLog, { kind: "info", text: BUNYEONG_REFILL_LOG_TEXT });
   let nextState: BattleState = {
     ...state,
     playerHp: nextPlayerHp,
@@ -472,15 +478,14 @@ export function evadeIncomingEnemySkill(
       ? { ...state.flags, skillCritAfterEvadePending: true }
       : state.flags,
     stacks: {
-      ...state.stacks,
-      evadesRemaining: state.stacks.evadesRemaining - 1,
+      ...evade.stacks,
       playerShield:
         state.stacks.playerShield + (sigShield?.amount ?? 0),
     },
     log: nextLog,
   };
   const counter = applyCounterIfAny(nextState, player);
-  nextState = counter.state;
+  nextState = withSkillSecretDodge(counter.state, player.skillSecrets);
 
   return {
     state: nextState,

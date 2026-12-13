@@ -3,6 +3,8 @@ import {
   type V2SkillId,
 } from "@/adventure/data/v2/v2Skills";
 import { selectV2CastVariant } from "@/adventure/data/v2/elementalResonance";
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { formulaStagesToComplete } from "./skillSecretCustom/frozen_legion";
 
 export type FormulaState = {
   stages: number;
@@ -79,6 +81,7 @@ export function formulaStagesForCast(
 
 export function formulaCompletionOverdraftSkillIds(input: {
   state: FormulaState;
+  secrets?: readonly SkillSecretCombatEffect[];
   learned: readonly V2SkillId[];
   equipped: readonly V2SkillId[];
 }): V2SkillId[] {
@@ -96,6 +99,7 @@ export function formulaCompletionOverdraftSkillIds(input: {
       state: input.state,
       skillId,
       stages,
+      secrets: input.secrets,
     }).completes;
   });
 }
@@ -104,6 +108,8 @@ export function previewFormulaCast(input: {
   state: FormulaState;
   skillId: V2SkillId;
   stages: 0 | 1 | 2;
+  /** 시전자가 낀 룬(약식은 합계 2단계로 완성한다). */
+  secrets?: readonly SkillSecretCombatEffect[];
 }): { next: FormulaState; completes: boolean } {
   if (
     input.stages === 0 ||
@@ -111,7 +117,7 @@ export function previewFormulaCast(input: {
   ) {
     return { next: input.state, completes: false };
   }
-  if (input.state.stages + input.stages >= 3) {
+  if (input.state.stages + input.stages >= formulaStagesToComplete(input.secrets)) {
     return { next: { stages: 0, seenSkillIds: [] }, completes: true };
   }
   return {

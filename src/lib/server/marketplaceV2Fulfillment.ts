@@ -21,6 +21,7 @@ import {
   parseFishSpecimenInventory,
 } from "@/adventure/v2/fishSpecimens";
 import { deliverMarketplaceLifeItem } from "@/lib/server/marketplaceLifeInventory";
+import { grantMarketplaceSkillSecret } from "@/lib/server/marketplaceSkillSecrets";
 
 export type MarketplaceListingRow = typeof marketplaceListingsV2.$inferSelect;
 
@@ -121,6 +122,9 @@ export async function deliverMarketplaceListing(
       });
       return null;
     }
+    const secretDelivery = await grantMarketplaceSkillSecret(executor, userId, listing, "buyer");
+    if (secretDelivery === "granted") return null;
+    if (secretDelivery === "invalid_item") return "invalid_item";
     const current = parseRareMaps(charSave.rareMaps, Date.now());
     if (options?.enforceRareMapCap !== false && current.length >= RARE_MAP_CAP) {
       return "rare_map_cap";

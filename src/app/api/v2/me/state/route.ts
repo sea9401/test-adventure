@@ -1,3 +1,4 @@
+import { HP_GROWTH_SAVE_KEY, parseHpGrowthSave } from "@/adventure/data/v2/hpGrowthStages";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { guilds, guildMembers, savesKv, users } from "@/db/schema";
@@ -716,6 +717,10 @@ export async function GET(req: Request) {
     // 프론티어 최고 도달 깊이 — MAX 캡으로 정규화(stateSections.frontierDepthOf).
     frontierDepth: frontierDepthOf(charSave.frontierDepth),
     // 직업 숙련도(직업 마스터리) — 총/직업 + 현 직업군 사용가능. 수행·전직·표시용.
-    proficiency: proficiencySection(proficiencyRow?.value, charSave),
+    proficiency: proficiencySection(
+      proficiencyRow?.value,
+      charSave,
+      parseHpGrowthSave(stateSaves.get(HP_GROWTH_SAVE_KEY)).unlocked.length,
+    ),
   });
 }

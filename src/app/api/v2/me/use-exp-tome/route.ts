@@ -4,6 +4,7 @@ import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
 import { parseRareMaps } from "@/adventure/data/v2/rareMaps";
 import { applyExpTomeGrant, EXP_TOME_GRANT } from "@/lib/server/expTomeGrant";
+import { resolveHpGrowthStages } from "@/lib/server/hpGrowthStages";
 import { V2_EQUIPMENT_LIBERATION } from "@/adventure/data/v2/coreLoopConfig";
 import { deriveEquippedLiberationEffects } from "@/adventure/data/v2/equipmentLiberationEffects";
 import { applyLiberationLevelGrowth } from "@/lib/server/equipmentLiberationLevelGrowth";
@@ -71,7 +72,8 @@ export async function POST(req: Request) {
         "proficiency.v2",
         {},
       );
-      const grant = applyExpTomeGrant(charSave, proficiencyRaw, EXP_TOME_GRANT);
+      const hpGrowth = await resolveHpGrowthStages(tx, userId, charSave, now);
+      const grant = applyExpTomeGrant(charSave, proficiencyRaw, EXP_TOME_GRANT, Math.random, hpGrowth.count);
       const liberationGrowth =
         V2_EQUIPMENT_LIBERATION && grant.levelsGained > 0
           ? applyLiberationLevelGrowth({

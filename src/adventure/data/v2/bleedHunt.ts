@@ -2,7 +2,8 @@ export const BLEED_HUNT_UPTIME_5 = 0.55;
 export const BLEED_HUNT_UPTIME_10 = 0.3;
 
 export type BleedHuntMechanic = {
-  minStacks: 5 | 10;
+  /** 8은 탐식 룬이 전투 중에만 낮춘 조건이다(카탈로그 선언은 5·10). */
+  minStacks: 5 | 8 | 10;
   hitBleedStacks?: number;
   hitBleedSetTurns?: number;
   skillAccuracyPct?: number;

@@ -4748,6 +4748,11 @@
       "source": "operator-cleared-game-art"
     },
     {
+      "path": "public/images/monster/v2/unexplored-boss-unreached-king.webp",
+      "sha256": "7f62c81c3babcbeecf9dea5c614b767dc8286871d52fe5134447c98ce7685015",
+      "source": "operator-cleared-game-art"
+    },
+    {
       "path": "public/images/monster/v2/unexplored-combo-automaton.webp",
       "sha256": "04eb459f557b995e26b700dba8ef8dc204765092bf6b6859844353a75eace90a",
       "source": "operator-cleared-game-art"

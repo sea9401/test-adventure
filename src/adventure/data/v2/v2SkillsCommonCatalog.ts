@@ -2055,9 +2055,9 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     // 투승 반격(패시브) — 피격 생존 시 30% 확률로 적에게 ATK 반격(passiveCounterChancePct 훅·PvE
     //   enemyPhase). 활력 육성이 반격 위력에 연결되며 보호막 피격도 판정한다.
     id: "v2c_battlemonk_counter", name: "반격", stat: "vit", category: "passive", tier: 3,
-    description: "직접 공격을 받아내면 공격력과 활력으로 되받아친다. 보호막 피격에도 발동한다.", mpCost: 0, cooldown: 0,
+    description: "직접 공격을 받아내면 공격력과 활력, 방어력으로 되받아친다. 보호막 피격에도 발동한다.", mpCost: 0, cooldown: 0,
     effects: [],
-    passive: { counterVitCoef: 1, counterChancePct: 30 },
+    passive: { counterVitCoef: 1, counterDefCoef: 2, counterChancePct: 30 },
   },
   v2c_battlemonk_ironbody: {
     // 투승 철신(패시브) — 최대 HP(심층 탱). 옛 절정 철신(v2c_sensei_ironbody)에서 상속.
@@ -2485,10 +2485,11 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_adamantmonk_body: {
     id: "v2c_adamantmonk_body", name: "금강불괴", stat: "vit", category: "passive", tier: 3,
-    description: "무너지지 않는 몸. 최대 체력과 반격 확률이 오른다. 반격에 활력을 더하며 보호막 피격에도 발동한다.",
-    mpCost: 0, cooldown: 0, learnCost: 8000,
+    description: "무너지지 않는 몸. 최대 체력과 반격 확률이 오른다. 반격에 활력과 방어력을 더하며 보호막 피격에도 발동한다.",
+    // 2026-12-13 방어 구성 보강(오너 결정): 14 → 11 SP.
+    mpCost: 0, cooldown: 0, learnCost: 8000, spCostDiscount: 3,
     effects: [],
-    passive: { maxHpPct: 25, counterVitCoef: 1, counterChancePct: 35 },
+    passive: { maxHpPct: 25, counterVitCoef: 1, counterDefCoef: 2, counterChancePct: 35 },
   },
   v2c_immortal_lifestrike: {
     id: "v2c_immortal_lifestrike", name: "생명 강타", stat: "vit", category: "attack", tier: 3,
@@ -3109,15 +3110,16 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     id: "v2c_vajraarhat_body", name: "나한금신", stat: "vit", category: "passive", tier: 3,
     description: "나한의 금빛 몸으로 버틴다. 최대 체력과 피해 저항, 반격 확률이 오른다.",
     detail: {
-      mechanics: ["직접 공격을 받고 생존하면 보호막 흡수를 포함해 자동 반격을 판정한다. 반격 원량은 공격력 + 활력 100%이며, 활력 계수는 같은 계열끼리 중첩되지 않는다."],
+      mechanics: ["직접 공격을 받고 생존하면 보호막 흡수를 포함해 자동 반격을 판정한다. 반격 원량은 공격력 + 활력 100% + 방어력 200%이며, 활력·방어력 계수는 같은 계열끼리 중첩되지 않는다."],
       limitations: ["회피한 공격·지속 피해·반사에는 발동하지 않으며, 해당 타격으로 전투 불능이 되면 반격하지 않는다."],
     },
-    mpCost: 0, cooldown: 0, learnCost: 12000,
+    // 2026-12-13 방어 구성 보강(오너 결정): 19 → 15 SP.
+    mpCost: 0, cooldown: 0, learnCost: 12000, spCostDiscount: 4,
     effects: [],
     passive: {
       maxHpPct: 32,
       damageTakenReductionPct: 8,
-      counterVitCoef: 1, counterChancePct: 30,
+      counterVitCoef: 1, counterDefCoef: 2, counterChancePct: 30,
       counterDamageUsesReflectBoost: true,
     },
   },

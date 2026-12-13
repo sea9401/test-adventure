@@ -19,6 +19,8 @@ import {
   coopTierThresholdFor,
   coopTierForRatio,
   parseCoopBossKindId,
+  isStandardCoopBossKindId,
+  coopBossSessionMaxHp,
   rollSummonScrollDrop,
   COOP_SP_FRUIT_CHANCE,
   rollCoopSpFruits,
@@ -136,7 +138,7 @@ describe("coopBosses 카탈로그", () => {
       COOP_BOSS_KIND_IDS.filter(
         (id) => COOP_BOSSES[id].rewardMode === "unexplored_personal",
       ),
-    ).toEqual(UNEXPLORED_BOSS_IDS);
+    ).toEqual([...UNEXPLORED_BOSS_IDS, "unreached_king"]);
     const normalLadder = [
       "mountain_chief",
       "canyon_predator",
@@ -189,7 +191,7 @@ describe("coopBosses 카탈로그", () => {
   });
 
   it("미개척지 보스는 개인 공개가 잠기며 일반 소환서 목록에서 제외된다", () => {
-    const personalIds = UNEXPLORED_BOSS_IDS;
+    const personalIds = [...UNEXPLORED_BOSS_IDS, "unreached_king"] as const;
     for (const id of personalIds) {
       expect(COOP_BOSSES[id]).toMatchObject({
         rewardMode: "unexplored_personal",
@@ -206,6 +208,29 @@ describe("coopBosses 카탈로그", () => {
       expect(COOP_BOSSES[id].rewardMode).toBe("coop");
       expect(COOP_BOSSES[id].visibilityLocked).toBe(false);
     }
+  });
+
+  it("미답의 왕은 일곱째 개인 보스로 등록되고 여섯 구간을 가진다", () => {
+    expect(COOP_BOSSES.unreached_king).toMatchObject({
+      id: "unreached_king",
+      rewardMode: "unexplored_personal",
+      visibilityLocked: true,
+      name: "미답의 왕",
+      summonMaterialId: "v2_unexplored_unreached_king_summon_stone",
+      scrollCost: 0,
+      sharedMaxHp: 110_565_000,
+      anchorDepth: 120,
+      uniqueIds: [],
+      titleId: "v2_unexplored_unreached_king",
+      enrageStages: [],
+      segments: ["tracking_weapon", "toxic_blood_lord", "glacial_colossus", "invincible_fortress", "skyward_crystal_eye", "immortal_berserker"],
+    });
+    expect(COOP_BOSSES.unreached_king.base.name).toBe("미답의 왕");
+    expect(COOP_BOSSES.unreached_king.base.image).toBe("/images/monster/v2/unexplored-boss-unreached-king.webp");
+    expect(isStandardCoopBossKindId("unreached_king")).toBe(false);
+    expect(parseCoopBossKindId("unreached_king")).toBe("unreached_king");
+    expect(coopBossSessionMaxHp(COOP_BOSSES.unreached_king, 2)).toBe(Math.round(110_565_000 * 2));
+    for (const id of UNEXPLORED_BOSS_IDS) expect(COOP_BOSSES[id].segments).toBeUndefined();
   });
 
   it("미개척지 개인 보스 설명은 내부 풀 ID 대신 한글 지역명을 표시한다", () => {
@@ -396,6 +421,12 @@ describe("coopBosses 카탈로그", () => {
         expect(b.uniqueIds).toEqual([]);
         continue;
       }
+      // 미답의 왕은 고유 장비가 없고 칭호만 있다.
+      if (id === "unreached_king") {
+        expect(b.uniqueIds).toEqual([]);
+        expect((TITLES as Record<string, unknown>)[b.titleId]).toBeDefined();
+        continue;
+      }
       // 보상 개편 후에도 기존 보스 유니크 id·카탈로그는 보존(보유분 비파괴).
       expect(b.uniqueIds.length).toBeGreaterThan(0);
       for (const u of b.uniqueIds) {
@@ -468,7 +499,7 @@ describe("coopBosses 카탈로그", () => {
   it("보스 uniqueIds — 시그니처 유니크 실재(이름·rarity·signature)", () => {
     for (const id of COOP_BOSS_KIND_IDS) {
       const b = COOP_BOSSES[id];
-      if (COOP_BOSSES[id].difficulty === "hard") {
+      if (COOP_BOSSES[id].difficulty === "hard" || id === "unreached_king") {
         expect(b.uniqueIds).toEqual([]);
         continue;
       }
@@ -485,6 +516,8 @@ describe("coopBosses 카탈로그", () => {
   it("전투 몬스터 — 전역 잔여 HP 시작·이름/이미지/스킬/상태이상 보존", () => {
     for (const id of COOP_BOSS_KIND_IDS) {
       const b = COOP_BOSSES[id];
+      // 미답의 왕은 구간마다 다른 보스의 그림과 MP를 빌린다(coopBosses.finalBoss.test.ts).
+      if (b.segments) continue;
       // 풀피 — 발악 없음.
       const full = coopBossForBattle(b, b.sharedMaxHp);
       expect(full.monster.hp).toBe(b.sharedMaxHp);

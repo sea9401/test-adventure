@@ -48,6 +48,15 @@ import {
 } from "./unexploredBosses";
 import { UNEXPLORED_POOL_BY_ID } from "./unexploredMonsterPools";
 import {
+  UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_RISK_MAX,
+  UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
+  finalBossSegmentIndex,
+  finalBossSegmentMonster,
+} from "./unexploredFinalBoss";
+import {
+  UNEXPLORED_BOSS_RISK_MAX,
   parseBossRiskTier,
   riskHpMultiplier,
   riskStatMultiplier,
@@ -286,7 +295,7 @@ export function rollCoopUnique(
 
 // === 공격 다이얼 =======================================================
 
-// 1회 공격의 플레이어 행동 안전 상한. 라이브 ATB에서는 공통 3,000틱 제한이 먼저 적용되므로
+// 1회 공격의 플레이어 행동 안전 상한. 라이브 ATB에서는 공통 틱 제한(6,000)이 먼저 적용되므로
 // 공격력뿐 아니라 생존력·지속력도 끝까지 기여한다. 레거시 폴백에서도 무한 전투를 막는다.
 export const COOP_ATTACK_TURNS = 3_000;
 
@@ -396,10 +405,14 @@ export type CoopBossKindId =
   | "lake_sovereign"
   | "lake_sovereign_hard"
   | "void_priest"
-  | UnexploredBossId;
+  | UnexploredBossId
+  | typeof UNEXPLORED_FINAL_BOSS_ID;
+
+/** 미개척지 개인 보스 ID: 여섯 보스와 최종 우두머리. */
+export type PersonalCoopBossKindId = UnexploredBossId | typeof UNEXPLORED_FINAL_BOSS_ID;
 
 /** 기존 협동 기여 티어·협동 주화 보상을 사용하는 공개 보스 ID. */
-export type StandardCoopBossKindId = Exclude<CoopBossKindId, UnexploredBossId>;
+export type StandardCoopBossKindId = Exclude<CoopBossKindId, PersonalCoopBossKindId>;
 
 // 발악 스테이지 — 전역 공유 HP 비율이 hpFraction 이하면 적용(누적). 시뮬이 공격 단위
 // stateless 라 페이즈를 "현재 상태"로 미리 구워 넣는다 — 토벌이 진행될수록 모두에게
@@ -470,6 +483,11 @@ export type CoopBossKind = {
   conditionalEnrage?: CoopConditionalEnrage;
   /** 보스 특성 표시 문구(상세/소환 정보 카드) — 스킬·상태이상·발악 요약. */
   traits: string[];
+  /**
+   * 세션 체력을 같은 크기의 구간으로 나누고 구간마다 이 보스들의 수치와 스킬을 빌린다(최종 우두머리).
+   * 있으면 전투 몬스터를 base 대신 구간의 보스에서 만든다.
+   */
+  segments?: readonly UnexploredBossId[];
 };
 
 export type CoopMechanicState = {
@@ -502,10 +520,15 @@ export function withCoopBossRiskTier(
   return tier > 0 ? { ...rest, riskTier: tier } : rest;
 }
 
-/** 세션 최대 체력. 개인 보스만 위험도 배율을 곱한다. */
+/** 그 보스에서 고를 수 있는 위험도 한도. 미답의 왕은 체력이 커서 세션 체력(정수 열)에 맞춰 낮게 둔다. */
+export function coopBossRiskMax(kind: Pick<CoopBossKind, "id">): number {
+  return kind.id === UNEXPLORED_FINAL_BOSS_ID ? UNEXPLORED_FINAL_BOSS_RISK_MAX : UNEXPLORED_BOSS_RISK_MAX;
+}
+
+/** 세션 최대 체력. 개인 보스만 위험도 배율을 곱한다. 위험도는 그 보스의 한도까지만 반영한다. */
 export function coopBossSessionMaxHp(kind: CoopBossKind, riskTier: number): number {
   return kind.rewardMode === "unexplored_personal"
-    ? Math.round(kind.sharedMaxHp * riskHpMultiplier(riskTier))
+    ? Math.round(kind.sharedMaxHp * riskHpMultiplier(Math.min(riskTier, coopBossRiskMax(kind))))
     : kind.sharedMaxHp;
 }
 
@@ -1183,6 +1206,35 @@ function unexploredPersonalBossKind<K extends UnexploredBossId>(
   };
 }
 
+// 최종 우두머리. 여섯 보스 표에 없으므로 따로 등록한다. 그림은 오기 전까지 비워 둔다.
+const UNEXPLORED_FINAL_COOP_BOSS: CoopBossKind & {
+  id: typeof UNEXPLORED_FINAL_BOSS_ID;
+  rewardMode: "unexplored_personal";
+} = {
+  id: UNEXPLORED_FINAL_BOSS_ID,
+  rewardMode: "unexplored_personal",
+  visibilityLocked: true,
+  summonMaterialId: UNEXPLORED_FINAL_BOSS.summonMaterialId,
+  name: UNEXPLORED_FINAL_BOSS.name,
+  desc: "여섯 우두머리의 핵이 결속되어 나타난 마지막 개인 우두머리.",
+  scrollCost: 0,
+  sharedMaxHp: UNEXPLORED_FINAL_BOSS.sharedMaxHp,
+  anchorDepth: UNEXPLORED_FINAL_BOSS.anchorDepth,
+  base: {
+    ...finalBossSegmentMonster(0),
+    image: UNEXPLORED_FINAL_BOSS.image,
+    // MP 풀은 세션에 이어지므로 구간 가운데 가장 큰 값을 기준으로 잡는다.
+    v2MaxMp: Math.max(
+      ...UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER.map((_, index) => finalBossSegmentMonster(index).v2MaxMp ?? 0),
+    ),
+  },
+  uniqueIds: [],
+  titleId: UNEXPLORED_FINAL_BOSS.titleId,
+  enrageStages: [],
+  traits: [...UNEXPLORED_FINAL_BOSS.traits],
+  segments: UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
+};
+
 const UNEXPLORED_COOP_BOSSES = Object.fromEntries(
   UNEXPLORED_BOSS_IDS.map((bossId) => [
     bossId,
@@ -1502,6 +1554,7 @@ export const COOP_BOSSES: Record<CoopBossKindId, CoopBossKind> = {
     ],
   },
   ...UNEXPLORED_COOP_BOSSES,
+  [UNEXPLORED_FINAL_BOSS_ID]: UNEXPLORED_FINAL_COOP_BOSS,
 };
 
 export const COOP_BOSS_KIND_IDS = Object.keys(
@@ -1541,6 +1594,19 @@ export function parseCoopBossKindId(v: unknown): CoopBossKindId | null {
     : null;
 }
 
+/**
+ * 목록과 상세 화면의 보스 그림. 구간 보스(미답의 왕)도 자기 그림을 쓰고, 자기 그림이 없을 때만 지금 구간이
+ * 빌린 보스의 그림으로 대신한다. 전투 화면의 그림은 구간마다 빌린 보스의 것이다(coopBossForBattle).
+ */
+export function coopBossPortrait(
+  kind: CoopBossKind,
+  currentHp: number = kind.sharedMaxHp,
+  maxHp: number = kind.sharedMaxHp,
+): string | undefined {
+  if (!kind.segments || kind.base.image) return kind.base.image;
+  return finalBossSegmentMonster(finalBossSegmentIndex(currentHp, maxHp)).image;
+}
+
 // 시뮬용 전투 Monster — anchorDepth 로 스탯 스케일 후:
 //   ① hp = 전역 잔여 HP(currentHp) — 시뮬이 남은 피에서 시작해 막타의 처치가 리플레이에
 //      실제로 보이고, damageDealt = 시작 hp − 종료 hp 가 자연 클램프된다.
@@ -1558,14 +1624,27 @@ export function coopBossForBattle(
     /** 개인 보스 위험도. 능력치 배율에 곱한다. */
     riskTier?: number;
   } = {},
-): { monster: Monster; enrageNotes: string[] } {
+): {
+  monster: Monster;
+  enrageNotes: string[];
+  /** 구간이 있는 보스(최종 우두머리)의 지금 구간(1부터). 다른 보스에는 없다. */
+  segment?: number;
+} {
+  const sharedMaxHp = options.sharedMaxHp ?? kind.sharedMaxHp;
+  // 구간이 있는 보스는 남은 세션 체력으로 구간을 골라 그 보스의 수치와 스킬을 빌린다.
+  const segmentIndex = kind.segments
+    ? finalBossSegmentIndex(currentHp, sharedMaxHp)
+    : null;
   // 협동 보스는 sharedMaxHp + anchorDepth 로 난이도를 독립 튜닝 → 솔로 엔드게임 완화(softenEndgame)
   //   는 적용하지 않는다(앵커 24·42 가 완화 임계 위라 보스 atk 가 의도치 않게 약화되는 것 방지).
-  const scaled = scaleMonsterForFloor(kind.base, kind.anchorDepth, false);
+  const scaled = scaleMonsterForFloor(
+    segmentIndex === null ? kind.base : finalBossSegmentMonster(segmentIndex),
+    kind.anchorDepth,
+    false,
+  );
   const statMultiplier = kind.rewardMode === "unexplored_personal"
     ? UNEXPLORED_BOSS_STAT_MULTIPLIER * riskStatMultiplier(options.riskTier ?? 0)
     : 1;
-  const sharedMaxHp = options.sharedMaxHp ?? kind.sharedMaxHp;
   const hp = Math.max(1, Math.min(Math.floor(currentHp), sharedMaxHp));
   const frac = hp / sharedMaxHp;
   let atk = Math.round(scaled.atk * statMultiplier);
@@ -1652,7 +1731,9 @@ export function coopBossForBattle(
       ),
     ),
   };
-  return { monster, enrageNotes };
+  return segmentIndex === null
+    ? { monster, enrageNotes }
+    : { monster, enrageNotes, segment: segmentIndex + 1 };
 }
 
 // === 발악 단계 라이브 상태 (전투 체감 — UI 배지/예고) ===================

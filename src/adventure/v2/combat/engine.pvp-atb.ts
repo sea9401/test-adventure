@@ -5,7 +5,7 @@ import type { PotionId } from "@/adventure/data/potions";
 import { V2_ATB_SKILLS } from "@/adventure/data/v2/coreLoopConfig";
 import { combatRandom } from "./combatRandom";
 import { tickV2BuffMap } from "./combatShared";
-import { ATB_TIMELINE_TICK_CAP, actionInterval } from "./combatTimeline";
+import { ATB_TIMELINE_TICK_CAP, actionInterval, battleTickCap } from "./combatTimeline";
 import { consumeDuelistCritHaste } from "./duelistCombat";
 import { pvpSideResourceSnapshot } from "./unexploredSetPvpAdapter";
 import { applyEvasionActionRecoveryPvP, endAttackerPhase, tickPvPSideDotsOnAction } from "./engine.pvpOperations";
@@ -21,7 +21,7 @@ import { applyPendingActionDelay } from "./pvpActionDelay";
 import { pickPvpInitiative, type PvPInitiativeActor } from "./pvpInitiative";
 import { enterShockAction } from "./shockAction";
 
-// PvE 사냥과 같은 3000틱 상한을 사용한다. 양쪽 모두 플레이어 스케일 SPD를 쓰므로 실제 행동 수는
+// PvE 사냥과 같은 틱 상한(6,000)을 사용한다. 양쪽 모두 플레이어 스케일 SPD를 쓰므로 실제 행동 수는
 // 각자의 actionInterval에 따라 달라지며, 장기전만 사냥과 동일한 타임라인 길이까지 허용한다.
 export const PVP_ATB_TICK_CAP = ATB_TIMELINE_TICK_CAP;
 export const PVP_ATB_ACTION_GUARD = 2000;
@@ -120,6 +120,7 @@ function forceAtbTimeout(
   state: PvPBattleState,
   turns: number,
   consumed: PvPBattleResolution["potionsConsumed"],
+  tickCap: number,
 ): PvPBattleResolution {
   const p1Frac = Math.max(0, state.p1.hp - (state.p1.stacks.pain?.debt ?? 0)) / state.p1.maxHp;
   const p2Frac = Math.max(0, state.p2.hp - (state.p2.stacks.pain?.debt ?? 0)) / state.p2.maxHp;
@@ -132,7 +133,7 @@ function forceAtbTimeout(
       log: appendLog(
         appendLog(state.log, {
           kind: "info",
-          text: `${PVP_ATB_TICK_CAP}틱 경과, 남은 HP 비율로 승부를 판정했다.`,
+          text: `${tickCap}틱 경과, 남은 HP 비율로 승부를 판정했다.`,
         }),
         hpBarEntry(state),
       ),
@@ -240,6 +241,7 @@ export function resolveBattlePvPAtb(
   const pendingDelay = { p1: 0, p2: 0 };
   let tiePriority = initiative;
   let actions = 0;
+  const tickCap = battleTickCap(ctx.tickCap);
   let turns = 0;
   let lastTick = 0; // 최종 hp_bar 스탬프용(루프 밖)
 
@@ -247,8 +249,8 @@ export function resolveBattlePvPAtb(
     if (ctx.logMode === "summary") state = { ...state, log: [] };
     const nextTick = Math.min(p1NextTick, p2NextTick);
     lastTick = nextTick;
-    if (nextTick > PVP_ATB_TICK_CAP) {
-      return forceAtbTimeout(state, turns, consumed);
+    if (nextTick > tickCap) {
+      return forceAtbTimeout(state, turns, consumed, tickCap);
     }
     if (actions >= PVP_ATB_ACTION_GUARD) {
       return forceActionGuardDraw(state, turns, consumed);

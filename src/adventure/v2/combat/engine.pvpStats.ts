@@ -9,16 +9,21 @@ import { reducedMagicDefense } from "./engine.damageHelpers";
 import { type PvPBattleState, type PvPSide, type PvPSideBuffs } from "./engine.pvpState";
 import { type PlayerCombat } from "./engineState";
 import { effectiveMutationDef } from "./mutationCombat";
+import { jamyeongAccuracyPenalty } from "./skillSecretJudgements";
+import { pvpSecretModifier } from "./skillSecretContext";
 
-export function effectivePvPAccuracyRating(side: PvPSide): number {
+/** defender를 주면 그쪽 잠영 룬(회피 중첩만큼 적중도 −n)을 반영한다. */
+export function effectivePvPAccuracyRating(side: PvPSide, defender?: PvPSide): number {
   const baseAccuracy = side.player.accRating ?? side.player.accuracyPct ?? 0;
   const accuracyDownPct =
     side.stacks.accuracyDownTurns > 0 ? side.stacks.accuracyDownPct : 0;
   return Math.max(
     0,
     baseAccuracy *
+      (defender ? 1 + pvpSecretModifier(side, defender, "accuracyPct", { attack: "basic" }) / 100 : 1) *
       (1 - Math.min(100, Math.max(0, accuracyDownPct)) / 100) -
-      (side.unexploredDebuffs?.accuracyPenalty ?? 0),
+      (side.unexploredDebuffs?.accuracyPenalty ?? 0) -
+      (defender ? jamyeongAccuracyPenalty(defender.player.skillSecrets, defender.stacks.skillSecretRuntime) : 0),
   );
 }
 
@@ -49,7 +54,7 @@ export function playerPvpEvasionReductionPct(
     EVASION_DAMAGE_REDUCTION_MAX_PCT,
     pvpEvasionDamageReductionPct(
       evasionRating,
-      effectivePvPAccuracyRating(opponent),
+      effectivePvPAccuracyRating(opponent, actor),
     ) + Math.max(0, actor.player.finalEvasionReductionPctAdd ?? 0),
   );
 }
@@ -93,6 +98,8 @@ export function attackerFacingDef(
   // 발동턴 AP 시한부 버프(약점 노출 등) 적용을 위해 attacker buffs 를 별도 인자로 받을 수 있음.
   // 호출 측에서 시한부 버프가 반영된 buffs 를 전달(없으면 attacker.buffs).
   attackerBuffs: PvPSideBuffs = attacker.buffs,
+  // 룬의 방어 무시가 기본 공격과 스킬을 가릴 때 쓴다. 스킬 경로(skillTargetDef)만 "physicalSkill"을 넘긴다.
+  attack: "basic" | "physicalSkill" = "basic",
 ): number {
   const braceDefBonus = defender.stacks.braceDefBonus ?? 0;
   const raw = Math.max(
@@ -116,6 +123,7 @@ export function attackerFacingDef(
     sideHasDot(defender, "poison")
       ? attacker.player.poisonedEnemyDefReductionPct ?? 0
       : 0,
+    pvpSecretModifier(attacker, defender, "defIgnorePct", { attack }),
   );
   if (physicalReductionPct > 0) {
     afterPierce = Math.round(
@@ -167,7 +175,7 @@ export function sideHasDot(side: PvPSide, tag: import("./combatShared").V2DotTag
 export function skillTargetDef(attacker: PvPSide, defender: PvPSide): number {
   // 평타와 같은 방어 관통·전투 중 페널티·상시 감소·부식을 그대로 사용한다.
   // attackerFacingDef 가 부식을 이미 적용하므로 이 경로에서 다시 감산하지 않는다.
-  return attackerFacingDef(attacker, defender);
+  return attackerFacingDef(attacker, defender, attacker.buffs, "physicalSkill");
 }
 
 
@@ -179,6 +187,7 @@ export function skillTargetMagicDef(attacker: PvPSide, defender: PvPSide): numbe
       ? attacker.buffs.enemyMagicDefDebuffPct ?? 0
       : 0,
     attacker.player.enemyMagicDefReductionPct ?? 0,
+    pvpSecretModifier(attacker, defender, "defIgnorePct", { attack: "magicSkill" }),
   );
   return reducedMagicDefense(
     base,

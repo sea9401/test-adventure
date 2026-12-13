@@ -432,6 +432,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(skills).toContain("SP·MP·발동 확률·재사용 대기");
     expect(combat).toContain("현재 틱 / 전체 틱");
     expect(combat).toContain("같은 틱 안의 사건 순서");
+    expect(combat).toContain("6,000틱");
+    expect(combat).toContain("남은 HP 비율로 승부를 가립니다");
   });
 
   it("게임 개요에서 도감 숙련과 월간 연구를 장기 목표로 안내한다", () => {
@@ -519,6 +521,27 @@ describe("최신 게임 안내서 내용", () => {
     expect(hunting).toContain("11개");
     expect(hunting).toContain("1.5%");
     expect(hunting).toContain("위험을 좇는 자");
+  });
+
+  it("사냥 항목이 미답의 왕의 위험도 한도를 적는다", () => {
+    const hunting = renderToStaticMarkup(<HuntingContent />);
+
+    expect(hunting).toContain("미답의 왕은 위험도 30까지 고를 수 있습니다");
+  });
+
+  it("사냥 항목이 미답의 왕 위험도 사다리 보상과 열매 확률을 적는다", () => {
+    const hunting = renderToStaticMarkup(<HuntingContent />);
+
+    expect(hunting).toContain("룬 조각 30개");
+    expect(hunting).toContain("5단계마다는 220개");
+    expect(hunting).toContain("위험도 10, 20, 30을 처음 넘으면 칭호");
+    expect(hunting).toContain("위험도 30에서 12%");
+  });
+
+  it("스킬 항목이 SP 열매 VII 사용 한도를 5회로 적는다", () => {
+    const skills = renderToStaticMarkup(<SkillsContent />);
+
+    expect(skills).toContain("VI와 VII는 5회");
   });
 
   it("사냥 항목이 던전 심층 단계와 심층 교환소를 적는다", () => {

@@ -4,9 +4,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { V2UnexploredTreeView } from "./V2UnexploredTreeView";
+import type { SkillSecretsView } from "./skillSecrets/skillSecretViewModel";
+import { secretBranchProgress } from "@/adventure/data/v2/skillSecretBranch";
+import { emptySkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import type { UnexploredClientSnapshot } from "./unexploredTreeModel";
 import { SUMMON_SCROLL_MATERIAL_ID } from "@/adventure/data/v2/coopBosses";
 import { UNEXPLORED_NODES, shortestUnexploredPath } from "@/adventure/data/v2/unexploredTree";
+import { UNEXPLORED_FINAL_BOSS_SUMMON_STONE } from "@/adventure/data/v2/unexploredFinalBoss";
 import {
   UNEXPLORED_BOSS_CORE_MATERIAL,
   UNEXPLORED_BOSS_IDS,
@@ -503,6 +507,44 @@ describe("V2UnexploredTreeView", () => {
     expect(within(rewards).getByText("기본 0.1% · 집중 0.2%")).toBeTruthy();
     expect(within(rewards).getByText("철갑 전열갑")).toBeTruthy();
     expect(within(rewards).getByText("철갑 방패병 처치 시 · 기본 0.4% · 집중 0.6%")).toBeTruthy();
+  });
+
+  it("룬 가지를 지도에 그리고, 칸을 고르면 가지 상세를 보인다", () => {
+    const save = { ...emptySkillSecretSave(), branch: ["secret-red_berserkers-search"] };
+    const secretView: SkillSecretsView = {
+      save,
+      branch: { ...secretBranchProgress(save), refundGoldCost: 500_000 },
+      slotStatus: [],
+      equippedSkillIds: [],
+      wallet: { gold: 0, bankedGold: 0 },
+      poolMaterials: {},
+    };
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const { container } = render(
+      <V2UnexploredTreeView initialSnapshot={SNAPSHOT} initialSecretView={secretView} onBack={vi.fn()} />,
+    );
+
+    expect(container.querySelectorAll("[data-unexplored-node]")).toHaveLength(160);
+    expect(container.querySelectorAll("[data-secret-branch-node]")).toHaveLength(48);
+    expect(screen.getByRole("region", { name: "탐색 숙련" }).textContent).toContain("남은 탐색 포인트 1 / 2");
+    expect(screen.queryByRole("region", { name: "룬 가지 상세" })).toBeNull();
+
+    fireEvent.click(container.querySelector('[data-secret-branch-node="secret-red_berserkers-target"]')!);
+    const detail = screen.getByRole("region", { name: "룬 가지 상세" });
+    expect(detail.textContent).toContain("붉은 광전대 · 표적 지정");
+    expect(within(detail).getByRole("button", { name: "찍기 · 탐색 포인트 1" })).toBeTruthy();
+
+    // 탐사망 노드를 고르면 가지 상세가 닫히고 노드 상세로 돌아온다.
+    fireEvent.click(container.querySelector('[data-unexplored-node="pool-runaway_machines"]')!);
+    expect(screen.queryByRole("region", { name: "룬 가지 상세" })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("룬 저장을 받지 못했으면 가지를 그리지 않는다", () => {
+    const { container } = render(<V2UnexploredTreeView initialSnapshot={SNAPSHOT} onBack={vi.fn()} />);
+    expect(container.querySelectorAll("[data-secret-branch-node]")).toHaveLength(0);
+    expect(screen.queryByRole("region", { name: "탐색 숙련" })).toBeNull();
   });
 
   it("보스 연결 몬스터군도 재료와 특화 세트 장비를 표시한다", () => {
@@ -1107,6 +1149,107 @@ describe("V2UnexploredTreeView", () => {
     await waitFor(() =>
       expect(mocks.notifySystem).toHaveBeenCalledWith("✓ 추적 병기(위험도 4)을 소환했습니다.", "success"),
     );
+  });
+
+  it("흔적 보관함 끝에 미답의 왕 카드를 두고, 여섯 우두머리를 다 잡기 전에는 소환을 잠근다", () => {
+    render(
+      <V2UnexploredTreeView
+        initialSnapshot={{
+          ...SNAPSHOT,
+          achievementIds: ["defeat_tracking_weapon", "defeat_toxic_blood_lord"],
+          materials: { [UNEXPLORED_BOSS_CORE_MATERIAL.id]: 12 },
+          summonStoneCraftCost: { ...SNAPSHOT.summonStoneCraftCost, liberationDiscountPct: 7 },
+        }}
+        onBack={vi.fn()}
+      />,
+    );
+
+    openUnexploredTab("흔적 보관함");
+    const panel = screen.getByRole("tabpanel", { name: "흔적 보관함" });
+    const card = within(panel).getByRole("article", { name: "미답의 왕" });
+    expect(within(card).getByText("여섯 우두머리를 모두 처치하면 열립니다 (2/6)")).toBeTruthy();
+    expect(within(card).getByText("12 / 30")).toBeTruthy();
+    // 장비 해방 할인(7%)이 제작 골드에 반영된다.
+    expect(within(card).getByText("9,300,000G")).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "미답의 왕 소환" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("미답의 왕 소환석을 제작해도 여섯 우두머리 소환석의 제작 골드 표시는 바뀌지 않는다", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          gold: 5,
+          bankedGold: 0,
+          materials: { [UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id]: 1 },
+          traces: SNAPSHOT.traces,
+          achievementIds: ["first_summon_stone_craft"],
+          baseGoldCost: 10_000_000,
+          goldCost: 10_000_000,
+          liberationDiscountPct: 0,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <V2UnexploredTreeView
+        initialSnapshot={{
+          ...SNAPSHOT,
+          gold: 10_000_005,
+          materials: { [UNEXPLORED_BOSS_CORE_MATERIAL.id]: 30 },
+        }}
+        onBack={vi.fn()}
+      />,
+    );
+
+    openUnexploredTab("흔적 보관함");
+    const panel = screen.getByRole("tabpanel", { name: "흔적 보관함" });
+    const card = within(panel).getByRole("article", { name: "미답의 왕" });
+    fireEvent.click(within(card).getByRole("button", { name: "미답의 왕 소환석 제작" }));
+
+    await within(card).findByText("보유 1개 · 나만 전투");
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v2/unexplored/craft");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({ bossId: "unreached_king" });
+    expect(mocks.notifySystem).toHaveBeenCalledWith("✓ 미답의 왕 소환석을 제작했습니다.", "success");
+    const trackingCard = within(panel)
+      .getByRole("button", { name: "추적 병기 소환석 제작" })
+      .closest("article") as HTMLElement;
+    expect(within(trackingCard).getByText(`${UNEXPLORED_SUMMON_STONE_GOLD_COST.toLocaleString()}G`)).toBeTruthy();
+    expect(within(trackingCard).queryByText("10,000,000G")).toBeNull();
+  });
+
+  it("여섯 우두머리를 모두 처치했으면 미답의 왕을 위험도와 함께 소환한다", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      new Response(JSON.stringify({ ok: true, sessionId: "king", summonStonesLeft: 0, riskTier: 1 }), {
+        status: 200, headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <V2UnexploredTreeView
+        initialSnapshot={{
+          ...SNAPSHOT,
+          achievementIds: UNEXPLORED_BOSS_IDS.map((id) => `defeat_${id}` as const),
+          materials: { [UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id]: 1 },
+          finalBoss: { defeated: true, bestRisk: 0, fruitPity: 4 },
+        }}
+        onBack={vi.fn()}
+      />,
+    );
+
+    openUnexploredTab("흔적 보관함");
+    const panel = screen.getByRole("tabpanel", { name: "흔적 보관함" });
+    const card = within(panel).getByRole("article", { name: "미답의 왕" });
+    expect(within(card).getByText("연속으로 못 얻은 처치 4/25")).toBeTruthy();
+    fireEvent.change(within(card).getByRole("combobox", { name: "미답의 왕 위험도" }), { target: { value: "1" } });
+    fireEvent.click(within(card).getByRole("button", { name: "미답의 왕 소환" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v2/unexplored/summon");
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ bossId: "unreached_king", riskTier: 1 });
+    await within(card).findByText("보유 0개 · 나만 전투");
+    expect(mocks.notifySystem).toHaveBeenCalledWith("✓ 미답의 왕(위험도 1)을 소환했습니다.", "success");
   });
 
   it("소환 후 흔적 보관함에 머물러 남은 소환석을 이어서 소환한다", async () => {

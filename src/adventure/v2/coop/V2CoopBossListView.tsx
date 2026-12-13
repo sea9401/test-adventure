@@ -17,6 +17,7 @@ import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { Card } from "@/components/ui/Card";
 import {
   COOP_BOSSES,
+  coopBossPortrait,
   COOP_TIER_LABEL,
   coopTierLabel,
   MAX_ACTIVE_PER_KIND,
@@ -35,6 +36,8 @@ import {
   useCoopListState,
 } from "@/adventure/v2/coop/useCoopBossState";
 import { CoopRewardTable } from "@/adventure/v2/coop/CoopRewardTable";
+import { CoopPersonalRewardLines } from "@/adventure/v2/coop/CoopPersonalRewardLines";
+import { finalBossSegmentLabel } from "@/adventure/data/v2/unexploredFinalBoss";
 import { V2CoopTabs } from "@/adventure/v2/coop/V2CoopTabs";
 import {
   COOP_LIST_VISIBILITY_LABEL,
@@ -139,7 +142,7 @@ function CoopSessionCard({
   const bossMpMax = Math.max(0, session.bossMaxMp);
   const bossMp = Math.max(0, Math.min(bossMpMax, session.bossMp));
   const mpPct = bossMpMax > 0 ? (bossMp / bossMpMax) * 100 : 0;
-  const visibilityLabel = personalBoss
+  const visibilityLabel = def.rewardMode === "unexplored_personal"
     ? "나만 전투"
     : COOP_LIST_VISIBILITY_LABEL[session.visibility];
   const visibilityClass =
@@ -160,7 +163,7 @@ function CoopSessionCard({
         className="ui-coop-card ui-lift-card is-active flex items-center gap-3 border-rose-300 transition-all duration-150 hover:-translate-y-0.5 hover:border-rose-400 hover:shadow-md active:translate-y-0 dark:border-rose-800 dark:hover:border-rose-600"
       >
         <img
-          src={def.base.image}
+          src={coopBossPortrait(def, session.hp, session.maxHp)}
           alt={displayName}
           className="ui-boss-portrait h-14 w-14 shrink-0 rounded-md border border-zinc-200 object-cover dark:border-zinc-700"
         />
@@ -250,6 +253,11 @@ function CoopSessionCard({
                 {session.myTier && ` (${COOP_TIER_LABEL[session.myTier]})`}
               </span>
             </span>
+            {def.segments && (
+              <span className="block text-xs text-zinc-600 dark:text-zinc-300">
+                {finalBossSegmentLabel(session.hp, session.maxHp)}
+              </span>
+            )}
             {personalBoss && (
               <span className="block text-xs leading-5 text-violet-700 dark:text-violet-300">
                 {personalBoss.uniqueDrops.map((drop) => (
@@ -402,16 +410,7 @@ export function V2CoopBossListView({
           </p>
           <ul className="mt-1 space-y-0.5 text-xs text-emerald-700 dark:text-emerald-400">
             {lastReward.rewardMode === "unexplored_personal" ? (
-              <>
-                {lastReward.riskTier ? <li>위험도 {lastReward.riskTier} 처치</li> : null}
-                <li>우두머리 핵 ×{lastReward.bossCore}</li>
-                <li>연결 특화 재료 ×{lastReward.poolMaterialCount}</li>
-                {lastReward.uniqueNames.map((name, index) => (
-                  <li key={`${lastReward.uniqueIds[index]}-${index}`}>
-                    고유 장비 <span className="font-semibold">{name}</span>
-                  </li>
-                ))}
-              </>
+              <CoopPersonalRewardLines reward={lastReward} />
             ) : (
               <>
                 {lastReward.coopCoin != null && lastReward.coopCoin > 0 && (

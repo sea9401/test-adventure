@@ -41,7 +41,7 @@ describe("불괴의 성채 고정 시드 밸런스", () => {
 });
 
 describe("천공의 수정안 고정 시드 밸런스", () => {
-  it("연타·치명 계보가 단타 계보보다 세 차례 포격을 일관되게 약화한다", () => {
+  it("연타·치명 계보가 단타 계보보다 여섯 차례 포격을 일관되게 약화한다", () => {
     const base: PlayerCombat = {
       hp: 1_000_000_000,
       maxHp: 1_000_000_000,
@@ -67,12 +67,13 @@ describe("천공의 수정안 고정 시드 밸런스", () => {
     const multi = audit({ ...base, attackCount: 3 });
     const specializedMulti = audit({ ...base, attackCount: 5 });
 
-    expect(single.crystalEyeArtilleryPowerPcts).toHaveLength(3);
-    expect(critical.crystalEyeArtilleryPowerPcts).toHaveLength(3);
-    expect(multi.crystalEyeArtilleryPowerPcts).toEqual([70, 70, 70]);
-    expect(multi.crystalEyeArtilleryStacks).toEqual([24, 24, 24]);
-    expect(specializedMulti.crystalEyeArtilleryPowerPcts).toEqual([50, 50, 50]);
-    expect(specializedMulti.crystalEyeArtilleryStacks).toEqual([40, 40, 40]);
+    // 전투 길이 상한 6,000틱: 900틱마다 여섯 번 쏜다.
+    expect(single.crystalEyeArtilleryPowerPcts).toHaveLength(6);
+    expect(critical.crystalEyeArtilleryPowerPcts).toHaveLength(6);
+    expect(multi.crystalEyeArtilleryPowerPcts).toEqual([70, 70, 70, 70, 70, 70]);
+    expect(multi.crystalEyeArtilleryStacks).toEqual([24, 24, 24, 24, 24, 24]);
+    expect(specializedMulti.crystalEyeArtilleryPowerPcts).toEqual([50, 50, 50, 50, 50, 50]);
+    expect(specializedMulti.crystalEyeArtilleryStacks).toEqual([40, 40, 40, 40, 40, 40]);
     expect(critical.crystalEyeArtilleryStacks[0]).toBeGreaterThan(
       single.crystalEyeArtilleryStacks[0],
     );

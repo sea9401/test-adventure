@@ -31,6 +31,7 @@ import {
   UNEXPLORED_BOSS_CORE_MATERIAL,
   parseUnexploredBossId,
 } from "@/adventure/data/v2/unexploredBosses";
+import { finalBossRewardLines } from "@/adventure/data/v2/unexploredFinalBoss";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 
 // 보상 캡션 — 무엇을 주나(SP 열매 이름·효과 + 보스 전용 유니크 트로피). 인라인/모달 공용.
@@ -202,7 +203,14 @@ export function CoopRewardTable({
 }) {
   if (!isStandardCoopBossKindId(kind.id)) {
     const bossId = parseUnexploredBossId(kind.id);
-    if (!bossId) return null;
+    if (!bossId) {
+      // 미답의 왕: 재료와 고유 장비 없이 SP 열매 VII과 HP 성장 단계.
+      return (
+        <div className={`${SURFACE_INSET} space-y-1 p-3 text-xs text-zinc-700 dark:text-zinc-200`}>
+          {finalBossRewardLines().map((line) => <p key={line}>{line}</p>)}
+        </div>
+      );
+    }
     const boss = UNEXPLORED_BOSSES[bossId];
     return (
       <div className={`${SURFACE_INSET} space-y-2 p-3 text-xs`}>

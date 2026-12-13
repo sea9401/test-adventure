@@ -132,8 +132,9 @@ describe("unexplored rewards", () => {
     }
   });
 
-  it("registers six summon stones and the shared boss core", () => {
-    expect(Object.keys(UNEXPLORED_SUMMON_STONE_MATERIALS)).toHaveLength(6);
+  it("registers six boss summon stones, the final boss stone and the shared boss core", () => {
+    expect(Object.keys(UNEXPLORED_SUMMON_STONE_MATERIALS)).toHaveLength(7);
+    expect(UNEXPLORED_SUMMON_STONE_MATERIALS.v2_unexplored_unreached_king_summon_stone.name).toBe("미답의 왕 소환석");
     for (const [id, material] of Object.entries(
       UNEXPLORED_SUMMON_STONE_MATERIALS,
     )) {

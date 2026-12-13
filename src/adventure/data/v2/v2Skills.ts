@@ -129,11 +129,15 @@ export type V2PassiveSkillEffect = {
   fortressImpactHealPctPerStack?: number;
   /** 무승 반격의 활력 계수. 여러 개 장착해도 최댓값만 적용하고 보호막 피격도 반격한다. */
   counterVitCoef?: number;
+  /** 무승 반격의 방어력 계수(2 = 방어력의 200%를 반격 원량에 더한다). 여러 개 장착해도 최댓값만 적용한다. */
+  counterDefCoef?: number;
   /** 활성 반사 피해 증폭을 이 패시브의 반격 피해에도 적용한다. 금강나한 고유 연계. */
   counterDamageUsesReflectBoost?: boolean;
   // ── 다양성 2차(A 메타) — 둘 다 PvE/PvP 양쪽 적용(def=damageBetween 공용·명중=PvP도 소비).
   /** 물리·마법 방어력 +% 가산(철벽) — def 와 magicDef 에 곱연산. */
   defPct?: number;
+  /** 물리 방어력에만 걸리는 +%. defPct와 합쳐 같은 중첩 감쇠를 받는다. 지금은 룬(편수)만 만든다. */
+  physicalDefPct?: number;
   /** 반사(가시) — 피격 시 내 방어력의 이 %만큼을 적에게 고정 데미지로 반사(수호자 패시브).
    *  derive 가 def × %/100 → PlayerCombat.thornsFlatFromDef, 엔진이 피격 시 가산(PvE enemyPhase +
    *  PvP applyOnHitReflect 양쪽). 미지정=무적용(byte-identical). 100 = "방어 계수의 수치만큼". */
@@ -399,6 +403,8 @@ export type V2SkillEffect =
       //   방어로 감산되지 않는 추가 데미지로 더한다(같은 타에 합산). 미지정=0(관통 없음).
       //   고방어 적일수록 본타는 줄지만 관통분은 그대로라 "꿰뚫는" 페이오프(관통사).
       pierceDamagePct?: number;
+      /** 이 효과 몫 대비 최종 피해 %(기본 100). 패턴 보정 뒤 시전 피해와 타별 분배에 반영한다(룬 정의 전용). */
+      damagePct?: number;
     }
   // pctLostHp: 잃은 체력 비례 회복. statCoef/baseFlatByTier/scaling: 스탯 계수 회복.
   | {
@@ -427,7 +433,12 @@ export type V2SkillEffect =
   // 마나 회복(명상).
   | { kind: "manaRestore"; pctMaxMp: number }
   // 다음에 받는 공격을 count회 반드시 회피. 기존 보장 회피 스택과 합산해 피격 직전에 소비한다.
-  | { kind: "guaranteedEvade"; count: number }
+  | {
+      kind: "guaranteedEvade";
+      count: number;
+      /** 이 확률(%)로만 얻는다(분영 룬의 두 번째 그림자 도약). 없으면 항상. */
+      chancePct?: number;
+    }
   | { kind: "enemyDebuff"; stat: StatKey; pct: number; turns: number }
   // 취약 — 적 받는 피해 +%(속박 사격). 스턴 금지 룰 대체.
   | { kind: "enemyVuln"; pct: number; turns: number }
@@ -1705,7 +1716,12 @@ export function resolveExclusiveSkills(
 // 장착(로드아웃)된 패시브 스킬들의 상시 효과 집계 — 코어루프 derive 가 호출.
 //   대부분은 합산한다. 반격 확률(counterChancePct)은 100%에 쉽게 닿지 않도록 실패 확률을 곱한다.
 //   배타 그룹은 최고 단계 하나만 적용하고, 패시브 아닌 스킬·미존재 id 는 무시.
-export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?: string): {
+//   rewrite 는 스킬 하나의 패시브를 합산 전에 고친다(룬). 없으면 정의 그대로 합산한다.
+export function aggregateEquippedPassives(
+  equipped: readonly V2SkillId[],
+  jobId?: string,
+  rewrite?: (skillId: V2SkillId, passive: V2PassiveSkillEffect) => V2PassiveSkillEffect,
+): {
   stat: Partial<Record<V2StatKey, number>>;
   statPct: Partial<Record<V2StatKey, number>>;
   maxHpPct: number;
@@ -1725,8 +1741,10 @@ export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?
   counterImpactGain?: number;
   fortressImpactHealPctPerStack?: number;
   counterVitCoef: number;
+  counterDefCoef: number;
   counterDamageUsesReflectBoost: boolean;
   defPct: number;
+  physicalDefPct: number;
   thornsDefPct: number;
   fortressImpactOnHit: boolean;
   fortressImpactDamagePctPerStack: number;
@@ -1801,8 +1819,10 @@ export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?
   let counterImpactGain = 0;
   let fortressImpactHealPctPerStack = 0;
   let counterVitCoef = 0;
+  let counterDefCoef = 0;
   let counterDamageUsesReflectBoost = false;
   let defPct = 0;
+  let physicalDefPct = 0;
   let thornsDefPct = 0;
   let fortressImpactOnHit = false;
   let fortressImpactDamagePctPerStack = 0;
@@ -1870,8 +1890,9 @@ export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?
         rank,
       ) as 0 | 1 | 2 | 3 | 4;
     }
-    const p = passiveForJob(def?.passive, def?.lineageBonus, jobId);
-    if (!p) continue;
+    const jobPassive = passiveForJob(def?.passive, def?.lineageBonus, jobId);
+    if (!jobPassive) continue;
+    const p = rewrite ? rewrite(id, jobPassive) : jobPassive;
     for (const [k, v] of Object.entries(p.stat ?? {})) {
       if (v) stat[k as V2StatKey] = (stat[k as V2StatKey] ?? 0) + v;
     }
@@ -1902,8 +1923,10 @@ export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?
     counterImpactGain = Math.max(counterImpactGain, p.counterImpactGain ?? 0);
     fortressImpactHealPctPerStack = Math.max(fortressImpactHealPctPerStack, p.fortressImpactHealPctPerStack ?? 0);
     counterVitCoef = Math.max(counterVitCoef, p.counterVitCoef ?? 0);
+    counterDefCoef = Math.max(counterDefCoef, p.counterDefCoef ?? 0);
     if (p.counterDamageUsesReflectBoost) counterDamageUsesReflectBoost = true;
     defPct += p.defPct ?? 0;
+    physicalDefPct += p.physicalDefPct ?? 0;
     thornsDefPct += p.thornsDefPct ?? 0;
     if (p.fortressImpactOnHit) fortressImpactOnHit = true;
     fortressImpactDamagePctPerStack = Math.max(
@@ -2004,8 +2027,10 @@ export function aggregateEquippedPassives(equipped: readonly V2SkillId[], jobId?
     ...(counterImpactGain > 0 ? { counterImpactGain } : {}),
     ...(fortressImpactHealPctPerStack > 0 ? { fortressImpactHealPctPerStack } : {}),
     counterVitCoef,
+    counterDefCoef,
     counterDamageUsesReflectBoost,
     defPct,
+    physicalDefPct,
     thornsDefPct,
     fortressImpactOnHit,
     fortressImpactDamagePctPerStack,
@@ -2557,7 +2582,9 @@ function describePassive(p: V2PassiveSkillEffect): string[] {
   if (p.counterChancePct)
     chips.push(`${p.counterVitCoef ? "직접 피격 시(보호막 포함)" : "HP 피해 시"} ${p.counterChancePct}% 확률로 공격력 기반 반격`);
   if (p.counterVitCoef) chips.push(`반격 원량에 활력 ${p.counterVitCoef * 100}% 추가 · 같은 계수 중첩 불가`);
+  if (p.counterDefCoef) chips.push(`반격 원량에 방어력 ${p.counterDefCoef * 100}% 추가 · 같은 계수 중첩 불가`);
   if (p.defPct) chips.push(`물리·마법 방어력 +${p.defPct}%`);
+  if (p.physicalDefPct) chips.push(`물리 방어력 +${p.physicalDefPct}%`);
   if (p.thornsDefPct) chips.push(`HP 피해 시 방어력의 ${p.thornsDefPct}% 반사`);
   if (p.fortressImpactOnHit) chips.push("적의 직접 공격 명중 시 충격 +1 (최대 3)");
   if (p.fortressImpactDamagePctPerStack)

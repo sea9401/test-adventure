@@ -6,6 +6,8 @@ import {
   type MuseunCashItemId,
 } from "@/adventure/data/v2/museunCashItems";
 import { V2_EQUIPMENT, type V2EquipInstance } from "@/adventure/data/v2/v2Equipment";
+import { skillSecretDisplayName } from "@/adventure/data/v2/skillSecrets";
+import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import type {
   CookingFoodDefinitionMap,
   CookingFoodId,
@@ -47,17 +49,22 @@ export type MarketplaceSellContext = {
 
 const LIST_URL = "/api/v2/marketplace/list";
 
-// 거래소 판매 탭의 등록 요청 여섯 가지. 입력을 확인하고, 틀리면 알리고 보내지 않는다.
+// 거래소 판매 탭의 등록 요청 일곱 가지. 입력을 확인하고, 틀리면 알리고 보내지 않는다.
 export function createMarketplaceSellActions(ctx: MarketplaceSellContext) {
   const { prices, qtys, auction, have, setError, act, loadInventory } = ctx;
 
-  // 개체 하나를 파는 것(장비, 레어맵): 가격만 본다.
-  const listSingle = (iid: string, kind: "equip" | "consumable", okMsg: string) => {
-    const price = parseAmount(prices[iid]);
+  // 개체 하나를 파는 것(장비, 레어맵, 룬): 가격만 본다. 틀리면 알리고 null.
+  const singlePrice = (key: string): number | null => {
+    const price = parseAmount(prices[key]);
     if (!Number.isInteger(price) || price < 1) {
       setError("가격은 1 이상 정수로 입력하세요.");
-      return;
+      return null;
     }
+    return price;
+  };
+  const listSingle = (iid: string, kind: "equip" | "consumable", okMsg: string) => {
+    const price = singlePrice(iid);
+    if (price === null) return;
     return act(LIST_URL, { ...auction, kind, iid, price }, okMsg, loadInventory);
   };
 
@@ -95,6 +102,17 @@ export function createMarketplaceSellActions(ctx: MarketplaceSellContext) {
       listSingle(inst.iid, "equip", `✓ ${V2_EQUIPMENT[inst.id]?.name ?? inst.id} 등록`),
     // 레어맵 등록 — 개체 단위(가격만 입력).
     listConsumable: (iid: string) => listSingle(iid, "consumable", "✓ 레어맵 등록"),
+    // 룬은 룬 저장에서 빠지므로 등록 뒤 룬 목록을 다시 읽는다(after).
+    listSkillSecret: (item: SkillSecretItem, after: () => Promise<unknown>) => {
+      const price = singlePrice(item.iid);
+      if (price === null) return;
+      return act(
+        LIST_URL,
+        { ...auction, kind: "consumable", skillSecretIid: item.iid, price },
+        `✓ ${skillSecretDisplayName(item.kindId, item.grade)} 등록`,
+        after,
+      );
+    },
     listMaterial: (matId: string) =>
       listStack(
         matId,

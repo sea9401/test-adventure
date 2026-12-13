@@ -32,6 +32,7 @@ import {
   SURFACE_INSET,
 } from "@/components/ui/surfaces";
 import { useSystemToast } from "@/adventure/v2/RewardToastProvider";
+import { UnexploredFinalBossCard } from "@/adventure/v2/unexplored/UnexploredFinalBossCard";
 import { SUMMON_SCROLL_MATERIAL_ID } from "@/adventure/data/v2/coopBosses";
 import {
   UNEXPLORED_BOSS_CORE_MATERIAL,
@@ -44,11 +45,19 @@ import {
   type UnexploredBossEquipmentCraftRecipe,
   type UnexploredBossId,
 } from "@/adventure/data/v2/unexploredBosses";
+import {
+  UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_SUMMON_STONE,
+  finalBossStoneGoldCost,
+  parseUnexploredFinalBoss,
+} from "@/adventure/data/v2/unexploredFinalBoss";
 import { UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
 import { UNEXPLORED_ACHIEVEMENTS } from "@/adventure/data/v2/unexploredProgression";
 import {
   UNEXPLORED_MAX_DIFFICULTY,
   UNEXPLORED_MIN_DIFFICULTY_CAP,
+  UNEXPLORED_NODES,
 } from "@/adventure/data/v2/unexploredTree";
 import type { V2EquipmentId } from "@/adventure/data/v2/v2Equipment";
 import {
@@ -62,7 +71,14 @@ import {
 import { unexploredNodeRadius } from "./unexploredTreeGeometry";
 import { UnexploredTreeViewport } from "./UnexploredTreeViewport";
 import { useGameResourceState } from "./GameResourceContext";
+import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 import { ItemSearchInput } from "./ItemSearchInput";
+import type { SkillSecretsView } from "./skillSecrets/skillSecretViewModel";
+import { SecretBranchDetail } from "./unexplored/SecretBranchDetail";
+import { SecretBranchLayer } from "./unexplored/SecretBranchLayer";
+import { SecretMasteryBar } from "./unexplored/SecretMasteryBar";
+import { buildSecretBranchModel, secretBranchMatchesSearch } from "./unexplored/secretBranchModel";
+import { useSecretBranch } from "./unexplored/useSecretBranch";
 
 const CRAFTING_LOCKED_TEXT =
   "우두머리의 흔적 노드를 활성화하면 제작할 수 있습니다.";
@@ -155,16 +171,28 @@ function formatPct(value: number): string {
 }
 
 /** 배율·확률을 소수 둘째 자리까지, 끝의 0 없이 적는다. */
+// 소환석을 만들고 소환하는 대상: 여섯 우두머리와 최종 우두머리(미답의 왕).
+type SummonTargetId = UnexploredBossId | typeof UNEXPLORED_FINAL_BOSS_ID;
+
+function summonTarget(id: SummonTargetId): { name: string; summonMaterialId: string } {
+  return id === UNEXPLORED_FINAL_BOSS_ID
+    ? { name: UNEXPLORED_FINAL_BOSS.name, summonMaterialId: UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id }
+    : UNEXPLORED_BOSSES[id];
+}
+
 function formatRiskMultiplier(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
 export function V2UnexploredTreeView({
   initialSnapshot = null,
+  initialSecretView = null,
   onBack,
   onOpenCoopBosses,
 }: {
   initialSnapshot?: UnexploredClientSnapshot | null;
+  /** 미리 읽은 룬 저장(시험·미리보기). 스냅샷을 직접 읽을 때는 룬 가지도 함께 읽는다. */
+  initialSecretView?: SkillSecretsView | null;
   onBack: () => void;
   onOpenCoopBosses?: () => void;
 }) {
@@ -179,12 +207,19 @@ export function V2UnexploredTreeView({
   const mutationPending = useRef(false);
   const [activeTab, setActiveTab] = useState<UnexploredTab>("tree");
   const [nodeSearch, setNodeSearch] = useState("");
-  const [bossBusy, setBossBusy] = useState<UnexploredBossId | null>(null);
+  // 룬 가지는 룬 저장에 있어 탐사망 스냅샷과 따로 읽고, 고른 칸도 따로 둔다.
+  const secretBranch = useSecretBranch({ initial: initialSecretView, fetchOnMount: initialSnapshot === null });
+  const [secretNodeId, setSecretNodeId] = useState<string | null>(null);
+  const secretModel = useMemo(
+    () => (secretBranch.view ? buildSecretBranchModel(secretBranch.view.save) : null),
+    [secretBranch.view],
+  );
+  const [bossBusy, setBossBusy] = useState<SummonTargetId | null>(null);
   const [pickedRisk, setPickedRisk] = useState<Partial<Record<UnexploredBossId, number>>>({});
   const [equipmentCraftBusy, setEquipmentCraftBusy] =
     useState<V2EquipmentId | null>(null);
   const pendingCraftRequestIds = useRef<
-    Partial<Record<UnexploredBossId, string>>
+    Partial<Record<SummonTargetId, string>>
   >({});
   const pendingEquipmentCraftRequestIds = useRef<
     Partial<Record<V2EquipmentId, string>>
@@ -300,7 +335,7 @@ export function V2UnexploredTreeView({
     await mutate({ action: "reset" });
   }
 
-  async function craftSummonStone(bossId: UnexploredBossId) {
+  async function craftSummonStone(bossId: SummonTargetId) {
     if (bossBusy) return;
     const requestId =
       pendingCraftRequestIds.current[bossId] ?? crypto.randomUUID();
@@ -346,7 +381,9 @@ export function V2UnexploredTreeView({
               materials: body.materials!,
               traces: body.traces!,
               achievementIds: body.achievementIds!,
+              // 미답의 왕 소환석의 골드는 여섯 우두머리 소환석과 달라 이 표시를 바꾸지 않는다.
               summonStoneCraftCost:
+                bossId !== UNEXPLORED_FINAL_BOSS_ID &&
                 body.baseGoldCost != null &&
                 body.goldCost != null &&
                 body.liberationDiscountPct != null
@@ -359,7 +396,7 @@ export function V2UnexploredTreeView({
             }
           : current,
       );
-      notifySystem(`✓ ${UNEXPLORED_BOSSES[bossId].name} 소환석을 제작했습니다.`, "success");
+      notifySystem(`✓ ${summonTarget(bossId).name} 소환석을 제작했습니다.`, "success");
     } catch (error) {
       // 서버가 명시적으로 거절한 요청은 새 ID로 다시 시도한다. 응답 자체를 받지 못한 경우만
       // 같은 ID를 보존해, 첫 요청이 서버에서 성공했을 가능성을 멱등 영수증으로 확인한다.
@@ -370,7 +407,7 @@ export function V2UnexploredTreeView({
     }
   }
 
-  async function summonPersonalBoss(bossId: UnexploredBossId, riskTier: number) {
+  async function summonPersonalBoss(bossId: SummonTargetId, riskTier: number) {
     if (bossBusy) return;
     setBossBusy(bossId);
     try {
@@ -387,7 +424,7 @@ export function V2UnexploredTreeView({
       if (!response.ok || !body.sessionId || body.summonStonesLeft == null) {
         throw new Error(ERROR_TEXT[body.error ?? ""] ?? body.error ?? "소환 실패");
       }
-      const summonMaterialId = UNEXPLORED_BOSSES[bossId].summonMaterialId;
+      const summonMaterialId = summonTarget(bossId).summonMaterialId;
       setSnapshot((current) => {
         if (!current) return current;
         const materials = { ...current.materials };
@@ -400,7 +437,7 @@ export function V2UnexploredTreeView({
       });
       // 소환 후에도 흔적 보관함에 머문다. 여러 마리 연속 소환 흐름(협동 보스 목록과 같은 동작).
       notifySystem(
-        `✓ ${UNEXPLORED_BOSSES[bossId].name}${riskTier > 0 ? `(위험도 ${riskTier})` : ""}을 소환했습니다.`,
+        `✓ ${summonTarget(bossId).name}${riskTier > 0 ? `(위험도 ${riskTier})` : ""}을 소환했습니다.`,
         "success",
       );
     } catch (error) {
@@ -501,6 +538,9 @@ export function V2UnexploredTreeView({
       .filter((node) => unexploredNodeMatchesSearch(node, nodeSearch))
       .map((node) => node.id),
   );
+  const secretMatchCount = secretModel
+    ? secretModel.nodes.filter((node) => secretBranchMatchesSearch(node, nodeSearch)).length
+    : 0;
   const completedAchievementIds = new Set(snapshot.achievementIds);
   const spendableGold = snapshot.gold + snapshot.bankedGold;
   const refundGoldCost = snapshot.refundGoldCost * (model.plan?.nodeIds.length ?? 0);
@@ -719,13 +759,17 @@ export function V2UnexploredTreeView({
                 role="status"
                 className="px-1 text-xs font-medium text-zinc-600 dark:text-zinc-300"
               >
-                {searchMatchIds.size > 0
-                  ? `검색 결과 ${searchMatchIds.size}개`
+                {searchMatchIds.size + secretMatchCount > 0
+                  ? `검색 결과 ${searchMatchIds.size + secretMatchCount}개`
                   : "일치하는 노드가 없습니다."}
               </p>
             )}
+            {secretModel && <SecretMasteryBar progress={secretModel.progress} />}
+            {secretBranch.loadError && (
+              <LoadErrorBanner message={secretBranch.loadError} onRetry={secretBranch.reload} />
+            )}
           </div>
-          <UnexploredTreeViewport ariaLabel="미개척지 160노드 탐사망">
+          <UnexploredTreeViewport ariaLabel={`미개척지 ${UNEXPLORED_NODES.length}노드 탐사망`}>
               {model.edges.map((edge) => {
                 const stroke = edge.state === "active"
                   ? "#f59e0b"
@@ -748,7 +792,7 @@ export function V2UnexploredTreeView({
                 );
               })}
               {model.nodes.map((node) => {
-                const isSelected = node.id === selectedNodeId;
+                const isSelected = node.id === selectedNodeId && secretNodeId === null;
                 const colors = nodeColors(node, isSelected);
                 const radius = unexploredNodeRadius(node);
                 const capped = isDifficultyCapped(node);
@@ -774,10 +818,11 @@ export function V2UnexploredTreeView({
                     }${capped ? ` · ${model.difficultyCap}단 초과로 보상 덜 반영` : ""}${
                       searchMatch ? " · 검색 일치" : ""
                     }`}
-                    onClick={() => setSelectedNodeId(node.id)}
+                    onClick={() => { setSelectedNodeId(node.id); setSecretNodeId(null); }}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         setSelectedNodeId(node.id);
+                        setSecretNodeId(null);
                       }
                     }}
                     className="cursor-pointer outline-none"
@@ -826,11 +871,15 @@ export function V2UnexploredTreeView({
                   </g>
                 );
               })}
+              {secretModel && (
+                <SecretBranchLayer model={secretModel} selectedId={secretNodeId} onSelect={setSecretNodeId} search={nodeSearch} />
+              )}
           </UnexploredTreeViewport>
         </section>
 
         <aside className="min-w-0 space-y-3 lg:sticky lg:top-4 lg:self-start">
-          <section className={`${SURFACE_CARD} p-4`}>
+          {secretNodeId && <SecretBranchDetail controller={secretBranch} nodeId={secretNodeId} />}
+          <section hidden={secretNodeId !== null} className={`${SURFACE_CARD} p-4`}>
             <div className="mb-3 flex items-center gap-2">
               <MapTrifold size={22} className="text-violet-500" />
               <div>
@@ -1249,6 +1298,18 @@ export function V2UnexploredTreeView({
             );
           })}
         </div>
+        <UnexploredFinalBossCard
+          defeatedCount={UNEXPLORED_BOSS_IDS.filter((id) => snapshot.achievementIds.includes(`defeat_${id}`)).length}
+          finalBoss={parseUnexploredFinalBoss(snapshot.finalBoss)}
+          stones={snapshot.materials[UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id] ?? 0}
+          bossCores={snapshot.materials[UNEXPLORED_BOSS_CORE_MATERIAL.id] ?? 0}
+          spendableGold={spendableGold}
+          goldCost={finalBossStoneGoldCost(craftCost.liberationDiscountPct)}
+          busy={bossBusy === UNEXPLORED_FINAL_BOSS_ID}
+          disabled={bossBusy !== null}
+          onCraft={() => void craftSummonStone(UNEXPLORED_FINAL_BOSS_ID)}
+          onSummon={(riskTier) => void summonPersonalBoss(UNEXPLORED_FINAL_BOSS_ID, riskTier)}
+        />
       </section>
       </div>
 

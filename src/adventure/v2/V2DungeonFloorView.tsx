@@ -849,6 +849,7 @@ export function V2DungeonFloorView({
         rareMapDropInstances: b.rareMapDropInstances,
         stoppedReason: b.stoppedReason,
         replays: b.replays,
+        skillSecretDrops: b.unexploredSummary?.skillSecrets,
       };
       setBatchSummary(summary);
       setLatestPresentedResult({ kind: "batch", summary });
@@ -1839,6 +1840,7 @@ export function V2DungeonFloorView({
             <HuntResultCard
               encounter={encounter}
               result={latestPresentedResult.result}
+              skillSecretDrops={latestPresentedResult.result.unexploredSummary?.skillSecrets}
               hpCharges={latestPresentedResult.result.hpCharges}
               mpCharges={latestPresentedResult.result.mpCharges}
               hasMp={(mp?.maxMp ?? 0) > 0}

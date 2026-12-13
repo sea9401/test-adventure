@@ -206,6 +206,8 @@ export function applyLegacyEnemyPhaseSkillCast(
     impact: state.stacks.fortressImpact,
     impactOnHit: player.fortressImpactOnHit ?? false,
     ironWallReflectCharges: state.stacks.ironWallReflectCharges,
+    secrets: player.skillSecrets,
+    maxHp: state.playerMaxHp,
   });
   // 구조화된 시전 경계와 별개로 damage/heal 로그에도 스킬명을 포함한다.
   // 적의 v2 damage 는 일반 적 공격과 같은 enemy_attack kind 로 통일.
@@ -279,7 +281,7 @@ export function applyLegacyEnemyPhaseSkillCast(
   if (legacyFortressReaction.impact > state.stacks.fortressImpact) {
     nextLog = appendLog(nextLog, {
       kind: "info",
-      text: `[충격 방벽] 충격 +1 (현재 ${legacyFortressReaction.impact}/3)`,
+      text: `[충격 방벽] 충격 +${legacyFortressReaction.impact - state.stacks.fortressImpact} (현재 ${legacyFortressReaction.impact}/3)`,
       turn: "enemy",
     });
   }
@@ -446,7 +448,7 @@ export function applyLegacyEnemyPhaseSkillCast(
       ...state.stacks,
       tripleWard: nextTripleWard,
       ...consumeNextAttackDamageDown(state.stacks, result.enemyDamage > 0),
-      playerShield: nextPlayerShield,
+      playerShield: nextPlayerShield + legacyFortressReaction.secretShieldGain,
       skillEvasionTurns: legacyReactiveDefenseCharges.evasion,
       skillDmgReduceTurns:
         legacyReactiveDefenseCharges.damageReduction,

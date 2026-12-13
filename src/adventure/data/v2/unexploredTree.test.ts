@@ -15,6 +15,7 @@ import {
   unexploredRefundPath,
   unexploredRefundError,
 } from "./unexploredTree";
+import LAYOUT_160 from "./unexploredTreeLayout160.fixture.json";
 
 describe("unexplored tree catalogue", () => {
   it("keeps the approved 160-node composition", () => {
@@ -37,6 +38,15 @@ describe("unexplored tree catalogue", () => {
       deep: 6,
     });
     expect(new Set(UNEXPLORED_NODES.map((node) => node.id)).size).toBe(160);
+  });
+
+  it("룬 가지를 따로 둔 뒤에도 160노드의 자리는 그대로다", () => {
+    expect(Object.keys(LAYOUT_160)).toHaveLength(160);
+    for (const [id, [x, y]] of Object.entries(LAYOUT_160)) {
+      const node = UNEXPLORED_NODES.find((entry) => entry.id === id);
+      expect(node, id).toBeDefined();
+      expect([node!.x, node!.y], id).toEqual([x, y]);
+    }
   });
 
   it("집중 추적 설명에 비중 하한이 걸리는 조건과 기본 몬스터 보상 감소를 적는다", () => {

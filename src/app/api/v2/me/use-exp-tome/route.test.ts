@@ -25,6 +25,10 @@ vi.mock("@/adventure/data/v2/coreLoopConfig", async (importActual) => {
   };
 });
 vi.mock("@/lib/server/savesKv", () => ({
+  // HP 성장 단계 재계산이 탑·성소·원정 저장을 한 번에 읽는다.
+  readSaves: vi.fn(async (_tx, _userId, fallbacks: Record<string, unknown>) =>
+    Object.fromEntries(Object.keys(fallbacks).map((key) => [key, mocks.store.has(key) ? mocks.store.get(key) : fallbacks[key]])),
+  ),
   lockSaveForUpdate: vi.fn(
     async (_tx, _userId, key: string, fallback: unknown) =>
       mocks.store.has(key) ? mocks.store.get(key) : fallback,
@@ -90,5 +94,18 @@ describe("POST /api/v2/me/use-exp-tome — 장비 해방 성장", () => {
         liberationCycleGrowth: { hp: number; mp: number };
       }).liberationCycleGrowth,
     ).toEqual({ hp: 0, mp: json.levelsGained * 10 });
+  });
+
+  it("레벨을 올리기 전에 HP 성장 단계를 다시 계산해 저장한다", async () => {
+    mocks.store.set("mastery-tower.v1", { lifetimeBestFloor: 70 });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(mocks.store.get("hp-growth-stages.v1")).toMatchObject({ unlocked: ["tower"], notified: [] });
+  });
+
+  it("이룬 목표가 없으면 HP 성장 단계 저장을 만들지 않는다", async () => {
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(mocks.store.has("hp-growth-stages.v1")).toBe(false);
   });
 });

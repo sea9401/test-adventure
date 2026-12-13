@@ -1,3 +1,4 @@
+import { patternWindCurrent } from "./skillSecretCustom/crystal_artillery";
 import { V2_SKILL_PROC_IN_PATTERN } from "@/adventure/data/v2/coreLoopConfig";
 import { effectiveCombatPatternFromEquipped, smartDefaultPatternFromEquipped, V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { berserkerCastContext } from "./berserkerCombat";
@@ -6,20 +7,13 @@ import { V2_COMBAT_PATTERN_ENABLED } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
 import { tickV2BuffMap, type V2SkillCastInput } from "./combatShared";
 import { type PvPSide } from "./engine.pvpState";
+import { pvpTier6UnityAttack } from "./engine.pvpUnityAttack";
 import { skillTargetDef, skillTargetMagicDef } from "./engine.pvpStats";
 import { effectiveMutationDef } from "./mutationCombat";
 import { formulaCompletionOverdraftSkillIds } from "./primordialSageCombat";
 import { isBleedBurstReady } from "./tier6UniqueEffects";
 export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor?: V2SkillCastInput["diagnosticActor"]) {
-  const tier6UnityPct =
-    (side.buffs.tier6UnityTurnsLeft ?? 0) > 0
-      ? side.buffs.tier6UnityHealPct ?? 0
-      : 0;
-  const tier6UnityMult = 1 + tier6UnityPct / 100;
-  const tier6UnityAtk = Math.floor(side.player.atk * tier6UnityMult);
-  const tier6UnityMagicAtk = Math.floor(
-    (side.player.magicAtk ?? side.player.atk) * tier6UnityMult,
-  );
+  const { tier6UnityMult, tier6UnityAtk, tier6UnityMagicAtk } = pvpTier6UnityAttack(side);
   const tickedSelfBuffs = tickV2BuffMap(side.v2SelfBuffs);
   const tickedSelfDebuffs = tickV2BuffMap(side.v2SelfDebuffs);
   const shadowCoreEquipped = side.v2Skills.equipped.includes(
@@ -40,7 +34,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
   const formulaCompletionSkillIds =
     formulaCoreEquipped
       ? formulaCompletionOverdraftSkillIds({
-          state: formulaState,
+          state: formulaState, secrets: side.player.skillSecrets,
           learned: side.v2Skills.learned,
           equipped: side.v2Skills.equipped,
         })
@@ -90,6 +84,8 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
         )
       : undefined,
     attacker: {
+      skillSecrets: side.player.skillSecrets,
+      skillSecretRuntime: side.stacks.skillSecretRuntime,
       mp: side.mp,
       atk: tier6UnityAtk,
       attackCount: side.player.attackCount,
@@ -134,7 +130,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
       pain: side.stacks.pain,
       skillShieldPowerPct: side.player.skillShieldPowerPct,
       holyPower: side.stacks.holyPower,
-      windCurrent: side.stacks.windCurrent,
+      windCurrent: patternWindCurrent(side.stacks.windCurrent, side.player.skillSecrets),
       fortressImpact: side.stacks.fortressImpact,
       ironWallReflectCharges: side.stacks.ironWallReflectCharges,
       fortressImpactDamagePctPerStack:

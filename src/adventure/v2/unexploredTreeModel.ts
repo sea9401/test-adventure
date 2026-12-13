@@ -1,3 +1,4 @@
+import type { UnexploredFinalBossState } from "@/adventure/data/v2/unexploredFinalBoss";
 import type { UnexploredTraceState } from "@/adventure/data/v2/unexploredRewards";
 import {
   UNEXPLORED_POOL_BY_ID,
@@ -94,6 +95,8 @@ export type UnexploredClientSnapshot = {
   achievementIds: UnexploredAchievementId[];
   /** 개인 보스별 최고 처치 위험도. 위험도 기능 전의 응답에는 없다. */
   bossRisk?: UnexploredBossRiskRecord;
+  /** 최종 우두머리 진행. 이 기능 전의 응답에는 없다. */
+  finalBoss?: UnexploredFinalBossState;
   refundGoldCost: number;
   summonStoneCraftCost: {
     baseGoldCost: number;

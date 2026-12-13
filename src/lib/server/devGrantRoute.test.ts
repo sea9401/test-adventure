@@ -19,6 +19,10 @@ vi.mock("@/db", () => ({
 }));
 
 vi.mock("@/lib/server/savesKv", () => ({
+  // HP 성장 단계 재계산이 탑·성소·원정 저장을 한 번에 읽는다.
+  readSaves: vi.fn(async (_tx, _uid, fallbacks: Record<string, unknown>) =>
+    Object.fromEntries(Object.keys(fallbacks).map((key) => [key, store.has(key) ? store.get(key) : fallbacks[key]])),
+  ),
   lockSaveForUpdate: vi.fn(async (_tx, _uid, key: string, fallback: unknown) =>
     store.has(key) ? store.get(key) : fallback,
   ),

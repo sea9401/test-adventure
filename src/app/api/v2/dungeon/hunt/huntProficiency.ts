@@ -26,6 +26,8 @@ import { rollLifeResourceLevels } from "@/adventure/data/v2/lifeResourceGrowth";
 import { v2LevelGrowthHpMp } from "@/lib/server/derivePlayerCombatV2";
 import { V2_STAT_KEYS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
 import { equippedProfPerKillBonus } from "@/adventure/data/v2/v2Skills";
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { secretProfPerKillBonus } from "@/adventure/v2/combat/skillSecretCustom/frozen_legion";
 import { rollGuildCombatProficiencyBonus } from "@/adventure/data/v2/guildCombatSupply";
 import type { EquippedLiberationEffects } from "@/adventure/data/v2/equipmentLiberationEffects";
 import { applyLiberationLevelGrowth } from "@/lib/server/equipmentLiberationLevelGrowth";
@@ -66,7 +68,11 @@ export function applyHuntProficiency(params: {
   /** 압축 희귀 탐사에서 적립할 기존 승리 보상 횟수. 실제 전투 기록과는 분리한다. */
   rewardWins?: number;
   rng?: () => number;
+  /** 낀 룬(수련의 전념·면려가 승리당 숙달 보너스를 바꾼다). */
+  skillSecrets?: readonly SkillSecretCombatEffect[];
   liberationGrowth?: Pick<EquippedLiberationEffects, "growth">;
+  /** 열린 HP 성장 단계 수(레벨업 HP 범위에 반영). 넘기지 않으면 0. */
+  hpGrowthStages?: number;
 }): HuntProficiencyResult {
   const {
     won,
@@ -107,7 +113,7 @@ export function applyHuntProficiency(params: {
         // 승리당 숙달 포인트 = 깊이 밴드(2~5) + 착용 패시브 보너스(수련 = +1).
         const perKill =
           proficiencyPerKillAtDepth(depth) +
-          equippedProfPerKillBonus(equippedSkills) +
+          secretProfPerKillBonus(equippedProfPerKillBonus(equippedSkills), params.skillSecrets, rng) +
           rollGuildCombatProficiencyBonus(proficiencyChancePct, rng);
         const nextProf = addPoints(prof, group, perKill);
         if (nextProf !== prof) {
@@ -152,6 +158,7 @@ export function applyHuntProficiency(params: {
           lifeResourceRangesForProficiency(
             prof,
             prof.lifeResourceGrowth.version,
+            params.hpGrowthStages ?? 0,
           ),
           rng,
         );

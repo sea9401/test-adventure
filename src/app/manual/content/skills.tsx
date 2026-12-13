@@ -1,5 +1,12 @@
 import { H2, P, UL, Em, Note } from "./primitives";
 import { V2_LEVEL_CAP } from "@/adventure/data/v2/coreLoopConfig";
+import {
+  FINAL_BOSS_FRUIT_BASE_PCT,
+  FINAL_BOSS_FRUIT_PITY,
+  FINAL_BOSS_FRUIT_RISK_CAP,
+  UNEXPLORED_FINAL_BOSS,
+  finalBossFruitChancePct,
+} from "@/adventure/data/v2/unexploredFinalBoss";
 
 export function SkillsContent() {
   return (
@@ -61,9 +68,13 @@ export function SkillsContent() {
         </li>
         <li>
           협동 보스·폭풍 원정·미개척지에서 얻는 <Em>SP 열매</Em>로 SP 최대치를 더 늘릴 수 있습니다.
-          I~V는 종류별 3회, VI는 5회까지 사용할 수 있으며 1회당 최대 SP가 1 증가합니다.
+          I~V는 종류별 3회, VI와 VII는 5회까지 사용할 수 있으며 1회당 최대 SP가 1 증가합니다.
           VI는 노드를 선택한 뒤 미개척지에서 사냥에 승리하면 0.005% 확률로 1개 획득합니다.
           기본·특수 몬스터에 공통 적용되며 드랍 배율·추가 복사·천장은 적용되지 않습니다.
+          VII는 미개척지 최종 우두머리 {UNEXPLORED_FINAL_BOSS.name}을 처치하면 {FINAL_BOSS_FRUIT_BASE_PCT}% 확률로 얻고,
+          위험도가 오를수록 확률이 올라 위험도 {FINAL_BOSS_FRUIT_RISK_CAP}에서{" "}
+          {finalBossFruitChancePct(FINAL_BOSS_FRUIT_RISK_CAP)}%가 됩니다. {FINAL_BOSS_FRUIT_PITY}번 연속으로 얻지 못하면 다음
+          처치에서 확정으로 얻습니다.
         </li>
         <li>
           모험의 서의 <Em>장비 도감·어보 수집 단계</Em>에서도 SP 최대치 보너스를

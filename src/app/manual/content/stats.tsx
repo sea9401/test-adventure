@@ -9,8 +9,7 @@ import {
   HP_PER_VIT,
   MAGIC_ATK_PER_INT,
 } from "@/lib/server/v2CombatCoefficients";
-import { HP_GROWTH_GOALS } from "@/adventure/data/v2/hpGrowthStages";
-import { V2_MASTERY_GROWTH_TAIL_SCALE } from "@/adventure/data/v2/statGrowthMastery";
+import { HP_GROWTH_GOALS, HP_GROWTH_STAGE_MASTERY_SCALE } from "@/adventure/data/v2/hpGrowthStages";
 import { UNEXPLORED_FINAL_BOSS } from "@/adventure/data/v2/unexploredFinalBoss";
 import { H2, H3, P, UL, Em, Table, Note } from "./primitives";
 
@@ -118,8 +117,8 @@ export function StatsContent() {
       <P>
         콘텐츠 다섯 곳의 목표를 하나 이룰 때마다 <Em>HP 성장 단계</Em>가 하나 열립니다. 순서는 없고, 이룬 곳
         수만큼 열립니다. 열린 단계마다 레벨업 HP 범위의 아래 끝과 위 끝이 함께{" "}
-        <Em>여섯 스탯 숙련도 평균 ÷ {V2_MASTERY_GROWTH_TAIL_SCALE.toLocaleString()}</Em>만큼 올라갑니다.
-        예를 들어 여섯 스탯 숙련도 평균이 120만이고 세 단계가 열려 있으면 레벨업마다 HP가 18 더 오릅니다.
+        <Em>여섯 스탯 숙련도 평균 ÷ {HP_GROWTH_STAGE_MASTERY_SCALE.toLocaleString()}</Em>만큼 올라갑니다.
+        예를 들어 여섯 스탯 숙련도 평균이 120만이고 세 단계가 열려 있으면 레벨업마다 HP가 72 더 오릅니다.
       </P>
       <Table
         head={["콘텐츠", "목표"]}

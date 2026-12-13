@@ -29,6 +29,7 @@ import {
 } from "../src/adventure/data/v2/proficiency";
 import { masteryGrowthBonus, statGrowthMasteryTotals } from "../src/adventure/data/v2/statGrowthMastery";
 import { lifeResourceRanges } from "../src/adventure/data/v2/lifeResourceGrowth";
+import { HP_GROWTH_STAGE_MASTERY_SCALE } from "../src/adventure/data/v2/hpGrowthStages";
 import { V2_STAT_KEYS, type V2StatKey } from "../src/adventure/data/v2/v2StatKeys";
 import { loadoutEquipmentForApply, loadoutSkillsForApply, parseActiveArenaLoadout } from "../src/adventure/data/v2/arenaLoadout";
 import { parseEquipmentSave } from "../src/adventure/data/v2/v2Equipment";
@@ -58,12 +59,16 @@ type SnapshotRow = { user_id: string; email: null; game_name: null; qr: number |
 type HpCandidate = { label: string; statTail: boolean; kind: "none" | "sv" | "all"; k: number };
 const HP_CANDIDATES: HpCandidate[] = [
   { label: "패치 전(스탯 보강 없음)", statTail: false, kind: "none", k: 0 },
-  // --stages=1,2,3,4,5: HP 성장 단계 수. 단계 하나가 "전체 ×1"(여섯 스탯 숙련도 평균 ÷ 20만)과 같다.
+  // --stages=1,2,3,4,5: HP 성장 단계 수. 단계 하나가 여섯 스탯 숙련도 평균 ÷ HP_GROWTH_STAGE_MASTERY_SCALE이다.
   ...(arg("stages") ? ["none", ...arg("stages")!.split(",").map((stage) => `all:${stage}:stage`)] : (arg("hp") ?? "none").split(",")).map((spec): HpCandidate => {
     if (spec === "none") return { label: "현행(HP 그대로)", statTail: true, kind: "none", k: 0 };
     const [kind, k, stage] = spec.split(":");
     if (kind !== "sv" && kind !== "all") throw new Error(`--hp 형식 오류: ${spec}`);
-    return { label: stage ? `HP 성장 단계 ${k}` : `HP ${kind === "sv" ? "힘·체력" : "전체"} ×${k}`, statTail: true, kind, k: Number(k) };
+    // 단계 하나의 양은 hpGrowthStages.ts의 HP_GROWTH_STAGE_MASTERY_SCALE을 따른다(5만이면 "전체 ×4").
+    const perStage = STAT_TAIL_SCALE / HP_GROWTH_STAGE_MASTERY_SCALE;
+    return stage
+      ? { label: `HP 성장 단계 ${k}`, statTail: true, kind, k: Number(k) * perStage }
+      : { label: `HP ${kind === "sv" ? "힘·체력" : "전체"} ×${k}`, statTail: true, kind, k: Number(k) };
   }),
 ];
 /** 아레나 전용 후보: 피해 배율 x HP 배율. */

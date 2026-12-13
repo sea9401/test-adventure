@@ -26,7 +26,7 @@
 지금 레벨업 HP 범위는 기본 범위에 힘·체력 숙련도의 로그 항을 더한 것이다(`statGrowth.ts`의 `lifeResourceRangesForProficiency`). 여기에 선형 항을 더한다.
 
 ```
-레벨업 HP 범위 이동량(shift) += 열린 단계 수 × (여섯 스탯 숙련도 평균 ÷ 200,000)
+레벨업 HP 범위 이동량(shift) += 열린 단계 수 × (여섯 스탯 숙련도 평균 ÷ 200,000)   ← 2026-12-13에 ÷ 50,000으로 바꿨다(내용 수정 기록 참고)
 ```
 
 - 범위의 아래 끝과 위 끝이 같은 만큼 올라간다(`masteryResourceRange`의 `shift`). 눈금 200,000은 여섯 스탯 성장에 이미 쓰는 `V2_MASTERY_GROWTH_TAIL_SCALE`이다.

@@ -7,6 +7,12 @@ export type HpGrowthStageId = (typeof HP_GROWTH_STAGE_IDS)[number];
 
 export const HP_GROWTH_SAVE_KEY = "hp-growth-stages.v1";
 
+/**
+ * 단계 하나가 레벨업 HP 범위를 올리는 양 = 여섯 스탯 숙련도 평균 ÷ 이 값.
+ * 처음에는 스탯 성장 선형 항과 같은 20만이었고, 숙련도 차이가 HP에 드러나도록 2026-12-13에 4배(5만)로 키웠다.
+ */
+export const HP_GROWTH_STAGE_MASTERY_SCALE = 50_000;
+
 /** 숙련의 탑 최고 층, 태초의 성소·폭풍 원정 누적 완주. */
 export const HP_GROWTH_GOALS = { towerFloor: 70, sanctuaryClears: 80, stormClears: 100 } as const;
 

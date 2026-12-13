@@ -40,7 +40,7 @@ describe("문장 화면", () => {
 
     const summary = await screen.findByRole("region", { name: "레벨업 성장 요약" });
     expect(screen.getByRole("region", { name: "장착 칸" }).contains(summary)).toBe(true);
-    expect(summary.textContent).toContain("HP +0~15");
+    expect(summary.textContent).toContain("HP +0~20");
     expect(summary.textContent).toContain("힘 +0~2");
     const rules = summary.querySelector("details");
     expect(rules?.hasAttribute("open")).toBe(false);

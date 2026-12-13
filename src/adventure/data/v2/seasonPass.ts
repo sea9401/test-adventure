@@ -8,6 +8,7 @@ import {
   QUALITY_REROLL_TICKET_ITEM_ID,
 } from "./museunCashItems";
 import {
+  REPEAT_QUESTS,
   deriveRepeatViews,
   periodStartMs,
   type RepeatSave,
@@ -302,10 +303,11 @@ export function startSeasonPass(
 /**
  * 채워진 일일·주간 퀘스트의 경험치를 넣는다.
  *
- * repeat 는 주기를 넘기기 전의 퀘스트 저장이다. 주기가 그대로면 이번 주기에서 새로 채운 것이,
- * 주기가 바뀌었으면 지난 주기에서 아직 넣지 못한 것이 들어간다. 경험치는 그 주기가 시작한
- * 시각의 시즌에 넣는다(시즌 마지막 날의 퀘스트는 그 시즌 것). 시작하지 않은 시즌과 수령
- * 유예가 끝난 시즌에는 넣지 않는다.
+ * repeat 는 퀘스트 저장이다. 이번 주기에서 새로 채운 것과, 주기가 넘어가며 남긴 완료
+ * 목록(finished)에서 아직 넣지 못한 것이 들어간다. 주기는 오래된 것부터 보고, 이미 더
+ * 뒤의 주기를 넣었으면 앞의 주기는 건너뛴다(같은 목록을 다시 읽어도 두 번 넣지 않는다).
+ * 경험치는 그 주기가 시작한 시각의 시즌에 넣는다(시즌 마지막 날의 퀘스트는 그 시즌 것).
+ * 시작하지 않은 시즌과 수령 유예가 끝난 시즌에는 넣지 않는다.
  */
 export function creditSeasonPassXp(input: {
   save: SeasonPassSave;
@@ -318,38 +320,52 @@ export function creditSeasonPassXp(input: {
   let gained = 0;
   const views = deriveRepeatViews(input.repeat, input.signals);
   for (const scope of ["daily", "weekly"] as const) {
-    const period = input.repeat[scope];
-    if (!period) continue;
-    const season = seasonPassSeasonAt(periodStartMs(period.key));
-    if (!season) continue;
-    const index = seasons.findIndex((entry) => entry.seasonId === season.id);
-    if (index < 0) continue;
-    const progress = seasons[index];
-    const already =
-      progress.credited[scope]?.key === period.key
-        ? progress.credited[scope].ids
-        : [];
-    const fresh = views
-      .filter(
-        (view) =>
-          view.scope === scope && view.complete && !already.includes(view.id),
-      )
-      .map((view) => view.id);
-    if (fresh.length === 0) continue;
-    const xp = fresh.length * SEASON_PASS_QUEST_XP[scope];
-    gained += xp;
-    seasons = seasons.map((entry, i) =>
-      i === index
-        ? {
-            ...entry,
-            xp: entry.xp + xp,
-            credited: {
-              ...entry.credited,
-              [scope]: { key: period.key, ids: [...already, ...fresh] },
-            },
-          }
-        : entry,
+    const known = new Set(
+      REPEAT_QUESTS.filter((quest) => quest.scope === scope).map(
+        (quest) => quest.id,
+      ),
     );
+    const periods = (input.repeat.finished ?? [])
+      .filter((entry) => entry.scope === scope)
+      .map((entry) => ({ key: entry.key, ids: entry.ids }))
+      .sort((a, b) => a.key.localeCompare(b.key));
+    const current = input.repeat[scope];
+    if (current) {
+      periods.push({
+        key: current.key,
+        ids: views
+          .filter((view) => view.scope === scope && view.complete)
+          .map((view) => view.id),
+      });
+    }
+    for (const period of periods) {
+      const season = seasonPassSeasonAt(periodStartMs(period.key));
+      if (!season) continue;
+      const index = seasons.findIndex((entry) => entry.seasonId === season.id);
+      if (index < 0) continue;
+      const progress = seasons[index];
+      const credited = progress.credited[scope];
+      if (credited && credited.key > period.key) continue;
+      const already = credited?.key === period.key ? credited.ids : [];
+      const fresh = [...new Set(period.ids)].filter(
+        (id) => known.has(id) && !already.includes(id),
+      );
+      if (fresh.length === 0) continue;
+      const xp = fresh.length * SEASON_PASS_QUEST_XP[scope];
+      gained += xp;
+      seasons = seasons.map((entry, i) =>
+        i === index
+          ? {
+              ...entry,
+              xp: entry.xp + xp,
+              credited: {
+                ...entry.credited,
+                [scope]: { key: period.key, ids: [...already, ...fresh] },
+              },
+            }
+          : entry,
+      );
+    }
   }
   const changed = gained > 0 || pruned !== input.save;
   return { save: changed ? { seasons } : input.save, gained, changed };
@@ -514,3 +530,15 @@ export function seasonPassView(save: SeasonPassSave, now: number): SeasonPassVie
     }),
   };
 }
+
+/** GET /api/v2/season-pass 의 응답. */
+export type SeasonPassResponse = SeasonPassView & { ok: true; coins: number };
+
+/** POST /api/v2/season-pass/claim 의 응답. */
+export type SeasonPassClaimResponse =
+  | (SeasonPassView & {
+      ok: true;
+      coins: number;
+      granted: { coins: number; items: AdventureReward[] };
+    })
+  | (SeasonPassView & { ok: false; error: "nothing_to_claim" });

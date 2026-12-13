@@ -13,6 +13,7 @@ import {
   REPEAT_QUESTS,
   repeatSaveNeedsRollover,
   repeatQuestById,
+  REPEAT_FINISHED_MEMORY,
   rolloverRepeatSave,
   snapshotOf,
   type RepeatSave,
@@ -82,6 +83,76 @@ describe("롤오버", () => {
     const first = rolloverRepeatSave({}, now, SIG()).save;
     const { changed } = rolloverRepeatSave(first, now, SIG({ battleCount: 9999 }));
     expect(changed).toBe(false);
+  });
+  it("끝난 주기에서 완료한 퀘스트를 저장에 남긴다", () => {
+    const prev: RepeatSave = {
+      daily: { key: "2026-06-11", baseline: snapshotOf(SIG()), claimed: [] },
+      weekly: { key: "2026-06-08", baseline: snapshotOf(SIG()), claimed: [] },
+    };
+    // 어제 전투 30회와 낚시 3마리를 채웠고 강화는 하지 않았다.
+    const { save } = rolloverRepeatSave(
+      prev,
+      now,
+      SIG({ battleCount: 1030, fishCaught: 53 }),
+    );
+    expect(save.finished).toEqual([
+      { scope: "daily", key: "2026-06-11", ids: ["d_battles", "d_fish"] },
+    ]);
+    // 주간은 아직 같은 주라 남기지 않는다.
+    expect(save.weekly!.key).toBe("2026-06-08");
+  });
+  it("완료한 것이 없는 주기는 남기지 않고, 앞서 남긴 것은 보존한다", () => {
+    const kept = [{ scope: "daily" as const, key: "2026-06-10", ids: ["d_fish"] }];
+    const prev: RepeatSave = {
+      daily: { key: "2026-06-11", baseline: snapshotOf(SIG()), claimed: [] },
+      weekly: { key: "2026-06-08", baseline: snapshotOf(SIG()), claimed: [] },
+      finished: kept,
+    };
+    const { save } = rolloverRepeatSave(prev, now, SIG());
+    expect(save.finished).toEqual(kept);
+    // 주기가 그대로면 남긴 목록도 그대로다.
+    const again = rolloverRepeatSave(save, now, SIG({ battleCount: 5000 }));
+    expect(again.changed).toBe(false);
+    expect(again.save.finished).toEqual(kept);
+  });
+  it("주간이 넘어가면 주간 완료도 남기고, 오래된 것부터 버린다", () => {
+    const monday = new Date("2026-06-14T15:00:00Z"); // KST 06-15(월)
+    const old = Array.from({ length: REPEAT_FINISHED_MEMORY }, (_, i) => ({
+      scope: "daily" as const,
+      key: `2026-05-${String(i + 1).padStart(2, "0")}`,
+      ids: ["d_fish"],
+    }));
+    const prev: RepeatSave = {
+      daily: { key: "2026-06-14", baseline: snapshotOf(SIG()), claimed: [] },
+      weekly: { key: "2026-06-08", baseline: snapshotOf(SIG()), claimed: [] },
+      finished: old,
+    };
+    const { save } = rolloverRepeatSave(
+      prev,
+      monday,
+      SIG({ battleCount: 1300 }),
+    );
+    expect(save.finished).toHaveLength(REPEAT_FINISHED_MEMORY);
+    expect(save.finished!.slice(-2)).toEqual([
+      { scope: "daily", key: "2026-06-14", ids: ["d_battles"] },
+      { scope: "weekly", key: "2026-06-08", ids: ["w_battles"] },
+    ]);
+    expect(save.finished![0].key).toBe("2026-05-03");
+  });
+  it("남긴 목록은 저장을 다시 읽어도 유지되고 깨진 항목은 버린다", () => {
+    const parsed = parseRepeatSave({
+      daily: { key: "2026-06-12", baseline: {}, claimed: [] },
+      finished: [
+        { scope: "daily", key: "2026-06-11", ids: ["d_battles", 3] },
+        { scope: "monthly", key: "2026-06-01", ids: ["x"] },
+        { scope: "weekly", key: "", ids: ["w_fish"] },
+        "broken",
+      ],
+    });
+    expect(parsed.finished).toEqual([
+      { scope: "daily", key: "2026-06-11", ids: ["d_battles"] },
+    ]);
+    expect(parseRepeatSave({}).finished).toBeUndefined();
   });
   it("현재 주기와 다른 일일·주간 키를 사전 감지", () => {
     const current = rolloverRepeatSave({}, now, SIG()).save;

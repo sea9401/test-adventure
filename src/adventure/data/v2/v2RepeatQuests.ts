@@ -233,9 +233,18 @@ export type RepeatPeriodState = {
   /** 이번 주기 마일스톤 번들 보상을 수령했는지(주기 롤오버 시 false 리셋). */
   bundleClaimed?: boolean;
 };
+/** 끝난 주기에서 완료한 퀘스트. 주기가 넘어갈 때 남기고 시즌 패스가 경험치로 읽는다. */
+export type RepeatFinishedPeriod = {
+  scope: RepeatScope;
+  key: string;
+  ids: string[];
+};
+/** 남겨 두는 끝난 주기의 수(일일 두 주 치와 주간 둘을 담는다). */
+export const REPEAT_FINISHED_MEMORY = 16;
 export type RepeatSave = {
   daily?: RepeatPeriodState;
   weekly?: RepeatPeriodState;
+  finished?: RepeatFinishedPeriod[];
 };
 
 const num = (v: unknown): number => {
@@ -267,10 +276,30 @@ function parsePeriod(raw: unknown): RepeatPeriodState | undefined {
   };
 }
 
+function parseFinished(raw: unknown): RepeatFinishedPeriod[] {
+  if (!Array.isArray(raw)) return [];
+  const out: RepeatFinishedPeriod[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const e = entry as { scope?: unknown; key?: unknown; ids?: unknown };
+    if (e.scope !== "daily" && e.scope !== "weekly") continue;
+    if (typeof e.key !== "string" || !e.key || !Array.isArray(e.ids)) continue;
+    const ids = e.ids.filter((id): id is string => typeof id === "string");
+    if (ids.length === 0) continue;
+    out.push({ scope: e.scope, key: e.key, ids });
+  }
+  return out.slice(-REPEAT_FINISHED_MEMORY);
+}
+
 export function parseRepeatSave(raw: unknown): RepeatSave {
   if (!raw || typeof raw !== "object") return {};
-  const r = raw as { daily?: unknown; weekly?: unknown };
-  return { daily: parsePeriod(r.daily), weekly: parsePeriod(r.weekly) };
+  const r = raw as { daily?: unknown; weekly?: unknown; finished?: unknown };
+  const finished = parseFinished(r.finished);
+  return {
+    daily: parsePeriod(r.daily),
+    weekly: parsePeriod(r.weekly),
+    ...(finished.length > 0 ? { finished } : {}),
+  };
 }
 
 export function repeatSaveNeedsRollover(
@@ -295,6 +324,17 @@ export function rolloverRepeatSave(
   let changed = false;
   let daily = save.daily;
   let weekly = save.weekly;
+  // 끝나는 주기에서 완료한 퀘스트를 남긴다. 주기를 넘기는 모든 경로(퀘스트 화면, 낚시,
+  // 수확)가 이 함수를 거치므로 어디서 넘겨도 시즌 패스 경험치가 빠지지 않는다.
+  const finished = [...(save.finished ?? [])];
+  const keepFinished = (scope: RepeatScope, period: RepeatPeriodState) => {
+    const ids = deriveRepeatViews({ [scope]: period }, signals)
+      .filter((view) => view.scope === scope && view.complete)
+      .map((view) => view.id);
+    if (ids.length > 0) finished.push({ scope, key: period.key, ids });
+  };
+  if (daily && daily.key !== dKey) keepFinished("daily", daily);
+  if (weekly && weekly.key !== wKey) keepFinished("weekly", weekly);
   if (!daily || daily.key !== dKey) {
     daily = {
       key: dKey,
@@ -313,7 +353,11 @@ export function rolloverRepeatSave(
     };
     changed = true;
   }
-  return { save: { daily, weekly }, changed };
+  const kept = finished.slice(-REPEAT_FINISHED_MEMORY);
+  return {
+    save: { daily, weekly, ...(kept.length > 0 ? { finished: kept } : {}) },
+    changed,
+  };
 }
 
 // ── 뷰 파생 — 패널/배지용 ───────────────────────────────────────────────────

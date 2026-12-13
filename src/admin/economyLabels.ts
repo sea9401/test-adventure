@@ -52,6 +52,7 @@ export const ECONOMY_EVENT_LABELS: Record<string, string> = {
   "shop.equipment.sell": "장비 판매",
   "shop.equipment.sell_bulk": "장비 일괄 판매",
   "shop.material.sell": "재료 판매",
+  "reward.season_pass": "시즌 패스 단계 보상",
   "shop.adventure_coin.buy": "주화 상점 구매",
   "shop.adventure_coin.refresh": "주화 상점 새로고침",
   "shop.buy": "상점 구매",

@@ -289,6 +289,107 @@ describe("경험치 적립", () => {
     expect(fresh.save.seasons[0].xp).toBe(60);
   });
 
+  it("주기가 넘어가며 남긴 완료 목록에서 빠진 경험치를 넣는다", () => {
+    // 1월 5일에 전투와 낚시를 채웠지만 그날 퀘스트 화면을 열지 않았다. 6일 새벽 낚시가
+    // 주기를 넘기며 완료 목록을 남겼고, 그 뒤 처음으로 패스를 읽는다.
+    const nextDay = kst("2027-01-06T08:00:00");
+    const rolled: RepeatSave = {
+      ...repeatSave("2027-01-06", "2027-01-04"),
+      finished: [
+        { scope: "daily", key: "2027-01-05", ids: ["d_battles", "d_fish"] },
+      ],
+    };
+    const first = creditSeasonPassXp({
+      save: started(now),
+      repeat: rolled,
+      signals: { ...ZERO, battleCount: 30 },
+      now: nextDay,
+    });
+    // 지난 주기 둘(40) + 오늘 전투(20)
+    expect(first.gained).toBe(60);
+    expect(first.save.seasons[0].credited.daily).toEqual({
+      key: "2027-01-06",
+      ids: ["d_battles"],
+    });
+
+    // 같은 저장으로 다시 읽어도 지난 주기를 또 넣지 않는다.
+    const again = creditSeasonPassXp({
+      save: first.save,
+      repeat: rolled,
+      signals: { ...ZERO, battleCount: 30 },
+      now: nextDay,
+    });
+    expect(again.gained).toBe(0);
+    expect(again.changed).toBe(false);
+  });
+
+  it("넘어가기 전에 이미 넣은 퀘스트는 남긴 목록에서 빼고 넣는다", () => {
+    const seen = creditSeasonPassXp({
+      save: started(now),
+      repeat: repeatSave("2027-01-05", "2027-01-04"),
+      signals: { ...ZERO, battleCount: 30 },
+      now,
+    });
+    expect(seen.gained).toBe(20);
+
+    const result = creditSeasonPassXp({
+      save: seen.save,
+      repeat: {
+        ...repeatSave("2027-01-06", "2027-01-04"),
+        finished: [
+          { scope: "daily", key: "2027-01-05", ids: ["d_battles", "d_fish"] },
+        ],
+      },
+      signals: ZERO,
+      now: kst("2027-01-06T08:00:00"),
+    });
+    expect(result.gained).toBe(20);
+    expect(result.save.seasons[0].xp).toBe(40);
+  });
+
+  it("여러 날 읽지 않아 쌓인 목록을 오래된 것부터 한 번씩 넣는다", () => {
+    const later = kst("2027-01-12T08:00:00");
+    const piled: RepeatSave = {
+      ...repeatSave("2027-01-12", "2027-01-11"),
+      finished: [
+        { scope: "daily", key: "2027-01-09", ids: ["d_fish"] },
+        { scope: "daily", key: "2027-01-10", ids: ["d_fish", "d_farm"] },
+        { scope: "weekly", key: "2027-01-04", ids: ["w_fish"] },
+        { scope: "daily", key: "2027-01-11", ids: ["d_fish"] },
+      ],
+    };
+    const first = creditSeasonPassXp({
+      save: started(now),
+      repeat: piled,
+      signals: ZERO,
+      now: later,
+    });
+    expect(first.gained).toBe(4 * 20 + 100);
+    expect(
+      creditSeasonPassXp({ save: first.save, repeat: piled, signals: ZERO, now: later }).gained,
+    ).toBe(0);
+  });
+
+  it("시즌을 시작하기 전에 끝난 주기도 그 시즌 안이면 넣는다", () => {
+    // 시즌 둘째 날에 처음 패스를 읽는다. 첫날 채운 퀘스트가 남긴 목록에 있다.
+    const second = kst("2027-01-05T09:00:00");
+    const result = creditSeasonPassXp({
+      save: started(second),
+      repeat: {
+        ...repeatSave("2027-01-05", "2027-01-04"),
+        finished: [
+          { scope: "daily", key: "2027-01-03", ids: ["d_battles"] },
+          { scope: "weekly", key: "2026-12-28", ids: ["w_battles"] },
+          { scope: "daily", key: "2027-01-04", ids: ["d_battles", "d_arena"] },
+        ],
+      },
+      signals: ZERO,
+      now: second,
+    });
+    // 시즌 전(1월 3일, 12월 28일 주)은 빼고 1월 4일 것만.
+    expect(result.gained).toBe(40);
+  });
+
   it("시즌 전의 주기는 넣지 않는다", () => {
     const before = kst("2027-01-03T23:00:00");
     const result = creditSeasonPassXp({

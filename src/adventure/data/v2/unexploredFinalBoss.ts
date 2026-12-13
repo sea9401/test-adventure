@@ -21,6 +21,8 @@ export const UNEXPLORED_FINAL_BOSS_SUMMON_STONE =
 export const UNEXPLORED_FINAL_BOSS = {
   id: UNEXPLORED_FINAL_BOSS_ID,
   name: "미답의 왕",
+  /** 목록과 상세 화면의 초상. 전투에서는 구간마다 빌린 보스의 그림이 나온다. */
+  image: "/images/monster/v2/unexplored-boss-unreached-king.webp",
   summonMaterialId: UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id,
   titleId: "v2_unexplored_unreached_king",
   // 후반 보스 세션 체력의 1.5배(시작값, 측정으로 맞춘다).

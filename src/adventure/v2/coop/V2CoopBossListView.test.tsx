@@ -110,7 +110,7 @@ describe("협동 보스 소환 난이도 선택", () => {
     expect(html).toContain("추적 섬멸 임박");
   });
 
-  it("미답의 왕 카드에 나만 전투, 지금 구간, 그 구간 보스의 그림을 표시한다", () => {
+  it("미답의 왕 카드에 나만 전투, 지금 구간, 미답의 왕 그림을 표시한다", () => {
     const maxHp = COOP_BOSSES.unreached_king.sharedMaxHp;
     state.sessions = [{
       id: "king-1",
@@ -137,7 +137,8 @@ describe("협동 보스 소환 난이도 선택", () => {
     expect(html).toContain("미답의 왕");
     expect(html).toContain("나만 전투");
     expect(html).toContain("구간 4/6 · 불괴의 성채의 모습");
-    expect(html).toContain(`src="${UNEXPLORED_BOSSES.invincible_fortress.monster.image}"`);
+    expect(html).toContain(`src="${COOP_BOSSES.unreached_king.base.image}"`);
+    expect(html).not.toContain(`src="${UNEXPLORED_BOSSES.invincible_fortress.monster.image}"`);
     expect(html).not.toContain("각각 독립적으로 등장");
   });
 

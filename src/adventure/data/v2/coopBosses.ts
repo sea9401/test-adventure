@@ -1215,7 +1215,7 @@ const UNEXPLORED_FINAL_COOP_BOSS: CoopBossKind & {
   anchorDepth: UNEXPLORED_FINAL_BOSS.anchorDepth,
   base: {
     ...finalBossSegmentMonster(0),
-    image: undefined,
+    image: UNEXPLORED_FINAL_BOSS.image,
     // MP 풀은 세션에 이어지므로 구간 가운데 가장 큰 값을 기준으로 잡는다.
     v2MaxMp: Math.max(
       ...UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER.map((_, index) => finalBossSegmentMonster(index).v2MaxMp ?? 0),
@@ -1587,13 +1587,16 @@ export function parseCoopBossKindId(v: unknown): CoopBossKindId | null {
     : null;
 }
 
-/** 목록과 상세 화면의 보스 그림. 구간 보스(미답의 왕)는 지금 구간이 빌린 보스의 그림을 쓴다. */
+/**
+ * 목록과 상세 화면의 보스 그림. 구간 보스(미답의 왕)도 자기 그림을 쓰고, 자기 그림이 없을 때만 지금 구간이
+ * 빌린 보스의 그림으로 대신한다. 전투 화면의 그림은 구간마다 빌린 보스의 것이다(coopBossForBattle).
+ */
 export function coopBossPortrait(
   kind: CoopBossKind,
   currentHp: number = kind.sharedMaxHp,
   maxHp: number = kind.sharedMaxHp,
 ): string | undefined {
-  if (!kind.segments) return kind.base.image;
+  if (!kind.segments || kind.base.image) return kind.base.image;
   return finalBossSegmentMonster(finalBossSegmentIndex(currentHp, maxHp)).image;
 }
 

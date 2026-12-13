@@ -79,7 +79,7 @@ describe("V2CoopBossDetailView 추적 병기", () => {
     expect(html).toContain("추적 섬멸 준비");
   });
 
-  it("미답의 왕 상세에 지금 구간과 그 구간 보스의 그림을 표시한다", () => {
+  it("미답의 왕 상세에 지금 구간과 미답의 왕 그림을 표시한다", () => {
     const maxHp = COOP_BOSSES.unreached_king.sharedMaxHp;
     state.session = {
       ...state.session,
@@ -104,7 +104,8 @@ describe("V2CoopBossDetailView 추적 병기", () => {
     );
 
     expect(html).toContain("구간 2/6 · 독혈 군주의 모습");
-    expect(html).toContain(`src="${UNEXPLORED_BOSSES.toxic_blood_lord.monster.image}"`);
+    expect(html).toContain(`src="${COOP_BOSSES.unreached_king.base.image}"`);
+    expect(html).not.toContain(`src="${UNEXPLORED_BOSSES.toxic_blood_lord.monster.image}"`);
     expect(html).toContain("SP 열매 VII 4%");
     expect(html).toContain("나만 전투");
     expect(html).not.toContain("추적 위협");

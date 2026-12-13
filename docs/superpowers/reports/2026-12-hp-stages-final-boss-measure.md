@@ -192,7 +192,7 @@
 | SP 열매 VII 사용 한도 | 3개 | 2개 |
 | 고유 기믹 | 넣지 않는다(여섯 보스의 능력치와 스킬만 빌린다) | 보스별 기믹 옮기기 |
 
-전용 그림은 오너가 챙긴다. 넣을 때까지는 구간 보스의 그림을 빌려 쓴다(`public/images/monster/v2/unexplored-boss-unreached-king.webp`).
+전용 그림은 2026-12-13에 오너 지시로 Codex로 만들어 넣었다(`public/images/monster/v2/unexplored-boss-unreached-king.webp`, 출처 `docs/asset-provenance-unreached-king-2026-12-13.md`). 목록과 상세의 초상은 이 그림이고, 전투 화면은 구간마다 빌린 보스의 그림 그대로다.
 
 보고한 내용은 아래와 같다.
 

@@ -226,8 +226,7 @@ describe("coopBosses 카탈로그", () => {
       segments: ["tracking_weapon", "toxic_blood_lord", "glacial_colossus", "invincible_fortress", "skyward_crystal_eye", "immortal_berserker"],
     });
     expect(COOP_BOSSES.unreached_king.base.name).toBe("미답의 왕");
-    // 그림이 오기 전에는 비워 둔다(참조하지만 없는 그림은 빌드 실패).
-    expect(COOP_BOSSES.unreached_king.base.image).toBeUndefined();
+    expect(COOP_BOSSES.unreached_king.base.image).toBe("/images/monster/v2/unexplored-boss-unreached-king.webp");
     expect(isStandardCoopBossKindId("unreached_king")).toBe(false);
     expect(parseCoopBossKindId("unreached_king")).toBe("unreached_king");
     expect(coopBossSessionMaxHp(COOP_BOSSES.unreached_king, 2)).toBe(Math.round(63_180_000 * 2));

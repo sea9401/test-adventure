@@ -4,7 +4,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { Card } from "@/components/ui/Card";
 import { COOP_BOSSES, coopBossPortrait } from "@/adventure/data/v2/coopBosses";
-import { finalBossSegmentLabel } from "@/adventure/data/v2/unexploredFinalBoss";
+import { finalBossSegmentIndex, finalBossSegmentLabel, finalBossSegmentMonster } from "@/adventure/data/v2/unexploredFinalBoss";
 import { CoopPersonalRewardLines } from "@/adventure/v2/coop/CoopPersonalRewardLines";
 import { CoopRewardTable } from "@/adventure/v2/coop/CoopRewardTable";
 import { UnexploredFinalBossCard, type UnexploredFinalBossCardProps } from "@/adventure/v2/unexplored/UnexploredFinalBossCard";
@@ -55,11 +55,17 @@ export default function UnexploredFinalBossPreview() {
         <CoopRewardTable kind={KING} hideCaptions />
       </Card>
       <Card padding="md" className="space-y-3">
-        <div className="text-sm font-semibold">구간 표시와 그림</div>
+        <div className="text-sm font-semibold">목록과 상세의 초상</div>
+        <img
+          src={coopBossPortrait(KING)}
+          alt={KING.name}
+          className="h-24 w-24 shrink-0 rounded-md border border-zinc-200 object-cover dark:border-zinc-700"
+        />
+        <div className="text-sm font-semibold">전투 중 구간 표시와 그림</div>
         {SEGMENT_HP.map((hp) => (
           <div key={hp} className="flex items-center gap-3">
             <img
-              src={coopBossPortrait(KING, hp, KING.sharedMaxHp)}
+              src={finalBossSegmentMonster(finalBossSegmentIndex(hp, KING.sharedMaxHp)).image}
               alt={KING.name}
               className="h-14 w-14 shrink-0 rounded-md border border-zinc-200 object-cover dark:border-zinc-700"
             />

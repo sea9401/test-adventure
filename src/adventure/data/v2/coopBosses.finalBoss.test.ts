@@ -66,14 +66,15 @@ describe("미답의 왕 구간 전투", () => {
 });
 
 describe("협동 보스 그림", () => {
-  it("구간 보스는 지금 구간의 보스 그림을, 나머지는 자기 그림을 쓴다", () => {
+  it("미답의 왕은 목록과 상세에서 구간과 상관없이 자기 그림을, 나머지는 자기 그림을 쓴다", () => {
     const king = COOP_BOSSES.unreached_king;
     const max = king.sharedMaxHp;
-    expect(coopBossPortrait(king, max, max)).toBe(UNEXPLORED_BOSSES.tracking_weapon.monster.image);
-    expect(coopBossPortrait(king, max * 0.75, max)).toBe(UNEXPLORED_BOSSES.toxic_blood_lord.monster.image);
-    expect(coopBossPortrait(king, 0, max)).toBe(UNEXPLORED_BOSSES.immortal_berserker.monster.image);
-    // 소환 전처럼 체력을 모르면 첫 구간.
-    expect(coopBossPortrait(king)).toBe(UNEXPLORED_BOSSES.tracking_weapon.monster.image);
+    const own = "/images/monster/v2/unexplored-boss-unreached-king.webp";
+    expect(king.base.image).toBe(own);
+    expect(coopBossPortrait(king, max, max)).toBe(own);
+    expect(coopBossPortrait(king, max * 0.75, max)).toBe(own);
+    expect(coopBossPortrait(king, 0, max)).toBe(own);
+    expect(coopBossPortrait(king)).toBe(own);
     const tracking = COOP_BOSSES.tracking_weapon;
     expect(coopBossPortrait(tracking, 1, 100)).toBe(tracking.base.image);
   });

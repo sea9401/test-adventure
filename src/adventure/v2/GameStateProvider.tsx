@@ -177,6 +177,7 @@ type GameStateSnapshot = {
   } | null;
   offlinePending?: number | null;
   combat?: PlayerCombatStats | null;
+  activePresetName?: string | null;
   offlineHunt?: {
     active: boolean;
     startedAt?: number;
@@ -302,6 +303,8 @@ export type GameStateValue = {
   setMp: React.Dispatch<React.SetStateAction<MpBarState | null>>;
   // 유효 전투 스탯(공/방/속+상세) — 사냥 카드 표기. me/state 권위.
   playerCombat: PlayerCombatStats | null;
+  // 지금 장착한 세팅과 같은 프리셋 이름(전투 화면 머리 줄). 맞는 프리셋이 없으면 null.
+  activePresetName: string | null;
   discoveredIds: Set<string>;
   setDiscoveredIds: React.Dispatch<React.SetStateAction<Set<string>>>;
   occupations: Occupation[];
@@ -447,6 +450,7 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
   const [playerCombat, setPlayerCombat] = useState<PlayerCombatStats | null>(
     null,
   );
+  const [activePresetName, setActivePresetName] = useState<string | null>(null);
   // 쿨다운 모드 전용(스태미나 모드/off=null). me/state 에서 초기화.
   const [combatCooldown, setCombatCooldown] = useState<{
     nextBattleAt: number;
@@ -709,6 +713,11 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
       });
 
       setPlayerCombat(j.combat ?? null);
+      setActivePresetName(
+        typeof j.activePresetName === "string" && j.activePresetName
+          ? j.activePresetName
+          : null,
+      );
       if (j.currentOutpost) setCurrentOutpost(j.currentOutpost);
       if (j.discoveredOutpostIds && j.discoveredOutpostIds.length > 0) {
         setDiscoveredIds(new Set(j.discoveredOutpostIds));
@@ -1124,6 +1133,7 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
       mp,
       setMp,
       playerCombat,
+      activePresetName,
       discoveredIds,
       setDiscoveredIds,
       occupations,
@@ -1199,6 +1209,7 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
     mp,
     setMp,
     playerCombat,
+    activePresetName,
     discoveredIds,
     setDiscoveredIds,
     occupations,

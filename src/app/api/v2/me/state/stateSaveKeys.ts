@@ -12,12 +12,15 @@ import { FARM_SAVE_KEY } from "@/adventure/v2/farm";
 import { MINING_LOG_KEY } from "@/adventure/v2/miningSession";
 import { STAMINA_POTIONS_KEY } from "@/adventure/v2/staminaPotions";
 import { WOODCUTTING_LOG_KEY } from "@/adventure/v2/woodcuttingSession";
+import { COMBAT_LOADOUT_PRESETS_KEY } from "@/lib/storage-keys";
 
 export const STATE_SAVE_KEYS = [
   "character.v2",
   "character-profile.v2",
   "equipment.v2",
   "skills.v2",
+  // 지금 쓰는 프리셋 이름(메인 화면·전투 화면)을 정하려고 읽는다.
+  COMBAT_LOADOUT_PRESETS_KEY,
   "proficiency.v2",
   "fishing-codex.v1",
   "adventure-log.v2",
@@ -43,6 +46,8 @@ export const CORE_STATE_SAVE_KEYS = [
   "character-profile.v2",
   "equipment.v2",
   "skills.v2",
+  // 지금 쓰는 프리셋 이름(메인 화면·전투 화면)을 정하려고 읽는다.
+  COMBAT_LOADOUT_PRESETS_KEY,
   "proficiency.v2",
   "fishing-codex.v1",
   "adventure-log.v2",

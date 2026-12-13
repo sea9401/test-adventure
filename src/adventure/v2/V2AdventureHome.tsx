@@ -88,6 +88,7 @@ type StateResponse = {
     equipped?: string[];
     loadoutPresets?: { name: string; skills: string[] }[];
   };
+  activePresetName?: string | null;
 };
 
 type EquipmentResponse = {
@@ -150,10 +151,10 @@ export function V2AdventureHome() {
       ? null
       : (state?.proficiency?.groups?.[currentGroup]?.tier ?? 1);
   const levelCap = currentTier == null ? null : effectiveLevelCap(currentTier);
-  const activePresetName = activeLoadoutPresetName(
-    state?.skills?.loadoutPresets,
-    state?.skills?.equipped,
-  );
+  // 서버가 전투 프리셋(스킬·패턴·장비)부터 맞춰 본 이름. 전투 화면 머리 줄과 같은 값이다.
+  const activePresetName =
+    state?.activePresetName ??
+    activeLoadoutPresetName(state?.skills?.loadoutPresets, state?.skills?.equipped);
   const preferences =
     snapshot?.preferences ?? DEFAULT_ADVENTURE_HOME_PREFERENCES;
   const persistPreferences = (patch: Partial<AdventureHomePreferences>) => {

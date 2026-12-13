@@ -44,6 +44,7 @@ export default function DungeonFloorPage() {
     viewerExp,
     viewerExpToNext,
     playerSubtitle,
+    activePresetName,
     viewerProficiency,
     viewerJobId,
     stamina,
@@ -121,6 +122,7 @@ export default function DungeonFloorPage() {
       initialHpCharges={hpCharges}
       initialMpCharges={mpCharges}
       playerSubtitle={playerSubtitle}
+      activePresetName={activePresetName}
       firstBattleIntro={firstBattleIntro && !rareMapIid}
       playerProficiency={viewerProficiency}
       playerJobId={viewerJobId}

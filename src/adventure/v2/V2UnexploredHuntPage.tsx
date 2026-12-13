@@ -33,6 +33,7 @@ export function V2UnexploredHuntPage() {
     viewerExp,
     viewerExpToNext,
     playerSubtitle,
+    activePresetName,
     viewerProficiency,
     viewerJobId,
     stamina,
@@ -124,6 +125,7 @@ export function V2UnexploredHuntPage() {
       initialHpCharges={hpCharges}
       initialMpCharges={mpCharges}
       playerSubtitle={playerSubtitle}
+      activePresetName={activePresetName}
       playerProficiency={viewerProficiency}
       playerJobId={viewerJobId}
       stamina={stamina}

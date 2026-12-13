@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ChoiceButton } from "@/components/ui/ChoiceButton";
 import { PageShell } from "@/components/ui/PageShell";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
@@ -13,7 +14,9 @@ import {
   EMBLEM_LABELS,
   EMBLEM_GRADE_PCT,
   EMBLEM_SLOT_COUNT,
+  emblemChanceLabel,
   emblemGrowthMax,
+  emblemMixedFusionChance,
   parseEmblemState,
   type Emblem,
   type EmblemGrade,
@@ -31,8 +34,10 @@ import {
 import {
   emblemGrowthSummary,
   groupEmblems,
+  mixedFusionPartners,
   pickEquipInstance,
   pickFusionPair,
+  pickMixedFusionPair,
   type EmblemGroup,
 } from "./emblemInventory";
 
@@ -40,7 +45,7 @@ const ERRORS: Record<string, string> = {
   stale_state: "문장 상태가 변경되었습니다. 갱신된 목록에서 다시 선택해 주세요.",
   not_owned: "보유하지 않은 문장입니다.",
   material_equipped: "재료 문장은 장착 해제한 뒤 사용할 수 있습니다.",
-  invalid_material: "같은 종류와 등급의 다른 문장이 필요합니다.",
+  invalid_material: "합성 조건에 맞는 다른 문장이 필요합니다. 갱신된 목록에서 다시 선택해 주세요.",
   max_grade: "5등급은 더 이상 합성할 수 없습니다.",
   unauthorized: "로그인 상태를 확인해 주세요.",
   no_character: "먼저 캐릭터를 생성해 주세요.",
@@ -97,7 +102,12 @@ export function V2EmblemView() {
       if (data.emblems) setState(parseEmblemState(data.emblems));
       if (!response.ok || !data.ok) throw new Error(ERRORS[data.error] ?? "변경하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       if (area === "slots") setPickingSlot(null);
-      setNotice({ area, text: input.action === "fuse"
+      // 다른 종류와 합성하면 재료 둘이 사라지고 새 문장이 생기므로, 받은 문장을 열어 결과를 그 자리에서 보여 준다.
+      const gained = input.action === "fuse_mixed" ? parseEmblemState({ owned: [data.result] }).owned[0] : undefined;
+      if (gained) setOpenGroup(groupKey(gained.kind, gained.grade));
+      setNotice({ area: gained?.kind ?? area, text: gained
+        ? `${data.success ? "합성에 성공했습니다." : "등급은 오르지 않았습니다."} ${label(gained.kind, gained.grade)} 문장을 얻었습니다.`
+        : input.action === "fuse"
         ? data.success ? "합성에 성공했습니다. 문장 등급이 올랐습니다." : "합성에 실패했습니다. 재료만 소모되고 대상 문장은 유지됩니다."
         : input.action === "equip" ? "문장을 장착했습니다. 다음 레벨업부터 성장 효과가 적용됩니다." : "문장을 해제했습니다. 이미 얻은 능력치는 유지됩니다." });
     } catch (err) {
@@ -209,6 +219,7 @@ export function V2EmblemView() {
               <p>이미 얻은 능력치는 해제해도 유지되며, 이전 레벨에는 소급하지 않습니다.</p>
               <p>스탯 성장에는 수행 한계치가 적용됩니다. 재전직 시 이번 생애의 추가 성장은 초기화되며, 문장과 등급은 유지됩니다.</p>
               <p>장착 칸 {EMBLEM_SLOT_COUNT}개 · 같은 종류 여러 개 장착 가능 · 모든 문장 거래 불가</p>
+              <p>같은 등급이면 종류가 달라도 합성할 수 있습니다. 두 문장을 모두 소모하고 무작위 종류의 문장 1개를 받습니다.</p>
               <p>태초의 성소에서 획득합니다. 드롭 등급: 노말 1등급 {EMBLEM_GRADE_PCT.normal[1]}% · 2등급 {EMBLEM_GRADE_PCT.normal[2]}% · 3등급 {EMBLEM_GRADE_PCT.normal[3]}%, 하드 1등급 {EMBLEM_GRADE_PCT.hard[1]}% · 2등급 {EMBLEM_GRADE_PCT.hard[2]}% · 3등급 {EMBLEM_GRADE_PCT.hard[3]}%. 4·5등급은 합성으로만 얻습니다.</p>
             </div>
           </details>
@@ -255,6 +266,7 @@ export function V2EmblemView() {
               return [cell, (
                 <div key="expanded" className="col-span-full space-y-2">
                   {open && <GroupDetail
+                    key={groupKey(open.kind, open.grade)}
                     group={open}
                     state={state}
                     busy={busy}
@@ -266,6 +278,10 @@ export function V2EmblemView() {
                     onFuse={() => {
                       const pair = pickFusionPair(state, open.kind, open.grade);
                       if (pair) void mutate({ action: "fuse", iid: pair.targetIid, materialIid: pair.materialIid }, open.kind);
+                    }}
+                    onFuseMixed={(partnerKind) => {
+                      const pair = pickMixedFusionPair(state, open.kind, partnerKind, open.grade);
+                      if (pair) void mutate({ action: "fuse_mixed", ...pair }, open.kind);
                     }}
                   />}
                   {ownedNotice}
@@ -280,15 +296,19 @@ export function V2EmblemView() {
   </PageShell>;
 }
 
-function GroupDetail({ group, state, busy, slotItem, onEquip, onFuse }: {
+function GroupDetail({ group, state, busy, slotItem, onEquip, onFuse, onFuseMixed }: {
   group: EmblemGroup;
   state: EmblemState;
   busy: boolean;
   slotItem: (index: number) => Emblem | undefined;
   onEquip: (slot: number) => void;
   onFuse: () => void;
+  onFuseMixed: (partnerKind: EmblemKind) => void;
 }) {
+  const [partnerKind, setPartnerKind] = useState<EmblemKind | null>(null);
   const canEquip = pickEquipInstance(state, group.kind, group.grade) != null;
+  const partners = mixedFusionPartners(state, group.kind, group.grade);
+  const partner = partners.find((entry) => entry.kind === partnerKind);
   const chance = Math.round(EMBLEM_FUSION_CHANCE[group.grade] * 100);
   return (
     <div role="group" aria-label={`${EMBLEM_LABELS[group.kind]} 문장 ${group.grade}등급`} className={`${SURFACE_INSET} space-y-3 p-3 text-sm`}>
@@ -322,6 +342,44 @@ function GroupDetail({ group, state, busy, slotItem, onEquip, onFuse }: {
             : <p className="text-zinc-600 dark:text-zinc-300">장착하지 않은 같은 문장이 1개 더 필요합니다.</p>}
         </>}
       </div>
+      {group.grade < 5 && (
+        <div role="group" aria-label="다른 종류와 합성" className="space-y-1.5 border-t border-zinc-200 pt-3 dark:border-zinc-700">
+          <p className="font-semibold">다른 종류와 합성</p>
+          <p className="text-zinc-600 dark:text-zinc-300">
+            같은 등급의 다른 문장과 합성합니다. 두 문장을 모두 소모하고 무작위 종류의 문장 1개를 받습니다. 성공률 {emblemChanceLabel(emblemMixedFusionChance(group.grade))}로 {group.grade + 1}등급, 실패하면 {group.grade}등급입니다.
+          </p>
+          {!canEquip
+            ? <p className="text-zinc-600 dark:text-zinc-300">장착 중인 문장은 재료로 쓸 수 없습니다.</p>
+            : partners.length === 0
+              ? <p className="text-zinc-600 dark:text-zinc-300">장착하지 않은 {group.grade}등급 문장이 다른 종류로 1개 더 필요합니다.</p>
+              : <>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {partners.map((entry) => (
+                    <ChoiceButton
+                      key={entry.kind}
+                      tone="primary"
+                      selected={entry.kind === partnerKind}
+                      disabled={busy}
+                      aria-label={`${label(entry.kind, entry.grade)} 고르기`}
+                      onClick={() => setPartnerKind(entry.kind === partnerKind ? null : entry.kind)}
+                      className="flex min-h-11 items-center gap-2"
+                    >
+                      <EmblemBadge kind={entry.kind} grade={entry.grade} size={32} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">{EMBLEM_LABELS[entry.kind]}</span>
+                        <span className="block text-xs tabular-nums text-zinc-500 dark:text-zinc-400">재료 가능 {entry.count - entry.equipped}개</span>
+                      </span>
+                    </ChoiceButton>
+                  ))}
+                </div>
+                {partner
+                  ? <Button size="sm" disabled={busy} aria-label={`${label(partner.kind, partner.grade)}과 합성하기`} onClick={() => onFuseMixed(partner.kind)}>
+                      {EMBLEM_LABELS[group.kind]} + {EMBLEM_LABELS[partner.kind]} 합성하기
+                    </Button>
+                  : <p className="text-zinc-600 dark:text-zinc-300">함께 소모할 문장을 고르세요.</p>}
+              </>}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { applyPainCastPvp, settlePainPvp, painDeferLog } from "./darkPriestAdapters";
-import { carryBossUniqueStacks } from "./unexploredBossUniquePvpSurvival";
+import { carryBossUniqueStacks, flushBossUniqueLogsPvp } from "./unexploredBossUniquePvpSurvival";
 import { deferPain } from "./darkPriest";
 import { canMartialCounterHit } from "./martialCounter";
 import { directMagicSkillDamageBonus } from "./shieldedMagicDamage";
@@ -2017,6 +2017,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
   let next: PvPBattleState = { ...st, log: nextLog };
   next = setSide(next, who, nextSide);
   next = setSide(next, otherKey, nextOpp);
+  // 본체 피해에서 발동한 영겁은 뒤따르는 추가 피해보다 먼저 기록한다(건의 #944).
+  next = flushBossUniqueLogsPvp(next, otherKey);
   let remainingDirectHp = Math.max(0, opp.hp - nextOppHp);
   let actualDirectHp = 0;
   const ironBefore = next[otherKey];
@@ -2029,6 +2031,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   next = { ...next, log: appendIronWallGainLogPvP(next.log, ironBefore, next[otherKey], otherKey) };
   next = finishUnexploredAttackPvP(next, who, otherKey, {
     ...unexploredAttack.context, hit: landedSkillHits > 0, anyCrit: skillCritFired,
+    statusBlocked: blockHostileStatus,
   }, actualDirectHp);
   let tier6ExtraActions = 0;
   if (result.castSkillId && next[who].stacks.tier6Uniques) {
@@ -2066,7 +2069,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         magicAtk: tier6UnityMagicAtk,
         maxHp: side.maxHp,
         origin: { actionId, eventId: next.log.length + index + 1 },
-      });
+      }, opp);
       tier6ExtraActions += Math.max(
         0,
         next[who].attacksLeft - attacksBefore,
@@ -2203,7 +2206,9 @@ export function castV2SkillOnAttackerTurnPvPBody(
   //   한 번 더 때려(cosmetic) 결국 종료되지만, 포션 등 비공격 액션이면 죽은 쪽으로 페이즈가 넘어가는
   //   잠재 버그. 다단히트로 치명 시전이 흔해져 가드 필수. main loop 가 phase==="ended" 를 받아 처리.
   next = applyPainCastPvp(next, who, result.painCast);
-  if (nextOppHp <= 0 && next.phase !== "ended") {
+  // 본체 피해 뒤의 추가 피해(중력 반발·과부하 낙뢰 등)로 쓰러진 경우도 여기서 끝낸다. 본체 피해 직후의 HP만
+  // 보면 HP 0인 채 상대의 다음 행동 시작까지 전투가 이어진다(건의 #944).
+  if ((nextOppHp <= 0 || next[otherKey].hp <= 0) && next.phase !== "ended") {
     const endedState: PvPBattleState = {
       ...next,
       log: appendLog(next.log, {

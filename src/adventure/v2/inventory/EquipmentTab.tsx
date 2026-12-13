@@ -5,7 +5,6 @@ import {
   useMemo,
   useState,
   type Dispatch,
-  type ReactNode,
   type SetStateAction,
 } from "react";
 import { createPortal } from "react-dom";
@@ -15,8 +14,6 @@ import { Button } from "@/components/ui/Button";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { usePagination } from "@/lib/usePagination";
 import {
-  V2_EQUIPMENT,
-  isUnique,
   type V2EquipInstance,
   type V2EquipSlot,
 } from "@/adventure/data/v2/v2Equipment";
@@ -31,6 +28,11 @@ import {
   type SortMode,
 } from "../v2ItemListShared";
 import { EquipmentCardGrid } from "./EquipmentCardGrid";
+import {
+  EquipmentSortSelect,
+  FilterChip,
+  isUniqueInstance,
+} from "./equipmentFilterControls";
 import { matchesEquipmentSearch } from "../itemSearch";
 
 export type EquipmentLockFilter = "all" | "locked" | "unlocked";
@@ -70,44 +72,6 @@ export function EquipmentLockFilterButton({
   );
 }
 
-// 걸러 보기 칩 — 누르면 목록이 바뀌는 상태 표시라, 일을 시키는 버튼(네모)과 모양을 달리해 둥글게 둔다.
-function FilterChip({
-  pressed,
-  onClick,
-  tone = "default",
-  children,
-}: {
-  pressed: boolean;
-  onClick: () => void;
-  /** new = 새 장비 칩. 눈에 띄도록 붉은 계열을 쓴다. */
-  tone?: "default" | "new";
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-[0.8125rem] font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-        tone === "new"
-          ? pressed
-            ? "border-rose-600 bg-rose-600 font-bold text-white"
-            : "border-rose-300 bg-rose-50 font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-200 dark:hover:bg-rose-900"
-          : pressed
-          ? "border-primary-border bg-primary text-on-primary"
-          : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function isUniqueInstance(instance: V2EquipInstance): boolean {
-  const item = V2_EQUIPMENT[instance.id];
-  return item !== undefined && isUnique(item);
-}
-
 export type EquipmentSaleSelection = {
   active: boolean;
   selectedIids: ReadonlySet<string>;
@@ -140,18 +104,6 @@ export type EquipmentLockSelection = {
   onToggle: (inst: V2EquipInstance) => void;
   onApply: (locked: boolean) => void;
 };
-
-const INVENTORY_SORT_OPTIONS: ReadonlyArray<{
-  key: SortMode;
-  label: string;
-}> = [
-  { key: "default", label: "기본 · 종류별" },
-  { key: "acquired", label: "최근 획득 · 최신부터" },
-  { key: "tier", label: "티어 · 높은순" },
-  { key: "roll", label: "품질 · 높은순" },
-  { key: "power", label: "위력 · 높은순" },
-  { key: "locked", label: "잠금 우선 · 잠금부터" },
-];
 
 // 장비 슬롯 탭(무기/갑옷/장갑/신발/반지/목걸이) — 일괄 판매 컨트롤 + 정렬 버튼 +
 // 보유 장비 카드 그리드 + 페이지네이션. 정렬·일괄판매 임계값 상태는 코디네이터(부모)가
@@ -318,24 +270,7 @@ export function EquipmentTab({
       {instances.length > 0 && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <select
-              aria-label="장비 정렬 기준"
-              value={sortMode}
-              onChange={(event) =>
-                setSortMode(event.currentTarget.value as SortMode)
-              }
-              className="min-h-9 w-[8.75rem] shrink-0 rounded-full border border-zinc-300 bg-white py-1 pl-3 pr-7 text-[0.8125rem] font-medium text-zinc-700 [color-scheme:light] outline-none focus:ring-2 focus:ring-focus sm:w-auto dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:[color-scheme:dark]"
-            >
-              {INVENTORY_SORT_OPTIONS.map((option) => (
-                <option
-                  key={option.key}
-                  value={option.key}
-                  className="bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
-                >
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <EquipmentSortSelect value={sortMode} onChange={setSortMode} />
             <FilterChip
               pressed={lockFilter !== "all"}
               onClick={() => setLockFilter(NEXT_LOCK_FILTER[lockFilter])}

@@ -2,10 +2,13 @@ import { finishBerserkerCurrentActionGuard } from "./berserkerCombat";
 import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { applyBleedChangeToDots, applyV2DotsToTarget, makeBleedDot, v2DotPerStackDamage } from "./combatShared";
 import { type PvPBattleState, type PvPSide } from "./engine.pvpState";
+import { appendLog } from "./engineSupport";
 import { magicBarrierCombatLogEntries, resolveMagicBarrierDamage } from "./magicBarrier";
 import { applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
 import { pvpSideDamageTakenReductionPct } from "./pvpDamageReduction";
+import { consumeStatusBlockSidePvp, statusBlockedSincePvp } from "./pvpStatusBlock";
 import { appendPvPSurvivalLogs, resolvePvPHostileDamageSurvival, type PvPHostileDamageSurvival } from "./pvpHostileDamage";
+import { takeBossUniqueLogs } from "./unexploredBossUniquePvpSurvival";
 import { resolveTier6UniqueEvent, type Tier6UniqueCommand, type Tier6UniqueEvent } from "./tier6UniqueEffects";
 import { effectiveTier6MagicDefense, tier6DamageAfterMultiplier, tier6MagicDamageAfterMitigation } from "./tier6UniqueMagicDamage";
 import { resolveTripleWardDamage, TRIPLE_WARD_LABELS, tripleWardStabilityReductionPct } from "./tripleWard";
@@ -47,11 +50,22 @@ export function tier6PvpStatusKindCount(
   return count;
 }
 
+/** 대상에게 새로 걸리는 적대 상태(중독·방어 감소·출혈 지속 갱신). 피해·중독 소비는 해당하지 않는다. */
+function isHostileStatusCommand(command: Tier6UniqueCommand): boolean {
+  return command.kind === "apply_dot" || command.kind === "def_debuff" ||
+    command.kind === "mdef_debuff" || command.kind === "refresh_bleed";
+}
+
+/**
+ * targetAtActionStart는 이 행동이 시작될 때의 대상이다. 같은 행동에서 이미 상태이상을 막았으면
+ * 장비 1회 방어·정화결계를 다시 소비하지 않고 막는다.
+ */
 export function applyTier6UniquePvpEvent(
   state: PvPBattleState,
   actorKey: PvPSideKey,
   targetKey: PvPSideKey,
   event: Tier6UniqueEvent,
+  targetAtActionStart?: PvPSide,
 ): PvPBattleState {
   let actor = state[actorKey];
   let target = state[targetKey];
@@ -67,7 +81,22 @@ export function applyTier6UniquePvpEvent(
   };
   let log = state.log;
   let finishTargetCurrentActionGuard = false;
+  let statusBlocked: boolean | undefined;
   for (const command of resolved.commands) {
+    if (isHostileStatusCommand(command)) {
+      if (statusBlocked === undefined) {
+        statusBlocked = !!targetAtActionStart && statusBlockedSincePvp(targetAtActionStart, target);
+        if (!statusBlocked) {
+          const consumed = consumeStatusBlockSidePvp(target, targetKey);
+          if (consumed) {
+            target = consumed.side;
+            log = appendLog(log, consumed.log);
+            statusBlocked = true;
+          }
+        }
+      }
+      if (statusBlocked) continue;
+    }
     const applied = applyCommand(state, actor, target, command, actorKey, targetKey);
     actor = applied.actor;
     target = applied.target;
@@ -111,6 +140,11 @@ export function applyTier6UniquePvpEvent(
         applied.survival,
       ).log;
       finishTargetCurrentActionGuard ||= applied.survival.berserkerTriggered;
+    }
+    const eternal = takeBossUniqueLogs(target);
+    if (eternal.texts.length) {
+      target = eternal.side;
+      log = [...log, ...eternal.texts.map((text) => ({ kind: "info" as const, text, side: targetKey }))];
     }
   }
   if (finishTargetCurrentActionGuard && target.berserker) {

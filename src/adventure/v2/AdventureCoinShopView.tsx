@@ -30,6 +30,7 @@ import {
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { TabBar } from "@/components/ui/TabBar";
 import { confirmGameAction } from "@/components/ui/gameDialog";
+import { useOptionalRefreshGameState } from "./GameStateRefreshContext";
 import { useSystemToast } from "./RewardToastProvider";
 
 // 주화 상점 — 모험 주화로 사는 상점. 상품 탭(고정 상품, 오늘의 상품)과 주화 얻는 곳 탭.
@@ -124,6 +125,7 @@ export function AdventureCoinShopView({
 } = {}) {
   const router = useRouter();
   const { notifySystem } = useSystemToast();
+  const refreshGameState = useOptionalRefreshGameState();
   const [data, setData] = useState<AdventureCoinShopResponse | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [tab, setTab] = useState<ShopTab>(initialTab);
@@ -188,13 +190,15 @@ export function AdventureCoinShopView({
           return;
         }
         notifySystem(`✓ ${done}`);
+        // 산 물건(회복약, 재료 등)이 다른 화면의 보유량에 바로 보이게 한다.
+        if (result.granted) void refreshGameState?.();
       } catch {
         notifySystem("✗ 처리하지 못했습니다. 잠시 뒤에 다시 시도해 주세요");
       } finally {
         setBusy(false);
       }
     },
-    [busy, data, notifySystem],
+    [busy, data, notifySystem, refreshGameState],
   );
 
   const buy = async (good: AdventureCoinGoodView) => {

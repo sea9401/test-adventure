@@ -104,6 +104,7 @@ const SELF_RESOURCE_LABEL = {
   purificationWard: "정화결계",
   bloodlineBurstReady: "혈맥 폭발 상태",
   crystalFocus: "수정 집속",
+  eternal: "영겁",
 } as const;
 
 const ENEMY_DEBUFF_LABEL: Record<V2PatternEnemyDebuff, string> = {
@@ -149,6 +150,9 @@ export function arenaPatternConditionSummary(
     case "self_buff_pct":
       return `내 ${DERIVED_BUFF_LABEL[condition.target]} 상태 효과 ${condition.active ? "있음" : "없음"}`;
     case "self_resource":
+      if (condition.resource === "eternal") {
+        return condition.op === "atLeast" && condition.value >= 1 ? "내 영겁 발동 뒤" : "내 영겁 발동 전";
+      }
       if (condition.resource === "bloodlineBurstReady") {
         if (
           condition.op === "none" ||

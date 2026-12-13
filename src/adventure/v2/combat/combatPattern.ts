@@ -50,7 +50,9 @@ export type V2PatternSelfResource =
   | "magicWard"
   | "purificationWard"
   | "bloodlineBurstReady"
-  | "crystalFocus";
+  | "crystalFocus"
+  // 영겁의 생명핵: 영겁이 발동해 전투 끝까지 강화된 동안 1.
+  | "eternal";
 
 // 조건 — "언제 이 블록을 발동하나". 아군/위치는 1:1 자동전투엔 없어 미포함(파티 도입 시 확장).
 export type V2CombatCondition =
@@ -632,7 +634,8 @@ function parseCondition(raw: unknown, depth = 0): V2CombatCondition | null {
         c.resource === "magicWard" ||
         c.resource === "purificationWard" ||
         c.resource === "bloodlineBurstReady" ||
-        c.resource === "crystalFocus"
+        c.resource === "crystalFocus" ||
+        c.resource === "eternal"
           ? c.resource
           : null;
       const op =

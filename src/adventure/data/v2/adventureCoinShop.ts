@@ -1,3 +1,4 @@
+import type { WeeklyCoinEarnView } from "./adventureCoinWeekly";
 import type { AdventureReward } from "./adventureRewards";
 import { SUMMON_SCROLL_MATERIAL_ID } from "./coopBosses";
 import { COOP_COIN_MATERIAL_ID } from "./coopRewards";
@@ -348,3 +349,24 @@ export function adventureCoinShopView(
       .map((good) => goodView(state, good)),
   };
 }
+
+/** GET /api/v2/adventure-coin-shop 의 응답. 구매·새로고침 응답도 같은 진열을 싣는다. */
+export type AdventureCoinShopResponse = AdventureCoinShopView & {
+  ok: true;
+  coins: number;
+  /** 이번 주 수입. 읽지 못했으면 null(조회에서만 싣는다). */
+  earn?: WeeklyCoinEarnView | null;
+  /** 방금 산 상품의 보상(구매 응답). */
+  granted?: AdventureReward;
+  /** 이미 처리한 요청이 다시 왔다. */
+  duplicate?: true;
+};
+
+export type AdventureCoinShopErrorCode =
+  | "unauthorized"
+  | "invalid_json"
+  | "invalid_request"
+  | "unknown_good"
+  | "display_changed"
+  | "insufficient_coins"
+  | AdventureCoinBuyError;

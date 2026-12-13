@@ -6,6 +6,7 @@ import {
   FINAL_BOSS_FRUIT_PITY,
   FINAL_BOSS_FRUIT_RISK_CAP,
   UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_RISK_MAX,
   UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
   UNEXPLORED_FINAL_BOSS_STONE_COST,
   finalBossFruitChancePct,
@@ -38,6 +39,7 @@ import {
   UNEXPLORED_BOSS_JACKPOT_BASE_PCT,
   UNEXPLORED_BOSS_RISK_HP_STEP,
   UNEXPLORED_BOSS_RISK_JACKPOT_STEP_PCT,
+  UNEXPLORED_BOSS_RISK_MAX,
   UNEXPLORED_BOSS_RISK_QUALITY_STEP_PCT,
   UNEXPLORED_BOSS_RISK_REWARD_CAP,
   UNEXPLORED_BOSS_RISK_STAT_STEP,
@@ -515,7 +517,11 @@ export function HuntingContent() {
           능력치와 스킬로 싸웁니다. 여섯 보스의 고유 기믹(추적, 독혈 폭발, 빙결, 방벽, 조준 붕괴, 부활)은
           쓰지 않습니다.
         </li>
-        <li>혼자 싸우는 개인 보스이며 위험도 규칙과 세션 시간(24시간)은 다른 개인 보스와 같습니다.</li>
+        <li>
+          혼자 싸우는 개인 보스이며 위험도 규칙과 세션 시간(24시간)은 다른 개인 보스와 같습니다. 다만{" "}
+          {UNEXPLORED_FINAL_BOSS.name}은 위험도 {UNEXPLORED_FINAL_BOSS_RISK_MAX}까지 고를 수 있습니다(다른 개인 보스는{" "}
+          {UNEXPLORED_BOSS_RISK_MAX}까지).
+        </li>
         <li>
           처치하면 <Em>SP 열매 VII</Em>를 {FINAL_BOSS_FRUIT_BASE_PCT}% 확률로 얻습니다. 위험도 1마다{" "}
           {FINAL_BOSS_FRUIT_PER_RISK_PCT}%p씩 올라 위험도 {FINAL_BOSS_FRUIT_RISK_CAP}에서{" "}

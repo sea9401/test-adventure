@@ -11,6 +11,7 @@
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts combo <snapshot.json> <out.json> [우선 종류,...]
 //     (SECRETS_COMBO_PLAYERS=24 SECRETS_COMBO_MAP=<캐릭터별 순서.json> SECRETS_COMBO_RANGE=0-3 처럼 나눠 돌릴 수 있다)
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts sp <snapshot.json> <out.json>   (SP +3, SP 열매 VII)
+//     (SECRETS_SP_BONUS=5: 열매 5개. SECRETS_SP_DISCOUNT=스킬id:n,…: SP 비용을 내린 스킬을 낀 캐릭터의 변화)
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts hp <snapshot.json> <out.json>   (HP 성장 단계의 사냥·탑 영향)
 //
 // power: 종류마다 상위 빌드 몇 명 × (룬 없음 / 하급 최솟값 / 등급별 최댓값)으로
@@ -527,11 +528,25 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
 /**
  * sp: 상위 빌드에 SP 한도 +3을 주고, 그 SP로 새로 낄 수 있는 스킬(배웠지만 안 낀 것) 하나를 더했을 때의 변화를 잰다.
  * 패시브는 그대로 더하고, 액티브는 패턴 맨 앞과 맨 뒤(항상) 두 자리에 넣어 본다. 후보마다 같은 씨앗을 쓴다.
- * SECRETS_SP_TOP: 잴 캐릭터 수(기본 10). SECRETS_SP_DRY=1: 후보 수만 본다.
+ * SECRETS_SP_TOP: 잴 캐릭터 수(기본 10). SECRETS_SP_DRY=1: 후보 수만 본다. SECRETS_SP_BONUS: 더할 SP(기본 3, 열매 한도 5개면 5).
  */
+const SP_BONUS = Number(process.env.SECRETS_SP_BONUS ?? 3);
+/**
+ * SECRETS_SP_DISCOUNT=스킬id:n,스킬id:n — SP 비용을 n만큼 내린 스킬의 효과를 잰다. 그 스킬을 낀 캐릭터만 골라,
+ * 내린 만큼 남는 SP로 새로 낄 수 있게 된 스킬(인하 전 한도로는 못 끼던 것) 하나를 더한다. 한도는 그대로 둔다.
+ */
+const SP_DISCOUNT = new Map(
+  (process.env.SECRETS_SP_DISCOUNT ?? "").split(",").filter(Boolean).map((entry) => {
+    const [skillId, amount] = entry.split(":");
+    return [skillId, Number(amount)] as const;
+  }),
+);
 function runSp(rows: readonly SnapshotRow[], outPath: string): void {
   const players = preparePlayers(rows);
-  const picked = players.filter((player) => farmDifficulty(player) !== null).slice(0, Number(process.env.SECRETS_SP_TOP ?? 10));
+  const picked = players
+    .filter((player) => farmDifficulty(player) !== null)
+    .filter((player) => SP_DISCOUNT.size === 0 || player.skills.equipped.some((skillId) => SP_DISCOUNT.has(skillId)))
+    .slice(0, Number(process.env.SECRETS_SP_TOP ?? 10));
   const report: unknown[] = [];
   picked.forEach((player, index) => {
     const codexBonus = codexSpBonusFromRaw(player.saves["fishing-codex.v1"], player.saves["equipment-codex.v1"]);
@@ -545,15 +560,19 @@ function runSp(rows: readonly SnapshotRow[], outPath: string): void {
     const budget = currentJobSpBudget(player.character, player.saves["proficiency.v2"], codexBonus.total, unlockContext);
     const equipped = player.skills.equipped;
     const used = resolveElementalResonanceLoadout({ learned: player.skills.learned, equipped }).spUsed;
+    const freed = equipped.reduce((sum, skillId) => sum + (SP_DISCOUNT.get(skillId) ?? 0), 0);
+    // 열매: 한도 +SP_BONUS에서만 낄 수 있는 것. 인하: 지금 한도로는 끼지만 인하 전(한도 - 남는 SP)에는 못 끼던 것.
+    const ceiling = SP_DISCOUNT.size > 0 ? budget : budget + SP_BONUS;
+    const floor = SP_DISCOUNT.size > 0 ? budget - freed : budget;
     const candidates = player.skills.learned.filter((skillId) => {
       const def = V2_SKILLS[skillId];
       if (!def || equipped.includes(skillId) || spCostOf(def) <= 0) return false;
-      const next = sanitizeLoadout([...equipped, skillId], player.skills.learned, budget + 3);
+      const next = sanitizeLoadout([...equipped, skillId], player.skills.learned, ceiling);
       // 기존 장착이 하나도 빠지지 않고 후보가 들어가야 한다. 지금 한도로도 낄 수 있는 스킬(안 끼기로 한 것)은 뺀다.
       if (!next.includes(skillId) || equipped.some((id) => !next.includes(id))) return false;
-      return !sanitizeLoadout([...equipped, skillId], player.skills.learned, budget).includes(skillId);
+      return !sanitizeLoadout([...equipped, skillId], player.skills.learned, floor).includes(skillId);
     });
-    const label = `전투력 ${players.indexOf(player) + 1}위 · ${player.job} · SP ${used}/${budget} · 후보 ${candidates.length}종`;
+    const label = `전투력 ${players.indexOf(player) + 1}위 · ${player.job} · SP ${used}/${budget}${SP_DISCOUNT.size > 0 ? ` · 인하로 남는 SP ${freed}` : ""} · 후보 ${candidates.length}종`;
     if (process.env.SECRETS_SP_DRY) {
       console.log(`${label}: ${candidates.map((id) => `${V2_SKILLS[id].name}(${spCostOf(V2_SKILLS[id])})`).join(", ")}`);
       return;

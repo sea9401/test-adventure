@@ -523,6 +523,12 @@ describe("최신 게임 안내서 내용", () => {
     expect(hunting).toContain("위험을 좇는 자");
   });
 
+  it("사냥 항목이 미답의 왕의 위험도 한도를 적는다", () => {
+    const hunting = renderToStaticMarkup(<HuntingContent />);
+
+    expect(hunting).toContain("미답의 왕은 위험도 30까지 고를 수 있습니다");
+  });
+
   it("사냥 항목이 던전 심층 단계와 심층 교환소를 적는다", () => {
     const hunting = renderToStaticMarkup(<HuntingContent />);
 

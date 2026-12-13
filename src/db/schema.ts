@@ -3210,3 +3210,78 @@ export const equipmentLiberationRequests = pgTable(
     ),
   ],
 );
+
+// 모험 주화 — 게임 안에서 벌고 무슨 코인으로도 보탤 수 있는 계정 귀속 재화.
+// 잔액은 계정 행 하나, 모든 증감은 장부에 남긴다. 장부의 event_key 가 같은 지급·사용을
+// 두 번 처리하지 못하게 막는다.
+export const adventureCoinAccounts = pgTable(
+  "adventure_coin_accounts",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    balance: integer("balance").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    check("adventure_coin_accounts_balance_nonnegative", sql`${t.balance} >= 0`),
+  ],
+);
+
+// 주화 상품 구매는 무슨 코인 사용 기록과 짝을 이루므로 탈퇴 뒤에도 남긴다(user FK SET NULL).
+export const adventureCoinLedger = pgTable(
+  "adventure_coin_ledger",
+  {
+    id: serial("id").primaryKey(),
+    eventKey: text("event_key").notNull(),
+    userId: text("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    kind: text("kind").notNull(),
+    sourceId: text("source_id"),
+    delta: integer("delta").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    detail: jsonb("detail"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("adventure_coin_ledger_event_key_unique").on(t.eventKey),
+    index("adventure_coin_ledger_user_id_idx").on(t.userId, sql`${t.id} DESC`),
+    check(
+      "adventure_coin_ledger_balance_nonnegative",
+      sql`${t.balanceAfter} >= 0`,
+    ),
+  ],
+);
+
+// 주간 주화 정산 표식. id 는 그 주 월요일의 한국 날짜(YYYY-MM-DD).
+export const adventureCoinWeeks = pgTable("adventure_coin_weeks", {
+  id: text("id").primaryKey(),
+  settledAt: timestamp("settled_at").defaultNow().notNull(),
+  participants: integer("participants").notNull().default(0),
+  totalCoins: integer("total_coins").notNull().default(0),
+});
+
+// 숙련의 탑 주간 최고층. 탑 저장은 주가 바뀌면 최고층을 지우므로 주간 순위는 여기서 읽는다.
+// 같은 층이면 먼저 오른 쪽이 앞선다.
+export const masteryTowerWeeklyBests = pgTable(
+  "mastery_tower_weekly_bests",
+  {
+    weekId: text("week_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    bestFloor: integer("best_floor").notNull(),
+    reachedAt: timestamp("reached_at").defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.weekId, t.userId] }),
+    index("mastery_tower_weekly_bests_week_rank_idx").on(
+      t.weekId,
+      sql`${t.bestFloor} DESC`,
+      t.reachedAt,
+    ),
+    check("mastery_tower_weekly_bests_floor_positive", sql`${t.bestFloor} > 0`),
+  ],
+);

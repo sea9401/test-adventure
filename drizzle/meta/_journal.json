@@ -1394,6 +1394,13 @@
       "when": 1796850023746,
       "tag": "0198_character_milestones",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1797169530125,
+      "tag": "0199_adventure_coin",
+      "breakpoints": true
     }
   ]
 }

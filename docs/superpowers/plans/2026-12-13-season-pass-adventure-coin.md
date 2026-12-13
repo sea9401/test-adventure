@@ -28,8 +28,8 @@
 ### 설계 문서가 구현 계획에 맡긴 것(내 결정, 보고 때 알린다)
 
 - 첫 시즌 시작: 2027-01-04(월) 0시(한국 시간). 상수 하나(`SEASON_PASS_FIRST_START_KST`)로 둔다. 시즌은 8주씩 이어서 자동으로 돈다.
-- 신규 줄 고비 보상(5단계마다, 열 번): 숙련 증서 500개. 25단계에 닉네임 꾸미기 상자, 50단계에 프로필 테두리 상자를 더 준다. 성장 도약 패키지의 의뢰 보상(증서 5,000, 꾸미기 상자 둘)을 옮긴 것이다. 성장 도약 패키지는 첫 시즌이 시작하면 새로 살 수 없다.
-- 시즌 한정 칭호: 시즌 1은 "첫 시즌의 개척자". 칭호가 정의되지 않은 시즌에는 상점에 칭호 칸이 없다.
+- 신규 줄: 단계마다 귀속 스태미나 회복약 2개, 고비(5단계마다, 열 번)마다 숙련 증서 500개. 성장 도약 패키지의 의뢰 보상(증서 5,000)을 옮긴 것이다. 꾸미기 상자는 거래할 수 있는 아이템이라 귀속 보상인 패스에 넣지 않았다(구현하면서 바꿈). 성장 도약 패키지는 첫 시즌이 시작하면 새로 살 수 없다.
+- 시즌 한정 칭호: 시즌 1은 "첫 시즌의 모험가"(`season_pass_1`). 칭호가 정의되지 않은 시즌에는 상점에 칭호 칸이 없다.
 - 프리미엄 패스는 선물할 수 없다.
 - 순위 보너스는 우편이 아니라 주화로 바로 넣고, 주화 얻는 곳 탭에 지난주에 받은 순위 보너스를 한 줄로 알린다.
 - 패스 화면은 시안이 없다. 미리보기 페이지의 구조와 주화 상점 시안의 양식으로 만들고 캡처를 보여 확인받는다.
@@ -61,7 +61,7 @@
 | `src/adventure/data/v2/adventureCoinShop.ts` | 상품표, 진열 상태, 새로고침·구매 규칙(순수) |
 | `src/app/api/v2/adventure-coin-shop/route.ts` | 상점 조회·구매·새로고침 |
 | `src/adventure/data/v2/adventureCoinWeekly.ts` | 참여 기준과 순위 보너스 표(순수) |
-| `src/lib/server/adventureCoinWeekly.ts`, `src/lib/server/masteryTowerWeekly.ts` | 이번 주 진행 읽기, 게으른 정산, 주간 정산, 탑 주간 최고층 기록 |
+| `src/lib/server/adventureCoinWeekly.ts`(탑 주간 최고층 기록 `recordMasteryTowerWeeklyBest`도 여기) | 이번 주 진행 읽기, 게으른 정산, 주간 정산, 탑 주간 최고층 기록 |
 | `src/adventure/data/v2/seasonPass.ts` | 시즌 일정, 단계표, 보상표, 경험치 적립·수령 규칙(순수) |
 | `src/lib/server/seasonPass.ts`, `src/app/api/v2/season-pass/route.ts`, `.../claim/route.ts` | 경험치 적립 연결, 조회, 수령 |
 | `src/adventure/data/v2/museunCashItems.ts`, `src/app/api/v2/museun-coin-shop/route.ts` | 주화 상품 넷, 프리미엄 패스, 품질 재굴림권 아이템 |
@@ -347,3 +347,19 @@
 - [ ] **Step 2**: `npx vitest run`, `NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit`, `npx eslint src`, `npm run check-images`, `npm run check-asset-rights -- --strict`, `bash .claude/skills/anti-slop-ui/scan.sh origin/main`(후보 확인).
 - [ ] **Step 3**: 로컬 DB에 마이그레이션을 올려 주화 상점 구매, 새로고침, 퀘스트 적립, 패스 수령을 한 번씩 눌러 본다(로컬 DB를 못 쓰면 그 사실을 보고한다).
 - [ ] **Step 4: 커밋** `test: 시즌 패스·주화 격차 계산 시험`
+
+---
+
+## 구현하면서 바뀐 것(2026-12-14)
+
+계획과 다르게 구현한 곳이다. 위 작업 설명과 어긋나면 이 절이 맞다.
+
+- **패스 경험치 적립(Task 6·7)**: 주기를 넘기는 경로마다 적립을 끼워 넣지 않았다. `rolloverRepeatSave`가 넘어가는 주기의 완료 퀘스트를 퀘스트 저장의 `finished`(최대 16건)에 남기고, `creditSeasonPassXp`가 지난 주기 것과 지금 주기 것을 함께 읽어 넣는다. 낚시, 농장 수확, 겨울 말판처럼 퀘스트 화면 밖에서 주기가 넘어가는 경로를 계획이 놓쳤기 때문이다. 서버 함수는 `syncSeasonPass(userId, now, quests?)` 하나이고 `claim-bundle`과 `adventureDashboard`는 건드리지 않았다. 수령할 것이 없을 때의 응답은 400 `nothing_to_claim`이다.
+- **장부 사건 키**: 패스 주화는 단계마다가 아니라 줄과 단계 범위마다 한 건(`pass:<시즌>:<줄>:<처음>-<끝>`)이다.
+- **탑 주간 최고층 기록(Task 5)**: `masteryTowerWeekly.ts`를 따로 만들지 않고 `adventureCoinWeekly.ts`에 두었다.
+- **신규 줄 보상과 칭호 이름**: 위 "설계 문서가 구현 계획에 맡긴 것"에 고쳐 적었다.
+- **협동 주화(Task 3)**: 거래소에서 거래되는 재료라 귀속으로 줄 수 없다. 일반 재료로 준다(설계 문서 3절과 다름, 오너 확인 필요).
+- **프리미엄 패스 값 상수(Task 8)**: 순환 참조를 피하려고 `museunCashItems.ts`에 두었다. 주화 상품과 프리미엄 패스는 선물할 수 없다.
+- **주화 상점 화면(Task 10)**: 조회 응답에 시즌 패스 요약(`pass`)을 실었다. 주화를 쓰는 새로고침은 먼저 묻는다(시안에는 없던 확인). 들어가는 길은 마을 메뉴와 하단 메뉴, 무슨 코인 상점의 모험 주화 탭이다. 통합 교환소에는 넣지 않았다.
+- **시즌 패스 화면(Task 11)**: 단계 목록은 25단계씩 세 구간으로 나눠 표로 그린다. 신규 줄은 표의 세 번째 열이 아니라 요약 칸 하나다. 수령은 모두 받기 하나뿐이다. 승인된 시안이 없으므로 오너 확인이 필요하다.
+- **품질 재굴림권(Task 9)**: 가방의 장비 상세 창에서 쓴다. 소모품 탭의 사용 단추는 장비 탭으로 옮겨 준다.

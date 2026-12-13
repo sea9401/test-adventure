@@ -1103,13 +1103,3 @@ describe("수정 집속 패턴", () => {
     expect(conditionPasses(parsed!.blocks[0].condition, ctx({selfResources:{crystalFocus:2}}))).toBe(true);
   });
 });
-
-describe("영겁 전투 자원(건의 #953)", () => {
-  it("저장된 패턴의 영겁 조건을 읽고 자원 값으로 판정한다", () => {
-    const pattern = { blocks: [{ condition: { kind: "self_resource", resource: "eternal", op: "atLeast", value: 1 }, action: { kind: "skill", skillId: "v2c_mage_boltcast" } }] };
-    const parsed = parseCombatPattern(JSON.parse(JSON.stringify(pattern)));
-    expect(parsed?.blocks[0].condition).toEqual({ kind: "self_resource", resource: "eternal", op: "atLeast", value: 1 });
-    expect(conditionPasses(parsed!.blocks[0].condition, ctx({ selfResources: { eternal: 0 } }))).toBe(false);
-    expect(conditionPasses(parsed!.blocks[0].condition, ctx({ selfResources: { eternal: 1 } }))).toBe(true);
-  });
-});

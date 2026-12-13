@@ -112,8 +112,9 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
       // 활성 파생버프 — 조건식이 만료된 버프만 다시 시전하도록 실제 PvP 스택을 전달한다.
       selfShield: side.stacks.playerShield,
       selfShieldActive: side.stacks.playerShield > 0,
-      // 영겁의 생명핵의 영겁(전투 끝까지 속도 +15%)도 속도 버프로 본다(건의 #953).
-      selfStatBuffActive: { spd: side.buffs.playerSpdTurnsLeft > 0 || (side.stacks.unexploredBoss?.eternalFrenzy ?? false) },
+      selfStatBuffActive: {
+        spd: side.buffs.playerSpdTurnsLeft > 0,
+      },
       selfBuffPctActive: {
         evasion: side.stacks.skillEvasionTurns > 0,
         crit: side.stacks.skillCritTurns > 0,
@@ -145,7 +146,6 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
         side.turn.completedPlayerTurns + 1,
       ),
       crystalFocus: side.stacks.unexplored?.paidDirectSkillCount ?? 0,
-      eternalActive: side.stacks.unexploredBoss?.eternalFrenzy ?? false,
       bleedPhysicalSkillDamagePctPerStack: side.player.bleedPhysicalSkillDamagePctPerStack,
       selfBuffs: tickedSelfBuffs,
       selfDebuffs: tickedSelfDebuffs,

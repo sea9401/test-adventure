@@ -131,44 +131,6 @@ describe.each(["p1", "p2"] as const)("%s boss unique PvP direct skill casts", si
   });
 });
 
-describe.each(["p1", "p2"] as const)("%s PvP 영겁 패턴 조건(건의 #953)", side => {
-  const skills: V2SkillId[] = ["v2c_martial_combo"];
-  const target = other(side);
-  const gated = (condition: unknown, frenzy: boolean) => {
-    const base = initialBattleStatePvP(
-      side === "p1" ? boss(["eternal_life"]) : fighter({ hp: 100000, maxHp: 100000 }),
-      side === "p2" ? boss(["eternal_life"]) : fighter({ hp: 100000, maxHp: 100000 }),
-      "P1", "P2",
-      side === "p1" ? { learned: skills, equipped: skills } : undefined,
-      side === "p2" ? { learned: skills, equipped: skills } : undefined,
-      undefined, undefined, side,
-    );
-    const withPattern: PvPBattleState = {
-      ...base,
-      [side]: { ...base[side], v2Skills: { ...base[side].v2Skills!, pattern: { blocks: [{ condition, action: { kind: "skill", skillId: "v2c_martial_combo" } }] } } },
-    };
-    return withBoss(withPattern, side, { eternalFrenzy: frenzy });
-  };
-  const fired = (state: PvPBattleState) => {
-    const next = castV2SkillOnAttackerTurnPvP(prepare(state, side), side).state;
-    return next[target].hp < state[target].hp;
-  };
-
-  it("전투 자원 영겁은 발동한 뒤에만 1이다", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    const condition = { kind: "self_resource", resource: "eternal", op: "atLeast", value: 1 };
-    expect(fired(gated(condition, false))).toBe(false);
-    expect(fired(gated(condition, true))).toBe(true);
-  });
-
-  it("영겁의 속도 증가는 내 속도 버프로 본다", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    const condition = { kind: "self_buff", stat: "spd", active: true };
-    expect(fired(gated(condition, false))).toBe(false);
-    expect(fired(gated(condition, true))).toBe(true);
-  });
-});
-
 describe("PvP without boss effects", () => {
   it("no boss effects leaves battle unchanged", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.3);

@@ -6,8 +6,7 @@ vi.mock("@/adventure/data/v2/coreLoopConfig", async importOriginal => ({
 import type { Monster } from "@/adventure/data/monsters";
 import type { UnexploredBossEffectKind } from "@/adventure/data/v2/unexploredBossUniqueEffects";
 import { groupBattleLogActions, groupBattleLogEntries } from "@/adventure/battle/BattleLogList";
-import { applyPlayerV2SkillCast, initialBattleState, resolveBattle, type BattleState, type PlayerCombat } from "./engine";
-import type { V2CombatCondition } from "./combatPattern";
+import { initialBattleState, resolveBattle, type BattleState, type PlayerCombat } from "./engine";
 import { resolvePlayerPhase } from "./engine.playerPhase";
 import { resolveEnemyPhase } from "./engine.enemyPhase";
 import { resolveBattleAtb } from "./engine.atb";
@@ -178,37 +177,5 @@ describe("PvE boss unique wiring", () => {
     expect(logsOf(hasted, "[잔상 가속]").length).toBeGreaterThan(0);
     const playerTicks = (state: BattleState) => state.log.filter(e => e.kind === "player_attack").map(e => e.t ?? 0);
     expect(playerTicks(hasted)[1]).toBeLessThan(playerTicks(plain)[1]!);
-  });
-});
-
-describe("PvE 영겁 패턴 조건(건의 #953)", () => {
-  const skillState = (condition: V2CombatCondition) => {
-    const player = withBoss("eternal_life");
-    const base = initialBattleState(player, ENEMY, "용사", { learned: ["v2c_martial_combo"], equipped: ["v2c_martial_combo"] });
-    return {
-      player,
-      state: {
-        ...base,
-        v2Skills: { ...base.v2Skills!, pattern: { blocks: [{ condition, action: { kind: "skill" as const, skillId: "v2c_martial_combo" } }] } },
-      } as BattleState,
-    };
-  };
-  const fires = (condition: V2CombatCondition, frenzy: boolean) => {
-    vi.spyOn(Math, "random").mockReturnValue(0);
-    const { player, state } = skillState(condition);
-    return applyPlayerV2SkillCast(runtime(state, { eternalFrenzy: frenzy }), player, { selfBuffs: {}, selfDebuffs: {}, enemyDebuffs: {} }).castFired;
-  };
-
-  it("전투 자원 영겁은 발동한 뒤에만 1이다", () => {
-    const condition: V2CombatCondition = { kind: "self_resource", resource: "eternal", op: "atLeast", value: 1 };
-    expect(fires(condition, false)).toBe(false);
-    expect(fires(condition, true)).toBe(true);
-    expect(fires({ kind: "self_resource", resource: "eternal", op: "none", value: 0 }, false)).toBe(true);
-  });
-
-  it("영겁의 속도 증가는 내 속도 버프로 본다", () => {
-    const condition: V2CombatCondition = { kind: "self_buff", stat: "spd", active: true };
-    expect(fires(condition, false)).toBe(false);
-    expect(fires(condition, true)).toBe(true);
   });
 });

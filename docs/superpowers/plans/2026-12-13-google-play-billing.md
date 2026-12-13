@@ -48,7 +48,7 @@
 
 ### Task 2: 스키마와 마이그레이션
 
-**Files:** Modify `src/db/schema.ts`, `src/db/museunCoinPaymentSchema.test.ts`. Create `drizzle/0199_google_play_billing.sql`(+ meta).
+**Files:** Modify `src/db/schema.ts`, `src/db/museunCoinPaymentSchema.test.ts`. Create `drizzle/0200_google_play_billing.sql`(+ meta).
 
 - [ ] 테스트: 새 컬럼 4개, `museun_coin_payment_orders_purchase_token_unique`, `museun_coin_payment_orders_provider_valid` 제약이 마이그레이션에 있음
 - [ ] `provider`(`MuseunCoinPaymentProvider = "toss" | "google_play"`, 기본 `toss`), `purchaseToken`, `providerOrderId`, `consumedAt` 추가 후 `npm run db:generate`

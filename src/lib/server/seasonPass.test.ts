@@ -191,20 +191,20 @@ describe("단계 보상 받기", () => {
 
   it("오른 단계의 주화와 아이템을 받는다", async () => {
     withXp(520);
-    mocks.balance.mockResolvedValue(350);
+    mocks.balance.mockResolvedValue(200);
 
     const result = await claimSeasonPassRewards("u1", NOW);
 
-    expect(result).toMatchObject({ ok: true, coins: 350 });
+    expect(result).toMatchObject({ ok: true, coins: 200 });
     if (!result.ok) throw new Error("unreachable");
-    // 1~5단계: 단계마다 50
-    expect(result.granted.coins).toBe(250);
+    // 1~5단계: 단계마다 20
+    expect(result.granted.coins).toBe(100);
     expect(mocks.credit).toHaveBeenCalledTimes(1);
     expect(mocks.credit).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         userId: "u1",
-        coins: 250,
+        coins: 100,
         eventKey: "pass:s1:basic:1-5",
         kind: "pass_level",
         sourceId: "s1",

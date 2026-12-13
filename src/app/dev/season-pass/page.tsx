@@ -13,6 +13,7 @@ import { SeasonPassView } from "@/adventure/v2/SeasonPassView";
 //   모두 받기는 실제 규칙 함수로 계산한다(서버 없이 이 탭 안에서만 바뀐다).
 //   ?state=premium  프리미엄 패스를 산 계정
 //   ?state=newbie   신규 모험가 줄이 있는 계정
+//   ?state=late     51단계를 넘긴 프리미엄 계정(주화만 주는 구간)
 //   ?state=before   첫 시즌 전
 
 const SEASON = seasonPassSeasonById("s1")!;
@@ -34,12 +35,12 @@ function sample(state: string | null) {
           seasons: [
             {
               seasonId: "s1",
-              xp: 1260,
-              premium: state === "premium",
+              xp: state === "late" ? 5360 : 1260,
+              premium: state === "premium" || state === "late",
               newbie: state === "newbie",
               claimed: {
-                basic: 10,
-                premium: state === "premium" ? 10 : 0,
+                basic: state === "late" ? 51 : 10,
+                premium: state === "late" ? 50 : state === "premium" ? 10 : 0,
                 newbie: state === "newbie" ? 10 : 0,
               },
               credited: { daily: null, weekly: null },

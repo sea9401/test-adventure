@@ -144,15 +144,16 @@ export function seasonPassRewards(
     return { coins: 0, items: [] };
   }
   const main = level <= SEASON_PASS_MAIN_LEVELS;
+  // 주화는 어느 단계에서나 프리미엄 줄이 기본 줄보다 많다(오너 결정 2026-12-14).
   if (track === "basic") {
     return {
-      coins: main ? 50 : 100,
+      coins: main ? 20 : 40,
       items: main ? [cycleItem(level, "basic")] : [],
     };
   }
   if (track === "premium") {
     return {
-      coins: main ? 20 : 40,
+      coins: main ? 50 : 100,
       items: main
         ? [
             cycleItem(level, "premium"),

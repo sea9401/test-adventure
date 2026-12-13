@@ -80,9 +80,9 @@ describe("시즌 패스 화면", () => {
     render(<SeasonPassView />);
 
     expect(await screen.findByText("12단계")).toBeTruthy();
-    expect(screen.getByText("시즌 1")).toBeTruthy();
-    expect(screen.getByText("종료까지 37일")).toBeTruthy();
-    expect(screen.getByText(/경험치 60 \/ 100/)).toBeTruthy();
+    expect(screen.getByText("시즌 1 · 종료까지 37일")).toBeTruthy();
+    // 경험치를 얻는 법은 도움말에만 둔다.
+    expect(screen.getByText("경험치 60 / 100")).toBeTruthy();
     expect(
       screen.getByRole("progressbar", { name: "다음 단계까지 경험치" }).getAttribute("aria-valuenow"),
     ).toBe("60");
@@ -125,24 +125,45 @@ describe("시즌 패스 화면", () => {
     expect(screen.getByRole("button", { name: "모두 받기 14" })).toBeTruthy();
   });
 
-  it("단계마다 기본 줄과 프리미엄 줄의 보상을 적고, 받은 것과 받을 것을 구분한다", async () => {
+  it("단계마다 기본 줄과 프리미엄 줄의 아이템을 한 줄씩 적고, 받은 것과 받을 것을 구분한다", async () => {
     reply(response());
     render(<SeasonPassView />);
     await screen.findByText("12단계");
 
     // 지금 단계가 있는 구간(1~25)을 먼저 연다.
     expect(screen.getAllByRole("rowheader")).toHaveLength(25);
+    // 주화는 단계마다 같으니 열 머리에 한 번만 적는다.
+    const heads = screen.getAllByRole("columnheader").map((head) => head.textContent);
+    expect(heads).toEqual(["단계", "기본단계마다 주화 20", "프리미엄단계마다 주화 50"]);
+
     const first = within(levelRow(1)).getAllByRole("cell");
-    expect(first[0].textContent).toContain("주화 50");
-    expect(first[0].textContent).toContain("마법부여서 1장");
+    expect(first[0].textContent).toBe("✓ 마법부여서 1장");
     expect(first[0].getAttribute("data-state")).toBe("claimed");
-    expect(first[1].textContent).toContain("주화 20");
-    expect(first[1].textContent).toContain("월간 모험 지원 7일");
+    expect(first[1].textContent).toBe("마법부여서 1장월간 모험 지원 7일");
     expect(first[1].getAttribute("data-state")).toBe("locked");
+    // 패스 보상은 모두 귀속이라 표에서는 이름만 적는다.
+    expect(within(levelRow(2)).getAllByRole("cell")[0].textContent).toBe("✓ 스태미나 회복약 3개");
 
     expect(within(levelRow(11)).getAllByRole("cell")[0].getAttribute("data-state")).toBe("claimable");
     expect(within(levelRow(13)).getAllByRole("cell")[0].getAttribute("data-state")).toBe("upcoming");
-    expect(within(levelRow(25)).getAllByRole("cell")[1].textContent).toContain("품질 재굴림권 1장");
+    expect(within(levelRow(25)).getAllByRole("cell")[1].textContent).toBe("품질 재굴림권 1장");
+  });
+
+  it("주화만 주는 구간은 단계를 늘어놓지 않고 줄마다 한 줄로 요약한다", async () => {
+    reply(response({ xp: 5360, premium: true, claimed: { basic: 51, premium: 50, newbie: 0 } }));
+    render(<SeasonPassView />);
+    await screen.findByText("53단계");
+
+    // 지금 단계가 있는 구간(51~75)이 먼저 열린다.
+    expect(screen.queryByRole("table")).toBeNull();
+    const basic = screen.getByText("기본").closest("li")!;
+    expect(basic.textContent).toContain("단계마다 주화 40");
+    expect(basic.textContent).toContain("1 / 25단계 받음");
+    expect(basic.textContent).toContain("2단계 받을 수 있음");
+    const premium = screen.getByText("프리미엄").closest("li")!;
+    expect(premium.textContent).toContain("단계마다 주화 100");
+    expect(premium.textContent).toContain("0 / 25단계 받음");
+    expect(premium.textContent).toContain("3단계 받을 수 있음");
   });
 
   it("구간을 바꾸면 그 구간의 단계를 보여 준다", async () => {
@@ -150,12 +171,17 @@ describe("시즌 패스 화면", () => {
     render(<SeasonPassView />);
     await screen.findByText("12단계");
 
-    fireEvent.click(screen.getByRole("button", { name: "51~75" }));
+    fireEvent.click(screen.getByRole("button", { name: "26~50" }));
 
     expect(screen.getAllByRole("rowheader")).toHaveLength(25);
-    const tail = within(levelRow(51)).getAllByRole("cell");
-    expect(tail[0].textContent).toBe("주화 100");
-    expect(tail[1].textContent).toBe("주화 40");
+    expect(within(levelRow(26)).getAllByRole("cell")[1].textContent).toBe(
+      "마법부여서 1장월간 모험 지원 7일",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "51~75" }));
+
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText("기본").closest("li")!.textContent).toContain("0 / 25단계 받음");
   });
 
   it("모두 받기를 누르면 받은 것을 알리고 화면을 바꾼다", async () => {
@@ -165,7 +191,7 @@ describe("시즌 패스 화면", () => {
     reply({
       ...response({ claimed: { basic: 12, premium: 0, newbie: 0 } }, 3550),
       granted: {
-        coins: 100,
+        coins: 40,
         items: [
           { kind: "cash_item", itemId: "enchant_scroll", count: 1 },
           { kind: "bound_stamina_potion", count: 3 },
@@ -180,7 +206,7 @@ describe("시즌 패스 화면", () => {
     ).toBe(true);
     expect(calls[1]).toEqual({ url: "/api/v2/season-pass/claim", method: "POST" });
     expect(mocks.notify).toHaveBeenCalledWith(
-      "✓ 주화 100, 마법부여서 1장, 귀속 스태미나 회복약 3개 받음",
+      "✓ 주화 40, 마법부여서 1장, 귀속 스태미나 회복약 3개 받음",
     );
     expect(within(levelRow(12)).getAllByRole("cell")[0].getAttribute("data-state")).toBe("claimed");
   });

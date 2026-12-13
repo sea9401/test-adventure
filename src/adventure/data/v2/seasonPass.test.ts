@@ -110,20 +110,20 @@ describe("단계와 보상표", () => {
     expect(SEASON_PASS_MAX_LEVEL).toBe(75);
   });
 
-  it("기본 줄은 5단계 주기로 돌고 단계마다 주화 50을 준다", () => {
+  it("기본 줄은 5단계 주기로 돌고 단계마다 주화 20을 준다", () => {
     expect([1, 2, 3, 4, 5, 6].map((level) => seasonPassRewards("basic", level))).toEqual([
-      { coins: 50, items: [{ kind: "cash_item", itemId: "enchant_scroll", count: 1 }] },
-      { coins: 50, items: [{ kind: "bound_stamina_potion", count: 3 }] },
-      { coins: 50, items: [{ kind: "mastery_certificate", count: 50 }] },
-      { coins: 50, items: [{ kind: "rune_fragment", count: 10 }] },
-      { coins: 50, items: [{ kind: "cash_item", itemId: "emblem_box", count: 1 }] },
-      { coins: 50, items: [{ kind: "cash_item", itemId: "enchant_scroll", count: 1 }] },
+      { coins: 20, items: [{ kind: "cash_item", itemId: "enchant_scroll", count: 1 }] },
+      { coins: 20, items: [{ kind: "bound_stamina_potion", count: 3 }] },
+      { coins: 20, items: [{ kind: "mastery_certificate", count: 50 }] },
+      { coins: 20, items: [{ kind: "rune_fragment", count: 10 }] },
+      { coins: 20, items: [{ kind: "cash_item", itemId: "emblem_box", count: 1 }] },
+      { coins: 20, items: [{ kind: "cash_item", itemId: "enchant_scroll", count: 1 }] },
     ]);
   });
 
   it("기본 줄 한 시즌 합계는 설계 문서의 값과 같다", () => {
     expect(sum("basic", 1, 50)).toEqual({
-      coins: 2500,
+      coins: 1000,
       items: [
         { kind: "cash_item", itemId: "enchant_scroll", count: 10 },
         { kind: "bound_stamina_potion", count: 30 },
@@ -132,12 +132,12 @@ describe("단계와 보상표", () => {
         { kind: "cash_item", itemId: "emblem_box", count: 10 },
       ],
     });
-    expect(sum("basic", 51, 75)).toEqual({ coins: 2500, items: [] });
+    expect(sum("basic", 51, 75)).toEqual({ coins: 1000, items: [] });
   });
 
-  it("프리미엄 줄은 아이템 한 벌에 재굴림권 둘과 지원 14일, 주화 2,000을 더한다", () => {
+  it("프리미엄 줄은 아이템 한 벌에 재굴림권 둘과 지원 14일, 주화 5,000을 더한다", () => {
     expect(seasonPassRewards("premium", 1)).toEqual({
-      coins: 20,
+      coins: 50,
       items: [
         { kind: "cash_item", itemId: "enchant_scroll", count: 1 },
         { kind: "adventure_support_days", days: 7 },
@@ -154,7 +154,7 @@ describe("단계와 보상표", () => {
       { kind: "cash_item", itemId: "quality_reroll_ticket", count: 1 },
     ]);
     expect(sum("premium", 1, 50)).toEqual({
-      coins: 1000,
+      coins: 2500,
       items: [
         { kind: "cash_item", itemId: "enchant_scroll", count: 10 },
         { kind: "adventure_support_days", days: 14 },
@@ -165,9 +165,20 @@ describe("단계와 보상표", () => {
         { kind: "cash_item", itemId: "quality_reroll_ticket", count: 2 },
       ],
     });
-    expect(sum("premium", 51, 75)).toEqual({ coins: 1000, items: [] });
+    expect(sum("premium", 51, 75)).toEqual({ coins: 2500, items: [] });
   });
 
+
+  it("모든 단계에서 프리미엄 줄이 기본 줄보다 주화를 더 주고 아이템 수는 적지 않다", () => {
+    for (let level = 1; level <= SEASON_PASS_MAX_LEVEL; level += 1) {
+      const basic = seasonPassRewards("basic", level);
+      const premium = seasonPassRewards("premium", level);
+      expect(premium.coins, `${level}단계 주화`).toBeGreaterThan(basic.coins);
+      expect(premium.items.length, `${level}단계 아이템`).toBeGreaterThanOrEqual(
+        basic.items.length,
+      );
+    }
+  });
   it("신규 줄은 본 구간 단계마다 회복약 2개, 고비마다 숙련 증서 500개를 준다", () => {
     expect(seasonPassRewards("newbie", 4)).toEqual({
       coins: 0,

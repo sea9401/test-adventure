@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ticket } from "@phosphor-icons/react";
-import { adventureRewardLabel } from "@/adventure/data/v2/adventureRewards";
+import {
+  adventureRewardLabel,
+  type AdventureReward,
+} from "@/adventure/data/v2/adventureRewards";
 import { SEASON_PASS_PREMIUM_PRICE } from "@/adventure/data/v2/museunCashItems";
 import {
   SEASON_PASS_CLAIM_GRACE_MS,
@@ -66,6 +69,13 @@ function rewardLines(track: SeasonPassTrack, level: number): string[] {
     ...(reward.coins > 0 ? [`주화 ${count(reward.coins)}`] : []),
     ...reward.items.map(adventureRewardLabel),
   ];
+}
+
+/** 표 칸에 적는 아이템 이름. 패스 보상은 모두 귀속이라 표에서는 "귀속"을 되풀이하지 않는다. */
+function itemLabel(reward: AdventureReward): string {
+  return reward.kind === "bound_stamina_potion"
+    ? `스태미나 회복약 ${count(reward.count)}개`
+    : adventureRewardLabel(reward);
 }
 
 /** 받음 / 지금 받을 수 있음 / 프리미엄이 없어 잠김 / 아직 오르지 않은 단계. */
@@ -154,8 +164,13 @@ export function SeasonPassView({
             {SEASON_PASS_MAIN_LEVELS + 1}~{SEASON_PASS_MAX_LEVEL}단계는 주화를 줍니다.
           </li>
           <li>
-            프리미엄 패스는 무슨 코인 상점에서 시즌마다 한 번 살 수 있습니다. 시즌 중간에
-            사도 지나온 단계의 프리미엄 보상을 모두 받습니다.
+            단계 보상 표에서 ✓ 표시는 받은 보상이고, 굵은 주황색은 지금 받을 수 있는
+            보상입니다. 보상은 모두 받기로 한 번에 받습니다.
+          </li>
+          <li>
+            프리미엄 줄은 프리미엄 패스가 있어야 받습니다. 프리미엄 패스는 무슨 코인
+            상점에서 시즌마다 한 번 살 수 있고, 시즌 중간에 사도 지나온 단계의 프리미엄
+            보상을 모두 받습니다.
           </li>
           <li>
             패스 보상은 계정에 귀속됩니다. 받은 주화는 시즌이 끝나도 남고, 주화 상점에서
@@ -234,13 +249,12 @@ export function SeasonPassView({
   };
   const cell = (track: "basic" | "premium", level: number) => {
     const state = cellState(track, level);
-    const lines = rewardLines(track, level);
     return (
       <td data-state={state} className={`px-2 py-2 align-top ${CELL_TONE[state]}`}>
-        {lines.map((line, index) => (
-          <span key={line} className="block">
+        {seasonPassRewards(track, level).items.map((reward, index) => (
+          <span key={`${reward.kind}:${index}`} className="block">
             {index === 0 && state === "claimed" ? "✓ " : ""}
-            {line}
+            {itemLabel(reward)}
           </span>
         ))}
       </td>
@@ -251,31 +265,56 @@ export function SeasonPassView({
   for (let level = activeSection.from; level <= activeSection.to; level += 1) {
     levels.push(level);
   }
+  /** 주화만 주는 구간인가. 단계마다 같은 주화라 단계를 늘어놓지 않고 줄마다 요약한다. */
+  const coinsOnly = activeSection.from > SEASON_PASS_MAIN_LEVELS;
+  const coinsPerLevel = (track: "basic" | "premium") =>
+    `단계마다 주화 ${count(seasonPassRewards(track, activeSection.from).coins)}`;
+  const tailRow = (track: "basic" | "premium", label: string) => {
+    const size = activeSection.to - activeSection.from + 1;
+    const reached = Math.max(0, Math.min(current.level, activeSection.to) - activeSection.from + 1);
+    const claimed = Math.max(0, Math.min(current.claimed[track], activeSection.to) - activeSection.from + 1);
+    const open = track === "premium" && !current.premium ? 0 : reached - claimed;
+    return (
+      <li className="flex items-baseline justify-between gap-3 py-2.5">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{label}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-300">{coinsPerLevel(track)}</p>
+        </div>
+        <div className="shrink-0 text-right text-xs tabular-nums">
+          <p className="text-zinc-500 dark:text-zinc-400">
+            {count(claimed)} / {size}단계 받음
+          </p>
+          {open > 0 ? (
+            <p className="font-semibold text-amber-700 dark:text-amber-300">
+              {count(open)}단계 받을 수 있음
+            </p>
+          ) : null}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <PageShell spacing="normal">
       {header}
 
       <Card padding="md" className="space-y-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">시즌 {season.number}</p>
+            <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+              시즌 {season.number} · 종료까지 {daysLeft(season.endsAt, now)}일
+            </p>
             <p className="text-xl font-bold tabular-nums">{current.level}단계</p>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-              종료까지 {daysLeft(season.endsAt, now)}일
-            </p>
-            <Button
-              variant="primary"
-              size="sm"
-              className="mt-1.5"
-              disabled={busy || claimable <= 0}
-              onClick={() => void claimAll()}
-            >
-              {claimable > 0 ? `모두 받기 ${count(claimable)}` : "모두 받기"}
-            </Button>
-          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            className="shrink-0"
+            disabled={busy || claimable <= 0}
+            onClick={() => void claimAll()}
+          >
+            {claimable > 0 ? `모두 받기 ${count(claimable)}` : "모두 받기"}
+          </Button>
         </div>
         <div>
           <div
@@ -297,32 +336,23 @@ export function SeasonPassView({
             {atMax
               ? "마지막 단계에 올랐습니다"
               : `경험치 ${count(current.xpIntoLevel)} / ${count(current.xpPerLevel)}`}
-            {" · "}일일 퀘스트 {SEASON_PASS_QUEST_XP.daily}, 주간 퀘스트{" "}
-            {SEASON_PASS_QUEST_XP.weekly}
           </p>
         </div>
         {pastBanners}
-        <div className="flex items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
-          {current.premium ? (
-            <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-              프리미엄 패스 이용 중
-            </p>
-          ) : (
-            <>
-              <p className="min-w-0 text-xs text-zinc-500 dark:text-zinc-400">
-                프리미엄 패스를 사면 지나온 단계의 프리미엄 보상도 함께 받습니다.
-              </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="shrink-0 whitespace-nowrap"
-                onClick={() => router.push("/settings/coin-shop")}
-              >
-                {`프리미엄 패스 ${count(SEASON_PASS_PREMIUM_PRICE)}코인`}
-              </Button>
-            </>
-          )}
-        </div>
+        {current.premium ? (
+          <p className="border-t border-zinc-200 pt-3 text-sm font-semibold text-amber-700 dark:border-zinc-700 dark:text-amber-300">
+            프리미엄 패스 이용 중
+          </p>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            fullWidth
+            onClick={() => router.push("/settings/coin-shop")}
+          >
+            {`프리미엄 패스 ${count(SEASON_PASS_PREMIUM_PRICE)}코인`}
+          </Button>
+        )}
       </Card>
 
       {current.newbie ? (
@@ -344,55 +374,58 @@ export function SeasonPassView({
       ) : null}
 
       <Card padding="md" className="space-y-3">
-        <SectionHeading
-          title="단계 보상"
-          right={
-            <SegmentedControl
-              options={SECTIONS.map(({ key, label }) => ({ key, label }))}
-              value={activeSection.key}
-              onChange={setSection}
-              ariaLabel="단계 구간"
-            />
-          }
+        <SectionHeading title="단계 보상" />
+        <SegmentedControl
+          options={SECTIONS.map(({ key, label }) => ({ key, label }))}
+          value={activeSection.key}
+          onChange={setSection}
+          ariaLabel="단계 구간"
         />
-        <table className="w-full table-fixed border-collapse text-xs tabular-nums">
-          <thead>
-            <tr className="border-b border-zinc-200 text-left text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-              <th scope="col" className="w-10 px-1 py-1.5 font-semibold">
-                단계
-              </th>
-              <th scope="col" className="px-2 py-1.5 font-semibold">
-                기본
-              </th>
-              <th scope="col" className="px-2 py-1.5 font-semibold">
-                프리미엄
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-700">
-            {levels.map((level) => (
-              <tr key={level}>
-                <th
-                  scope="row"
-                  aria-label={`${level}단계`}
-                  className={`px-1 py-2 text-left align-top text-sm font-bold ${
-                    level <= current.level
-                      ? "text-selected"
-                      : "text-zinc-400 dark:text-zinc-500"
-                  }`}
-                >
-                  {level}
+        {coinsOnly ? (
+          <ul className="divide-y divide-zinc-200 dark:divide-zinc-700">
+            {tailRow("basic", "기본")}
+            {tailRow("premium", "프리미엄")}
+          </ul>
+        ) : (
+          <table className="w-full table-fixed border-collapse text-xs tabular-nums">
+            <thead>
+              <tr className="border-b border-zinc-200 text-left align-bottom dark:border-zinc-700">
+                <th scope="col" className="w-10 px-1 py-1.5 font-semibold text-zinc-500 dark:text-zinc-400">
+                  단계
                 </th>
-                {cell("basic", level)}
-                {cell("premium", level)}
+                {(["basic", "premium"] as const).map((track) => (
+                  <th key={track} scope="col" className="px-2 py-1.5">
+                    <span className="block text-sm font-semibold">
+                      {track === "basic" ? "기본" : "프리미엄"}
+                    </span>
+                    <span className="block font-normal text-zinc-500 dark:text-zinc-400">
+                      {coinsPerLevel(track)}
+                    </span>
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          ✓ 표시는 받은 보상이고, 굵은 주황색은 지금 받을 수 있는 보상입니다.
-          {current.premium ? "" : " 프리미엄 줄은 프리미엄 패스가 있어야 받습니다."}
-        </p>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-700">
+              {levels.map((level) => (
+                <tr key={level}>
+                  <th
+                    scope="row"
+                    aria-label={`${level}단계`}
+                    className={`px-1 py-2 text-left align-top font-bold ${
+                      level <= current.level
+                        ? "text-selected"
+                        : "text-zinc-400 dark:text-zinc-500"
+                    }`}
+                  >
+                    {level}
+                  </th>
+                  {cell("basic", level)}
+                  {cell("premium", level)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Card>
     </PageShell>
   );

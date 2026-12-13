@@ -77,8 +77,8 @@ export const LEGACY_MONTHLY_ATTENDANCE_REWARDS = [
   },
 ] as const satisfies readonly MonthlyAttendanceReward[];
 
-/** 2026년 11월부터의 출석판. 지원권·꾸미기 상자 대신 마법부여서와 문장 상자를 준다. */
-export const MONTHLY_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[] =
+/** 2026년 11~12월의 출석판. 지원권·꾸미기 상자 대신 마법부여서 3장과 문장 상자 2개를 준다. */
+export const NOVEMBER_2026_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[] =
   LEGACY_MONTHLY_ATTENDANCE_REWARDS.map((reward, index) => {
     switch (index + 1) {
       case 1:
@@ -100,7 +100,36 @@ export const MONTHLY_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[] =
     }
   });
 
-const MONTHLY_ATTENDANCE_REWARDS_START_MONTH = "2026-11";
+/** 2027년 1월부터의 출석판. 마법부여서를 한 달 3장에서 8장으로 늘려 7일마다 준다. */
+export const MONTHLY_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[] =
+  NOVEMBER_2026_ATTENDANCE_REWARDS.map((reward, index) => {
+    switch (index + 1) {
+      case 1:
+      case 14:
+        return { kind: "enchant_scroll", count: 2 };
+      case 7:
+        return {
+          kind: "stamina_potion",
+          count: 2,
+          enchantScrolls: 1,
+          emblemBoxes: 1,
+        };
+      case 21:
+        return { kind: "mastery_certificate", count: 300, enchantScrolls: 1 };
+      case 28:
+        return {
+          kind: "mastery_certificate",
+          count: 500,
+          enchantScrolls: 2,
+          emblemBoxes: 1,
+        };
+      default:
+        return reward;
+    }
+  });
+
+const NOVEMBER_2026_ATTENDANCE_REWARDS_START_MONTH = "2026-11";
+const MONTHLY_ATTENDANCE_REWARDS_START_MONTH = "2027-01";
 
 export const SEPTEMBER_2026_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[] =
   LEGACY_MONTHLY_ATTENDANCE_REWARDS.map((reward, index) => {
@@ -134,8 +163,11 @@ export function monthlyAttendanceRewardsForMonth(
   monthKey: string,
 ): readonly MonthlyAttendanceReward[] {
   if (monthKey === "2026-09") return SEPTEMBER_2026_ATTENDANCE_REWARDS;
+  if (monthKey < NOVEMBER_2026_ATTENDANCE_REWARDS_START_MONTH) {
+    return LEGACY_MONTHLY_ATTENDANCE_REWARDS;
+  }
   return monthKey < MONTHLY_ATTENDANCE_REWARDS_START_MONTH
-    ? LEGACY_MONTHLY_ATTENDANCE_REWARDS
+    ? NOVEMBER_2026_ATTENDANCE_REWARDS
     : MONTHLY_ATTENDANCE_REWARDS;
 }
 

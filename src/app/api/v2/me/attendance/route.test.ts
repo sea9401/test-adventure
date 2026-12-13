@@ -458,6 +458,32 @@ describe("월간 출석 보상 수령", () => {
     );
   });
 
+  it("2027년 1월 1일차에는 마법부여서 2장을 가방에 지급한다", async () => {
+    vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
+    mocks.saves.set("character.v2", { class: "warrior" });
+
+    const response = await POST();
+    const json = (await response.json()) as {
+      reward: unknown;
+      grantedCashItems: Record<string, number> | null;
+    };
+
+    expect(response.status).toBe(200);
+    expect(json.reward).toEqual({ kind: "enchant_scroll", count: 2 });
+    expect(json.grantedCashItems).toEqual({ enchant_scroll: 2 });
+    expect(mocks.saves.get("character.v2")).toEqual({
+      class: "warrior",
+      cashItems: { enchant_scroll: 2 },
+    });
+    expect(mocks.recordEconomyEventSoon).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "reward.monthly_attendance",
+        itemId: "enchant_scroll",
+        quantity: 2,
+      }),
+    );
+  });
+
   it("2026년 11월 28일차에는 숙련의 증표와 마법부여서·문장 상자를 함께 지급한다", async () => {
     vi.setSystemTime(new Date("2026-11-28T03:00:00Z"));
     mocks.saves.set("monthly-attendance.v1", {

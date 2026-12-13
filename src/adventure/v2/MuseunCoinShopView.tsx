@@ -27,7 +27,7 @@ import {
   PREMIUM_ADVENTURE_SUPPORT_PASS,
 } from "@/adventure/data/v2/adventureSupport";
 import { GameResourceContext } from "./GameResourceContext";
-import { MuseunCoinCheckout } from "./MuseunCoinCheckout";
+import { MuseunCoinChargePanel } from "./MuseunCoinChargePanel";
 import { CoinShopGiftDialog } from "./CoinShopGiftDialog";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -436,6 +436,15 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
     };
   }, []);
 
+  function refreshCoins() {
+    void fetch("/api/v2/museun-coin-shop", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { coins?: number } | null) => {
+        if (data) setCoins(Math.max(0, Math.floor(data.coins ?? 0)));
+      })
+      .catch(() => {});
+  }
+
   async function purchase(itemId: MuseunCashItemId, quantity: number) {
     if (buying) return;
     setBuying(itemId);
@@ -628,7 +637,10 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
       )}
 
       {chargeOpen && (
-        <MuseunCoinChargeDialog onClose={() => setChargeOpen(false)} />
+        <MuseunCoinChargeDialog
+          onClose={() => setChargeOpen(false)}
+          onCharged={refreshCoins}
+        />
       )}
       {detailItemId && !confirmItemId && !giftItemId && (
         <CashItemDetailDialog
@@ -1734,7 +1746,14 @@ function CosmeticItemPreview({ itemId }: { itemId: MuseunCashItemId }) {
   );
 }
 
-function MuseunCoinChargeDialog({ onClose }: { onClose: () => void }) {
+function MuseunCoinChargeDialog({
+  onClose,
+  onCharged,
+}: {
+  onClose: () => void;
+  /** 창을 떠나지 않고 충전이 끝났을 때(Android 앱의 Google Play 결제). */
+  onCharged: () => void;
+}) {
   useEscapeKey(onClose);
 
   return (
@@ -1769,7 +1788,7 @@ function MuseunCoinChargeDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <MuseunCoinCheckout />
+        <MuseunCoinChargePanel onCharged={onCharged} />
       </div>
     </div>
   );

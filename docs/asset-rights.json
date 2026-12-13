@@ -78,6 +78,36 @@
       "source": "operator-cleared-brand-art"
     },
     {
+      "path": "android/store-assets/phone/01-town.png",
+      "sha256": "4922508598ef103bfd5ec810b7063daa754b3d008a1952383a69f919946d7762",
+      "source": "operator-cleared-brand-art"
+    },
+    {
+      "path": "android/store-assets/phone/02-battle.png",
+      "sha256": "c2169ef9381a5bcb0c2f93e556feff57463d297390f0efe5e185b3f8b61dae12",
+      "source": "operator-cleared-brand-art"
+    },
+    {
+      "path": "android/store-assets/phone/03-hunting-ground.png",
+      "sha256": "fce3e73cdb5415373aaeb5f8821cef4edc9fb2d186b9d37c7440b064b16dbd8c",
+      "source": "operator-cleared-brand-art"
+    },
+    {
+      "path": "android/store-assets/phone/04-fishing.png",
+      "sha256": "aa0085958e3212278d4ecf455717154c5ead6d43b6c70746f23019cf6d0bfbbb",
+      "source": "operator-cleared-brand-art"
+    },
+    {
+      "path": "android/store-assets/phone/05-character.png",
+      "sha256": "46702b89e23d1354ea988f12f732627e74cd7f074979989580a67c47bc38f051",
+      "source": "operator-cleared-brand-art"
+    },
+    {
+      "path": "android/store-assets/phone/06-life-map.png",
+      "sha256": "f10a83e1f49997ca22f5e0b19bec6e8dfb63dc60ecf7d0129f505e0d53ecbfa0",
+      "source": "operator-cleared-brand-art"
+    },
+    {
       "path": "public/icon-192.png",
       "sha256": "e0051c302fd64c51653d4ee60cd4221587692161589745a64b8cd768ef25907a",
       "source": "operator-cleared-brand-art"

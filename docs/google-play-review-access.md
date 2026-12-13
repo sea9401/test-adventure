@@ -1,6 +1,8 @@
 # Google Play 심사용 앱 액세스 안내
 
-기준일: 2026-08-08
+기준일: 2026-10-20
+
+Play 심사 계정: `gcrb-review-02`(일반 이용자 비밀번호 계정, 2026-10-20 비밀번호 교체·활성 세션 초기화). `gcrb-review-01`은 토스 심사용이므로 함께 쓰지 않는다.
 
 자격 증명은 이 문서나 Git에 기록하지 않는다. 실제 아이디와 비밀번호는 Play Console의 `앱 액세스` 입력란에만 저장한다.
 
@@ -10,7 +12,7 @@
 - 제한 사유: 로그인 필요
 - 별도 인증 수단: 운영자가 발급한 아이디·비밀번호
 - OTP·2단계 인증·위치 제한: 없음
-- 유료 구독·결제 장벽: 없음
+- 유료 구독·결제 장벽: 없음(코인 충전은 선택 기능)
 
 ## 영문 심사 안내문
 
@@ -19,10 +21,11 @@
 > This game requires sign-in to access gameplay.
 >
 > 1. Launch the app and wait for the sign-in page.
-> 2. Under the yellow Kakao sign-in button, tap **아이디·비밀번호로 로그인** (Sign in with ID and password).
-> 3. Enter `<REVIEW_LOGIN_ID>` in the **아이디** field and `<REVIEW_LOGIN_PASSWORD>` in the **비밀번호** field.
-> 4. Tap **로그인** (Sign in).
-> 5. The review account is preconfigured and does not require an OTP, SMS code, Kakao account, payment, subscription, or location-specific access.
+> 2. Check **본인은 만 14세 이상입니다.** (I am 14 or older) and tap **확인하고 계속** (Confirm and continue).
+> 3. Under the yellow Kakao sign-in button, tap **아이디·비밀번호로 로그인** (Sign in with ID and password).
+> 4. Enter `<REVIEW_LOGIN_ID>` in the **아이디** field and `<REVIEW_LOGIN_PASSWORD>` in the **비밀번호** field.
+> 5. Tap **로그인** (Sign in).
+> 6. The review account is preconfigured and does not require an OTP, SMS code, Kakao account, payment, subscription, or location-specific access.
 >
 > The account provides access to the game, community posts, chat, guild/association features, reporting, blocking, settings, and in-app account deletion. Please do not use the Kakao sign-in button for review.
 

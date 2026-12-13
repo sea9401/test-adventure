@@ -7,7 +7,13 @@ import {
   type MuseunCoinRefundRepository,
 } from "./museunCoinRefunds";
 
-function setup(options: { available?: number; granted?: number } = {}) {
+function setup(
+  options: {
+    available?: number;
+    granted?: number;
+    order?: Partial<MuseunCoinRefundContext["order"]>;
+  } = {},
+) {
   const context: MuseunCoinRefundContext = {
     order: {
       orderId: "mc_order",
@@ -16,6 +22,7 @@ function setup(options: { available?: number; granted?: number } = {}) {
       amountKrw: 10_000,
       status: "paid",
       paymentKey: "pay_key",
+      ...options.order,
     },
     lot: {
       orderId: "mc_order",
@@ -83,13 +90,27 @@ function setup(options: { available?: number; granted?: number } = {}) {
       cancels: [{ transactionKey: "cancel_tx", cancelAmount: 10_000, cancelReason: "test" }],
     })),
   };
+  const googlePlay = { refundOrder: vi.fn(async (_providerOrderId: string) => undefined) };
   return {
-    operations: createMuseunCoinRefundOperations({ repo, toss, createRefundId: () => "mcr_1" }),
+    operations: createMuseunCoinRefundOperations({
+      repo,
+      toss,
+      googlePlay,
+      createRefundId: () => "mcr_1",
+    }),
     repo,
     toss,
+    googlePlay,
     context,
   };
 }
+
+const googleOrder = {
+  provider: "google_play" as const,
+  paymentKey: null,
+  providerOrderId: "GPA.1111-2222-3333-44444",
+  amountKrw: 11_000,
+};
 
 describe("Museun Coin refund operations", () => {
   it("fully cancels an untouched paid lot after holding its coins", async () => {
@@ -123,5 +144,64 @@ describe("Museun Coin refund operations", () => {
   it("rejects access by a different owner", async () => {
     const { operations } = setup();
     await expect(operations.request("u2", "mc_order", "다른 사용자")).rejects.toMatchObject({ code: "order_not_found" } satisfies Partial<MuseunCoinRefundError>);
+  });
+
+  it("refunds an untouched Google Play order through Google, not Toss", async () => {
+    const { operations, repo, toss, googlePlay, context } = setup({ order: googleOrder });
+    await expect(operations.request("u1", "mc_order", "단순 변심")).resolves.toMatchObject({
+      status: "completed",
+      amountKrw: 11_000,
+    });
+    expect(googlePlay.refundOrder).toHaveBeenCalledWith("GPA.1111-2222-3333-44444");
+    expect(toss.cancel).not.toHaveBeenCalled();
+    expect(repo.complete).toHaveBeenCalledWith("mcr_1", 1_000, null, true);
+    expect(context.lot.heldCoins).toBe(0);
+  });
+
+  it("keeps held coins when the Google refund result is unknown and releases them when refused", async () => {
+    const unknown = setup({ order: googleOrder });
+    unknown.googlePlay.refundOrder.mockRejectedValueOnce(
+      Object.assign(new Error("timeout"), { ambiguous: true }),
+    );
+    await expect(unknown.operations.request("u1", "mc_order", "확인")).resolves.toMatchObject({
+      status: "review_required",
+    });
+    expect(unknown.context.lot.heldCoins).toBe(1_000);
+
+    const refused = setup({ order: googleOrder });
+    refused.googlePlay.refundOrder.mockRejectedValueOnce(
+      Object.assign(new Error("refused"), { ambiguous: false }),
+    );
+    await expect(refused.operations.request("u1", "mc_order", "거절")).resolves.toMatchObject({
+      status: "failed",
+    });
+    expect(refused.context.lot.availableCoins).toBe(1_000);
+  });
+
+  it("sends a Google Play order without a Google order id to review instead of failing", async () => {
+    const { operations, repo, googlePlay } = setup({
+      order: { ...googleOrder, providerOrderId: null },
+    });
+    await expect(operations.request("u1", "mc_order", "주문번호 없음")).resolves.toMatchObject({
+      status: "review_required",
+    });
+    expect(repo.begin).toHaveBeenCalledWith(expect.objectContaining({ hold: false }));
+    expect(googlePlay.refundOrder).not.toHaveBeenCalled();
+  });
+
+  it("deducts only the approved coins of a partly used Google Play order, with no external call", async () => {
+    // 운영자가 Play Console에서 부분 환불을 마친 뒤 관리자 화면에서 승인하는 경우.
+    const { operations, repo, toss, googlePlay, context } = setup({
+      order: googleOrder,
+      available: 600,
+    });
+    await operations.request("u1", "mc_order", "부분 사용");
+    await expect(
+      operations.approve("mcr_1", 600, "Play Console 부분 환불 완료", "owner@example.com"),
+    ).resolves.toMatchObject({ status: "completed", requestedCoins: 600, amountKrw: 6_600 });
+    expect(googlePlay.refundOrder).not.toHaveBeenCalled();
+    expect(toss.cancel).not.toHaveBeenCalled();
+    expect(repo.complete).toHaveBeenCalledWith("mcr_1", 600, null, false);
+    expect(context.lot).toMatchObject({ availableCoins: 0, heldCoins: 0 });
   });
 });

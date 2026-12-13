@@ -88,6 +88,87 @@
 - 삭제·보존 정책을 변경할 때 결제 주문, 원장, 로트, 배분, 환불 테이블을 일반 게임 로그와
   같은 단기 정리 대상으로 넣지 않는다.
 
+## Android 앱의 Google Play 결제
+
+Android 앱(TWA) 안에서는 토스 대신 Google Play 결제로 정액 상품 4종만 판다. 설계는
+`docs/superpowers/specs/2026-10-20-google-play-billing-design.md`를 본다.
+
+### 환경
+
+| 변수 | 용도 | 운영 준비 전 값 |
+| --- | --- | --- |
+| `GOOGLE_PLAY_BILLING_MODE` | `disabled`, `test`, `live` 선택 | `disabled` |
+| `GOOGLE_PLAY_PACKAGE_NAME` | 검증 대상 패키지 | `com.msmsge.game` |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Android Publisher API 서비스 계정 키 | 비워 둠 |
+
+- 서비스 계정 키는 JSON 원문 또는 base64 한 줄로 넣는다. 환경 파일에서 따옴표와 줄바꿈이
+  깨지지 않도록 base64를 권한다(`base64 -w0 key.json`). 키는 SSM에만 두고 저장소·로그·문서에
+  남기지 않는다.
+- `test`: 관리자와 심의 계정에만 앱 결제가 보이고, 라이선스 테스터의 테스트 구매를 받는다.
+- `live`: 모든 계정에 보인다. 테스트 구매는 거부한다(`test_purchase_not_allowed`).
+- 앱으로 연 탭인지는 화면에서만 판별한다(`src/lib/appChannel.ts`). 서버는 이 표시를 믿지
+  않고, 지급은 Google 서버 검증으로만 결정한다.
+
+### 켜기 전 준비(Play Console·Google Cloud)
+
+1. Google Cloud 프로젝트에서 Google Play Android Developer API를 켜고 서비스 계정과 JSON 키를 만든다.
+2. Play Console `사용자 및 권한`에 서비스 계정 이메일을 초대하고 앱 권한으로
+   `재무 데이터 보기`와 `주문 및 구독 관리`를 준다. 권한이 반영되기까지 시간이 걸릴 수 있다.
+3. 결제 권한이 들어간 AAB(versionCode 4 이상)를 내부 테스트 트랙에 올린다.
+4. `수익 창출 → 인앱 상품`에서 소비성 상품 4종을 만들고 활성화한다. 상품 ID와 가격은
+   `src/lib/googlePlayCoinProducts.ts`와 같아야 한다.
+
+   | 상품 ID | 코인 | 가격(부가세 포함) |
+   | --- | ---: | ---: |
+   | `coin_1000` | 1,000 | 11,000원 |
+   | `coin_2000` | 2,000 | 22,000원 |
+   | `coin_3000` | 3,000 | 33,000원 |
+   | `coin_5000` | 5,000 | 55,000원 |
+
+5. `설정 → 라이선스 테스트`에 테스트할 Google 계정을 등록한다.
+6. SSM에 환경 변수 3개를 넣고 `GOOGLE_PLAY_BILLING_MODE=test`로 배포한다.
+
+### 내부 테스트 트랙 실기기 확인
+
+실결제는 자동 테스트하지 않는다. `live` 전환 전에 라이선스 테스터 계정으로 다음을 확인한다.
+
+1. 앱 충전 창에 Google 가격 4종이 보이고 토스 결제·금액 직접 입력·웹 가격이 보이지 않는다.
+2. 결제 후 코인이 들어오고 `/admin/payments`에 `Google Play · GPA.… · 소비 처리됨`으로 보인다.
+3. 같은 상품을 바로 다시 살 수 있다(소비 처리 확인).
+4. 결제 직후 앱을 강제 종료한 뒤 충전 창을 다시 열면 남은 구매가 이어서 처리된다.
+5. 미사용 주문의 환불 요청이 Google 환불로 완료되고 코인이 회수된다.
+6. Play Console에서 주문을 환불(권한 취소 포함)하면 다음 정기 작업에서 코인이 회수된다.
+7. 같은 휴대전화의 Chrome에서 `msmsge.com`을 열면 토스 결제가 그대로 보인다.
+8. 로그인 대문 하단에 `무슨 코인 상품` 링크가 앱에서는 보이지 않는다.
+
+### 정기 작업
+
+`deploy/crontab.txt`의 `POST /api/v2/cron/google-play-billing`이 매시 10분에 실행된다.
+결제가 꺼져 있으면 아무 일도 하지 않는다.
+
+- 소비 재시도: 지급은 했지만 Google 소비 처리가 안 된 주문을 다시 소비한다. 소비는 확인
+  처리를 겸하며, 구매 후 3일 안에 못 하면 Google이 자동 환불한다. 지급 후 48시간이 지나도
+  실패하면 운영 알림이 온다. 알림을 받으면 서비스 계정 권한과 키를 먼저 확인한다.
+- 무효 구매 회수: Google에서 환불·취소·차지백된 구매의 남은 코인을 회수한다. 미사용이면
+  주문이 `canceled`, 이미 쓴 코인이 있으면 주문이 `review_required`
+  (`failure_code = google_play_voided`)가 되고 계정에 검토 표시가 남으며 운영 알림이 온다.
+  무료 코인은 차감하지 않는다. 부족분 처리는 운영자가 판단한다.
+- 조회 기준 시각은 `ops_settings`의 `google-play-voided-checkpoint.v1`에 있다. 정기 작업이
+  29일 넘게 멈추면 그 사이의 무효 구매는 Play Console 주문 목록과 직접 대조해야 한다.
+
+### 환불
+
+- 미사용 주문의 환불 요청은 자동으로 Google에 전액 환불을 요청한다(`orders.refund`).
+- 일부 사용 주문은 `review_required`로 온다. Google API는 금액 부분 환불을 지원하지 않으므로
+  Play Console `주문 관리`에서 부분 환불을 먼저 실행한 뒤 `/admin/payments`에서 승인한다.
+  승인은 코인만 차감하고 Google에는 요청하지 않는다.
+- Google 주문에는 `상태 재확인` 단추가 없다. 토스에 다시 묻는 기능이기 때문이다.
+
+### 끄기
+
+`GOOGLE_PLAY_BILLING_MODE=disabled`로 배포하면 앱 충전 창이 "충전 준비 중"으로 바뀐다.
+이미 지급한 주문은 그대로 두고, 환불과 무효 회수가 필요하면 `test`로 두어 정기 작업을 유지한다.
+
 ## 롤백과 비활성화
 
 신규 결제를 즉시 막아야 하면 먼저 상점 공개 또는 결제 모드를 비활성화한다. 이미 승인된

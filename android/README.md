@@ -6,11 +6,22 @@
 
 - 패키지 ID: `com.msmsge.game`
 - 앱 이름: `무슨무슨게임`
-- 시작 URL: `https://msmsge.com/`
-- 최소 SDK: 21
+- 시작 URL: `https://msmsge.com/?app=android` (웹이 앱으로 연 탭을 알아보는 표시. `src/lib/appChannel.ts`)
+- 최소 SDK: 23 (Google Play 결제 라이브러리 요구 사항)
 - 컴파일/대상 SDK: 36
 
 Play Console에 첫 Android App Bundle을 올린 뒤에는 패키지 ID를 변경할 수 없다.
+
+## Google Play 결제
+
+앱 안의 무슨 코인 충전은 Google Play 결제만 쓴다(`twa-manifest.json`의 `features.playBilling`).
+Bubblewrap이 `com.google.androidbrowserhelper:billing`(Play Billing Library 8)과 결제 액티비티·
+서비스, `DelegationService`의 Digital Goods 처리기를 프로젝트에 넣는다. 웹 쪽 흐름과 서버 검증은
+`docs/superpowers/specs/2026-10-20-google-play-billing-design.md`, 운영 절차는
+`docs/museun-coin-payment-operations.md`를 본다.
+
+인앱 상품은 결제 권한(`com.android.vending.BILLING`)이 들어간 AAB를 Play Console 트랙에 한 번
+올린 뒤에야 만들 수 있다.
 
 ## 로컬 디버그 빌드
 

@@ -11,6 +11,9 @@ type Order = {
   amountKrw: number;
   status: string;
   method: string | null;
+  provider?: "toss" | "google_play";
+  providerOrderId?: string | null;
+  consumedAt?: string | null;
   requestedAt: string;
   approvedAt: string | null;
 };
@@ -23,6 +26,7 @@ type Refund = {
   amountKrw: number;
   reason: string;
   status: string;
+  provider?: "toss" | "google_play";
   processedByEmail: string | null;
   createdAt: string;
 };
@@ -133,8 +137,19 @@ export function MuseunCoinPaymentsAdmin() {
             <div className="space-y-2 p-3">
               {orders.map((order) => (
                 <article key={order.orderId} className={`${SURFACE_INSET} grid gap-3 p-3 sm:grid-cols-[1fr_auto]`}>
-                  <div className="min-w-0 text-sm"><p className="font-mono font-semibold">{order.orderId}</p><p className="mt-1 text-zinc-600 dark:text-zinc-300">{order.userId ?? "탈퇴 사용자"} · {order.coinAmount.toLocaleString()}코인 · {order.amountKrw.toLocaleString()}원 · {order.status}</p></div>
-                  <button type="button" onClick={() => openReview({ kind: "reconcile_order", order })} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-600">상태 재확인</button>
+                  <div className="min-w-0 text-sm">
+                    <p className="font-mono font-semibold">{order.orderId}</p>
+                    <p className="mt-1 text-zinc-600 dark:text-zinc-300">{order.userId ?? "탈퇴 사용자"} · {order.coinAmount.toLocaleString()}코인 · {order.amountKrw.toLocaleString()}원 · {order.status}</p>
+                    {order.provider === "google_play" ? (
+                      <p className="mt-1 break-all text-zinc-600 dark:text-zinc-300">
+                        Google Play · {order.providerOrderId ?? "주문번호 없음"} · {order.consumedAt ? "소비 처리됨" : "소비 처리 전"}
+                      </p>
+                    ) : null}
+                  </div>
+                  {/* 상태 재확인은 토스에 결제 상태를 다시 묻는 기능이다. Google 주문은 정기 작업이 맞춘다. */}
+                  {order.provider === "google_play" ? null : (
+                    <button type="button" onClick={() => openReview({ kind: "reconcile_order", order })} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-600">상태 재확인</button>
+                  )}
                 </article>
               ))}
               {orders.length === 0 ? <p className="p-3 text-sm text-zinc-500">조건에 맞는 주문이 없습니다.</p> : null}
@@ -159,6 +174,11 @@ export function MuseunCoinPaymentsAdmin() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="payment-review-title" className={`${SURFACE_CARD} w-full max-w-md p-5`}>
             <h2 id="payment-review-title" className="text-lg font-bold">{review.kind === "approve_refund" ? "환불 승인 확인" : review.kind === "reject_refund" ? "환불 거절 확인" : "주문 상태 재확인"}</h2>
+            {review.kind === "approve_refund" && review.refund.provider === "google_play" ? (
+              <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">
+                Google Play 결제입니다. 일부만 환불할 때는 Play Console에서 부분 환불을 먼저 끝낸 뒤 승인하세요. 승인하면 코인만 차감하고 Google에는 요청하지 않습니다.
+              </p>
+            ) : null}
             {review.kind === "approve_refund" ? <label className="mt-4 block text-sm font-medium">환불 코인<input type="number" min={1} max={review.refund.requestedCoins} value={coins} onChange={(event) => setCoins(Number(event.target.value))} className="mt-1 block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-600 dark:bg-zinc-900" /></label> : null}
             <label className="mt-4 block text-sm font-medium">처리 사유<textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} className="mt-1 block w-full rounded-md border border-zinc-300 bg-white p-2 dark:border-zinc-600 dark:bg-zinc-900" /></label>
             <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setReview(null)} className="rounded-md px-3 py-2">취소</button><button type="button" disabled={reason.trim().length < 2 || submitting || (review.kind === "approve_refund" && (!Number.isSafeInteger(coins) || coins <= 0 || coins > review.refund.requestedCoins))} onClick={() => void submitReview()} className="rounded-md bg-red-600 px-3 py-2 font-bold text-white disabled:opacity-50">{review.kind === "approve_refund" ? "승인 확정" : review.kind === "reject_refund" ? "거절 확정" : "재확인 실행"}</button></div>

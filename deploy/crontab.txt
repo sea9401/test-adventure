@@ -17,6 +17,7 @@
 #     echo "* * * * * $C GET /api/cron/coop-respawn";
 #     echo "* * * * * $C GET /api/cron/push-notifications";
 #     echo "0 * * * * $C POST /api/v2/cron/npc-attacks";
+#     echo "10 * * * * $C POST /api/v2/cron/google-play-billing";
 #     echo "* * * * * $C POST /api/v2/cron/battle-replay-retention";
 #     echo "20 4 * * * $C POST /api/v2/cron/ops-retention";
 #     echo "25 4 * * * $C POST /api/v2/cron/ops-daily-report";
@@ -42,6 +43,7 @@ CRON_TZ=UTC
 * * * * * bash /home/ec2-user/adventure-rpg/deploy/run-cron.sh GET /api/cron/coop-respawn
 * * * * * bash /home/ec2-user/adventure-rpg/deploy/run-cron.sh GET /api/cron/push-notifications
 0 * * * * bash /home/ec2-user/adventure-rpg/deploy/run-cron.sh POST /api/v2/cron/npc-attacks
+10 * * * * bash /home/ec2-user/adventure-rpg/deploy/run-cron.sh POST /api/v2/cron/google-play-billing
 * * * * * bash /home/ec2-user/adventure-rpg/deploy/run-cron.sh POST /api/v2/cron/battle-replay-retention
 20 4 * * * bash /home/ec2-user/adventure-rpg/deploy/run-cron.sh POST /api/v2/cron/ops-retention
 25 4 * * * bash /home/ec2-user/adventure-rpg/deploy/run-cron.sh POST /api/v2/cron/ops-daily-report

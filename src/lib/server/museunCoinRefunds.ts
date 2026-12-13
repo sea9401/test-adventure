@@ -8,6 +8,7 @@ import {
   museunCoinPaymentOrders,
   museunCoinRefundRequests,
   type MuseunCoinPaymentOrderStatus,
+  type MuseunCoinPaymentProvider,
   type MuseunCoinRefundStatus,
 } from "@/db/schema";
 import {
@@ -15,6 +16,8 @@ import {
   holdPaidLotForRefund,
   releasePaidLotHold,
 } from "./museunCoinAccount";
+import { getGooglePlayPublisher } from "./googlePlayClient";
+import { readGooglePlayBillingConfig } from "./googlePlayConfig";
 import { createTossPaymentsClient } from "./tossPayments";
 import type { MuseunCoinPaymentConfig } from "./museunCoinPaymentConfig";
 
@@ -41,6 +44,10 @@ export type MuseunCoinRefundContext = {
     amountKrw: number;
     status: MuseunCoinPaymentOrderStatus;
     paymentKey: string | null;
+    /** 값이 없으면 토스. */
+    provider?: MuseunCoinPaymentProvider;
+    /** Google Play 주문번호(GPA.…). Google 환불 API가 이 값으로 주문을 찾는다. */
+    providerOrderId?: string | null;
   };
   lot: {
     orderId: string;
@@ -96,6 +103,10 @@ type TossCancelClient = {
   }>;
 };
 
+type GooglePlayRefundClient = {
+  refundOrder(providerOrderId: string): Promise<void>;
+};
+
 export class MuseunCoinRefundError extends Error {
   constructor(
     readonly code: string,
@@ -140,15 +151,46 @@ function isAmbiguous(error: unknown) {
 export function createMuseunCoinRefundOperations(input: {
   repo: MuseunCoinRefundRepository;
   toss: TossCancelClient;
+  /** Google Play 결제를 켜지 않은 환경에는 없다. 그때 Google 주문은 운영자 검토로 간다. */
+  googlePlay?: GooglePlayRefundClient;
   createRefundId?: () => string;
 }) {
   const createRefundId =
     input.createRefundId ?? (() => `mcr_${randomUUID().replaceAll("-", "")}`);
 
+  function googleOrderId(context: MuseunCoinRefundContext) {
+    return input.googlePlay ? (context.order.providerOrderId ?? null) : null;
+  }
+
+  async function refundGooglePlay(
+    context: MuseunCoinRefundContext,
+    refund: MuseunCoinRefundRecord,
+  ) {
+    // Google API는 금액 부분 환불을 지원하지 않는다. 일부만 환불하는 승인은 운영자가
+    // Play Console에서 부분 환불을 마친 뒤에 하므로 여기서는 코인만 차감한다.
+    if (refund.requestedCoins !== context.order.coinAmount) {
+      return input.repo.complete(refund.id, refund.requestedCoins, null, false);
+    }
+    const providerOrderId = googleOrderId(context);
+    if (!providerOrderId || !input.googlePlay) {
+      return input.repo.markReviewRequired(refund.id);
+    }
+    try {
+      await input.googlePlay.refundOrder(providerOrderId);
+    } catch (error) {
+      if (isAmbiguous(error)) return input.repo.markReviewRequired(refund.id);
+      return input.repo.failAndRelease(refund.id, refund.requestedCoins);
+    }
+    return input.repo.complete(refund.id, refund.requestedCoins, null, true);
+  }
+
   async function cancelHeld(
     context: MuseunCoinRefundContext,
     refund: MuseunCoinRefundRecord,
   ) {
+    if (context.order.provider === "google_play") {
+      return refundGooglePlay(context, refund);
+    }
     const paymentKey = context.order.paymentKey;
     if (!paymentKey) throw new MuseunCoinRefundError("payment_key_missing", 409);
     try {
@@ -180,7 +222,8 @@ export function createMuseunCoinRefundOperations(input: {
       if (!context || context.order.userId !== userId || context.lot.userId !== userId) {
         throw new MuseunCoinRefundError("order_not_found", 404);
       }
-      if (context.order.status !== "paid" || !context.order.paymentKey) {
+      const viaGoogle = context.order.provider === "google_play";
+      if (context.order.status !== "paid" || (!viaGoogle && !context.order.paymentKey)) {
         throw new MuseunCoinRefundError("order_not_refundable", 409);
       }
       const existing = await input.repo.getActiveRefund(orderId);
@@ -190,7 +233,10 @@ export function createMuseunCoinRefundOperations(input: {
         throw new MuseunCoinRefundError("no_refundable_coins", 409);
       }
       const amountKrw = refundAmount(context.order, coins);
-      const untouched = coins === context.lot.grantedCoins;
+      // 한 번도 쓰지 않은 주문만 자동으로 환불한다. Google 주문은 주문번호가 있어야 한다.
+      const untouched =
+        coins === context.lot.grantedCoins &&
+        (!viaGoogle || googleOrderId(context) !== null);
       const refund = await input.repo.begin({
         id: createRefundId(),
         orderId,
@@ -382,9 +428,11 @@ function createDrizzleRefundRepository(): MuseunCoinRefundRepository {
 }
 
 function operations(config: MuseunCoinPaymentConfig) {
+  const googlePlayConfig = readGooglePlayBillingConfig();
   return createMuseunCoinRefundOperations({
     repo: createDrizzleRefundRepository(),
     toss: createTossPaymentsClient({ secretKey: config.secretKey }),
+    ...(googlePlayConfig ? { googlePlay: getGooglePlayPublisher(googlePlayConfig) } : {}),
   });
 }
 
@@ -425,9 +473,30 @@ export async function listMuseunCoinPaymentOperations(filter: {
   const filteredOrders = orders.filter((row) => {
     if (filter.status && row.status !== filter.status) return false;
     if (!query) return true;
-    return row.orderId.toLowerCase().includes(query) || row.userId?.toLowerCase().includes(query) || row.packageId.toLowerCase().includes(query);
+    return (
+      row.orderId.toLowerCase().includes(query) ||
+      row.userId?.toLowerCase().includes(query) ||
+      row.packageId.toLowerCase().includes(query) ||
+      // Play Console에서 본 Google 주문번호(GPA.…)로도 찾는다.
+      row.providerOrderId?.toLowerCase().includes(query)
+    );
   });
   const orderIds = new Set(filteredOrders.map((row) => row.orderId));
+  // 환불 승인 화면이 결제 수단에 맞는 안내를 보이도록, 목록 밖 주문의 결제 수단도 찾아 둔다.
+  const providers = new Map(orders.map((row) => [row.orderId, row.provider]));
+  const unknownOrderIds = [
+    ...new Set(refunds.map((row) => row.orderId).filter((id) => !providers.has(id))),
+  ];
+  if (unknownOrderIds.length > 0) {
+    const rows = await db
+      .select({
+        orderId: museunCoinPaymentOrders.orderId,
+        provider: museunCoinPaymentOrders.provider,
+      })
+      .from(museunCoinPaymentOrders)
+      .where(inArray(museunCoinPaymentOrders.orderId, unknownOrderIds));
+    for (const row of rows) providers.set(row.orderId, row.provider);
+  }
   return {
     orders: filteredOrders.map((row) => ({
       orderId: row.orderId,
@@ -437,6 +506,9 @@ export async function listMuseunCoinPaymentOperations(filter: {
       amountKrw: row.amountKrw,
       status: row.status,
       method: row.method,
+      provider: row.provider,
+      providerOrderId: row.providerOrderId,
+      consumedAt: row.consumedAt?.toISOString() ?? null,
       requestedAt: row.requestedAt.toISOString(),
       approvedAt: row.approvedAt?.toISOString() ?? null,
     })),
@@ -450,6 +522,7 @@ export async function listMuseunCoinPaymentOperations(filter: {
         amountKrw: row.amountKrw,
         reason: row.reason,
         status: row.status,
+        provider: providers.get(row.orderId) ?? "toss",
         processedByEmail: row.processedByEmail,
         createdAt: row.createdAt.toISOString(),
       })),

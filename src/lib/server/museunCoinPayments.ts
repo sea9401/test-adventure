@@ -14,6 +14,7 @@ import {
   museunCoinPaymentOrders,
   museunCoinRefundRequests,
   type MuseunCoinPaymentOrderStatus,
+  type MuseunCoinPaymentProvider,
 } from "@/db/schema";
 import {
   grantPaidMuseunCoins,
@@ -50,6 +51,8 @@ export type MuseunCoinPaymentOrderRecord = {
   updatedAt: Date;
   refundableCoins: number;
   refundStatus: string | null;
+  /** 결제한 곳. 값이 없으면 토스(Google Play 결제 도입 전 주문). */
+  provider?: MuseunCoinPaymentProvider;
 };
 
 export type MuseunCoinPaymentOrderDto = {
@@ -59,6 +62,7 @@ export type MuseunCoinPaymentOrderDto = {
   coinAmount: number;
   amountKrw: number;
   status: MuseunCoinPaymentOrderStatus;
+  provider: MuseunCoinPaymentProvider;
   method: string | null;
   requestedAt: string;
   approvedAt: string | null;
@@ -131,7 +135,9 @@ function shownInPaymentHistory(row: MuseunCoinPaymentOrderRecord) {
   return row.status !== UNPAID_ORDER_STATUS;
 }
 
-function toDto(row: MuseunCoinPaymentOrderRecord): MuseunCoinPaymentOrderDto {
+export function toMuseunCoinPaymentOrderDto(
+  row: MuseunCoinPaymentOrderRecord,
+): MuseunCoinPaymentOrderDto {
   return {
     orderId: row.orderId,
     packageId: row.packageId,
@@ -139,6 +145,7 @@ function toDto(row: MuseunCoinPaymentOrderRecord): MuseunCoinPaymentOrderDto {
     coinAmount: row.coinAmount,
     amountKrw: row.amountKrw,
     status: row.status,
+    provider: row.provider ?? "toss",
     method: row.method,
     requestedAt: row.requestedAt.toISOString(),
     approvedAt: row.approvedAt?.toISOString() ?? null,
@@ -147,6 +154,8 @@ function toDto(row: MuseunCoinPaymentOrderRecord): MuseunCoinPaymentOrderDto {
     refundStatus: row.refundStatus,
   };
 }
+
+const toDto = toMuseunCoinPaymentOrderDto;
 
 function validatePayment(order: MuseunCoinPaymentOrderRecord, payment: TossPayment) {
   return (
@@ -337,7 +346,10 @@ function baseRecord(row: OrderRow): MuseunCoinPaymentOrderRecord {
   return { ...row, refundableCoins: 0, refundStatus: null };
 }
 
-async function hydrateOrder(row: OrderRow): Promise<MuseunCoinPaymentOrderRecord> {
+/** 주문 행에 환불 가능한 코인과 최근 환불 상태를 붙인다. */
+export async function hydratePaymentOrder<Row extends OrderRow>(
+  row: Row,
+): Promise<Row & MuseunCoinPaymentOrderRecord> {
   const [lot, refund] = await Promise.all([
     db
       .select({ availableCoins: museunCoinPaidLots.availableCoins })
@@ -357,6 +369,8 @@ async function hydrateOrder(row: OrderRow): Promise<MuseunCoinPaymentOrderRecord
     refundStatus: refund[0]?.status ?? null,
   };
 }
+
+const hydrateOrder = hydratePaymentOrder;
 
 function createDrizzlePaymentRepository(): MuseunCoinPaymentRepository {
   async function getRow(orderId: string) {

@@ -51,6 +51,27 @@ describe("Museun Coin payment schema", () => {
     );
   });
 
+  it("records the payment provider and Google Play purchase identifiers on orders", () => {
+    const columns = getTableColumns(museunCoinPaymentOrders);
+    expect(Object.keys(columns)).toEqual(
+      expect.arrayContaining([
+        "provider",
+        "purchaseToken",
+        "providerOrderId",
+        "consumedAt",
+      ]),
+    );
+    expect(columns.provider.notNull).toBe(true);
+    expect(columns.provider.default).toBe("toss");
+    const config = getTableConfig(museunCoinPaymentOrders);
+    expect(
+      config.indexes.map((index) => [index.config.name, index.config.unique]),
+    ).toContainEqual(["museun_coin_payment_orders_purchase_token_unique", true]);
+    expect(config.checks.map((constraint) => constraint.name)).toContain(
+      "museun_coin_payment_orders_provider_valid",
+    );
+  });
+
   it("makes external payment and ledger identifiers unique", () => {
     const orderIndexes = getTableConfig(museunCoinPaymentOrders).indexes.map(
       (index) => [index.config.name, index.config.unique],

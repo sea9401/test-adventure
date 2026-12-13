@@ -5,6 +5,12 @@
   display: none;
 }
 
+/* Android 앱(TWA)으로 연 탭에서는 웹 결제·웹 가격 안내로 이어지는 요소를 가린다.
+   표시는 layout의 인라인 스크립트가 첫 그리기 전에 붙인다(src/lib/appChannel.ts). */
+html[data-msmsge-app="android"] [data-web-only] {
+  display: none !important;
+}
+
 /* 설치 앱/TWA 첫 웹 프레임 — Android 네이티브 스플래시와 검은 배경·파비콘을
    이어 붙여 Chrome이 웹 화면을 준비하는 동안 빈 검은 화면만 보이지 않게 한다. */
 .app-launch-splash {

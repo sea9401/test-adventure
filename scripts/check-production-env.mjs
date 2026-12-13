@@ -46,6 +46,25 @@ if (
   process.exit(1);
 }
 
+const googlePlayBillingMode = process.env.GOOGLE_PLAY_BILLING_MODE?.trim();
+if (
+  googlePlayBillingMode &&
+  !["disabled", "test", "live"].includes(googlePlayBillingMode)
+) {
+  console.error("✗ GOOGLE_PLAY_BILLING_MODE must be disabled, test or live");
+  process.exit(1);
+}
+if (
+  (googlePlayBillingMode === "test" || googlePlayBillingMode === "live") &&
+  (!process.env.GOOGLE_PLAY_PACKAGE_NAME?.trim() ||
+    !process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON?.trim())
+) {
+  console.error(
+    "✗ Google Play billing requires GOOGLE_PLAY_PACKAGE_NAME and GOOGLE_PLAY_SERVICE_ACCOUNT_JSON",
+  );
+  process.exit(1);
+}
+
 if (process.env.PG_HOMEPAGE_REVIEW_MODE?.trim() === "true") {
   const merchantKeys = [
     "PUBLIC_MERCHANT_REPRESENTATIVE",

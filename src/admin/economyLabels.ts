@@ -59,6 +59,7 @@ export const ECONOMY_EVENT_LABELS: Record<string, string> = {
   "shop.sell": "상점 판매",
   "sink.guild_workshop.craft_fee": "길드 제작 수수료",
   "sink.deep_shop.purchase": "심층 교환소 구매",
+  "sink.quality_reroll": "품질 재굴림권 사용",
   "sink.skill_secret.merge": "룬 합성 비용",
   "sink.skill_secret.craft": "룬 제작 비용",
 };

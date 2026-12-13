@@ -1,10 +1,17 @@
 // 행상 화면이 쓰는 응답 타입과 문구. 서버 응답 모양은 /api/v2/peddler 와 같다.
 
-import { COOKING_QUALITY_RANK, parseCookingFoodIdFormat, type CookingQuality } from "./cooking/foodShared";
+import {
+  COOKING_QUALITY_RANK,
+  cookingQualityName,
+  parseCookingFoodIdFormat,
+  type CookingQuality,
+} from "./cooking/foodShared";
 import {
   PEDDLER_DISH_CARGO_PREFIX,
+  PEDDLER_DISH_QUALITY_BONUS_PCT,
   PEDDLER_ROUTES,
   isPeddlerDispatchHours,
+  peddlerCargoBonusPct,
   type PeddlerCargoGroup,
   type PeddlerDispatchHours,
   type PeddlerRouteId,
@@ -83,6 +90,10 @@ export type PeddlerPostResult =
     }
   | { ok: false; error?: string };
 
+const COOKING_QUALITY_ORDER = (Object.keys(COOKING_QUALITY_RANK) as CookingQuality[]).sort(
+  (a, b) => COOKING_QUALITY_RANK[a] - COOKING_QUALITY_RANK[b],
+);
+
 const ERROR_LABELS: Record<string, string> = {
   life_level_required: "생활 하나를 Lv.50까지 올리면 행상을 보낼 수 있습니다.",
   route_locked: "아직 열리지 않은 교역로입니다.",
@@ -117,6 +128,13 @@ export function peddlerRouteUnlockText(unlock: PeddlerRouteUnlock): string {
   }
 }
 
+/** 요리 품질별 증표 배율 안내. 화면 도움말과 안내서가 같이 쓴다. */
+export const PEDDLER_DISH_QUALITY_BONUS_TEXT = `요리는 품질이 높을수록 증표를 더 계산합니다: ${COOKING_QUALITY_ORDER.filter(
+  (quality) => PEDDLER_DISH_QUALITY_BONUS_PCT[quality] > 0,
+)
+  .map((quality) => `${cookingQualityName(quality)} ${(100 + PEDDLER_DISH_QUALITY_BONUS_PCT[quality]) / 100}배`)
+  .join(", ")}. 적재 점수와 교역 점수는 품질과 무관합니다.`;
+
 /** 도착까지 남은 시간. 도착했으면 빈 문자열. */
 export function peddlerRemainingLabel(readyAt: number, now: number): string {
   const ms = readyAt - now;
@@ -126,27 +144,27 @@ export function peddlerRemainingLabel(readyAt: number, now: number): string {
   return hours > 0 ? `${hours}시간 ${minutes % 60}분 남음` : `${minutes}분 남음`;
 }
 
-/** 고른 짐의 적재 점수 합계와 그중 우대 품목 점수. */
+/** 고른 짐의 적재 점수 합계와 증표 가중치(적재 점수 × 추가 비율의 합). */
 export function peddlerSelectionTotals(
   cargo: readonly PeddlerCargoView[],
   selection: Readonly<Record<string, number>>,
   preferredIds: readonly string[],
-): { points: number; preferredPoints: number; kinds: number } {
+): { points: number; bonusWeight: number; kinds: number } {
   let points = 0;
-  let preferredPoints = 0;
+  let bonusWeight = 0;
   let kinds = 0;
   for (const item of cargo) {
     const quantity = Math.min(item.held, selection[item.id] ?? 0);
     if (quantity <= 0) continue;
     kinds += 1;
     points += quantity * item.points;
-    if (preferredIds.includes(item.id)) preferredPoints += quantity * item.points;
+    bonusWeight += quantity * item.points * peddlerCargoBonusPct(item.id, preferredIds);
   }
-  return { points, preferredPoints, kinds };
+  return { points, bonusWeight, kinds };
 }
 
 /** 요리 짐의 품질. 요리가 아니면 null. 품질은 품목 id에 들어 있다. */
-function peddlerCargoDishQuality(item: PeddlerCargoView): CookingQuality | null {
+export function peddlerCargoDishQuality(item: PeddlerCargoView): CookingQuality | null {
   if (!item.id.startsWith(PEDDLER_DISH_CARGO_PREFIX)) return null;
   return parseCookingFoodIdFormat(item.id.slice(PEDDLER_DISH_CARGO_PREFIX.length))?.quality ?? null;
 }

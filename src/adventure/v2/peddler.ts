@@ -4,6 +4,7 @@
 import { PEDDLER_MASTER_TITLE_ID, PEDDLER_REGULAR_TITLE_ID } from "@/adventure/data/titles";
 import {
   PEDDLER_MASTER_TITLE_TOTAL_RANK,
+  PEDDLER_MAX_BONUS_PCT,
   PEDDLER_MIN_CARGO_POINTS,
   PEDDLER_REGULAR_TITLE_TOTAL_RANK,
   PEDDLER_ROUTE_IDS,
@@ -149,7 +150,8 @@ export function startPeddlerDispatch(
     routeId: PeddlerRouteId;
     hours: PeddlerDispatchHours;
     points: number;
-    preferredPoints: number;
+    /** 품목마다 적재 점수 × 추가 비율(%)을 더한 값. */
+    bonusWeight: number;
     now: number;
   },
 ): { state: PeddlerState; tokens: number } | { error: PeddlerDispatchError } {
@@ -161,7 +163,7 @@ export function startPeddlerDispatch(
 
   const reward = peddlerTokenReward({
     points: input.points,
-    preferredPoints: Math.min(input.points, Math.max(0, input.preferredPoints)),
+    bonusWeight: Math.min(input.points * PEDDLER_MAX_BONUS_PCT, Math.max(0, input.bonusWeight)),
     hours: input.hours,
     carry: state.tokenCarry,
   });

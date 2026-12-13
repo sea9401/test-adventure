@@ -288,6 +288,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("카카오 90");
     expect(html).toContain("전설의 어획물 400");
     expect(html).toContain("티어 1~5: 200, 400, 800, 1,400, 1,700");
+    // 건의 #952 — 요리 품질별 증표 배율.
+    expect(html).toContain("정성작 1.1배, 걸작 1.2배, 명장 1.35배");
     expect(html).toContain("적재 2,000점당 행상 증표");
     expect(html).toContain("600,000");
     expect(html).toContain("4,000");

@@ -21,11 +21,30 @@ describe("행상 화면 계산", () => {
   it("고른 짐의 적재 점수와 우대 품목 점수를 더한다", () => {
     expect(
       peddlerSelectionTotals(cargo, { "material:v2_iron_ore": 300, "farm:milk": 10 }, ["farm:milk"]),
-    ).toEqual({ points: 1_000, preferredPoints: 400, kinds: 2 });
+    ).toEqual({ points: 1_000, bonusWeight: 400 * 50, kinds: 2 });
+  });
+
+  it("품질이 높은 요리는 품질 비율만큼 증표 가중치를 더한다", () => {
+    const dishes: PeddlerCargoView[] = [
+      { id: "dish:food2:rustic_bread:normal:o0:s0", group: "dish", name: "투박한 밀빵 (일반)", points: 200, held: 10 },
+      { id: "dish:food2:rustic_bread:careful:o0:s0", group: "dish", name: "투박한 밀빵 (정성작)", points: 200, held: 10 },
+      { id: "dish:food2:rustic_bread:masterpiece:o1:s3", group: "dish", name: "투박한 밀빵 (걸작)", points: 200, held: 10 },
+    ];
+    expect(
+      peddlerSelectionTotals(
+        dishes,
+        {
+          "dish:food2:rustic_bread:normal:o0:s0": 2,
+          "dish:food2:rustic_bread:careful:o0:s0": 3,
+          "dish:food2:rustic_bread:masterpiece:o1:s3": 5,
+        },
+        [],
+      ),
+    ).toEqual({ points: 2_000, bonusWeight: 600 * 10 + 1_000 * 20, kinds: 3 });
   });
 
   it("보유량보다 많이 고른 수량은 보유량으로 친다", () => {
-    expect(peddlerSelectionTotals(cargo, { "farm:milk": 99 }, [])).toEqual({ points: 800, preferredPoints: 0, kinds: 1 });
+    expect(peddlerSelectionTotals(cargo, { "farm:milk": 99 }, [])).toEqual({ points: 800, bonusWeight: 0, kinds: 1 });
   });
 
   it("남은 적재량과 보유량 안에서 실을 수 있는 최대 수량", () => {

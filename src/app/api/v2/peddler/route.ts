@@ -29,6 +29,7 @@ import {
   PEDDLER_SHOP_ITEMS,
   isPeddlerDispatchHours,
   isPeddlerRouteId,
+  peddlerCargoBonusPct,
   peddlerCargoItem,
   peddlerNextRankAt,
   peddlerPreferredItemIds,
@@ -143,13 +144,13 @@ async function dispatch(
   if (!lines) return fail(400, "invalid_cargo");
 
   await lockLifeActivityUserForUpdate(tx, userId);
-  const preferredIds = new Set(peddlerPreferredItemIds(weekId, routeId));
+  const preferredIds = peddlerPreferredItemIds(weekId, routeId);
   const input = {
     routeId,
     hours,
     points: lines.reduce((sum, line) => sum + line.points * line.quantity, 0),
-    preferredPoints: lines.reduce(
-      (sum, line) => sum + (preferredIds.has(line.id) ? line.points * line.quantity : 0),
+    bonusWeight: lines.reduce(
+      (sum, line) => sum + line.points * line.quantity * peddlerCargoBonusPct(line.id, preferredIds),
       0,
     ),
     now,

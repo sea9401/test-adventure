@@ -341,6 +341,14 @@ export const TITLES: Record<TitleId, Title> = {
     condition: "2026 겨울 이벤트 교환소에서 겨울 주화 400개로 교환",
     category: "collection",
   },
+  // 시즌 패스 한정 칭호. 그 시즌 동안 주화 상점에서 모험 주화로 산다.
+  season_pass_1: {
+    id: "season_pass_1",
+    name: "첫 시즌의 모험가",
+    description: "첫 시즌을 함께 달린 모험가.",
+    condition: "시즌 1 동안 주화 상점에서 모험 주화 1,000으로 구매",
+    category: "collection",
+  },
   winter_finisher: {
     id: "winter_finisher",
     name: "겨울을 완주한 모험가",

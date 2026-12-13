@@ -15,6 +15,7 @@ describe("마을 드롭다운 메뉴", () => {
       expect.arrayContaining([
         { label: "모험가 협회", href: "/town/association" },
         { label: "통합 교환소", href: "/town/exchange" },
+        { label: "주화 상점", href: "/town/coin-shop" },
       ]),
     );
     expect(items.map(({ href }) => href)).not.toContain("/town/farm");

@@ -289,4 +289,26 @@ describe("POST /api/v2/museun-coin-shop/gift", () => {
     expect(await res.json()).toEqual({ ok: false, error: "no_sender_name" });
     expect(mocks.send).not.toHaveBeenCalled();
   });
+
+  it("모험 주화와 시즌 패스 프리미엄은 선물할 수 없다", async () => {
+    for (const itemId of ["adventure_coin_500", "adventure_coin_5000", "season_pass_premium"]) {
+      const response = await POST(request({ ...VALID, itemId, quantity: 1 }));
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error: "not_giftable" });
+    }
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("성장 도약 패키지는 첫 시즌이 시작한 뒤 선물로도 살 수 없다", async () => {
+    const gift = { ...VALID, itemId: "growth_leap_package", quantity: 1 };
+    expect((await POST(request(gift))).status).toBe(200);
+
+    vi.setSystemTime(new Date("2027-01-04T00:00:00+09:00"));
+    const response = await POST(request(gift));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "closed" });
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+  });
 });

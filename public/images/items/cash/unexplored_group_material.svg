@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="groupmat-title groupmat-desc">
+  <title id="groupmat-title">무리 특화 재료</title>
+  <desc id="groupmat-desc">올리브색 타일 위 은빛 금속 조각 하나, 청록색 결정 하나, 상아색 뼛조각 하나를 굵은 황갈색 끈으로 함께 묶은 재료 꾸러미입니다.</desc>
+
+  <defs>
+    <linearGradient id="groupmat-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c8ce9c"/>
+      <stop offset=".48" stop-color="#7c8850"/>
+      <stop offset="1" stop-color="#414c29"/>
+    </linearGradient>
+    <linearGradient id="groupmat-metal" x1="53" y1="66" x2="135" y2="201" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#b9c6d4"/>
+      <stop offset="1" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="groupmat-crystal" x1="131" y1="39" x2="175" y2="204" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ccfbf1"/>
+      <stop offset=".55" stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="groupmat-bone" x1="181" y1="88" x2="100" y2="214" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#ffefc2"/>
+      <stop offset="1" stop-color="#d5b778"/>
+    </linearGradient>
+    <linearGradient id="groupmat-rope" x1="81" y1="132" x2="162" y2="180" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff1b0"/>
+      <stop offset=".55" stop-color="#d9a34e"/>
+      <stop offset="1" stop-color="#94602c"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#29331d"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#groupmat-bg)" stroke="#edf0cc" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#29331d" opacity=".4"/>
+  <path d="m49 84 28-30 29 13-4 24 20 5 22 103-48 18-30-45Z" fill="url(#groupmat-metal)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m49 84 17 88 30 45 3-24-18-32-17-65Z" fill="#64748b" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m66 83 13-14 12 5M76 111l8 27" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+  <path d="m148 37 34 40-11 100-35 31-26-44 11-94Z" fill="url(#groupmat-crystal)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m148 37-4 48-23-15ZM144 85l38-8-11 100-35 31Z" fill="#0f766e" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m148 37-4 48 38-8Z" fill="#99f6e4" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m130 89-6 50" stroke="#e6fffb" stroke-width="6" stroke-linecap="round"/>
+  <path d="M177 88c-12-3-22 7-20 18 1 7 6 11 12 13l-57 66-17 4-7 17 19 12 14-7 2-15 61-64c11 6 24 0 27-11 3-12-7-22-19-21-1-8-8-13-15-12Z" fill="url(#groupmat-bone)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m169 104 6-2M181 124l-52 58" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+  <path d="m95 189 10 12-4 12" fill="none" stroke="#b8995f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M77 135c29 13 60 22 89 23l-4 17c-31-3-59-11-81-24Z" fill="url(#groupmat-rope)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m113 124 16-3 20 64-17 5Z" fill="url(#groupmat-rope)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m124 170-15 25M136 172l19 24" fill="none" stroke="#2a0a5e" stroke-width="12" stroke-linecap="round"/>
+  <path d="m124 170-15 25M136 172l19 24" fill="none" stroke="#d9a34e" stroke-width="6" stroke-linecap="round"/>
+  <path d="m121 149 16-2 8 17-13 12-16-10Z" fill="url(#groupmat-rope)" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m124 155 9-2M87 143l18 7" fill="none" stroke="#fff1b0" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -25,6 +25,8 @@ import { TabBar } from "@/components/ui/TabBar";
 import { TwoPane } from "@/components/ui/TwoPane";
 import { PlumpGameIcon } from "@/components/icons/PlumpGameIcon";
 import { useRefreshGameState } from "./GameStateRefreshContext";
+import type { SeasonPassView } from "@/adventure/data/v2/seasonPass";
+import { SeasonPassEntry } from "./SeasonPassEntry";
 import { useRewardToast } from "./RewardToastProvider";
 import {
   addQuestReward,
@@ -86,6 +88,7 @@ type QuestsResponse = {
   monsterCodex?: MonsterHuntCodexView;
   trackedQuestId?: string | null;
   growthLeap?: GrowthLeapMissionView;
+  seasonPass?: SeasonPassView | null;
 };
 
 type TopTab = "tutorial" | "daily" | "weekly" | "achievement";
@@ -414,6 +417,7 @@ export function V2QuestView({ onBack }: { onBack: () => void }) {
   const [lines, setLines] = useState<QuestLine[]>([]);
   const [quests, setQuests] = useState<QuestView[]>([]);
   const [repeat, setRepeat] = useState<RepeatSection | null>(null);
+  const [seasonPass, setSeasonPass] = useState<SeasonPassView | null>(null);
   const [achievement, setAchievement] = useState<AchievementSummary | null>(null);
   const [monsterCodex, setMonsterCodex] =
     useState<MonsterHuntCodexView | null>(null);
@@ -453,6 +457,7 @@ export function V2QuestView({ onBack }: { onBack: () => void }) {
         setLines(j.lines ?? []);
         setQuests(j.quests ?? []);
         setRepeat(j.repeat ?? null);
+        setSeasonPass(j.seasonPass ?? null);
         setAchievement(j.achievementSummary ?? null);
         setMonsterCodex(j.monsterCodex ?? null);
         setTrackedQuestId(j.trackedQuestId ?? null);
@@ -686,6 +691,8 @@ export function V2QuestView({ onBack }: { onBack: () => void }) {
           weeklyRewardReady={repeat?.weeklyBundle.claimable === true}
         />
       </HeaderPanel>
+
+      {seasonPass ? <SeasonPassEntry view={seasonPass} /> : null}
 
       <QuestTabContent key={topTab} tab={topTab}>
         {loading ? (

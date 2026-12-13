@@ -52,16 +52,22 @@ export const ECONOMY_EVENT_LABELS: Record<string, string> = {
   "shop.equipment.sell": "장비 판매",
   "shop.equipment.sell_bulk": "장비 일괄 판매",
   "shop.material.sell": "재료 판매",
+  "reward.season_pass": "시즌 패스 단계 보상",
+  "shop.adventure_coin.buy": "주화 상점 구매",
+  "shop.adventure_coin.refresh": "주화 상점 새로고침",
   "shop.buy": "상점 구매",
   "shop.sell": "상점 판매",
   "sink.guild_workshop.craft_fee": "길드 제작 수수료",
   "sink.deep_shop.purchase": "심층 교환소 구매",
+  "sink.quality_reroll": "품질 재굴림권 사용",
   "sink.skill_secret.merge": "룬 합성 비용",
   "sink.skill_secret.craft": "룬 제작 비용",
 };
 
 export const ECONOMY_ITEM_KIND_LABELS: Record<string, string> = {
   activity: "생활 활동",
+  adventure_coin: "모험 주화",
+  adventure_coin_good: "주화 상점 상품",
   consumable: "소비 아이템",
   coop_reward: "협동 보상",
   equip: "장비",

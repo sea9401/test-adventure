@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="seasonpass-title seasonpass-desc">
+  <title id="seasonpass-title">시즌 패스 프리미엄</title>
+  <desc id="seasonpass-desc">진홍색 타일 위 금테 통행증 카드에 진홍 리본과 황금 훈장이 걸쳐 있습니다.</desc>
+
+  <defs>
+    <linearGradient id="seasonpass-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fecdd3"/>
+      <stop offset=".48" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="seasonpass-gold" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff7bd"/>
+      <stop offset=".55" stop-color="#ffca28"/>
+      <stop offset="1" stop-color="#b66b0b"/>
+    </linearGradient>
+    <linearGradient id="seasonpass-card" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#ffefc2"/>
+      <stop offset="1" stop-color="#d5b778"/>
+    </linearGradient>
+    <linearGradient id="seasonpass-ribbon" x1="126" y1="87" x2="195" y2="217" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fda4af"/>
+      <stop offset=".55" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#881337"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#4c0519"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#seasonpass-bg)" stroke="#fff1f2" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#4c0519" opacity=".4"/>
+<rect x="41" y="43" width="174" height="154" rx="22" fill="url(#seasonpass-gold)" stroke="#2a0a5e" stroke-width="8"/>
+  <rect x="55" y="57" width="146" height="126" rx="12" fill="url(#seasonpass-card)" stroke="#2a0a5e" stroke-width="6"/>
+  <path d="M64 68h126" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <path d="M55 94h146" stroke="#2a0a5e" stroke-width="7"/>
+  <path d="M58 82h140" stroke="#fbbf24" stroke-width="9"/>
+  <path d="m93 112 10 21 22 4-16 16 3 22-19-10-20 10 4-22-17-16 23-4Z" fill="url(#seasonpass-gold)" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m140 158-9 58 24-13 15 16 8-59M169 158l12 58 13-18 22 8-23-57" fill="url(#seasonpass-ribbon)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m150 175-5 24M187 174l6 18" stroke="#fda4af" stroke-width="5" stroke-linecap="round"/>
+  <path d="m166 104 13 6 15-1 6 14 11 10-5 15 1 15-14 6-10 11-15-5-15 1-6-14-11-10 5-15-1-15 14-6Z" fill="url(#seasonpass-ribbon)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="174" cy="142" r="24" fill="url(#seasonpass-gold)" stroke="#2a0a5e" stroke-width="6"/>
+  <path d="m160 141 9 10 19-20" fill="none" stroke="#2a0a5e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="summon-title summon-desc">
+  <title id="summon-title">보스 소환서</title>
+  <desc id="summon-desc">주홍색 타일 위 말린 양피지 두루마리가 붉은 띠와 뿔 달린 문양의 밀랍 인장으로 봉해져 있습니다.</desc>
+
+  <defs>
+    <linearGradient id="summon-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fed7aa"/>
+      <stop offset=".48" stop-color="#ef553b"/>
+      <stop offset="1" stop-color="#9a251a"/>
+    </linearGradient>
+    <linearGradient id="summon-paper" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#ffefc2"/>
+      <stop offset="1" stop-color="#d5b778"/>
+    </linearGradient>
+    <linearGradient id="summon-wax" x1="105" y1="106" x2="169" y2="176" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fda4af"/>
+      <stop offset=".55" stop-color="#dc2626"/>
+      <stop offset="1" stop-color="#7f1d1d"/>
+    </linearGradient>
+    <linearGradient id="summon-band" x1="113" y1="51" x2="154" y2="211" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fca5a5"/>
+      <stop offset=".55" stop-color="#ef4444"/>
+      <stop offset="1" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#450f0b"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#summon-bg)" stroke="#ffedd5" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#450f0b" opacity=".4"/>
+<g transform="rotate(-9 128 128)">
+    <path d="M67 47h122c14 0 23 10 23 24v12H85Z" fill="#d5b778" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M67 47c-14 0-23 10-23 24s9 24 23 24h8v96c0 14 11 24 25 24h78V72c0-15 9-25 22-25Z" fill="url(#summon-paper)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M66 60c-7 0-10 4-10 11s4 11 11 11h8V70H65" fill="none" stroke="#9a7348" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M88 62h77M88 98v24" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    <path d="M99 188h103v5c0 14-11 25-25 25h-77c-14 0-25-11-25-25v-5Z" fill="url(#summon-paper)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M96 191v6c0 6 5 10 11 10h69" fill="none" stroke="#b8995f" stroke-width="6" stroke-linecap="round"/>
+    <path d="M117 47h31v170h-31Z" fill="url(#summon-band)" stroke="#2a0a5e" stroke-width="7"/>
+    <path d="M126 59v39M126 179v24" stroke="#fecaca" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+    <path d="m132 102 15 5 14 2 8 13 5 15-6 14-3 15-15 5-14 6-14-6-15-3-6-14-6-14 6-14 4-15 14-5Z" fill="url(#summon-wax)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M111 127c-8-6-10-14-8-23l17 13h27l17-13c2 9 0 17-8 23l-7 19-16 13-16-13Z" fill="#fff1a8" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+    <path d="m122 132 11 11 12-11" fill="none" stroke="#991b1b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

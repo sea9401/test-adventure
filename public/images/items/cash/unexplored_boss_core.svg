@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="bosscore-title bosscore-desc">
+  <title id="bosscore-title">미개척지 우두머리 핵</title>
+  <desc id="bosscore-desc">짙은 남색 타일 위 어두운 다면체 결정 핵의 갈라진 틈과 중심에서 밝은 보랏빛이 새어 나옵니다.</desc>
+
+  <defs>
+    <linearGradient id="bosscore-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7c8cb9"/>
+      <stop offset=".48" stop-color="#334478"/>
+      <stop offset="1" stop-color="#151d42"/>
+    </linearGradient>
+    <linearGradient id="bosscore-shell" x1="63" y1="55" x2="195" y2="208" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8b79b2"/>
+      <stop offset=".55" stop-color="#453966"/>
+      <stop offset="1" stop-color="#211638"/>
+    </linearGradient>
+    <linearGradient id="bosscore-light" x1="97" y1="83" x2="160" y2="192" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fae8ff"/>
+      <stop offset=".55" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#7e22ce"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#0b1028"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#bosscore-bg)" stroke="#c7d2fe" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#0b1028" opacity=".4"/>
+<path d="m128 34 58 32 27 67-38 62-47 27-54-32-33-61 28-65Z" fill="url(#bosscore-shell)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m128 34 6 48-40 28-25-46Z" fill="#a096c3" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m134 82 52-16 27 67-48-5Z" fill="#4c376c" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m41 129 53-19 7 57-27 23Z" fill="#61517f" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m101 167 27 55 47-27-10-67Z" fill="#211638" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m94 110 40-28 31 46-18 42-46-3Z" fill="url(#bosscore-light)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m128 103 17 28-17 28-15-28Z" fill="#fae8ff"/>
+  <path d="m94 110-24 17 9 27M134 82l14-18-5-15M165 128l21 17-10 19M101 167l17 17 10 29" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m81 67 35-20M53 126l12-34" stroke="#ddd6fe" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+  <path d="m147 170 14 14" stroke="#e9d5ff" stroke-width="5" stroke-linecap="round"/>
+  <path d="m47 64 4 10 10 4-10 4-4 10-4-10-10-4 10-4ZM207 179l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#e9d5ff" stroke="#2a0a5e" stroke-width="5" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="reroll-title reroll-desc">
+  <title id="reroll-title">품질 재굴림권</title>
+  <desc id="reroll-desc">주황색 타일 위 가장자리가 파인 티켓에 주사위 하나와 위로 솟는 황금 화살표가 그려져 있습니다.</desc>
+
+  <defs>
+    <linearGradient id="reroll-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fed7aa"/>
+      <stop offset=".48" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="reroll-paper" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#ffefc2"/>
+      <stop offset="1" stop-color="#d5b778"/>
+    </linearGradient>
+    <linearGradient id="reroll-gold" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff7bd"/>
+      <stop offset=".55" stop-color="#ffca28"/>
+      <stop offset="1" stop-color="#b66b0b"/>
+    </linearGradient>
+    <linearGradient id="reroll-die" x1="71" y1="114" x2="135" y2="177" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#ddd6fe"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#431407"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#reroll-bg)" stroke="#ffedd5" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#431407" opacity=".4"/>
+<g transform="rotate(-9 128 128)">
+    <path d="M44 66h168v37c-14 0-23 10-23 23s9 23 23 23v42H44v-42c14 0 23-10 23-23s-9-23-23-23Z" fill="url(#reroll-paper)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M57 78h141M58 179h140" stroke="#c68a37" stroke-width="5" stroke-linecap="round"/>
+    <path d="M58 85h132" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    <path d="M172 83v15M172 110v14M172 136v14M172 162v12" stroke="#c68a37" stroke-width="5" stroke-linecap="round"/>
+    <path d="M136 157v-45h-17l30-35 29 35h-17v45Z" fill="url(#reroll-gold)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+    <path d="m145 98-8 10h8v35" fill="none" stroke="#fff8c9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="73" y="111" width="61" height="61" rx="12" fill="url(#reroll-die)" stroke="#2a0a5e" stroke-width="7"/>
+    <path d="M83 123h36" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <circle cx="89" cy="128" r="5" fill="#2a0a5e"/>
+    <circle cx="118" cy="128" r="5" fill="#2a0a5e"/>
+    <circle cx="103" cy="142" r="5" fill="#2a0a5e"/>
+    <circle cx="89" cy="156" r="5" fill="#2a0a5e"/>
+    <circle cx="118" cy="156" r="5" fill="#2a0a5e"/>
+  </g>
+</svg>

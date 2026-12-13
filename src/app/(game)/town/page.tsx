@@ -26,6 +26,9 @@ export default function TownPage() {
           case "open-exchange":
             router.push("/town/exchange");
             break;
+          case "open-coin-shop":
+            router.push("/town/coin-shop");
+            break;
           case "open-smithy":
             router.push("/town/smithy");
             break;

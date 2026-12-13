@@ -6,8 +6,10 @@ import {
   MONTHLY_STAMINA_BUNDLE_POTIONS,
 } from "./growthLeap";
 import {
+  ADVENTURE_COIN_PRODUCT_IDS,
   MUSEUN_CASH_ITEMS,
   MUSEUN_COIN_SHOP_MAX_PURCHASE_QUANTITY,
+  SEASON_PASS_PREMIUM_ITEM_ID,
   type MuseunCashItemId,
   type MuseunShopItemId,
 } from "./museunCashItems";
@@ -23,6 +25,14 @@ export const ONE_TIME_GIFT_ITEM_IDS: readonly MuseunShopItemId[] = [
 
 export function isOneTimeGiftItemId(itemId: MuseunShopItemId): boolean {
   return ONE_TIME_GIFT_ITEM_IDS.includes(itemId);
+}
+
+/** 선물할 수 없는 상품: 모험 주화와 시즌 패스 프리미엄은 산 계정에만 들어간다. */
+export function isGiftableMuseunShopItemId(itemId: MuseunShopItemId): boolean {
+  return (
+    itemId !== SEASON_PASS_PREMIUM_ITEM_ID &&
+    !(ADVENTURE_COIN_PRODUCT_IDS as readonly MuseunShopItemId[]).includes(itemId)
+  );
 }
 
 export function maxMuseunShopGiftQuantity(itemId: MuseunShopItemId): number {
@@ -77,6 +87,15 @@ export function shopGiftClaimEffects(
       boundStaminaPotions: 0,
       activateGrowthLeap: false,
       grantBadgeStand: true,
+    };
+  }
+  // 선물할 수 없는 상품은 우편으로 올 수 없다. 와 있더라도 가방에 넣지 않는다.
+  if (!isGiftableMuseunShopItemId(itemId)) {
+    return {
+      cashItems: [],
+      boundStaminaPotions: 0,
+      activateGrowthLeap: false,
+      grantBadgeStand: false,
     };
   }
   return {

@@ -45,6 +45,11 @@ import {
   GROWTH_LEAP_SAVE_KEY,
   growthLeapMissionView,
 } from "@/adventure/data/v2/growthLeap";
+import {
+  seasonPassView,
+  type SeasonPassView,
+} from "@/adventure/data/v2/seasonPass";
+import { syncSeasonPass } from "@/lib/server/seasonPass";
 
 // GET /api/v2/me/quests — 가이드 퀘스트 현황. 완료 판정은 세이브/DB 파생.
 //   현 직군에게 보이는 라인 + 각 퀘스트 status(claimed/claimable/active/locked) 반환.
@@ -164,6 +169,20 @@ export async function GET() {
   }
   const repeatViews = deriveRepeatViews(rolled.save, signals);
 
+  // 시즌 패스 — 채운 퀘스트의 경험치를 여기서 넣는다. 실패해도 퀘스트 화면은 연다.
+  let seasonPass: SeasonPassView | null = null;
+  try {
+    seasonPass = seasonPassView(
+      await syncSeasonPass(userId, now.getTime(), {
+        repeat: rolled.save,
+        signals,
+      }),
+      now.getTime(),
+    );
+  } catch (error) {
+    console.error("[quests] 시즌 패스 맞추기 실패", error);
+  }
+
   return Response.json({
     ok: true,
     lines: questLinesFor(ctx),
@@ -173,6 +192,7 @@ export async function GET() {
     achievementSummary: achievementSummary(ctx, claimed),
     monsterCodex: deriveMonsterHuntCodex(effectiveAdvLogRaw),
     growthLeap: growthLeapMissionView(growthLeapRaw, Date.now()),
+    seasonPass,
     repeat: {
       daily: repeatViews.filter((q) => q.scope === "daily"),
       weekly: repeatViews.filter((q) => q.scope === "weekly"),

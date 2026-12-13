@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="mastery-title mastery-desc">
+  <title id="mastery-title">숙련 증서</title>
+  <desc id="mastery-desc">하늘색 타일 위 모서리가 접힌 양피지 증서 한 장에 파란 리본 인장이 달려 있습니다.</desc>
+
+  <defs>
+    <linearGradient id="mastery-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#bae6fd"/>
+      <stop offset=".48" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#075985"/>
+    </linearGradient>
+    <linearGradient id="mastery-paper" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#ffefc2"/>
+      <stop offset="1" stop-color="#d5b778"/>
+    </linearGradient>
+    <linearGradient id="mastery-blue" x1="119" y1="128" x2="190" y2="220" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#93c5fd"/>
+      <stop offset=".55" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="mastery-gold" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff7bd"/>
+      <stop offset=".55" stop-color="#ffca28"/>
+      <stop offset="1" stop-color="#b66b0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#0c4a6e"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#mastery-bg)" stroke="#e0f2fe" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#0c4a6e" opacity=".4"/>
+<path d="M52 38h116l36 36v131H52Z" fill="url(#mastery-paper)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M168 38v36h36" fill="#bae6fd" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M66 52h87" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+  <path d="M68 84v104h42M68 84h16M187 89v32" fill="none" stroke="#c6a263" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m114 65 7 14 16 3-12 11 3 16-14-8-15 8 3-16-12-11 16-3Z" fill="url(#mastery-gold)" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M88 125h78M88 145h31M88 165h22" stroke="#9a7348" stroke-width="8" stroke-linecap="round"/>
+  <path d="m135 174-11 47 21-11 12 12 8-45M160 178l11 44 13-15 22 8-19-48" fill="url(#mastery-blue)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m140 187-4 19M179 183l6 16" stroke="#bae6fd" stroke-width="5" stroke-linecap="round"/>
+  <path d="m159 127 13 6 14-1 5 14 11 9-6 13 1 14-14 5-9 11-13-6-14 1-5-14-11-9 6-13-1-14 14-5Z" fill="url(#mastery-blue)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="162" cy="162" r="21" fill="#fff8e8" stroke="#2a0a5e" stroke-width="5"/>
+  <path d="m151 162 8 8 15-18" fill="none" stroke="#2563eb" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

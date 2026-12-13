@@ -34,6 +34,16 @@ describe("마을 생활 콘텐츠 메뉴", () => {
     expect(html).not.toContain("일반 상점");
   });
 
+  it("주화 상점 진입 카드를 통합 교환소 다음에 둔다", () => {
+    const html = renderToStaticMarkup(
+      <V2TownHome gameStateLoaded viewerGuildId={null} onAction={vi.fn()} />,
+    );
+
+    expect(html).toContain("주화 상점");
+    expect(html.indexOf("주화 상점")).toBeGreaterThan(html.indexOf("통합 교환소"));
+    expect(html.indexOf("주화 상점")).toBeLessThan(html.indexOf("대장간"));
+  });
+
   it("길드 가입자에게는 모험가 협회 진입 카드를 숨긴다", () => {
     const html = renderToStaticMarkup(
       <V2TownHome gameStateLoaded viewerGuildId={7} onAction={vi.fn()} />,
@@ -60,7 +70,7 @@ describe("마을 생활 콘텐츠 메뉴", () => {
     );
 
     expect(html).toContain("grid-cols-2");
-    expect(html.split("ui-surface-card").length - 1).toBe(9);
+    expect(html.split("ui-surface-card").length - 1).toBe(10);
     expect(html).not.toContain("<img");
   });
 

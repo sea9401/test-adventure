@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   spend: vi.fn(),
   grant: vi.fn(),
   earn: vi.fn(),
+  pass: vi.fn(),
   economy: vi.fn(),
 }));
 
@@ -32,6 +33,9 @@ vi.mock("@/lib/server/adventureRewardGrants", () => ({
 }));
 vi.mock("@/lib/server/adventureCoinWeekly", () => ({
   syncAndReadWeeklyCoinEarn: mocks.earn,
+}));
+vi.mock("@/lib/server/seasonPass", () => ({
+  syncSeasonPass: mocks.pass,
 }));
 vi.mock("@/lib/server/economyLog", () => ({
   recordEconomyEventSoon: mocks.economy,
@@ -120,6 +124,18 @@ beforeEach(() => {
   );
   mocks.grant.mockResolvedValue(undefined);
   mocks.earn.mockResolvedValue({ weekId: "2027-01-04", earnedThisWeek: 550, rows: [] });
+  mocks.pass.mockResolvedValue({
+    seasons: [
+      {
+        seasonId: "s1",
+        xp: 1260,
+        premium: false,
+        newbie: false,
+        claimed: { basic: 10, premium: 0, newbie: 0 },
+        credited: {},
+      },
+    ],
+  });
 });
 
 afterEach(() => {
@@ -149,6 +165,30 @@ describe("주화 상점 조회", () => {
     expect(body.fixed.at(-1)).toMatchObject({ id: "title:s1", price: 1000 });
     expect(body.random.map((good: { id: string }) => good.id)).toEqual(RANDOM);
     expect(upsertSave).not.toHaveBeenCalled();
+  });
+
+  it("시즌 패스 단계와 다음 단계까지 남은 경험치를 싣는다", async () => {
+    const body = await (await GET()).json();
+
+    expect(mocks.pass).toHaveBeenCalledWith("u1", Date.now());
+    expect(body.pass).toEqual({ level: 12, xpToNext: 40, claimable: 2 });
+  });
+
+  it("시즌 패스를 읽지 못해도 상점은 연다", async () => {
+    mocks.pass.mockRejectedValue(new Error("boom"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await GET();
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).pass).toBeNull();
+    error.mockRestore();
+  });
+
+  it("시즌이 시작되지 않은 계정은 패스 요약이 없다", async () => {
+    mocks.pass.mockResolvedValue({ seasons: [] });
+
+    expect((await (await GET()).json()).pass).toBeNull();
   });
 
   it("날짜가 바뀌었으면 진열을 새로 채워 저장한다", async () => {

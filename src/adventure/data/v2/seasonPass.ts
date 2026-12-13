@@ -529,6 +529,27 @@ export function seasonPassView(save: SeasonPassSave, now: number): SeasonPassVie
   };
 }
 
+/** 다른 화면(주화 상점의 주화 얻는 곳)에 싣는 패스 한 줄 요약. */
+export type SeasonPassSummary = {
+  level: number;
+  /** 다음 단계까지 남은 경험치. 마지막 단계면 null. */
+  xpToNext: number | null;
+  claimable: number;
+};
+
+export function seasonPassSummary(view: SeasonPassView): SeasonPassSummary | null {
+  const current = view.current;
+  if (!current) return null;
+  return {
+    level: current.level,
+    xpToNext:
+      current.level >= SEASON_PASS_MAX_LEVEL
+        ? null
+        : current.xpPerLevel - current.xpIntoLevel,
+    claimable: current.claimable,
+  };
+}
+
 /** GET /api/v2/season-pass 의 응답. */
 export type SeasonPassResponse = SeasonPassView & { ok: true; coins: number };
 

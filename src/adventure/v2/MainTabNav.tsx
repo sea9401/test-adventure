@@ -12,6 +12,7 @@ import {
   CaretDown,
   CastleTurret,
   CloudLightning,
+  Coins,
   Compass,
   CookingPot,
   Crown,
@@ -149,6 +150,7 @@ export const TOWN_MENU_ITEMS = [
   { label: "치료소", href: "/town/healing", Icon: FirstAid, color: "text-rose-500" },
   { label: "은행", href: "/town/bank", Icon: Bank, color: "text-yellow-600" },
   { label: "통합 교환소", href: "/town/exchange", Icon: Storefront, color: "text-orange-600" },
+  { label: "주화 상점", href: "/town/coin-shop", Icon: Coins, color: "text-amber-600" },
   { label: "대장간", href: "/town/smithy", Icon: Hammer, color: "text-amber-600" },
 ] satisfies SubItem[];
 

@@ -1,5 +1,6 @@
 import type { WeeklyCoinEarnView } from "./adventureCoinWeekly";
 import type { AdventureReward } from "./adventureRewards";
+import type { SeasonPassSummary } from "./seasonPass";
 import { SUMMON_SCROLL_MATERIAL_ID } from "./coopBosses";
 import { COOP_COIN_MATERIAL_ID } from "./coopRewards";
 import {
@@ -356,6 +357,8 @@ export type AdventureCoinShopResponse = AdventureCoinShopView & {
   coins: number;
   /** 이번 주 수입. 읽지 못했으면 null(조회에서만 싣는다). */
   earn?: WeeklyCoinEarnView | null;
+  /** 진행 중인 시즌 패스 요약. 시즌 전이거나 읽지 못했으면 null(조회에서만 싣는다). */
+  pass?: SeasonPassSummary | null;
   /** 방금 산 상품의 보상(구매 응답). */
   granted?: AdventureReward;
   /** 이미 처리한 요청이 다시 왔다. */

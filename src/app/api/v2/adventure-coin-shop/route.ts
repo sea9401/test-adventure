@@ -18,7 +18,10 @@ import {
 import type { WeeklyCoinEarnView } from "@/adventure/data/v2/adventureCoinWeekly";
 import {
   seasonPassSeasonAt,
+  seasonPassSummary,
   seasonPassTitleId,
+  seasonPassView,
+  type SeasonPassSummary,
 } from "@/adventure/data/v2/seasonPass";
 import { kstDayKey } from "@/lib/kst";
 import {
@@ -29,6 +32,7 @@ import { syncAndReadWeeklyCoinEarn } from "@/lib/server/adventureCoinWeekly";
 import { grantAdventureRewardsInTx } from "@/lib/server/adventureRewardGrants";
 import { recordEconomyEventSoon } from "@/lib/server/economyLog";
 import { ensureUser } from "@/lib/server/ensureUser";
+import { syncSeasonPass } from "@/lib/server/seasonPass";
 import {
   lockSaveForUpdate,
   readSave,
@@ -39,7 +43,7 @@ import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 
 // 주화 상점 — 모험 주화로 사는 상점.
 //
-// GET                                              → 보유 주화, 오늘 진열, 이번 주 수입
+// GET                                              → 보유 주화, 오늘 진열, 이번 주 수입, 시즌 패스 요약
 // POST { action: "buy", goodId, displayKey, requestId }  → 구매
 // POST { action: "refresh", displayKey, requestId }      → 새로고침(재고 다시 채움, 오늘의 상품 다시 뽑기)
 //
@@ -105,6 +109,15 @@ export async function GET() {
   } catch (error) {
     console.error("[adventure-coin-shop] 주간 주화 읽기 실패", error);
   }
+  // 주화 얻는 곳의 시즌 패스 줄. 패스 화면과 같은 값이 보이게 경험치를 맞춘 뒤 읽는다.
+  let pass: SeasonPassSummary | null = null;
+  try {
+    pass = seasonPassSummary(
+      seasonPassView(await syncSeasonPass(userId, now.getTime()), now.getTime()),
+    );
+  } catch (error) {
+    console.error("[adventure-coin-shop] 시즌 패스 읽기 실패", error);
+  }
   const coins = await getAdventureCoinBalance(db, userId);
 
   return Response.json({
@@ -112,6 +125,7 @@ export async function GET() {
     coins,
     ...adventureCoinShopView(state, titleGoodAt(now.getTime())),
     earn,
+    pass,
   });
 }
 

@@ -35,7 +35,7 @@ const SKILL_SECRET_ERROR_LABELS: Record<string, string> = {
   not_owned: "갖고 있지 않은 룬이에요.",
   bound: "한 번 낀 룬은 거래할 수 없어요.",
   locked: "잠근 룬은 등록할 수 없어요.",
-  equipped: "칸에 낀 룬은 등록할 수 없어요.",
+  equipped: "끼어 있는 룬은 등록할 수 없어요.",
 };
 
 export type MarketplaceActionErrorPayload = {

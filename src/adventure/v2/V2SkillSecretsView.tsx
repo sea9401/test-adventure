@@ -51,7 +51,7 @@ const pct = (value: number) => `${Math.round(value * 100)}%`;
 function HelpText() {
   return (
     <div className="space-y-1.5 text-sm">
-      <p>룬은 스킬 하나의 규칙을 바꿉니다. 칸은 3개이고, 같은 스킬의 룬은 한 칸에만 낄 수 있습니다. 대상 스킬을 장착해야 효과가 있습니다.</p>
+      <p>룬은 스킬 하나의 규칙을 바꿉니다. 3개까지 낄 수 있고, 같은 스킬의 룬은 하나만 낄 수 있습니다. 대상 스킬을 장착해야 효과가 있습니다.</p>
       <p>미개척지 탐사망에서 <strong>룬 탐색</strong>을 찍은 무리의 특화 몬스터를 이기면 1/{Math.round(1 / SKILL_SECRET_DROP_CHANCE).toLocaleString("ko-KR")} 확률로 떨어집니다. 탐색은 탐색 포인트로 찍고, 처음에 {SECRET_START_POINTS}포인트가 있습니다. 사냥에서 룬을 얻을수록 탐색 숙련이 올라 포인트가 늘어납니다.</p>
       <p>같은 무리에서 <strong>표적 지정</strong>을 찍고 스킬을 고르면 떨어지는 룬의 {pct(SECRET_TARGET_SHARE)}가 그 스킬의 룬이 됩니다.</p>
       <p>합성은 같은 무리·같은 등급 3개로 한 등급 위에 도전합니다(하급→중급 {pct(SKILL_SECRET_MERGE_SUCCESS.low)}, 중급→상급 {pct(SKILL_SECRET_MERGE_SUCCESS.mid)}, 상급→극의 {pct(SKILL_SECRET_MERGE_SUCCESS.high)}). 합성과 제작은 1회에 골드 {SKILL_SECRET_ACTION_GOLD.toLocaleString("ko-KR")}과 그 무리 특화 재료 {SKILL_SECRET_ACTION_MATERIAL}개가 듭니다.</p>
@@ -143,9 +143,10 @@ export function V2SkillSecretsView() {
   const actions = {
     equip: async (item: SkillSecretItem, slot: number) => {
       if (!item.bound && !(await confirmGameAction({ title: "룬 끼기", message: "끼면 계정에 묶여 거래할 수 없습니다.", confirmLabel: "끼기" }))) return;
-      await post({ action: "equip", slot, iid: item.iid }, "owned", () => `칸 ${slot + 1}에 끼었습니다.`);
+      await post({ action: "equip", slot, iid: item.iid }, "owned", () => `${skillSecretDisplayName(item.kindId, item.grade)}을 끼었습니다.`);
     },
-    unequip: (slot: number) => post({ action: "unequip", slot }, "owned", () => `칸 ${slot + 1}에서 뺐습니다.`),
+    unequip: (item: SkillSecretItem, slot: number) =>
+      post({ action: "unequip", slot }, "owned", () => `${skillSecretDisplayName(item.kindId, item.grade)}을 뺐습니다.`),
     lock: (item: SkillSecretItem, locked: boolean) => post({ action: "lock", iid: item.iid, locked }, "owned", () => locked ? "잠갔습니다." : "잠금을 풀었습니다."),
     dismantle: async (item: SkillSecretItem) => {
       if (!(await confirmGameAction({ title: "룬 분해", message: `${skillSecretDisplayName(item.kindId, item.grade)}을 분해합니다. 되돌릴 수 없습니다.`, confirmLabel: "분해", tone: "danger" }))) return;

@@ -6,7 +6,7 @@ import { SKILL_SECRET_SLOT_COUNT } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import { SKILL_SECRET_GRADE_TONE, skillSecretText, type SkillSecretsView } from "./skillSecretViewModel";
 
-/** 칸 3개. 누르면 그 칸의 룬 상세를 연다. 스킬을 장착하지 않은 칸은 이유를 한 줄 보인다. */
+/** 끼운 룬 3자리. 자리끼리 차이가 없어 번호는 보이지 않는다. 누르면 그 룬의 상세를 열고, 대상 스킬을 장착하지 않은 룬은 이유를 한 줄 보인다. */
 export function SkillSecretSlotsCard({
   view,
   selectedIid,
@@ -20,14 +20,14 @@ export function SkillSecretSlotsCard({
   const itemOf = (iid: string | null): SkillSecretItem | undefined =>
     iid ? view.save.items.find((item) => item.iid === iid) : undefined;
   return (
-    <Card as="section" aria-label="룬 칸" padding="md" className="space-y-2.5">
+    <Card as="section" aria-label="끼운 룬" padding="md" className="space-y-2.5">
       <SectionHeading
-        title="룬 칸"
+        title="끼운 룬"
         right={<span className="text-sm tabular-nums text-zinc-600 dark:text-zinc-300">{filled} / {SKILL_SECRET_SLOT_COUNT}</span>}
       />
       {filled === 0 ? (
         <p className="rounded-lg border border-dashed border-zinc-300 px-3 py-3 text-sm text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
-          칸 {SKILL_SECRET_SLOT_COUNT}개가 모두 비어 있습니다. 가진 룬에서 골라 끼웁니다.
+          룬을 {SKILL_SECRET_SLOT_COUNT}개까지 낄 수 있습니다. 가진 룬에서 골라 끼웁니다.
         </p>
       ) : (
       <ol className="grid gap-2 lg:grid-cols-3">
@@ -37,8 +37,7 @@ export function SkillSecretSlotsCard({
           if (!item) {
             return (
               <li key={index} className="flex min-h-14 items-center gap-3 rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
-                <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-zinc-500 dark:text-zinc-400">칸 {index + 1}</span>
-                <span>비어 있음</span>
+                <span>빈 자리</span>
               </li>
             );
           }
@@ -55,7 +54,6 @@ export function SkillSecretSlotsCard({
                 }`}
               >
                 <span className="flex items-baseline gap-2">
-                  <span className="shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums text-zinc-500 dark:text-zinc-400">칸 {index + 1}</span>
                   <span className="min-w-0 truncate text-sm font-bold">{text.name}</span>
                   <span className={`shrink-0 text-xs font-bold ${SKILL_SECRET_GRADE_TONE[item.grade]}`}>{text.gradeLabel} {text.valueText}</span>
                 </span>

@@ -109,9 +109,9 @@ describe("룬 드롭 굴림", () => {
       decimals.add(rollSkillSecretValue(hyeolhyang, "high", rng));
       integers.add(rollSkillSecretValue(gyeolsa, "apex", rng));
     }
-    expect([...decimals].sort()).toEqual([0.4, 0.5]);
-    expect([...integers].sort((a, b) => a - b)).toEqual([63, 64, 65, 66]);
-    expect(rollSkillSecretValue(gyeolsa, "apex", () => 0.999999)).toBe(66);
+    expect([...decimals].sort()).toEqual([0.8, 0.9, 1]);
+    expect([...integers].sort((a, b) => a - b)).toEqual([81, 82, 83, 84, 85, 86, 87]);
+    expect(rollSkillSecretValue(gyeolsa, "apex", () => 0.999999)).toBe(87);
   });
 
   it("새 룬은 묶이지 않고 새로 얻음으로 표시된다", () => {

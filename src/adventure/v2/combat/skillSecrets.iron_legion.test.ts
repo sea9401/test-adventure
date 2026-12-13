@@ -94,13 +94,13 @@ describe("간파 룬(갑주 간파 I)", () => {
       skillSecretsRaw,
     })!.player;
   const secrets = {
-    items: [{ iid: "g", kindId: "ganpa", grade: "apex", value: 8, bound: true, locked: false, obtainedAt: "", seen: true }],
+    items: [{ iid: "g", kindId: "ganpa", grade: "apex", value: 13, bound: true, locked: false, obtainedAt: "", seen: true }],
     slots: ["g", null, null],
   };
 
   it("PvE: 마법 공격에도 적 마법 방어를 룬 수치만큼 낮춘다", () => {
     expect(derive().enemyMagicDefReductionPct ?? 0).toBe(0);
-    expect(derive(secrets).enemyMagicDefReductionPct).toBe(8);
+    expect(derive(secrets).enemyMagicDefReductionPct).toBe(13);
     expect(derive(secrets).enemyPhysicalDefReductionPct).toBe(derive().enemyPhysicalDefReductionPct);
   });
 

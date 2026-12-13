@@ -28,6 +28,7 @@ import { initialInvincibleFortressState } from "../src/adventure/v2/combat/invin
 import { initialSkywardCrystalEyeState } from "../src/adventure/v2/combat/skywardCrystalEyeMechanic";
 import { loadTopPlayers, type SimPlayer } from "./sim-live-top-combat";
 import { withSeededRandom } from "./sim-v2-coop-boss";
+import "./sim-secret-scale";
 
 const arg = (name: string) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split("=")[1];
 const TIERS = (arg("tiers") ?? "0,5,10,20").split(",").map(Number);

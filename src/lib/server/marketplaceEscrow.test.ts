@@ -305,7 +305,7 @@ describe("거래소 에스크로 취소", () => {
         kind: "consumable",
         itemId: "skill_secret:gyeolsa:high",
         quantity: 1,
-        instancePayload: { kind: "skill_secret", iid: "orig", grade: "high", value: 58, obtainedAt: "t" },
+        instancePayload: { kind: "skill_secret", iid: "orig", grade: "high", value: 71, obtainedAt: "t" },
       }),
       { now, refundHighestBid: false, reason: "expired" },
     );
@@ -313,7 +313,7 @@ describe("거래소 에스크로 취소", () => {
     expect(mocks.restoreMarketplaceRareMap).not.toHaveBeenCalled();
     expect(mocks.upsertSave).toHaveBeenCalledWith(tx, "seller-1", "skill-secrets.v1", {
       items: [{
-        iid: "orig", kindId: "gyeolsa", grade: "high", value: 58,
+        iid: "orig", kindId: "gyeolsa", grade: "high", value: 71,
         bound: false, locked: false, obtainedAt: "t", seen: false,
       }],
       fragments: 3,

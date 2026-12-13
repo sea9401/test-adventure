@@ -63,9 +63,9 @@ describe("룬 저장 형식", () => {
 
   it("혈향 수치는 소수 첫째 자리로 맞춘다", () => {
     const save = parseSkillSecretSave({
-      items: [item("h", { kindId: "hyeolhyang", grade: "high", value: 0.44 })],
+      items: [item("h", { kindId: "hyeolhyang", grade: "high", value: 0.84 })],
     });
-    expect(save.items[0].value).toBe(0.4);
+    expect(save.items[0].value).toBe(0.8);
   });
 
   it("같은 iid를 두 칸에 두면 뒤 칸을 비운다", () => {

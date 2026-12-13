@@ -71,12 +71,12 @@ describe("동결 룬(빙점 지배)", () => {
       })!.player;
     const plain = derive();
     const secret = derive({
-      items: [{ iid: "s", kindId: "donggyeol", grade: "apex", value: 96, bound: true, locked: false, obtainedAt: "", seen: true }],
+      items: [{ iid: "s", kindId: "donggyeol", grade: "apex", value: 141, bound: true, locked: false, obtainedAt: "", seen: true }],
       slots: ["s", null, null],
     });
     expect(plain.freezeDelayPct).toBe(40);
     expect(secret.freezeDelayPct ?? 0).toBe(0);
-    expect((secret.freezeDamagePct ?? 0) - (plain.freezeDamagePct ?? 0)).toBe(96 - 50);
+    expect((secret.freezeDamagePct ?? 0) - (plain.freezeDamagePct ?? 0)).toBe(141 - 50);
   });
 });
 

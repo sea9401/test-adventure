@@ -68,6 +68,7 @@ import { SECRET_REFINE_WEIGHT_MULT, SECRET_SALVAGE_BONUS, SECRET_TARGET_SHARE } 
 import { SECRET_BRANCH_POINT_CAP, SECRET_MASTERY_SCORE, SECRET_START_POINTS } from "../src/adventure/data/v2/skillSecretMastery";
 import { skillSecretGradeWeight } from "../src/adventure/data/v2/skillSecretRolls";
 import { SKILL_SECRETS_SAVE_KEY } from "../src/adventure/data/v2/skillSecretSave";
+import "./sim-secret-scale";
 import { parseUnexploredSave } from "../src/adventure/data/v2/unexploredState";
 import { deriveUnexploredEffects } from "../src/adventure/data/v2/unexploredTree";
 import { unexploredEncounterShares } from "../src/adventure/data/v2/unexploredEncounters";

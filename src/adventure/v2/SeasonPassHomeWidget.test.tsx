@@ -46,6 +46,9 @@ describe("홈의 시즌 패스 줄", () => {
     const row = await screen.findByRole("button", { name: /시즌 패스/ });
     expect(fetchMock).toHaveBeenCalledWith("/api/v2/me/quests");
     expect(row.textContent).toContain("3단계 · 받을 보상 2개");
+    // 받을 보상이 있으면 수령 가능한 퀘스트 카드와 같은 강조 표면으로 그린다.
+    expect(row.dataset.claimable).toBe("true");
+    expect(row.className).toContain("ui-surface-accent");
     fireEvent.click(row);
     expect(push).toHaveBeenCalledWith("/quests/season-pass");
   });
@@ -55,6 +58,22 @@ describe("홈의 시즌 패스 줄", () => {
     render(<SeasonPassHomeWidget />);
     const row = await screen.findByRole("button", { name: /시즌 패스/ });
     expect(row.textContent).toContain("3단계 · 다음까지 경험치 60");
+    expect(row.dataset.claimable).toBeUndefined();
+    expect(row.className).not.toContain("ui-surface-accent");
+  });
+
+  it("지난 시즌 보상만 남아 있어도 강조한다", async () => {
+    stubFetch({
+      ok: true,
+      seasonPass: {
+        ...view({}),
+        past: [{ seasonId: "s0", number: 0, claimUntil: 9, claimable: 4 }],
+      },
+    });
+    render(<SeasonPassHomeWidget />);
+    const row = await screen.findByRole("button", { name: /시즌 패스/ });
+    expect(row.textContent).toContain("3단계 · 받을 보상 4개");
+    expect(row.dataset.claimable).toBe("true");
   });
 
   it("홈의 퀘스트 카드와 같이 떠도 퀘스트 조회는 한 번만 보낸다", async () => {

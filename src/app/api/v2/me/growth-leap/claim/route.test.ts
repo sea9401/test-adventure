@@ -79,18 +79,18 @@ describe("성장 도약 단계 보상 수령", () => {
       milestoneId: "growth_1",
       reward: {
         masteryCertificates: 300,
-        staminaPotions: 5,
+        staminaPotions: 10,
         cosmeticExtensions: 0,
       },
       certificates: 350,
-      staminaPotions: { count: 7, boundCount: 6 },
+      staminaPotions: { count: 12, boundCount: 11 },
     });
     expect(mocks.saves.get("inventory.v2")).toEqual({
       masteryCertificates: 350,
     });
     expect(mocks.saves.get(STAMINA_POTIONS_KEY)).toEqual({
-      count: 7,
-      boundCount: 6,
+      count: 12,
+      boundCount: 11,
     });
     expect(mocks.saves.get(GROWTH_LEAP_SAVE_KEY)).toMatchObject({
       mission: { claimedMilestoneIds: ["growth_1"] },

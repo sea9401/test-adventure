@@ -167,7 +167,7 @@ export const MUSEUN_CASH_ITEMS = {
     id: GROWTH_LEAP_PACKAGE_ITEM_ID,
     name: "성장 도약 패키지",
     description:
-      "귀속 스태미나 회복약 30개와 닉네임·프로필 꾸미기 상자를 받고 30일 성장 의뢰를 시작합니다. 계정당 한 번만 구매할 수 있습니다.",
+      `귀속 스태미나 회복약 ${GROWTH_LEAP_PACKAGE_POTIONS}개와 닉네임·프로필 꾸미기 상자를 받고 30일 성장 의뢰를 시작합니다. 계정당 한 번만 구매할 수 있습니다.`,
     coinPrice: GROWTH_LEAP_PACKAGE_PRICE,
     delivery: "bundle",
     tradeable: false,

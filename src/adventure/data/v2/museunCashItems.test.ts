@@ -139,7 +139,7 @@ describe("무슨 코인 캐시 소모품", () => {
       coinPrice: 800,
       delivery: "bundle",
       tradeable: false,
-      effect: { kind: "growth_leap", potions: 30, missionDays: 30 },
+      effect: { kind: "growth_leap", potions: 60, missionDays: 30 },
     });
   });
 

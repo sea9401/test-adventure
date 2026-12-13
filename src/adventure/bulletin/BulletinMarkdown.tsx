@@ -7,6 +7,13 @@ import {
   expandBulletinTextColors,
 } from "./bulletinTextColors";
 
+// 물결표 하나는 "30~40개", "12-01~12-10"처럼 범위를 적는 데 쓰인다. 기본 설정은 한 문단에
+// 물결표가 두 번 나오면 그 사이를 취소선으로 바꾸므로, 취소선은 물결표 두 개(~~글자~~)만 받는다.
+const GFM_PLUGIN: [typeof remarkGfm, { singleTilde: false }] = [
+  remarkGfm,
+  { singleTilde: false },
+];
+
 // 사용자 게시글은 신뢰할 수 없는 입력이다. HTML·이미지는 렌더 트리에서 제외하고,
 // 링크도 앱 내부 경로와 http(s)만 허용한다. react-markdown 기본 escaping 위에
 // 허용 목록을 한 번 더 둬 향후 플러그인이 추가돼도 실행 가능한 태그가 열리지 않게 한다.
@@ -246,7 +253,7 @@ function SafeMarkdown({
       allowedElements={[...BULLETIN_MARKDOWN_ELEMENTS]}
       components={COMPONENTS}
       remarkPlugins={
-        preserveSingleLineBreaks ? [remarkGfm, remarkBreaks] : [remarkGfm]
+        preserveSingleLineBreaks ? [GFM_PLUGIN, remarkBreaks] : [GFM_PLUGIN]
       }
       skipHtml
       urlTransform={safeBulletinMarkdownUrl}
@@ -261,7 +268,7 @@ function SafeInlineMarkdown({ content }: { content: string }) {
     <ReactMarkdown
       allowedElements={["p", "strong", "em", "del", "code", "a"]}
       components={INLINE_COMPONENTS}
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[GFM_PLUGIN]}
       skipHtml
       unwrapDisallowed
       urlTransform={safeBulletinMarkdownUrl}

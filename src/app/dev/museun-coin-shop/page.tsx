@@ -18,6 +18,9 @@ function installMockFetch() {
       pendingGiftItemIds: [],
       monthlyStaminaBundle: { purchases: 1, remaining: 2, limit: 3 },
       growthLeapPackage: { owned: false },
+      adventureCoins: 3450,
+      seasonPass: { active: true, premium: false },
+      growthLeapClosed: true,
     });
   };
 }

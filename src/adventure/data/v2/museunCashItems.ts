@@ -24,6 +24,22 @@ export const LEVEL_100_ELIXIR_ITEM_ID = "level_100_elixir" as const;
 export const ENCHANT_SCROLL_ITEM_ID = "enchant_scroll" as const;
 export const EMBLEM_BOX_ITEM_ID = "emblem_box" as const;
 export const QUALITY_REROLL_TICKET_ITEM_ID = "quality_reroll_ticket" as const;
+export const SEASON_PASS_PREMIUM_ITEM_ID = "season_pass_premium" as const;
+/** 시즌 패스 프리미엄 값(무슨 코인). 시즌마다 한 번 산다. */
+export const SEASON_PASS_PREMIUM_PRICE = 2500;
+
+/** 모험 주화 상품 하나. 1코인에 1주화이고 묶음 덤은 없다. */
+function adventureCoinProduct<Coins extends number>(coins: Coins) {
+  return {
+    id: `adventure_coin_${coins}` as const,
+    name: `모험 주화 ${coins.toLocaleString("ko-KR")}`,
+    description: `모험 주화 ${coins.toLocaleString("ko-KR")}개를 바로 받습니다. 모험 주화는 마을의 주화 상점에서 쓰고, 계정에 귀속되어 거래하거나 선물할 수 없습니다.`,
+    coinPrice: coins,
+    delivery: "adventure_coin",
+    tradeable: false,
+    effect: { kind: "adventure_coin", coins },
+  } as const;
+}
 
 export const MUSEUN_CASH_ITEMS = {
   [PROFILE_BADGE_STAND_ITEM_ID]: {
@@ -161,6 +177,20 @@ export const MUSEUN_CASH_ITEMS = {
       missionDays: 30,
     },
   },
+  [SEASON_PASS_PREMIUM_ITEM_ID]: {
+    id: SEASON_PASS_PREMIUM_ITEM_ID,
+    name: "시즌 패스 프리미엄",
+    description:
+      "이번 시즌 패스의 프리미엄 줄을 엽니다. 이미 오른 단계의 프리미엄 보상도 바로 받을 수 있습니다. 시즌마다 한 번 구매하며 계정에 귀속되어 선물할 수 없습니다.",
+    coinPrice: SEASON_PASS_PREMIUM_PRICE,
+    delivery: "season_pass",
+    tradeable: false,
+    effect: { kind: "season_pass_premium" },
+  },
+  adventure_coin_500: adventureCoinProduct(500),
+  adventure_coin_1000: adventureCoinProduct(1000),
+  adventure_coin_3000: adventureCoinProduct(3000),
+  adventure_coin_5000: adventureCoinProduct(5000),
   prismatic_profile_border: {
     id: "prismatic_profile_border",
     name: "프리즘 프로필 꾸미기",
@@ -722,10 +752,31 @@ const MUSEUN_SHOP_INVENTORY_ITEM_IDS = MUSEUN_INVENTORY_ITEM_IDS.filter(
     !(MUSEUN_NON_SHOP_INVENTORY_ITEM_IDS as readonly string[]).includes(id),
 );
 
+/** 모험 주화 상품 넷. 상점의 "모험 주화" 탭에 둔다. */
+export const ADVENTURE_COIN_PRODUCT_IDS = [
+  "adventure_coin_500",
+  "adventure_coin_1000",
+  "adventure_coin_3000",
+  "adventure_coin_5000",
+] as const satisfies readonly MuseunCashItemId[];
+export type AdventureCoinProductId =
+  (typeof ADVENTURE_COIN_PRODUCT_IDS)[number];
+
+export function isAdventureCoinProductId(
+  value: unknown,
+): value is AdventureCoinProductId {
+  return (
+    typeof value === "string" &&
+    (ADVENTURE_COIN_PRODUCT_IDS as readonly string[]).includes(value)
+  );
+}
+
 export const MUSEUN_SHOP_ITEM_IDS = [
   PROFILE_BADGE_STAND_ITEM_ID,
   MONTHLY_STAMINA_BUNDLE_ITEM_ID,
   GROWTH_LEAP_PACKAGE_ITEM_ID,
+  SEASON_PASS_PREMIUM_ITEM_ID,
+  ...ADVENTURE_COIN_PRODUCT_IDS,
   ...MUSEUN_SHOP_INVENTORY_ITEM_IDS,
 ] as const;
 export type MuseunShopItemId = (typeof MUSEUN_SHOP_ITEM_IDS)[number];

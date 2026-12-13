@@ -35,8 +35,6 @@ export const SEASON_PASS_QUEST_XP: Record<RepeatScope, number> = {
 };
 /** 시즌이 끝난 뒤 받지 않은 보상을 받을 수 있는 기간. */
 export const SEASON_PASS_CLAIM_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
-export const SEASON_PASS_PREMIUM_PRICE = 2500;
-export const SEASON_PASS_PREMIUM_ITEM_ID = "season_pass_premium" as const;
 
 const SEASON_MS = SEASON_PASS_WEEKS * 7 * 24 * 60 * 60 * 1000;
 const FIRST_START_MS = periodStartMs(SEASON_PASS_FIRST_START_KST);

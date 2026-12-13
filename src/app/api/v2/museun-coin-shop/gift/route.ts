@@ -3,7 +3,12 @@ import {
   MUSEUN_CASH_ITEMS,
   isMuseunShopItemId,
 } from "@/adventure/data/v2/museunCashItems";
-import { parseMuseunShopGiftQuantity } from "@/adventure/data/v2/museunShopGift";
+import {
+  isGiftableMuseunShopItemId,
+  parseMuseunShopGiftQuantity,
+} from "@/adventure/data/v2/museunShopGift";
+import { GROWTH_LEAP_PACKAGE_ITEM_ID } from "@/adventure/data/v2/growthLeap";
+import { seasonPassLaunched } from "@/adventure/data/v2/seasonPass";
 import { USER_MESSAGE_MAX_LENGTH } from "@/lib/inbox-config";
 import { ensureUser } from "@/lib/server/ensureUser";
 import {
@@ -81,6 +86,12 @@ export async function POST(req: Request) {
   }
   if (!isMuseunShopItemId(body.itemId)) return bad("invalid_item");
   const itemId = body.itemId;
+  // 모험 주화와 시즌 패스 프리미엄은 산 계정에만 들어간다.
+  if (!isGiftableMuseunShopItemId(itemId)) return bad("not_giftable");
+  // 성장 도약 패키지는 첫 시즌이 시작하면 팔지 않는다. 선물로도 살 수 없다.
+  if (itemId === GROWTH_LEAP_PACKAGE_ITEM_ID && seasonPassLaunched(Date.now())) {
+    return bad("closed", 409);
+  }
   const quantity = parseMuseunShopGiftQuantity(itemId, body.quantity);
   if (quantity === null) return bad("invalid_quantity");
   if (

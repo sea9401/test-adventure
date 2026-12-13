@@ -45,15 +45,27 @@ import { useModalA11y } from "@/lib/useModalA11y";
 import { ChatCosmeticBadge } from "@/components/chat/ChatCosmetics";
 import { MAX_STAMINA } from "@/adventure/v2/stamina";
 import {
+  ADVENTURE_COIN_PRODUCT_IDS,
   MUSEUN_CASH_ITEMS,
   MUSEUN_COIN_SHOP_MAX_PURCHASE_QUANTITY,
   MUSEUN_COSMETIC_BOX_ITEM_IDS,
+  SEASON_PASS_PREMIUM_ITEM_ID,
   isMuseunShopItemId,
   maxMuseunCoinShopPurchaseQuantity,
   type MuseunCashItemCounts,
   type MuseunCashItemId,
   type MuseunShopItemId,
 } from "@/adventure/data/v2/museunCashItems";
+import { isGiftableMuseunShopItemId } from "@/adventure/data/v2/museunShopGift";
+import {
+  adventureRewardLabel,
+  mergeAdventureRewards,
+  type AdventureReward,
+} from "@/adventure/data/v2/adventureRewards";
+import {
+  SEASON_PASS_MAX_LEVEL,
+  seasonPassRewards,
+} from "@/adventure/data/v2/seasonPass";
 import {
   CHROMA_NAME_RARITIES,
   CHROMA_NAME_VARIANTS,
@@ -93,17 +105,59 @@ export type LimitedBundleShopState = {
     limit: number;
   };
   growthLeapPackage: { owned: boolean };
+  /** 이번 시즌의 프리미엄 패스를 이미 샀는가. */
+  seasonPassPremium: { owned: boolean };
 };
 
 const INITIAL_LIMITED_BUNDLE_STATE: LimitedBundleShopState = {
   monthlyStaminaBundle: { purchases: 0, remaining: 3, limit: 3 },
   growthLeapPackage: { owned: false },
+  seasonPassPremium: { owned: false },
 };
 
+/** 수량을 고를 수 없는 상품: 패키지, 모험 주화, 시즌 패스. */
 export function bundlePurchaseUsesFixedQuantity(
   itemId: MuseunCashItemId,
 ): boolean {
-  return MUSEUN_CASH_ITEMS[itemId].delivery === "bundle";
+  const delivery: string = MUSEUN_CASH_ITEMS[itemId].delivery;
+  return (
+    delivery === "bundle" ||
+    delivery === "adventure_coin" ||
+    delivery === "season_pass"
+  );
+}
+
+/** 지금 살 수 없는 상품을 뺀다: 시즌이 없을 때의 프리미엄 패스, 판매가 끝난 성장 도약 패키지. */
+export function visibleShopItemIds(
+  itemIds: readonly MuseunCashItemId[],
+  state: { seasonActive: boolean; growthLeapClosed: boolean },
+): MuseunCashItemId[] {
+  return itemIds.filter(
+    (itemId) =>
+      !(itemId === SEASON_PASS_PREMIUM_ITEM_ID && !state.seasonActive) &&
+      !(itemId === GROWTH_LEAP_PACKAGE_ITEM_ID && state.growthLeapClosed),
+  );
+}
+
+/** 프리미엄 줄을 끝까지 올렸을 때 받는 것. 보상표에서 계산한다. */
+export function seasonPassPremiumSummary(): string[] {
+  let coins = 0;
+  const items: AdventureReward[] = [];
+  for (let level = 1; level <= SEASON_PASS_MAX_LEVEL; level += 1) {
+    const reward = seasonPassRewards("premium", level);
+    coins += reward.coins;
+    items.push(...reward.items);
+  }
+  const merged = mergeAdventureRewards(items);
+  return [
+    `모험 주화 ${coins.toLocaleString("ko-KR")}`,
+    ...merged
+      .filter((reward) => reward.kind !== "adventure_support_days")
+      .map(adventureRewardLabel),
+    ...merged
+      .filter((reward) => reward.kind === "adventure_support_days")
+      .map(adventureRewardLabel),
+  ];
 }
 
 export function limitedBundlePurchaseState(
@@ -126,6 +180,14 @@ export function limitedBundlePurchaseState(
         ? "계정 구매 완료"
         : "계정당 평생 1회",
       blocked: state.growthLeapPackage.owned,
+    };
+  }
+  if (itemId === SEASON_PASS_PREMIUM_ITEM_ID) {
+    return {
+      label: state.seasonPassPremium.owned
+        ? "이번 시즌 구매 완료"
+        : "시즌마다 1회",
+      blocked: state.seasonPassPremium.owned,
     };
   }
   return null;
@@ -175,6 +237,11 @@ export const CASH_ITEM_ART_PATHS: Partial<Record<MuseunCashItemId, string>> = {
   profile_border_box: "/images/items/cash/profile_border_box.svg",
   chat_badge_box: "/images/items/cash/chat_badge_box.svg",
   cosmetic_extension_30d: "/images/items/cash/cosmetic_extension_30d.svg",
+  season_pass_premium: "/images/items/cash/season_pass_premium.svg",
+  adventure_coin_500: "/images/items/cash/adventure_coin.svg",
+  adventure_coin_1000: "/images/items/cash/adventure_coin.svg",
+  adventure_coin_3000: "/images/items/cash/adventure_coin.svg",
+  adventure_coin_5000: "/images/items/cash/adventure_coin.svg",
 };
 
 // 상점 화면의 종류 탭. 파는 상품은 빠짐없이 한 탭에만 넣는다.
@@ -185,6 +252,7 @@ export const SHOP_ITEM_GROUPS = [
     itemIds: [
       "adventure_support_premium_30d",
       "adventure_support_30d",
+      SEASON_PASS_PREMIUM_ITEM_ID,
       MONTHLY_STAMINA_BUNDLE_ITEM_ID,
       GROWTH_LEAP_PACKAGE_ITEM_ID,
     ],
@@ -202,6 +270,11 @@ export const SHOP_ITEM_GROUPS = [
       "rename_permit",
       "profile_image_permit",
     ],
+  },
+  {
+    id: "adventure_coin",
+    title: "모험 주화",
+    itemIds: [...ADVENTURE_COIN_PRODUCT_IDS],
   },
 ] as const satisfies ReadonlyArray<{
   id: string;
@@ -299,6 +372,10 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
   const [profileBadgeStandOwned, setProfileBadgeStandOwned] = useState(false);
   const [limitedBundles, setLimitedBundles] =
     useState<LimitedBundleShopState>(INITIAL_LIMITED_BUNDLE_STATE);
+  const [adventureCoins, setAdventureCoins] = useState(0);
+  // 시즌이 없으면 프리미엄 패스를, 첫 시즌이 시작했으면 성장 도약 패키지를 진열하지 않는다.
+  const [seasonActive, setSeasonActive] = useState(false);
+  const [growthLeapClosed, setGrowthLeapClosed] = useState(false);
   const [buying, setBuying] = useState<MuseunCashItemId | null>(null);
   const [giftItemId, setGiftItemId] = useState<MuseunShopItemId | null>(null);
   // 우편함에 미수령 선물로 와 있는 한 번짜리 상품 — 수령 전까지 본인 구매가 잠긴다.
@@ -327,8 +404,14 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
           pendingGiftItemIds?: string[];
           monthlyStaminaBundle?: LimitedBundleShopState["monthlyStaminaBundle"];
           growthLeapPackage?: LimitedBundleShopState["growthLeapPackage"];
+          adventureCoins?: number;
+          seasonPass?: { active?: boolean; premium?: boolean };
+          growthLeapClosed?: boolean;
         } | null) => {
           if (!alive || !data) return;
+          setAdventureCoins(Math.max(0, Math.floor(data.adventureCoins ?? 0)));
+          setSeasonActive(data.seasonPass?.active === true);
+          setGrowthLeapClosed(data.growthLeapClosed === true);
           setCoins(Math.max(0, Math.floor(data.coins ?? 0)));
           setCashItems(data.cashItems ?? {});
           setCosmetics(parseMuseunCosmetics(data.cosmetics));
@@ -343,6 +426,7 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
             growthLeapPackage:
               data.growthLeapPackage ??
               INITIAL_LIMITED_BUNDLE_STATE.growthLeapPackage,
+            seasonPassPremium: { owned: data.seasonPass?.premium === true },
           });
         },
       )
@@ -372,8 +456,16 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
         profileBadgeStandOwned?: boolean;
         monthlyStaminaBundle?: LimitedBundleShopState["monthlyStaminaBundle"];
         growthLeapPackage?: LimitedBundleShopState["growthLeapPackage"];
-        delivery?: "inventory" | "entitlement" | "permanent" | "bundle";
+        delivery?:
+          | "inventory"
+          | "entitlement"
+          | "permanent"
+          | "bundle"
+          | "adventure_coin"
+          | "season_pass";
         staminaPotions?: number;
+        adventureCoins?: number;
+        seasonPass?: { active?: boolean; premium?: boolean };
       } | null;
       if (!res.ok || !data?.ok) {
         const errorMessage =
@@ -382,7 +474,13 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
             : data?.error === "already_owned"
               ? itemId === GROWTH_LEAP_PACKAGE_ITEM_ID
                 ? "계정당 한 번만 구매할 수 있는 상품입니다."
-                : "이미 해금한 꾸미기 상품입니다."
+                : itemId === SEASON_PASS_PREMIUM_ITEM_ID
+                  ? "이번 시즌 프리미엄을 이미 구매했습니다."
+                  : "이미 해금한 꾸미기 상품입니다."
+              : data?.error === "no_season"
+                ? "지금은 진행 중인 시즌이 없습니다."
+              : data?.error === "closed"
+                ? "판매가 끝난 상품입니다."
               : data?.error === "monthly_limit"
                 ? "이번 달 구매 한도를 모두 사용했습니다."
               : data?.error === "gift_pending"
@@ -393,6 +491,15 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
             ids.includes(itemId) ? ids : [...ids, itemId],
           );
         }
+        // 서버 상태와 어긋난 진열을 바로잡는다.
+        if (data?.error === "already_owned" && itemId === SEASON_PASS_PREMIUM_ITEM_ID) {
+          setLimitedBundles((state) => ({
+            ...state,
+            seasonPassPremium: { owned: true },
+          }));
+        }
+        if (data?.error === "no_season") setSeasonActive(false);
+        if (data?.error === "closed") setGrowthLeapClosed(true);
         notifySystem(`✗ ${errorMessage}`);
         return;
       }
@@ -404,13 +511,26 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
         applyResourcePatch?.({ staminaPotions: data.staminaPotions });
       }
       if (data.monthlyStaminaBundle && data.growthLeapPackage) {
-        setLimitedBundles({
-          monthlyStaminaBundle: data.monthlyStaminaBundle,
-          growthLeapPackage: data.growthLeapPackage,
-        });
+        const { monthlyStaminaBundle, growthLeapPackage } = data;
+        setLimitedBundles((state) => ({
+          ...state,
+          monthlyStaminaBundle,
+          growthLeapPackage,
+        }));
+      }
+      if (typeof data.adventureCoins === "number") {
+        setAdventureCoins(data.adventureCoins);
+      }
+      if (data.seasonPass) {
+        const owned = data.seasonPass.premium === true;
+        setLimitedBundles((state) => ({ ...state, seasonPassPremium: { owned } }));
       }
       notifySystem(
-        data.delivery === "bundle"
+        data.delivery === "adventure_coin"
+          ? `✓ 구매 완료! ${data.itemName ?? "모험 주화"}를 받았습니다.`
+          : data.delivery === "season_pass"
+          ? "✓ 구매 완료! 이번 시즌 패스의 프리미엄 줄이 열렸습니다."
+          : data.delivery === "bundle"
           ? `✓ 구매 완료! ${data.itemName ?? "패키지"}의 구성품을 지급했습니다.`
           : data.delivery === "permanent"
           ? `✓ 구매 완료! ${data.itemName ?? "영구 상품"}을 영구 해금했습니다.`
@@ -461,7 +581,10 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
           className="px-1"
         />
         <div className={`${SHOP_PRODUCT_GRID_CLASS} p-3 sm:p-4`}>
-          {activeGroup.itemIds.map((itemId) => (
+          {visibleShopItemIds(activeGroup.itemIds, {
+            seasonActive,
+            growthLeapClosed,
+          }).map((itemId) => (
             <CashItemCard
               key={itemId}
               itemId={itemId}
@@ -476,6 +599,21 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
             />
           ))}
         </div>
+        {activeGroup.id === "adventure_coin" ? (
+          <p className="border-t border-zinc-200 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+            보유 모험 주화{" "}
+            <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">
+              {adventureCoins.toLocaleString()}
+            </strong>
+            . 모험 주화는 토벌전·아레나·숙련의 탑·생활 축제와 시즌 패스에서도 얻습니다.{" "}
+            <Link
+              href="/town/coin-shop"
+              className="font-semibold text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300"
+            >
+              주화 상점 가기
+            </Link>
+          </p>
+        ) : null}
       </Card>
 
       {!embedded && (
@@ -507,10 +645,12 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
           buying={buying === detailItemId}
           purchaseBlocked={buying !== null}
           limitedState={limitedBundles}
+          adventureCoins={adventureCoins}
           giftPending={pendingGiftItemIds.includes(detailItemId)}
           onPurchase={() => setConfirmItemId(detailItemId)}
           onGift={
-            isMuseunShopItemId(detailItemId)
+            isMuseunShopItemId(detailItemId) &&
+            isGiftableMuseunShopItemId(detailItemId)
               ? () => setGiftItemId(detailItemId)
               : undefined
           }
@@ -635,7 +775,9 @@ function CashItemPurchaseConfirmDialog({
           </strong>
           {permanent
             ? "을(를) 영구 해금합니다. 구매를 확정하면 무슨 코인이 즉시 차감됩니다."
-            : "의 구매 수량을 선택해 주세요. 구매를 확정하면 무슨 코인이 즉시 차감됩니다."}
+            : fixedQuantity
+              ? "을(를) 구매합니다. 구매를 확정하면 무슨 코인이 즉시 차감됩니다."
+              : "의 구매 수량을 선택해 주세요. 구매를 확정하면 무슨 코인이 즉시 차감됩니다."}
         </p>
 
         <div className={`${SURFACE_INSET} mt-4 space-y-2 p-3 text-sm`}>
@@ -725,6 +867,14 @@ function CashItemPurchaseConfirmDialog({
           <p className="mt-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
             계정에 영구 귀속되며 한 번만 구매할 수 있습니다.
           </p>
+        ) : item.delivery === "adventure_coin" ? (
+          <p className="mt-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+            모험 주화는 구매 즉시 들어오며 계정에 귀속됩니다. 한 번에 한 묶음씩 구매합니다.
+          </p>
+        ) : item.delivery === "season_pass" ? (
+          <p className="mt-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+            이번 시즌에만 적용되며 시즌마다 한 번 구매할 수 있습니다.
+          </p>
         ) : fixedQuantity ? (
           <p className="mt-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
             구성품이 묶인 한정 상품으로 구매 수량은 1개로 고정됩니다.
@@ -750,6 +900,8 @@ function CashItemPurchaseConfirmDialog({
               ? "구매 중…"
               : permanent
                 ? `${totalPrice.toLocaleString()}코인 영구 구매`
+                : fixedQuantity && quantity > 0
+                ? `${totalPrice.toLocaleString()}코인 구매`
                 : quantity > 0
                 ? `${quantity.toLocaleString()}개 · ${totalPrice.toLocaleString()}코인 구매`
                 : "수량 확인 필요"}
@@ -851,6 +1003,8 @@ function CashItemCard({
     >
       {limited.label}
     </span>
+  ) : item.delivery === "adventure_coin" ? (
+    "구매 즉시 지급"
   ) : owned > 0 || permanentOwned ? (
     item.delivery === "permanent" ? (
       "영구 보유 중"
@@ -880,6 +1034,7 @@ function CashItemDetailDialog({
   buying,
   purchaseBlocked,
   limitedState,
+  adventureCoins,
   giftPending,
   onPurchase,
   onGift,
@@ -893,6 +1048,7 @@ function CashItemDetailDialog({
   buying: boolean;
   purchaseBlocked: boolean;
   limitedState: LimitedBundleShopState;
+  adventureCoins: number;
   /** 같은 상품이 선물로 와서 우편함에 미수령으로 있다 — 수령 전까지 살 수 없다. */
   giftPending: boolean;
   onPurchase: () => void;
@@ -1025,6 +1181,40 @@ function CashItemDetailDialog({
                 보상만 수령할 수 있습니다. 모험 지원권은 포함되지 않습니다.
               </p>
             </div>
+          ) : itemId === SEASON_PASS_PREMIUM_ITEM_ID ? (
+            <div className="space-y-3">
+              <div className={`${SURFACE_INSET} space-y-1.5 p-3 text-sm`}>
+                <p className="font-semibold">75단계까지 올리면 받는 것</p>
+                {seasonPassPremiumSummary().map((label) => (
+                  <p key={label}>{label}</p>
+                ))}
+              </div>
+              <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                일일·주간 퀘스트로 단계를 올리면 기본 줄 보상에 더해 프리미엄 줄 보상을 받습니다.
+                시즌 중 언제 사도 이미 오른 단계의 프리미엄 보상을 바로 받을 수 있습니다. 이번
+                시즌에만 적용되며 계정에 귀속됩니다.
+              </p>
+              <Link
+                href="/quests/season-pass"
+                className="inline-block text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300"
+              >
+                시즌 패스 보기
+              </Link>
+            </div>
+          ) : item.delivery === "adventure_coin" ? (
+            <div className="space-y-3">
+              <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+                구매 즉시 모험 주화 {item.effect.coins.toLocaleString()}개가 들어옵니다.
+                모험 주화는 마을의 주화 상점에서 마법부여서, 귀속 회복약, 문장 상자, 재료를 사는
+                데 씁니다. 계정에 귀속되어 거래하거나 선물할 수 없고, 시즌이 바뀌어도 남습니다.
+              </p>
+              <Link
+                href="/town/coin-shop"
+                className="inline-block text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300"
+              >
+                주화 상점 가기
+              </Link>
+            </div>
           ) : itemId === PROFILE_BADGE_STAND_ITEM_ID ? (
             <div className="space-y-3">
               <div className={`${SURFACE_INSET} flex items-center justify-center gap-3 p-4`}>
@@ -1081,6 +1271,8 @@ function CashItemDetailDialog({
             <span>
               {limited
                 ? limited.label
+                : item.delivery === "adventure_coin"
+                ? `보유 모험 주화 ${adventureCoins.toLocaleString()}`
                 : item.delivery === "permanent"
                 ? permanentOwned
                   ? "영구 보유 중"

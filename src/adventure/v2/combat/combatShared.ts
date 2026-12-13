@@ -42,7 +42,7 @@ type V2SkillId,
 type V2SkillsState,
 } from "@/adventure/data/v2/v2Skills";
 import { normalizeWindCurrent } from "@/adventure/data/v2/windCurrent";
-import { evaluateCombatPatternCandidates, V2_PATTERN_DOT_POWER_MULT, V2_PATTERN_SKILL_MIN_BASIC_MULT_BY_TIER, V2_PATTERN_SKILL_POWER_MULT_BY_TIER, v2PureSkillFormulaCoefficients, v2SkillAttackCoef, v2SkillHealStatCoef, v2SpecializedSkillStatCoef, type V2CombatPattern, type V2CombatRole, type V2PatternCtx, type V2PatternSelfStatus } from "./combatPattern";
+import { evaluateCombatPatternCandidates, V2_PATTERN_DOT_POWER_MULT, V2_PATTERN_SKILL_MIN_BASIC_MULT_BY_TIER, V2_PATTERN_SKILL_POWER_MULT_BY_TIER, v2PureSkillFormulaCoefficients, v2SkillAttackCoef, v2SkillHealStatCoef, v2SpecializedSkillStatCoef, type BossUniquePatternResource, type V2CombatPattern, type V2CombatRole, type V2PatternCtx, type V2PatternSelfStatus } from "./combatPattern";
 import { type PlayerCombat } from "./engineState";
 import { lineageSpellMpReductionFor, lineageSpellMpReductions, vulnDurationBonusTurns, vulnerableTargetPiercePct } from "./lightningCast";
 import { holyJudgmentCoefficient, normalizeHolyPower, type HolyPowerState } from "./holyPower";
@@ -709,6 +709,8 @@ export type V2SkillCastInput = {
     bloodlineBurstReady?: boolean;
     /** 수정 집속 누적(0~2). 2면 다음 MP 소모 직접 피해 스킬이 강화된다. */
     crystalFocus?: number;
+    /** 미개척지 우두머리 고유 장비의 내 쪽 자원(궤도·추적·응고·독혈·조준·영겁). 패턴 평가 전용. */
+    bossUniqueResources?: Readonly<Partial<Record<BossUniquePatternResource, number>>>;
     bleedPhysicalSkillDamagePctPerStack?: number;
     str?: number;
     int?: number;
@@ -860,6 +862,7 @@ function buildPatternCtx(input: V2SkillCastInput): V2PatternCtx {
       purificationWard: a.tripleWard?.purification ?? 0,
       bloodlineBurstReady: a.bloodlineBurstReady ? 1 : 0,
       crystalFocus: a.crystalFocus ?? 0,
+      ...a.bossUniqueResources,
     },
     enemyHpPct: ((t.currentHp ?? enemyMaxHp) / enemyMaxHp) * 100,
     enemyMaxMp: t.maxMp,

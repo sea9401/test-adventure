@@ -1094,6 +1094,25 @@ describe("기류 패턴", () => {
   });
 });
 
+describe("미개척지 우두머리 장비 자원 패턴(건의 #953)", () => {
+  it("저장·재파싱한 영겁 조건은 영겁이 발동한 뒤에만 스킬을 선택한다", () => {
+    const pattern = {blocks:[{condition:{kind:"self_resource",resource:"bossEternal",op:"atLeast",value:1},action:{kind:"skill",skillId:"v2c_mage_boltcast"}}]};
+    const parsed = parseCombatPattern(JSON.parse(JSON.stringify(pattern)));
+    expect(parsed).toEqual(pattern);
+    expect(conditionPasses(parsed!.blocks[0].condition, ctx({selfResources:{}}))).toBe(false);
+    expect(conditionPasses(parsed!.blocks[0].condition, ctx({selfResources:{bossEternal:0}}))).toBe(false);
+    expect(conditionPasses(parsed!.blocks[0].condition, ctx({selfResources:{bossEternal:1}}))).toBe(true);
+  });
+
+  it.each(["bossOrbit", "bossPursuit", "bossCoagulation", "bossToxicBlood", "bossFocus"] as const)("%s 조건을 저장하고 수치로 비교한다", (resource) => {
+    const pattern = {blocks:[{condition:{kind:"self_resource",resource,op:"atLeast",value:3},action:{kind:"skill",skillId:"v2c_mage_boltcast"}}]};
+    const parsed = parseCombatPattern(JSON.parse(JSON.stringify(pattern)));
+    expect(parsed).toEqual(pattern);
+    expect(conditionPasses(parsed!.blocks[0].condition, ctx({selfResources:{[resource]:2}}))).toBe(false);
+    expect(conditionPasses(parsed!.blocks[0].condition, ctx({selfResources:{[resource]:3}}))).toBe(true);
+  });
+});
+
 describe("수정 집속 패턴", () => {
   it("저장·재파싱한 수정 집속 조건은 2회 누적일 때만 다음 강화 스킬을 선택한다", () => {
     const pattern = {blocks:[{condition:{kind:"self_resource",resource:"crystalFocus",op:"atLeast",value:2},action:{kind:"skill",skillId:"v2c_mage_boltcast"}}]};

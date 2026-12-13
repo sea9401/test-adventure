@@ -10,6 +10,7 @@ import { skillTargetDef, skillTargetMagicDef } from "./engine.pvpStats";
 import { effectiveMutationDef } from "./mutationCombat";
 import { formulaCompletionOverdraftSkillIds } from "./primordialSageCombat";
 import { isBleedBurstReady } from "./tier6UniqueEffects";
+import { bossUniquePatternResources } from "./unexploredBossUniqueEffects";
 export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor?: V2SkillCastInput["diagnosticActor"]) {
   const tier6UnityPct =
     (side.buffs.tier6UnityTurnsLeft ?? 0) > 0
@@ -150,6 +151,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
         side.turn.completedPlayerTurns + 1,
       ),
       crystalFocus: side.stacks.unexplored?.paidDirectSkillCount ?? 0,
+      bossUniqueResources: bossUniquePatternResources(side.stacks.unexploredBoss),
       bleedPhysicalSkillDamagePctPerStack: side.player.bleedPhysicalSkillDamagePctPerStack,
       selfBuffs: tickedSelfBuffs,
       selfDebuffs: tickedSelfDebuffs,

@@ -161,7 +161,10 @@ const SELF_RESOURCE_OPTIONS: PatternChoiceOption<V2PatternSelfResource>[] = [
   { value: "purificationWard", label: "정화결계" },
   { value: "bloodlineBurstReady", label: "혈맥 폭발 상태" },
   { value: "crystalFocus", label: "수정 집속" },
+  { value: "eternal", label: "영겁" },
 ];
+// 숫자 대신 두 상태로 고르는 전투 자원(값 1 = 켜짐, 0 = 꺼짐).
+const FLAG_SELF_RESOURCES: ReadonlySet<V2PatternSelfResource> = new Set(["bloodlineBurstReady", "eternal"]);
 const SELF_RESOURCE_OP_OPTIONS = [
   { value: "none", label: "없을 때" },
   { value: "atLeast", label: "이상" },
@@ -170,6 +173,10 @@ const SELF_RESOURCE_OP_OPTIONS = [
 const BLOODLINE_BURST_STATE_OPTIONS = [
   { value: "ready", label: "발동 가능할 때" },
   { value: "waiting", label: "재사용 대기 중일 때" },
+] as const;
+const ETERNAL_STATE_OPTIONS = [
+  { value: "ready", label: "발동한 뒤" },
+  { value: "waiting", label: "발동 전" },
 ] as const;
 const ENEMY_STATUS_OPTIONS = [
   { value: "bleed", label: "출혈" },
@@ -1848,14 +1855,32 @@ export function ConditionParams({
             className="w-36"
             onChange={(resource) =>
               onChange(
-                resource === "bloodlineBurstReady" ||
-                  c.resource === "bloodlineBurstReady"
+                FLAG_SELF_RESOURCES.has(resource) ||
+                  FLAG_SELF_RESOURCES.has(c.resource)
                   ? { ...c, resource, op: "atLeast", value: 1 }
                   : { ...c, resource },
               )
             }
           />
-          {c.resource === "bloodlineBurstReady" ? (
+          {c.resource === "eternal" ? (
+            <>
+              <PatternChoiceButtons
+                value={c.op === "atLeast" && c.value >= 1 ? "ready" : "waiting"}
+                options={ETERNAL_STATE_OPTIONS}
+                label="영겁 상태"
+                onChange={(state) =>
+                  onChange({
+                    ...c,
+                    op: state === "ready" ? "atLeast" : "none",
+                    value: state === "ready" ? 1 : 0,
+                  })
+                }
+              />
+              <span className="basis-full text-xs text-zinc-500 dark:text-zinc-400">
+                영겁의 생명핵으로 쓰러지지 않고 버틴 뒤 전투 끝까지 이어집니다.
+              </span>
+            </>
+          ) : c.resource === "bloodlineBurstReady" ? (
             <>
               <PatternChoiceButtons
                 value={

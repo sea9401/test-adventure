@@ -532,3 +532,10 @@ describe("아레나 수정 집속 조건 요약", () => {
     })).toBe("내 수정 집속 2 이상");
   });
 });
+
+describe("아레나 영겁 조건 요약(건의 #953)", () => {
+  it("영겁 발동 여부를 숫자 없이 요약한다", () => {
+    expect(arenaPatternConditionSummary({ kind: "self_resource", resource: "eternal", op: "atLeast", value: 1 })).toBe("내 영겁 발동 뒤");
+    expect(arenaPatternConditionSummary({ kind: "self_resource", resource: "eternal", op: "none", value: 0 })).toBe("내 영겁 발동 전");
+  });
+});

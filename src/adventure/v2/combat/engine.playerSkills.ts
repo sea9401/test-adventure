@@ -194,6 +194,7 @@ export function applyPlayerV2SkillCast(
       tripleWard: state.stacks.tripleWard,
       bloodlineBurstReady: tier6Cast.bloodlineBurstReady,
       crystalFocus: state.unexploredSetRuntime?.paidDirectSkillCount ?? 0,
+      eternalActive: state.unexploredBossRuntime?.eternalFrenzy ?? false,
       bleedPhysicalSkillDamagePctPerStack:
         player.bleedPhysicalSkillDamagePctPerStack,
       // 활성 상태 효과 — self_buff_pct 조건 평가용(만료 시 재시전 선풍각·철포·운기 등).
@@ -201,8 +202,9 @@ export function applyPlayerV2SkillCast(
       selfShield: state.stacks.playerShield,
       selfShieldActive: state.stacks.playerShield > 0,
       // 군림·질주·적랑 등 장비 발동형 속도 버프는 v2SelfBuffs 가 아니라 BattleBuffs 에 저장된다.
+      //   영겁의 생명핵의 영겁(전투 끝까지 속도 +15%)도 속도 버프로 본다(건의 #953).
       selfStatBuffActive: {
-        spd: state.buffs.playerSpdTurnsLeft > 0,
+        spd: state.buffs.playerSpdTurnsLeft > 0 || (state.unexploredBossRuntime?.eternalFrenzy ?? false),
       },
       selfBuffPctActive: {
         evasion: state.stacks.skillEvasionTurns > 0,

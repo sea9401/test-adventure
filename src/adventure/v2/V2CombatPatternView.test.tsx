@@ -526,6 +526,20 @@ describe("수정 집속 패턴 편집", () => {
   });
 });
 
+describe("영겁 패턴 편집(건의 #953)", () => {
+  it("영겁은 숫자 대신 발동한 뒤·발동 전 두 상태로 고른다", () => {
+    const html = renderToStaticMarkup(<ConditionParams
+      condition={{ kind: "self_resource", resource: "eternal", op: "atLeast", value: 1 }}
+      onChange={vi.fn()}
+    />);
+    expect(html).toContain("영겁");
+    expect(html).toContain("발동한 뒤");
+    expect(html).toContain("발동 전");
+    expect(html).toContain("영겁의 생명핵으로 쓰러지지 않고 버틴 뒤 전투 끝까지 이어집니다.");
+    expect(html).not.toContain("self-resource-value");
+  });
+});
+
 describe("조건 종류 변경(건의 #920)", () => {
   it("단일 조건에서 AND를 고르면 쓰던 조건이 첫 하위 조건으로 남는다", () => {
     const prev = { kind: "enemy_hp", op: "below", pct: 30 } as const;

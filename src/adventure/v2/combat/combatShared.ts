@@ -709,6 +709,7 @@ export type V2SkillCastInput = {
     bloodlineBurstReady?: boolean;
     /** 수정 집속 누적(0~2). 2면 다음 MP 소모 직접 피해 스킬이 강화된다. */
     crystalFocus?: number;
+    eternalActive?: boolean; // 영겁의 생명핵: 영겁이 발동해 전투 끝까지 강화된 상태
     bleedPhysicalSkillDamagePctPerStack?: number;
     str?: number;
     int?: number;
@@ -849,10 +850,7 @@ function buildPatternCtx(input: V2SkillCastInput): V2PatternCtx {
       windCurrent: normalizeWindCurrent(a.windCurrent),
       sanctuary: normalizeHolyPower(a.holyPower).sanctuaryTurns,
       impact: Math.max(0, Math.floor(a.fortressImpact ?? 0)),
-      ironWallReflect: Math.max(
-        0,
-        Math.floor(a.ironWallReflectCharges ?? 0),
-      ),
+      ironWallReflect: Math.max(0, Math.floor(a.ironWallReflectCharges ?? 0)),
       inscription: lawInscriptionTotal(a.lawInscriptions),
       weight: clampMutationResource(a.mutationWeight ?? 0),
       physicalWard: a.tripleWard?.physical ?? 0,
@@ -860,6 +858,7 @@ function buildPatternCtx(input: V2SkillCastInput): V2PatternCtx {
       purificationWard: a.tripleWard?.purification ?? 0,
       bloodlineBurstReady: a.bloodlineBurstReady ? 1 : 0,
       crystalFocus: a.crystalFocus ?? 0,
+      eternal: a.eternalActive ? 1 : 0,
     },
     enemyHpPct: ((t.currentHp ?? enemyMaxHp) / enemyMaxHp) * 100,
     enemyMaxMp: t.maxMp,

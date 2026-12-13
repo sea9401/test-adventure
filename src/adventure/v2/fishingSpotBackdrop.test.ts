@@ -16,6 +16,11 @@ describe("fishingSpotBackdropSrc", () => {
     }
   });
 
+  it("gives every fishing spot its own picture", () => {
+    const sources = FISHING_SPOT_IDS.map((spotId) => fishingSpotBackdropSrc(spotId));
+    expect(new Set(sources).size).toBe(FISHING_SPOT_IDS.length);
+  });
+
   it("keeps the village pier on the pond picture it was drawn for", () => {
     expect(fishingSpotBackdropSrc("village_pier")).toBe(FISHING_POND_SRC);
   });

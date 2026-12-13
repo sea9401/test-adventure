@@ -159,6 +159,7 @@ function deriveWithoutSkillSecrets(
     passiveLifestealPct: passiveAgg.lifestealPct,
     passiveCounterChancePct: passiveAgg.counterChancePct,
     passiveCounterVitCoef: passiveAgg.counterVitCoef,
+    passiveCounterDefCoef: passiveAgg.counterDefCoef,
     passiveCounterDamageUsesReflectBoost:
       passiveAgg.counterDamageUsesReflectBoost,
     passiveDefPct: passiveAgg.defPct,

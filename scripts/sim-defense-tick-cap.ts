@@ -125,7 +125,7 @@ function profile(player: Prepared) {
   const combat = player.combat.player as Record<string, unknown>;
   const num = (key: string) => Number(combat[key] ?? 0) || 0;
   const equipped = player.skills.equipped.map((id) => V2_SKILLS[id]).filter(Boolean);
-  const effectKinds = (def: (typeof equipped)[number]) => ((def as { effects?: { kind: string }[] }).effects ?? []).map((effect) => effect.kind);
+  const effectKinds = (def: (typeof equipped)[number]): string[] => def.effects.map((effect) => effect.kind);
   const heals = equipped.filter((def) => effectKinds(def).some((kind) => kind === "heal" || kind === "healFromDamage")).map((def) => def.name);
   const shields = equipped.filter((def) => effectKinds(def).includes("shield")).map((def) => def.name);
   const limited = player.skills.equipped.filter((id) => (LIMITED_RECOVERY_SKILL_IDS as readonly string[]).includes(id)).map((id) => V2_SKILLS[id].name);

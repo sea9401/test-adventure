@@ -775,6 +775,8 @@ export type PlayerCombat = {
   passiveCounterChancePct?: number;
   /** 무승 계열의 반격 활력 계수 및 보호막 피격 반격 활성화. */
   passiveCounterVitCoef?: number;
+  /** 무승 계열의 반격 방어력 계수(2 = 방어력의 200%를 반격 원량에 더한다). */
+  passiveCounterDefCoef?: number;
   // 명시적 훅 — 평타를 마법공격력(magicAtk) 기반으로 전환, 적 magicDef(없으면 def 폴백)로 경감. undefined=미보유.
   passiveMagicBasicAttack?: boolean;
   // 전문화 패시브(철벽검류 등) — 받는 피해 -pct%(항상 활성, 곱연산). enchantEndurePct 와 동류,

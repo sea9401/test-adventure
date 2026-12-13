@@ -169,6 +169,7 @@ export function equippedPassiveSummary(
     add("fortressImpactHealPctPerStack", `충격 소비 적중 시 스택당 최대 HP ${aggregate.fortressImpactHealPctPerStack}% 회복`, true);
   }
   if (aggregate.counterVitCoef) add("counterVitCoef", `반격 원량에 활력 ${formatSummaryNumber(aggregate.counterVitCoef * 100)}% 추가 · 중첩 불가`, true);
+  if (aggregate.counterDefCoef) add("counterDefCoef", `반격 원량에 방어력 ${formatSummaryNumber(aggregate.counterDefCoef * 100)}% 추가 · 중첩 불가`, true);
   if (aggregate.counterDamageUsesReflectBoost) {
     add(
       "counterDamageUsesReflectBoost",

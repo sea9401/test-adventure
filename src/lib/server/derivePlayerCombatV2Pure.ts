@@ -572,6 +572,7 @@ export function derivePlayerCombatV2Pure(
       sumOrUndef(undefined, specEff.counterChancePct),
     ), // 절정 반격(장착 패시브·input) + 철벽검류(전문화)
     ...(input.passiveCounterVitCoef ? { passiveCounterVitCoef: input.passiveCounterVitCoef } : {}),
+    ...(input.passiveCounterDefCoef ? { passiveCounterDefCoef: input.passiveCounterDefCoef } : {}),
     ...(input.passiveCounterDamageUsesReflectBoost
       ? { passiveCounterDamageUsesReflectBoost: true }
       : {}),

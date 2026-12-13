@@ -129,6 +129,8 @@ export type V2PassiveSkillEffect = {
   fortressImpactHealPctPerStack?: number;
   /** 무승 반격의 활력 계수. 여러 개 장착해도 최댓값만 적용하고 보호막 피격도 반격한다. */
   counterVitCoef?: number;
+  /** 무승 반격의 방어력 계수(2 = 방어력의 200%를 반격 원량에 더한다). 여러 개 장착해도 최댓값만 적용한다. */
+  counterDefCoef?: number;
   /** 활성 반사 피해 증폭을 이 패시브의 반격 피해에도 적용한다. 금강나한 고유 연계. */
   counterDamageUsesReflectBoost?: boolean;
   // ── 다양성 2차(A 메타) — 둘 다 PvE/PvP 양쪽 적용(def=damageBetween 공용·명중=PvP도 소비).
@@ -1739,6 +1741,7 @@ export function aggregateEquippedPassives(
   counterImpactGain?: number;
   fortressImpactHealPctPerStack?: number;
   counterVitCoef: number;
+  counterDefCoef: number;
   counterDamageUsesReflectBoost: boolean;
   defPct: number;
   physicalDefPct: number;
@@ -1816,6 +1819,7 @@ export function aggregateEquippedPassives(
   let counterImpactGain = 0;
   let fortressImpactHealPctPerStack = 0;
   let counterVitCoef = 0;
+  let counterDefCoef = 0;
   let counterDamageUsesReflectBoost = false;
   let defPct = 0;
   let physicalDefPct = 0;
@@ -1919,6 +1923,7 @@ export function aggregateEquippedPassives(
     counterImpactGain = Math.max(counterImpactGain, p.counterImpactGain ?? 0);
     fortressImpactHealPctPerStack = Math.max(fortressImpactHealPctPerStack, p.fortressImpactHealPctPerStack ?? 0);
     counterVitCoef = Math.max(counterVitCoef, p.counterVitCoef ?? 0);
+    counterDefCoef = Math.max(counterDefCoef, p.counterDefCoef ?? 0);
     if (p.counterDamageUsesReflectBoost) counterDamageUsesReflectBoost = true;
     defPct += p.defPct ?? 0;
     physicalDefPct += p.physicalDefPct ?? 0;
@@ -2022,6 +2027,7 @@ export function aggregateEquippedPassives(
     ...(counterImpactGain > 0 ? { counterImpactGain } : {}),
     ...(fortressImpactHealPctPerStack > 0 ? { fortressImpactHealPctPerStack } : {}),
     counterVitCoef,
+    counterDefCoef,
     counterDamageUsesReflectBoost,
     defPct,
     physicalDefPct,
@@ -2576,6 +2582,7 @@ function describePassive(p: V2PassiveSkillEffect): string[] {
   if (p.counterChancePct)
     chips.push(`${p.counterVitCoef ? "직접 피격 시(보호막 포함)" : "HP 피해 시"} ${p.counterChancePct}% 확률로 공격력 기반 반격`);
   if (p.counterVitCoef) chips.push(`반격 원량에 활력 ${p.counterVitCoef * 100}% 추가 · 같은 계수 중첩 불가`);
+  if (p.counterDefCoef) chips.push(`반격 원량에 방어력 ${p.counterDefCoef * 100}% 추가 · 같은 계수 중첩 불가`);
   if (p.defPct) chips.push(`물리·마법 방어력 +${p.defPct}%`);
   if (p.physicalDefPct) chips.push(`물리 방어력 +${p.physicalDefPct}%`);
   if (p.thornsDefPct) chips.push(`HP 피해 시 방어력의 ${p.thornsDefPct}% 반사`);

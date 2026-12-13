@@ -145,7 +145,8 @@ function nodeGlyph(node: UnexploredTreeNodeModel): string {
 }
 
 function nodeColors(node: UnexploredTreeNodeModel, selected: boolean) {
-  if (node.planState === "activate") {
+  // 포인트가 모자란 예상 경로도 활성화 대기와 같은 색으로 이어서 보여 준다.
+  if (node.planState === "activate" || node.planState === "route") {
     return { fill: "#7c3aed", stroke: "#c4b5fd", text: "#ffffff" };
   }
   if (node.planState === "refund") {
@@ -782,6 +783,7 @@ export function V2UnexploredTreeView({
                   <path
                     key={`${edge.left}-${edge.right}`}
                     data-unexplored-edge={`${edge.left}|${edge.right}`}
+                    data-unexplored-edge-state={edge.state}
                     d={edge.path}
                     fill="none"
                     stroke={stroke}
@@ -814,7 +816,9 @@ export function V2UnexploredTreeView({
                         ? " · 활성화 대기"
                         : node.planState === "refund"
                           ? " · 반환 대기"
-                          : ""
+                          : node.planState === "route"
+                            ? " · 예상 경로"
+                            : ""
                     }${capped ? ` · ${model.difficultyCap}단 초과로 보상 덜 반영` : ""}${
                       searchMatch ? " · 검색 일치" : ""
                     }`}
@@ -943,10 +947,25 @@ export function V2UnexploredTreeView({
                   <p className="font-medium">난이도</p>
                   <p>
                     {model.currentDifficulty}
-                    {model.plan?.error === null && (
-                      <> → <strong className="text-violet-600 dark:text-violet-300">{model.previewDifficulty}</strong></>
+                    {model.previewKind !== null && (
+                      <>
+                        {" → "}
+                        <strong className="text-violet-600 dark:text-violet-300">{model.previewDifficulty}</strong>
+                        {model.previewDifficulty !== model.currentDifficulty &&
+                          ` (${model.previewDifficulty > model.currentDifficulty ? "+" : ""}${
+                            model.previewDifficulty - model.currentDifficulty
+                          })`}
+                      </>
                     )}
                   </p>
+                  {model.routeDifficultyNodes.length > 0 && (
+                    <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+                      경로에서 난이도를 올리는 노드:{" "}
+                      {model.routeDifficultyNodes
+                        .map((node) => `${node.name} +${node.applied}`)
+                        .join(" · ")}
+                    </p>
+                  )}
                   {selectedCapNotice ? (
                     <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                       {selectedCapNotice}

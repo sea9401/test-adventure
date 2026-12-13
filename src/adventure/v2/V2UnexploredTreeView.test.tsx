@@ -324,6 +324,71 @@ describe("V2UnexploredTreeView", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("포인트가 모자라도 예상 경로의 노드와 선을 지도에 표시한다 (건의 #951)", () => {
+    const { container } = render(
+      <V2UnexploredTreeView initialSnapshot={{ ...SNAPSHOT, earnedPoints: 2 }} onBack={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector('[data-unexplored-node="pool-iron_legion"]')!);
+
+    expect(container.querySelectorAll('[data-unexplored-plan="route"]')).toHaveLength(7);
+    expect(container.querySelectorAll('[data-unexplored-plan="activate"]')).toHaveLength(0);
+    expect(
+      container.querySelectorAll('[data-unexplored-edge][data-unexplored-edge-state="preview"]'),
+    ).toHaveLength(7);
+    expect(
+      container
+        .querySelector('[data-unexplored-node="inner-3-0"]')
+        ?.getAttribute("aria-label"),
+    ).toContain("예상 경로");
+    expect((screen.getByRole("button", { name: /활성화 불가/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("포인트가 모자라도 경로를 찍은 뒤의 난이도와 상승분을 미리 알려 준다 (건의 #951)", () => {
+    const difficultyNodes = UNEXPLORED_NODES.filter((node) =>
+      node.effects.some((effect) => effect.kind === "difficulty_reward"),
+    );
+    const target = difficultyNodes.find((node) =>
+      shortestUnexploredPath(node.id).filter((id) =>
+        difficultyNodes.some((candidate) => candidate.id === id),
+      ).length >= 2,
+    )!;
+    const onRoute = shortestUnexploredPath(target.id).flatMap((id) => {
+      const node = difficultyNodes.find((candidate) => candidate.id === id);
+      const effect = node?.effects.find((candidate) => candidate.kind === "difficulty_reward");
+      return node && effect?.kind === "difficulty_reward"
+        ? [{ name: node.name, difficulty: effect.difficulty }]
+        : [];
+    });
+    const increase = onRoute.reduce((sum, node) => sum + node.difficulty, 0);
+    const { container } = render(
+      <V2UnexploredTreeView
+        initialSnapshot={{ ...SNAPSHOT, earnedPoints: 1, spentPoints: 1, selectedNodeIds: ["start"] }}
+        onBack={vi.fn()}
+      />,
+    );
+    fireEvent.click(container.querySelector(`[data-unexplored-node="${target.id}"]`)!);
+
+    const difficulty = screen.getByText("난이도", { selector: "p" }).parentElement!;
+    expect(difficulty.textContent).toContain(`95 → ${95 + increase} (+${increase})`);
+    expect(difficulty.textContent).toContain(
+      `경로에서 난이도를 올리는 노드: ${onRoute
+        .map((node) => `${node.name} +${node.difficulty}`)
+        .join(" · ")}`,
+    );
+  });
+
+  it("난이도가 그대로인 경로에는 상승분과 노드 목록을 붙이지 않는다", () => {
+    const { container } = render(
+      <V2UnexploredTreeView initialSnapshot={{ ...SNAPSHOT, earnedPoints: 9 }} onBack={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector('[data-unexplored-node="pool-iron_legion"]')!);
+
+    const difficulty = screen.getByText("난이도", { selector: "p" }).parentElement!;
+    expect(difficulty.textContent).toContain("95 → 95");
+    expect(difficulty.textContent).not.toContain("(");
+    expect(difficulty.textContent).not.toContain("경로에서 난이도를 올리는 노드");
+  });
+
   it("shows affordable route cost and clears it when an active node is selected", () => {
     const { container } = render(<V2UnexploredTreeView initialSnapshot={{ ...SNAPSHOT, earnedPoints: 9 }} onBack={vi.fn()} />);
     fireEvent.click(container.querySelector('[data-unexplored-node="pool-iron_legion"]')!);

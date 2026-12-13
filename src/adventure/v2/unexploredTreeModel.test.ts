@@ -214,7 +214,155 @@ describe("unexplored tree model", () => {
       nodeIds: [],
       error: "point_limit",
     });
-    expect(model.nodes.every((node) => node.planState === null)).toBe(true);
+    expect(model.nodes.some((node) => node.planState === "activate")).toBe(false);
+  });
+
+  // 건의 #951: 포인트가 모자라도 어디로 이어지는지와 찍은 뒤 난이도를 미리 본다.
+  describe("포인트가 모자란 경로 미리보기", () => {
+    const ROUTE = [
+      "inner-1-0",
+      "inner-2-0",
+      "inner-3-0",
+      "inner-4-0",
+      "inner-5-0",
+      "inner-6-0",
+      "pool-iron_legion",
+    ];
+
+    it("활성화는 막되 경로의 노드와 선을 끝까지 표시한다", () => {
+      const model = buildUnexploredTreeModel(
+        snapshot({ earnedPoints: 3 }),
+        "pool-iron_legion",
+      );
+
+      expect(model.plan?.error).toBe("point_limit");
+      expect(model.previewKind).toBe("route");
+      expect(
+        model.nodes
+          .filter((node) => node.planState === "route")
+          .map((node) => node.id)
+          .sort(),
+      ).toEqual([...ROUTE].sort());
+      expect(
+        model.edges
+          .filter((edge) => edge.state === "preview")
+          .map((edge) => [edge.left, edge.right].sort().join("|"))
+          .sort(),
+      ).toEqual(
+        ["inner-0-0", ...ROUTE]
+          .slice(0, -1)
+          .map((id, index) => [id, ROUTE[index]].sort().join("|"))
+          .sort(),
+      );
+    });
+
+    it("포인트가 충분하면 예전처럼 활성화 대기로 표시한다", () => {
+      const model = buildUnexploredTreeModel(
+        snapshot({ earnedPoints: 9 }),
+        "pool-iron_legion",
+      );
+
+      expect(model.previewKind).toBe("plan");
+      expect(model.nodes.some((node) => node.planState === "route")).toBe(false);
+      expect(model.edges.filter((edge) => edge.state === "preview")).toHaveLength(7);
+    });
+
+    it("경로를 다 찍은 뒤의 난이도와 난이도를 올리는 노드를 알려 준다", () => {
+      const difficultyNodes = UNEXPLORED_NODES.filter((node) =>
+        node.effects.some((effect) => effect.kind === "difficulty_reward"),
+      );
+      // 시작 노드에서 가는 길에 난이도 노드를 둘 이상 지나는 목표를 고른다.
+      const target = difficultyNodes.find((node) =>
+        shortestUnexploredPath(node.id).filter((id) =>
+          difficultyNodes.some((candidate) => candidate.id === id),
+        ).length >= 2,
+      )!;
+      const path = shortestUnexploredPath(target.id);
+      const expected = path.flatMap((id) => {
+        const node = difficultyNodes.find((candidate) => candidate.id === id);
+        const effect = node?.effects.find(
+          (candidate) => candidate.kind === "difficulty_reward",
+        );
+        return node && effect?.kind === "difficulty_reward"
+          ? [{ id, name: node.name, applied: effect.difficulty, total: effect.difficulty }]
+          : [];
+      });
+      const model = buildUnexploredTreeModel(
+        snapshot({ earnedPoints: 1, spentPoints: 1, selectedNodeIds: ["start"] }),
+        target.id,
+      );
+
+      expect(model.plan?.error).toBe("point_limit");
+      expect(model.routeDifficultyNodes).toEqual(expected);
+      expect(model.previewDifficulty).toBe(
+        95 + expected.reduce((sum, node) => sum + node.applied, 0),
+      );
+    });
+
+    it("최대 난이도에 걸려 반영되지 않는 노드는 상승 목록에서 빼고 상한 안내를 띄운다", () => {
+      const difficultyIds = UNEXPLORED_NODES.filter((node) =>
+        node.effects.some((effect) => effect.kind === "difficulty_reward"),
+      ).map((node) => node.id);
+      const finalDifficultyId = difficultyIds.at(-1)!;
+      const selectedNodeIds = [
+        ...new Set([
+          ...shortestUnexploredPath("deep-contract"),
+          ...difficultyIds
+            .slice(0, -1)
+            .flatMap((id) => shortestUnexploredPath(id)),
+          ...shortestUnexploredPath(finalDifficultyId).slice(0, -1),
+        ]),
+      ];
+      const model = buildUnexploredTreeModel(
+        snapshot({
+          earnedPoints: selectedNodeIds.length,
+          spentPoints: selectedNodeIds.length,
+          selectedNodeIds,
+        }),
+        finalDifficultyId,
+      );
+
+      expect(model.previewKind).toBe("route");
+      expect(model.routeDifficultyNodes).toEqual([]);
+      expect(model.previewDifficulty).toBe(130);
+      expect(model.selectedDifficultyApplication).toEqual({ applied: 0, total: 4 });
+    });
+
+    it("포인트 말고 다른 이유로 못 찍는 경로는 미리 보여 주지 않는다", () => {
+      const selectedNodeIds = shortestUnexploredPath("deep-gold");
+      const model = buildUnexploredTreeModel(
+        snapshot({
+          earnedPoints: selectedNodeIds.length,
+          spentPoints: selectedNodeIds.length,
+          selectedNodeIds,
+        }),
+        "deep-collector",
+      );
+
+      expect(model.plan?.error).not.toBeNull();
+      expect(model.previewKind).toBeNull();
+      expect(model.nodes.some((node) => node.planState !== null)).toBe(false);
+      expect(model.edges.some((edge) => edge.state === "preview")).toBe(false);
+      expect(model.routeDifficultyNodes).toEqual([]);
+    });
+
+    it("탐사망을 고칠 수 없는 상태에서는 미리 보여 주지 않는다", () => {
+      const model = buildUnexploredTreeModel(
+        snapshot({ level: 99, eligible: false }),
+        "pool-iron_legion",
+      );
+
+      expect(model.plan?.error).toBe("level_required");
+      expect(model.previewKind).toBeNull();
+      expect(model.edges.some((edge) => edge.state === "preview")).toBe(false);
+    });
+
+    it("반환 계획은 난이도 상승 목록을 만들지 않는다", () => {
+      const model = buildUnexploredTreeModel(snapshot({ earnedPoints: 3 }), "inner-0-0");
+
+      expect(model.plan?.action).toBe("refund");
+      expect(model.routeDifficultyNodes).toEqual([]);
+    });
   });
 
   it("summarizes only active special pools and exposes conversion nodes", () => {

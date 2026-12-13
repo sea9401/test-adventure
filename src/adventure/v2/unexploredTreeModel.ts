@@ -111,7 +111,8 @@ export type UnexploredDifficultyApplication = { applied: number; total: number }
 
 export type UnexploredTreeNodeModel = UnexploredNode & {
   state: UnexploredNodeState;
-  planState: "activate" | "refund" | null;
+  /** activate·refund는 지금 누르면 바뀌는 노드, route는 포인트가 모자라 아직 못 찍는 예상 경로. */
+  planState: "activate" | "refund" | "route" | null;
   categoryLabel: string;
   activationError: UnexploredActivationError | "level_required" | null;
   /** 활성 위험 노드가 난이도 상한 안에서 실제로 반영한 난이도. 그 외 노드는 null. */
@@ -269,6 +270,23 @@ export function buildUnexploredTreeModel(
   const activationPlan = new Set(
     plan?.action === "activate" && plan.error === null ? plan.nodeIds : [],
   );
+  // 포인트만 모자란 경로는 활성화는 막되 어디로 이어지는지와 찍은 뒤 난이도를 미리 보여 준다(건의 #951).
+  // 전환 노드 충돌처럼 포인트가 있어도 못 찍는 경로는 보여 주지 않는다.
+  const pointShortRoute =
+    selectedNodeId && plan?.action === "activate" && plan.error === "point_limit"
+      ? unexploredActivationPath(
+          snapshot.selectedNodeIds,
+          selectedNodeId,
+          Number.MAX_SAFE_INTEGER,
+        )
+      : null;
+  const routeOnlyNodeIds = pointShortRoute?.ok ? pointShortRoute.nodeIds : [];
+  const routeOnly = new Set(routeOnlyNodeIds);
+  const previewKind: "plan" | "route" | null = plan?.error === null
+    ? "plan"
+    : routeOnly.size > 0
+      ? "route"
+      : null;
   const refundPlan = new Set(
     plan?.action === "refund" && plan.error === null ? plan.nodeIds : [],
   );
@@ -298,7 +316,9 @@ export function buildUnexploredTreeModel(
         ? "activate"
         : refundPlan.has(node.id)
           ? "refund"
-          : null,
+          : routeOnly.has(node.id)
+            ? "route"
+            : null,
       categoryLabel: categoryLabel(node),
       activationError,
       difficultyApplication: active.has(node.id)
@@ -314,18 +334,32 @@ export function buildUnexploredTreeModel(
     ? plan.action === "activate"
       ? [...snapshot.selectedNodeIds, ...plan.nodeIds]
       : snapshot.selectedNodeIds.filter((nodeId) => !refundPlan.has(nodeId))
-    : snapshot.selectedNodeIds;
+    : [...snapshot.selectedNodeIds, ...routeOnlyNodeIds];
   const previewEffects = deriveUnexploredEffects(
     previewNodeIds,
     snapshot.difficultyCap,
   );
   const previewDifficulty = previewEffects.difficulty;
-  // 활성 노드는 지금 반영분, 활성화 예정 노드는 찍은 뒤 반영분을 보여 준다.
+  // 활성 노드는 지금 반영분, 활성화 예정·예상 경로 노드는 찍은 뒤 반영분을 보여 준다.
   const selectedDifficultyApplication = selected?.state === "active"
     ? selected.difficultyApplication
-    : selected && activationPlan.has(selected.id)
+    : selected && (activationPlan.has(selected.id) || routeOnly.has(selected.id))
       ? previewEffects.difficultyApplication[selected.id] ?? null
       : null;
+  // 경로를 찍으면 난이도를 올리는 노드와 상한 안에서 실제로 오르는 단수. 찍는 순서대로 적는다.
+  const routeDifficultyNodes = [
+    ...(activationPlan.size > 0 ? plan!.nodeIds : routeOnlyNodeIds),
+  ].flatMap((nodeId) => {
+    const application = previewEffects.difficultyApplication[nodeId];
+    return application && application.applied > 0
+      ? [{
+          id: nodeId,
+          name: UNEXPLORED_NODE_BY_ID.get(nodeId)?.name ?? nodeId,
+          applied: application.applied,
+          total: application.total,
+        }]
+      : [];
+  });
   // 상한에 걸린 노드가 있을 때만 순서를 바꿔 어느 노드가 보상을 받을지 고를 수 있다.
   const hasCappedNode = nodes.some((node) =>
     node.difficultyApplication !== null &&
@@ -348,7 +382,7 @@ export function buildUnexploredTreeModel(
         ? ("refund" as const)
         : active.has(left) && active.has(right)
         ? ("active" as const)
-        : activationPlan.size > 0 &&
+        : (activationPlan.size > 0 || routeOnly.size > 0) &&
             previewPathSet.has(left) &&
             previewPathSet.has(right)
           ? ("preview" as const)
@@ -393,8 +427,10 @@ export function buildUnexploredTreeModel(
     edges,
     selected,
     plan,
+    previewKind,
     previewPath,
     routePointPreview,
+    routeDifficultyNodes,
     currentDifficulty: snapshot.difficulty,
     difficultyCap: currentEffects.difficultyCap,
     previewDifficulty,

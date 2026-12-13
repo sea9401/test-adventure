@@ -80,7 +80,7 @@ describe("시즌 패스 화면", () => {
     render(<SeasonPassView />);
 
     expect(await screen.findByText("12단계")).toBeTruthy();
-    expect(screen.getByText("시즌 1 · 종료까지 37일")).toBeTruthy();
+    expect(screen.getByText("시즌 1 · 종료까지 44일")).toBeTruthy();
     // 경험치를 얻는 법은 도움말에만 둔다.
     expect(screen.getByText("경험치 60 / 100")).toBeTruthy();
     expect(
@@ -262,7 +262,7 @@ describe("시즌 패스 화면", () => {
     reply({ ok: true, coins: 0, ...seasonPassView({ seasons: [] }, before) });
     render(<SeasonPassView />);
 
-    expect(await screen.findByText("첫 시즌은 2027년 1월 4일에 시작합니다")).toBeTruthy();
+    expect(await screen.findByText("첫 시즌은 2026년 12월 14일에 시작합니다")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 

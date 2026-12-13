@@ -28,6 +28,7 @@ import {
 } from "@/adventure/profile/profileShowcase";
 import {
   GROWTH_LEAP_PACKAGE_ITEM_ID,
+  growthLeapSaleClosed,
   GROWTH_LEAP_PACKAGE_POTIONS,
   GROWTH_LEAP_SAVE_KEY,
   MONTHLY_STAMINA_BUNDLE_ITEM_ID,
@@ -45,7 +46,6 @@ import {
   SEASON_PASS_SAVE_KEY,
   activateSeasonPassPremium,
   parseSeasonPassSave,
-  seasonPassLaunched,
   seasonPassSeasonAt,
   startSeasonPass,
   type SeasonPassSave,
@@ -83,7 +83,7 @@ function seasonPassShopView(save: SeasonPassSave, now: number) {
         ),
     },
     // 성장 도약 패키지는 첫 시즌이 시작하면 팔지 않는다(시즌 패스 신규 줄이 대신한다).
-    growthLeapClosed: seasonPassLaunched(now),
+    growthLeapClosed: growthLeapSaleClosed(now),
   };
 }
 
@@ -167,7 +167,7 @@ export async function POST(req: Request) {
   const totalPrice = item.coinPrice * quantity;
   const now = Date.now();
   const purchaseId = body.purchaseId ?? randomUUID();
-  if (itemId === GROWTH_LEAP_PACKAGE_ITEM_ID && seasonPassLaunched(now)) {
+  if (itemId === GROWTH_LEAP_PACKAGE_ITEM_ID && growthLeapSaleClosed(now)) {
     return bad("closed", 409);
   }
   if (item.delivery === "season_pass" && !seasonPassSeasonAt(now)) {

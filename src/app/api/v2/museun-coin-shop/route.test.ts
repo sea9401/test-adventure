@@ -628,7 +628,7 @@ describe("시즌 패스 프리미엄", () => {
 });
 
 describe("성장 도약 패키지 판매 종료", () => {
-  it("첫 시즌이 시작한 뒤에는 살 수 없고 코인을 쓰지 않는다", async () => {
+  it("2027년 1월 4일부터는 살 수 없고 코인을 쓰지 않는다", async () => {
     vi.setSystemTime(new Date("2027-01-04T00:00:00+09:00"));
 
     const response = await POST(request({ itemId: "growth_leap_package" }));
@@ -639,12 +639,22 @@ describe("성장 도약 패키지 판매 종료", () => {
     expect(saves.get(GROWTH_LEAP_SAVE_KEY)).toEqual({});
   });
 
-  it("첫 시즌 직전까지는 지금처럼 산다", async () => {
+  it("2027년 1월 4일 직전까지는 지금처럼 산다", async () => {
     vi.setSystemTime(new Date("2027-01-03T23:59:00+09:00"));
 
     const response = await POST(request({ itemId: "growth_leap_package" }));
 
     expect(response.status).toBe(200);
+  });
+
+  it("첫 시즌이 열려 있어도 1월 4일 전에는 판매 중으로 알린다", async () => {
+    vi.setSystemTime(new Date("2026-12-20T12:00:00+09:00"));
+
+    expect(await (await GET()).json()).toMatchObject({
+      seasonPass: { active: true },
+      growthLeapClosed: false,
+    });
+    expect((await POST(request({ itemId: "growth_leap_package" }))).status).toBe(200);
   });
 
   it("월간 회복약 세트는 시즌이 시작한 뒤에도 그대로 판다", async () => {

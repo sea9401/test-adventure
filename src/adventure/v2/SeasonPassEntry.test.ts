@@ -48,7 +48,7 @@ describe("퀘스트 화면의 시즌 패스 줄", () => {
   it("첫 시즌 전에는 시작하는 날을 적는다", () => {
     expect(
       seasonPassEntryText(seasonPassView({ seasons: [] }, SEASON.startsAt - 86_400_000)),
-    ).toBe("1월 4일 시작");
+    ).toBe("12월 14일 시작");
   });
 
   it("패스 정보가 없으면 줄을 그리지 않는다", () => {

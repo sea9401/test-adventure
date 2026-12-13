@@ -21,8 +21,10 @@ import {
 
 export const SEASON_PASS_SAVE_KEY = "season-pass.v1";
 /** 첫 시즌이 시작하는 한국 날짜(월요일 0시). 시즌은 여기서부터 쉬는 주 없이 이어진다. */
-export const SEASON_PASS_FIRST_START_KST = "2027-01-04";
+export const SEASON_PASS_FIRST_START_KST = "2026-12-14";
 export const SEASON_PASS_WEEKS = 8;
+/** 첫 시즌만 시작 주를 여유 주로 더해 9주다. 배포일에 열고 다음 주부터 8주를 센다(운영자 결정 2026-12-14). */
+export const SEASON_PASS_FIRST_SEASON_WEEKS = SEASON_PASS_WEEKS + 1;
 /** 아이템 보상이 있는 본 구간. */
 export const SEASON_PASS_MAIN_LEVELS = 50;
 /** 주화만 주는 꼬리 구간까지 합친 마지막 단계. */
@@ -36,7 +38,9 @@ export const SEASON_PASS_QUEST_XP: Record<RepeatScope, number> = {
 /** 시즌이 끝난 뒤 받지 않은 보상을 받을 수 있는 기간. */
 export const SEASON_PASS_CLAIM_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
-const SEASON_MS = SEASON_PASS_WEEKS * 7 * 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const SEASON_MS = SEASON_PASS_WEEKS * WEEK_MS;
+const FIRST_SEASON_MS = SEASON_PASS_FIRST_SEASON_WEEKS * WEEK_MS;
 const FIRST_START_MS = periodStartMs(SEASON_PASS_FIRST_START_KST);
 
 /** 시즌 번호 → 그 시즌의 한정 칭호. 정해지지 않은 시즌에는 주화 상점에 칭호 칸이 없다. */
@@ -55,8 +59,9 @@ export type SeasonPassSeason = {
 
 function seasonByNumber(number: number): SeasonPassSeason | null {
   if (!Number.isSafeInteger(number) || number < 1) return null;
-  const startsAt = FIRST_START_MS + (number - 1) * SEASON_MS;
-  const endsAt = startsAt + SEASON_MS;
+  const startsAt =
+    number === 1 ? FIRST_START_MS : FIRST_START_MS + FIRST_SEASON_MS + (number - 2) * SEASON_MS;
+  const endsAt = startsAt + (number === 1 ? FIRST_SEASON_MS : SEASON_MS);
   return {
     id: `s${number}`,
     number,
@@ -69,7 +74,13 @@ function seasonByNumber(number: number): SeasonPassSeason | null {
 /** 그 시각에 진행 중인 시즌. 첫 시즌 전이면 null. */
 export function seasonPassSeasonAt(now: number): SeasonPassSeason | null {
   if (!Number.isFinite(now) || now < FIRST_START_MS) return null;
-  return seasonByNumber(Math.floor((now - FIRST_START_MS) / SEASON_MS) + 1);
+  const sinceSecond = now - FIRST_START_MS - FIRST_SEASON_MS;
+  return seasonByNumber(sinceSecond < 0 ? 1 : Math.floor(sinceSecond / SEASON_MS) + 2);
+}
+
+/** 그 시즌의 길이(주). 첫 시즌만 여유 주가 있어 9주다. */
+export function seasonPassSeasonWeeks(season: Pick<SeasonPassSeason, "startsAt" | "endsAt">): number {
+  return Math.round((season.endsAt - season.startsAt) / WEEK_MS);
 }
 
 export function seasonPassSeasonById(id: string): SeasonPassSeason | null {

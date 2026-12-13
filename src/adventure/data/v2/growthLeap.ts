@@ -7,6 +7,13 @@ export const MONTHLY_STAMINA_BUNDLE_PRICE = 300;
 export const MONTHLY_STAMINA_BUNDLE_POTIONS = 20;
 export const MONTHLY_STAMINA_BUNDLE_LIMIT = 3;
 export const GROWTH_LEAP_PACKAGE_PRICE = 800;
+/** 성장 도약 패키지 판매·선물 종료 시각(2027-01-04 0시 KST). 시즌 패스 신규 줄이 따라잡기 보상을 잇는다.
+ *  첫 시즌은 2026-12-14에 시작하지만 판매는 미리 알린 날까지 둔다(운영자 결정 2026-12-14). */
+export const GROWTH_LEAP_SALE_END_KST = "2027-01-04";
+const GROWTH_LEAP_SALE_END_MS = Date.parse(`${GROWTH_LEAP_SALE_END_KST}T00:00:00+09:00`);
+export function growthLeapSaleClosed(now: number): boolean {
+  return now >= GROWTH_LEAP_SALE_END_MS;
+}
 export const GROWTH_LEAP_PACKAGE_POTIONS = 60;
 export const GROWTH_LEAP_PROGRESS_MS = 30 * 24 * 60 * 60 * 1_000;
 export const GROWTH_LEAP_CLAIM_GRACE_MS = 7 * 24 * 60 * 60 * 1_000;

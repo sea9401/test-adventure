@@ -300,7 +300,7 @@ describe("POST /api/v2/museun-coin-shop/gift", () => {
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
-  it("성장 도약 패키지는 첫 시즌이 시작한 뒤 선물로도 살 수 없다", async () => {
+  it("성장 도약 패키지는 2027년 1월 4일부터 선물로도 살 수 없다", async () => {
     const gift = { ...VALID, itemId: "growth_leap_package", quantity: 1 };
     expect((await POST(request(gift))).status).toBe(200);
 

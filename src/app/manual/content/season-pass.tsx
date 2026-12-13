@@ -1,3 +1,4 @@
+import { GROWTH_LEAP_SALE_END_KST } from "@/adventure/data/v2/growthLeap";
 import {
   ADVENTURE_COIN_FIXED_GOODS,
   ADVENTURE_COIN_RANDOM_POOL,
@@ -24,6 +25,7 @@ import {
   SEASON_PASS_MAIN_LEVELS,
   SEASON_PASS_MAX_LEVEL,
   SEASON_PASS_QUEST_XP,
+  SEASON_PASS_FIRST_SEASON_WEEKS,
   SEASON_PASS_WEEKS,
   SEASON_PASS_XP_PER_LEVEL,
   seasonPassFirstStartsAt,
@@ -42,6 +44,7 @@ function kstDate(ms: number): string {
   return `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`;
 }
 const FIRST_SEASON_DATE = kstDate(seasonPassFirstStartsAt());
+const GROWTH_LEAP_SALE_END_DATE = kstDate(Date.parse(`${GROWTH_LEAP_SALE_END_KST}T00:00:00+09:00`));
 
 const CONTENT_ROWS: Record<WeeklyCoinContent, { title: string; goal: (n: number) => string; rank: string }> = {
   raid: { title: "길드 토벌전", goal: (n) => `공격 ${n}회`, rank: "길드 순위" },
@@ -183,7 +186,7 @@ export function AdventureCoinManual() {
         상품은 선물할 수 없습니다.
       </P>
       <P>
-        성장 도약 패키지는 첫 시즌이 시작하는 {FIRST_SEASON_DATE}부터 판매하지
+        성장 도약 패키지는 {GROWTH_LEAP_SALE_END_DATE}부터 판매하지
         않습니다. 그 전에 산 패키지의 성장 도약 의뢰는 그대로 진행됩니다. 새로
         시작한 모험가의 따라잡기 보상은 시즌 패스의 신규 모험가 줄로 옮겨집니다.
       </P>
@@ -220,8 +223,9 @@ export function SeasonPassManual() {
       <P>
         일일·주간 퀘스트를 채우면 시즌 패스 경험치가 쌓이고, 단계가 오를 때마다
         보상을 받습니다. 퀘스트 화면 맨 위의 <Em>시즌 패스</Em>에서 확인합니다.
-        첫 시즌은 {FIRST_SEASON_DATE} 0시에 시작하고, 시즌은 {SEASON_PASS_WEEKS}주마다
-        쉬는 주 없이 이어집니다.
+        첫 시즌은 {FIRST_SEASON_DATE} 0시에 시작해 시작 주를 여유 주로 더한{" "}
+        {SEASON_PASS_FIRST_SEASON_WEEKS}주 동안 이어지고, 그 뒤 시즌은 {SEASON_PASS_WEEKS}주마다 쉬는
+        주 없이 이어집니다.
       </P>
       <UL>
         <li>

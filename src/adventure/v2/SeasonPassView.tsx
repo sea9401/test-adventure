@@ -13,6 +13,7 @@ import {
   SEASON_PASS_MAIN_LEVELS,
   SEASON_PASS_MAX_LEVEL,
   SEASON_PASS_QUEST_XP,
+  SEASON_PASS_FIRST_SEASON_WEEKS,
   SEASON_PASS_WEEKS,
   seasonPassRewards,
   type SeasonPassClaimResponse,
@@ -155,7 +156,7 @@ export function SeasonPassView({
       help={
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            시즌은 {SEASON_PASS_WEEKS}주입니다. 일일 퀘스트 하나를 채우면 경험치{" "}
+            첫 시즌은 {SEASON_PASS_FIRST_SEASON_WEEKS}주, 그 뒤 시즌은 {SEASON_PASS_WEEKS}주입니다. 일일 퀘스트 하나를 채우면 경험치{" "}
             {SEASON_PASS_QUEST_XP.daily}, 주간 퀘스트 하나를 채우면{" "}
             {SEASON_PASS_QUEST_XP.weekly}을 얻고, 경험치 100마다 한 단계 오릅니다.
           </li>

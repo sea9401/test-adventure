@@ -83,8 +83,8 @@ describe("안내서: 시즌 패스", () => {
 
   it("기간, 경험치, 단계 수를 실제 값으로 적는다", () => {
     expect(html).toContain("시즌 패스");
-    expect(html).toContain("첫 시즌은 2027년 1월 4일");
-    expect(html).toContain("8주");
+    expect(html).toContain("첫 시즌은 2026년 12월 14일 0시에 시작해 시작 주를 여유 주로 더한 9주 동안");
+    expect(html).toContain("그 뒤 시즌은 8주마다");
     expect(html).toContain(`경험치 ${SEASON_PASS_QUEST_XP.daily}`);
     expect(html).toContain(`경험치 ${SEASON_PASS_QUEST_XP.weekly}`);
     expect(html).toContain(`${SEASON_PASS_MAX_LEVEL}단계`);

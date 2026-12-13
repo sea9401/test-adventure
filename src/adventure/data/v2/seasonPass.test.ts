@@ -32,8 +32,10 @@ import {
 
 const kst = (text: string) => Date.parse(`${text}+09:00`);
 const DAY_MS = 24 * 60 * 60 * 1000;
-const S1_START = kst("2027-01-04T00:00:00");
-const S1_END = S1_START + 56 * DAY_MS; // 2027-03-01 0시
+const S1_START = kst("2026-12-14T00:00:00");
+// 첫 시즌만 시작 주를 여유 주로 더해 9주(2027-02-15 0시까지), 그 뒤로는 8주씩.
+const S1_END = S1_START + 63 * DAY_MS;
+const S2_END = S1_END + 56 * DAY_MS;
 
 const ZERO: RepeatSignals = {
   battleCount: 0,
@@ -70,7 +72,8 @@ function sum(track: SeasonPassTrack, from: number, to: number) {
 }
 
 describe("시즌 일정", () => {
-  it("첫 시즌은 2027년 1월 4일 0시(한국 시간)에 시작해 8주 동안 이어진다", () => {
+  it("첫 시즌은 2026년 12월 14일 0시(한국 시간)에 시작해 여유 주 1주를 더한 9주 동안 이어진다", () => {
+    expect(S1_END).toBe(kst("2027-02-15T00:00:00"));
     expect(seasonPassSeasonAt(S1_START - 1)).toBeNull();
     expect(seasonPassSeasonAt(S1_START)).toEqual({
       id: "s1",
@@ -89,6 +92,9 @@ describe("시즌 일정", () => {
       startsAt: S1_END,
     });
     expect(seasonPassSeasonById("s2")).toEqual(seasonPassSeasonAt(S1_END));
+    expect(seasonPassSeasonAt(S1_END)?.endsAt).toBe(S2_END);
+    expect(seasonPassSeasonAt(S2_END)).toMatchObject({ id: "s3", startsAt: S2_END, endsAt: S2_END + 56 * DAY_MS });
+    expect(seasonPassSeasonAt(S2_END - 1)?.id).toBe("s2");
     expect(seasonPassSeasonById("s0")).toBeNull();
     expect(seasonPassSeasonById("weird")).toBeNull();
   });
@@ -383,29 +389,29 @@ describe("경험치 적립", () => {
 
   it("시즌을 시작하기 전에 끝난 주기도 그 시즌 안이면 넣는다", () => {
     // 시즌 둘째 날에 처음 패스를 읽는다. 첫날 채운 퀘스트가 남긴 목록에 있다.
-    const second = kst("2027-01-05T09:00:00");
+    const second = kst("2026-12-15T09:00:00");
     const result = creditSeasonPassXp({
       save: started(second),
       repeat: {
-        ...repeatSave("2027-01-05", "2027-01-04"),
+        ...repeatSave("2026-12-15", "2026-12-14"),
         finished: [
-          { scope: "daily", key: "2027-01-03", ids: ["d_battles"] },
-          { scope: "weekly", key: "2026-12-28", ids: ["w_battles"] },
-          { scope: "daily", key: "2027-01-04", ids: ["d_battles", "d_arena"] },
+          { scope: "daily", key: "2026-12-13", ids: ["d_battles"] },
+          { scope: "weekly", key: "2026-12-07", ids: ["w_battles"] },
+          { scope: "daily", key: "2026-12-14", ids: ["d_battles", "d_arena"] },
         ],
       },
       signals: ZERO,
       now: second,
     });
-    // 시즌 전(1월 3일, 12월 28일 주)은 빼고 1월 4일 것만.
+    // 시즌 전(12월 13일, 12월 7일 주)은 빼고 12월 14일 것만.
     expect(result.gained).toBe(40);
   });
 
   it("시즌 전의 주기는 넣지 않는다", () => {
-    const before = kst("2027-01-03T23:00:00");
+    const before = kst("2026-12-13T23:00:00");
     const result = creditSeasonPassXp({
       save: { seasons: [] },
-      repeat: repeatSave("2027-01-03", "2026-12-28"),
+      repeat: repeatSave("2026-12-13", "2026-12-07"),
       signals: { ...ZERO, battleCount: 300 },
       now: before,
     });
@@ -414,7 +420,7 @@ describe("경험치 적립", () => {
     // 시즌 첫날에 확인해도 지난주(시즌 전)의 주간 퀘스트는 들어가지 않는다.
     const firstDay = creditSeasonPassXp({
       save: started(S1_START + 1000),
-      repeat: repeatSave("2027-01-03", "2026-12-28"),
+      repeat: repeatSave("2026-12-13", "2026-12-07"),
       signals: { ...ZERO, battleCount: 300 },
       now: S1_START + 1000,
     });
@@ -422,7 +428,7 @@ describe("경험치 적립", () => {
   });
 
   it("시즌 마지막 날의 주기는 그 시즌에, 다음 날의 주기는 새 시즌에 넣는다", () => {
-    const lastDay = kst("2027-02-28T22:00:00");
+    const lastDay = kst("2027-02-14T22:00:00");
     const s1 = started(lastDay);
     const nextSeason = S1_END + 60_000;
     const both = startSeasonPass(s1, nextSeason, false);
@@ -431,7 +437,7 @@ describe("경험치 적립", () => {
     // 새 시즌 첫 접속 때 지난 시즌 마지막 날의 일일 주기를 확인한다.
     const closing = creditSeasonPassXp({
       save: both,
-      repeat: repeatSave("2027-02-28", "2027-02-22"),
+      repeat: repeatSave("2027-02-14", "2027-02-08"),
       signals: { ...ZERO, battleCount: 30 },
       now: nextSeason,
     });
@@ -439,7 +445,7 @@ describe("경험치 적립", () => {
 
     const opening = creditSeasonPassXp({
       save: closing.save,
-      repeat: repeatSave("2027-03-01", "2027-03-01"),
+      repeat: repeatSave("2027-02-15", "2027-02-15"),
       signals: { ...ZERO, battleCount: 30 },
       now: nextSeason,
     });
@@ -447,11 +453,11 @@ describe("경험치 적립", () => {
   });
 
   it("수령 유예가 끝난 시즌에는 넣지 않고 저장에서 뺀다", () => {
-    const s1 = started(kst("2027-02-28T22:00:00"));
+    const s1 = started(kst("2027-02-14T22:00:00"));
     const late = S1_END + 7 * DAY_MS;
     const result = creditSeasonPassXp({
       save: startSeasonPass(s1, late, false),
-      repeat: repeatSave("2027-02-28", "2027-02-22"),
+      repeat: repeatSave("2027-02-14", "2027-02-08"),
       signals: { ...ZERO, battleCount: 30 },
       now: late,
     });
@@ -608,7 +614,7 @@ describe("화면용 상태", () => {
   });
 
   it("끝난 시즌에 받을 것이 남아 있으면 따로 알려 준다", () => {
-    const s1 = started(kst("2027-02-20T12:00:00"));
+    const s1 = started(kst("2027-02-10T12:00:00"));
     const now = S1_END + DAY_MS;
     const save = startSeasonPass({ seasons: [{ ...s1.seasons[0], xp: 400 }] }, now, false);
 

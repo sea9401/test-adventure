@@ -43,7 +43,7 @@ export const VENOM_COLONY_SKILL_SECRET_KINDS = [
   // 맹독 계열
   kind("geupdok", "v2c_venomist_virulence", "급독", "convert",
     { frame: "split", passive: [{ op: "scale", key: "poisonDamagePct", pct: 50 }] },
-    [[46, 47], [49, 50], [53, 54], [59, 60]],
+    [[15, 17], [18, 20], [22, 24], [29, 31]],
     "맹독의 중독 피해 증가가 절반이 되고, 중독을 걸 때 그 독의 1회분 피해 n%를 바로 줍니다."),
   kind("chukdok", "v2c_venomist_virulence", "축독", "boost",
     { frame: "conditional", modifiers: [{ channel: "dotDamagePct", when: DEEP_POISON }] },
@@ -71,7 +71,7 @@ export const VENOM_COLONY_SKILL_SECRET_KINDS = [
     "부식이 행운을 올리지 않고 중독된 적의 방어 감소가 n%가 됩니다."),
   kind("buran", "v2c_venomist_corrosion", "부란", "boost",
     { frame: "conditional", modifiers: [{ channel: "defIgnorePct", when: DEEP_POISON }] },
-    [[2, 3], [4, 5], [6, 7], [9, 11]],
+    [[1, 1], [2, 2], [3, 3], [4, 5]],
     "부식을 장착하면 중독 5중첩 이상인 적의 방어를 n% 더 무시합니다."),
   // 변이 적응
   kind("dokgi", "v2c_mutant_adaptation", "독기", "convert",

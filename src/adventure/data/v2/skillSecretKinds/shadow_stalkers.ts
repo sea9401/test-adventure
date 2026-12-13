@@ -20,7 +20,7 @@ export const SHADOW_STALKERS_SKILL_SECRET_KINDS = [
   // 은신 계열
   kind("amseup", "v2c_phantom_stealth", "암습", "convert",
     { frame: "split", passive: [{ op: "scale", key: "evasionPct", pct: 50 }, { op: "add", key: "critPct" }] },
-    [[2, 3], [4, 5], [6, 7], [9, 11]],
+    [[2, 2], [3, 4], [5, 6], [8, 9]],
     "은신의 회피 증가가 절반이 되고 치명타 확률이 n%p 오릅니다."),
   // 급소 노출 계열
   kind("jeomhyeol", "v2c_phantom_weakpoint", "점혈", "convert",
@@ -38,7 +38,7 @@ export const SHADOW_STALKERS_SKILL_SECRET_KINDS = [
   // 필살 계열
   kind("sarui", "v2c_shadow_lethality3", "살의", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "critDmgPct" }, { op: "set", key: "skillCritDmgPct" }] },
-    [[1, 1], [2, 3], [4, 5], [8, 9]],
+    [[1, 1], [2, 2], [3, 4], [6, 7]],
     "필살이 기본 공격 대신 스킬의 치명타 피해를 n% 올립니다."),
   kind("gyeolchak", "v2c_shadow_lethality3", "결착", "boost",
     {
@@ -50,8 +50,9 @@ export const SHADOW_STALKERS_SKILL_SECRET_KINDS = [
   // 행운
   kind("girun", "v2c_assassin_fortune", "길운", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "critPct" }, { op: "set", key: "statPct.luk" }] },
-    [[16, 17], [18, 20], [22, 24], [27, 31]],
-    "행운이 치명타 확률을 올리지 않고 행운 증가가 n%가 됩니다."),
+    [[10.1, 10.3], [10.6, 10.9], [11.4, 11.7], [12.6, 13]],
+    "행운이 치명타 확률을 올리지 않고 행운 증가가 n%가 됩니다.",
+    { step: 0.1 }),
   kind("cheonun", "v2c_assassin_fortune", "천운", "boost",
     { frame: "next", modifiers: [{ channel: "critPct", attack: "skill", when: { kind: "flag", flag: "afterDodge" } }] },
     [[5, 6], [8, 10], [12, 15], [18, 22]],
@@ -59,11 +60,11 @@ export const SHADOW_STALKERS_SKILL_SECRET_KINDS = [
   // 검의 균형
   kind("pyeongeom", "v2c_duelist_balance", "편검", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "only" }] },
-    [[10, 10.5], [11.1, 11.7], [12.7, 13.3], [15.1, 16]],
+    [[10, 10.5], [10.9, 11.4], [12.1, 12.5], [13.9, 14.6]],
     "검의 균형이 힘과 행운 가운데 더 많이 기른 쪽만 n% 올립니다.",
     { step: 0.1 }),
   kind("samjae", "v2c_duelist_balance", "삼재", "boost", { frame: "conditional" },
-    [[4, 5], [6, 8], [10, 12], [15, 18]],
+    [[3, 4], [5, 6], [8, 9], [12, 14]],
     "검의 균형을 장착하면 힘·행운·민첩의 차이가 작을수록 스킬 치명타 피해가 최대 n% 늘어납니다."),
   // 검은 축복
   kind("heugyak", "v2c_darkpriest_blessing", "흑약", "convert",

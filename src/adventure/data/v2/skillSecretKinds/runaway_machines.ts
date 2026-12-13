@@ -75,7 +75,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
     "마검 합일이 지능을 올리지 않고 힘 증가가 n%가 됩니다.",
     { step: 0.1 }),
   kind("hapgi", "v2c_spellblade_unity", "합기", "boost", { frame: "widen" },
-    [[1, 1], [3, 4], [6, 7], [11, 13]],
+    [[1, 1], [2, 3], [5, 6], [9, 11]],
     "마검 합일을 장착하면 마법 공격력이 물리 공격력에 가까울수록 물리 스킬 피해가 최대 n% 늘어납니다."),
   // 용의 기백
   kind("yongwi", "v2c_dragonwing_spirit", "용위", "convert",
@@ -103,7 +103,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
   // 용왕의 심장
   kind("yongsim", "v2c_dragonsovereign_heart", "용심", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "statPct.vit" }, { op: "set", key: "statPct.str" }] },
-    [[30.6, 31.1], [31.7, 32.3], [33.2, 33.8], [35.6, 36.4]],
+    [[30.6, 31.1], [31.6, 32.1], [32.8, 33.3], [34.8, 35.5]],
     "용왕의 심장이 활력을 올리지 않고 힘 증가가 n%가 됩니다.",
     { step: 0.1 }),
   kind("yongmaek", "v2c_dragonsovereign_heart", "용맥", "boost",
@@ -114,7 +114,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
   // 용린 갑주
   kind("yonggap", "v2c_drakeblood_scales", "용갑", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "statPct.vit" }, { op: "set", key: "damageTakenReductionPct" }] },
-    [[6, 6], [7, 7], [8, 9], [10, 12]],
+    [[6, 6], [7, 7], [8, 9], [10, 11]],
     "용린 갑주가 활력을 올리지 않고 받는 피해 감소가 n%가 됩니다."),
   kind("ingap", "v2c_drakeblood_scales", "인갑", "boost",
     { frame: "guard", modifiers: [{ channel: "damageTakenReductionPct", scale: { by: "selfHpPct", full: 100 } }] },

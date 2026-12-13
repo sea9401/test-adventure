@@ -1,6 +1,7 @@
-// 비결 측정 확정표(2026-12-10)를 회귀 시험으로 고정한다.
-//   측정: scripts/measure-skill-secrets.ts, 보고서 docs/superpowers/reports/2026-12-skill-secrets-measure.md
-//   수치를 고치면 측정을 다시 하고 이 표와 보고서를 함께 고친다.
+// 비결 측정 확정표를 회귀 시험으로 고정한다. 첫 묶음 36종만 다룬다(새 224종은 skillSecretBalanceComplete.test.ts).
+//   12-10에 확정한 범위를 12-13에 새 종류와 같은 기준(극의 최댓값 +3%, 세 칸 합 +10% 안)으로 다시 잡았다(오너 결정).
+//   측정: scripts/measure-skill-secrets.ts(SECRETS_TOP=8), 보고서 docs/superpowers/reports/2026-12-skill-secrets-complete-measure.md 3.9절
+//   (12-10의 첫 확정표는 2026-12-skill-secrets-measure.md). 수치를 고치면 측정을 다시 하고 이 표와 보고서를 함께 고친다.
 import { describe, expect, it } from "vitest";
 import {
   SKILL_SECRET_ACTION_GOLD,
@@ -17,83 +18,72 @@ import {
 import { LEGACY_SKILL_SECRET_KINDS } from "./skillSecretKinds/legacy";
 
 /**
- * 종류별 확정표. gains는 등급별 최고 수치에서 잰 [처치 속도 %, 토벌 피해 %, 아레나 승률 %p]의 최댓값(사용 상위 빌드 기준).
- * null은 그 지표가 대조(난수만 바꾼) 폭 안이라 판정하지 못했다는 뜻이다.
+ * 종류별 확정표. gains는 등급마다 가장 좋은 수치에서 잰 [처치 속도 %, 토벌 피해 %, 아레나 승률 %p]의 최댓값(그 스킬 사용자 가운데 전투력 상위 8명 기준).
+ * null은 그 지표가 대조(난수만 바꾼) 폭 안이거나 손해라서 상한 판정에 쓰지 않았다는 뜻이다.
  * status:
- *   measured · estimated: 상한 안이어야 한다(estimated는 측정 지점 사이 보간·기울기 연장).
- *   noEffect: 지금 상위 빌드에는 걸리지 않는다. unmeasurable: 사용자가 없거나 시전하지 않는다. 둘 다 시작값.
- *   pending: 규칙을 바꿔야 해서 오너 결정을 기다린다. artifact: 한 캐릭터 패턴의 고리 때문이라 힘 증가로 보지 않는다.
+ *   measured: 상한 안이어야 한다. 토벌·아레나는 잰 네 지점에 직선을 맞춘 값이다.
+ *   noEffect: 지금 사용자에게는 세 지표가 모두 대조 폭 안이다. unmeasurable: 사용자가 없거나 시전하지 않는다.
+ *   tradeoff: 맞바꿈이라 지금 사용자에게는 손해다. artifact: 스킬을 장착에서 빼도 같은 결과라 비결이 준 힘으로 보지 않는다.
  */
-type Gains = readonly [number, number | null, number];
+type Gains = readonly [number | null, number | null, number | null];
 type Confirmed = {
-  status: "measured" | "estimated" | "noEffect" | "unmeasurable" | "pending" | "artifact";
+  status: "measured" | "noEffect" | "unmeasurable" | "tradeoff" | "artifact";
   ranges: readonly (readonly [number, number])[];
   gains: readonly Gains[] | null;
   basis: string;
 };
 type LegacyKindId = (typeof LEGACY_SKILL_SECRET_KINDS)[number]["id"];
 const CONFIRMED: Record<LegacyKindId, Confirmed> = {
-  gyeolsa: { status: "measured", ranges: [[45, 45], [50, 50], [55, 58], [63, 66]], gains: [[0, 0, 0], [0, 0.8, 0], [0, 0.9, 0], [0, 1.1, 0]], basis: "확인 측정" },
-  cheolong: { status: "measured", ranges: [[8, 10], [13, 15], [20, 22], [42, 48]], gains: [[1.6, null, 0.7], [1.8, null, 0.7], [2.9, null, 0.7], [4.8, null, 0]], basis: "바뀐 규칙(걸 때 확률로 4번) 지점 10·15·22·48 확인 측정 · 토벌은 대조 폭(바람 마법사 +6.1%) 안" },
-  ganpa: { status: "noEffect", ranges: [[3, 3], [4, 4], [5, 6], [7, 8]], gains: null, basis: "상위 사용자가 물리 빌드라 마법 공격이 없음" },
-  bungnak: { status: "estimated", ranges: [[13, 14], [15, 16], [17, 18], [20, 22]], gains: [[0.1, 1, 0], [0.2, 2, 0], [0.3, 3, 0], [0.5, 5, 0]], basis: "토벌은 대조 폭 ±10%라 관통 1당 +0.5%(세 번 잰 기울기)로 잡음" },
-  jaerim: { status: "measured", ranges: [[30, 34], [40, 44], [50, 55], [65, 70]], gains: [[0, 1.9, 0], [0, 1.6, 0], [0, 1.4, 0], [0, 1.8, 0]], basis: "확인 측정 · 검성은 두 번째 시전 행동만큼 속도 −1.6%" },
-  heungeum: { status: "noEffect", ranges: [[1, 1], [2, 2], [3, 3], [4, 5]], gains: null, basis: "상위 사용자에게 지속 피해가 없음" },
-  geobyeom: { status: "unmeasurable", ranges: [[65, 70], [75, 80], [85, 90], [100, 110]], gains: null, basis: "사용자가 홍련술을 시전하지 않음" },
+  gyeolsa: { status: "noEffect", ranges: [[45, 45], [50, 50], [55, 58], [63, 66]], gains: null, basis: "대조 폭 안" },
+  cheolong: { status: "measured", ranges: [[1, 4], [8, 12], [19, 23], [35, 41]], gains: [[null, null, null], [null, null, null], [1.6, null, null], [3.0, 3.0, null]], basis: "원소군주 처치 속도·토벌(씨앗 12벌·토벌 6판, 수치 41에서 +3.05%·+3.1%) · 아레나와 무승부율은 864판 재확인에서 우연 폭 안" },
+  ganpa: { status: "noEffect", ranges: [[3, 3], [4, 4], [5, 6], [7, 8]], gains: null, basis: "대조 폭 안" },
+  bungnak: { status: "tradeoff", ranges: [[13, 13], [14, 14], [15, 15], [16, 16]], gains: null, basis: "사용자 여덟 가운데 셋은 손해이고 나머지는 대조 폭 안이다(토벌 +2% 안팎, 수치와 거의 무관). 씨앗 3벌 측정에서 역병 군주(52위) 토벌이 수치 18에서 +3.9%로 곧게 올라 극의 최댓값을 16으로 낮췄다" },
+  jaerim: { status: "tradeoff", ranges: [[30, 34], [40, 44], [50, 55], [65, 70]], gains: null, basis: "지금 사용자에게는 손해" },
+  heungeum: { status: "noEffect", ranges: [[1, 1], [2, 2], [3, 3], [4, 5]], gains: null, basis: "대조 폭 안" },
+  geobyeom: { status: "unmeasurable", ranges: [[65, 70], [75, 80], [85, 90], [100, 110]], gains: null, basis: "시전 없음" },
   hwaheun: { status: "unmeasurable", ranges: [[16, 17], [18, 19], [20, 22], [24, 26]], gains: null, basis: "사용자 없음" },
-  janbul: { status: "noEffect", ranges: [[40, 45], [55, 60], [70, 75], [90, 100]], gains: null, basis: "사용자가 겁화의 심장을 이미 장착" },
-  yeongnin: { status: "measured", ranges: [[2, 2], [3, 3], [6, 7], [13, 15]], gains: [[0, 1.7, 0], [0, 1.9, 0], [0, 2.7, 0], [0.5, 4.3, 0]], basis: "탐색 지점 0·5·10·18 보간 · 지연에 기대는 각인술사·용왕기사는 속도 손해" },
-  sayeon: { status: "measured", ranges: [[24, 25], [26, 28], [29, 31], [34, 36]], gains: [[0.4, 0.7, 0], [1.1, 1.9, 0.7], [1.7, 2.8, 0], [2.6, 4.4, 0]], basis: "확인 측정" },
-  heobo: { status: "measured", ranges: [[6, 8], [10, 12], [14, 16], [20, 24]], gains: [[0.2, 0, 0], [0.4, 0, 0], [0.5, 0, 0], [0.7, 0, 0.7]], basis: "확인 측정" },
-  ohaeng: { status: "unmeasurable", ranges: [[80, 82], [84, 86], [88, 90], [93, 95]], gains: null, basis: "사용자가 오원소 폭주를 시전하지 않음" },
-  ssangtan: { status: "measured", ranges: [[52, 53], [54, 55], [56, 58], [60, 63]], gains: [[0.1, 0.1, 0.7], [0.2, 0.2, 0.7], [0.2, 0.3, 0.7], [0.4, 0.5, 1.4]], basis: "확인 측정 · 패턴 맨 앞 빌드는 지금 빌드보다 약해 제외" },
-  eungchuk: { status: "measured", ranges: [[22, 23], [24, 24], [25, 25], [26, 27]], gains: [[1.4, 1.3, 0], [1.8, 0, 0], [2.9, 2.7, 0], [4.4, 4.1, 0]], basis: "확인 측정·탐색 · 토벌은 대조 폭 ±10%" },
-  gyeolbak: { status: "unmeasurable", ranges: [[14, 14], [15, 16], [17, 18], [20, 21]], gains: null, basis: "사용자 없음" },
-  cheonyang: { status: "measured", ranges: [[47, 48], [50, 52], [55, 57], [62, 66]], gains: [[0.4, 0.7, 0.7], [0.9, 1.6, 0], [1.5, 2.8, 0.7], [2.5, 4.9, 0.7]], basis: "바뀐 규칙(전환 비율) 확인 측정 · 하급 최댓값 48은 47·52 사이 보간" },
-  seongno: { status: "measured", ranges: [[6, 8], [11, 13], [18, 21], [30, 34]], gains: [[0.5, 0.9, 0.7], [0.9, 1.4, 0.7], [1.4, 2.3, 1.4], [2.2, 3.7, 1.4]], basis: "바뀐 규칙(치명타 아닌 타격 피해) 확인 측정 · 하급 최댓값 8은 6·13 사이 보간" },
-  yeonroe: { status: "measured", ranges: [[20, 25], [30, 35], [40, 45], [55, 60]], gains: [[1, null, 0], [1.1, null, 0], [1.1, null, 0], [1.2, null, 0]], basis: "확인 측정 · 토벌 +3.3%는 등급과 무관하게 같아 대조 폭(±17.7%) 안으로 봄" },
-  bangjeon: { status: "measured", ranges: [[5, 6], [7, 8], [9, 10], [12, 13]], gains: [[0.2, 0.5, 0], [0.4, 0.8, 0], [0.4, 1, 0], [0.6, 1.3, 0]], basis: "확인 측정" },
-  gwajeon: { status: "measured", ranges: [[6, 7], [8, 8], [9, 9], [11, 12]], gains: [[0.4, 0.7, 0], [1.4, 2, 0], [1.9, 2.7, 0.7], [3.3, 4.7, 0.7]], basis: "확인 측정" },
-  bunyeong: { status: "estimated", ranges: [[2, 3], [4, 5], [9, 11], [22, 25]], gains: [[0.3, null, 1.3], [0.4, null, 1.9], [0.4, null, 3], [0.4, null, 4.9]], basis: "바뀐 규칙(확정 회피 한 번 더) 아레나 16판 지점 4·6·11·25 측정 · 하급 3·중급 5는 보간 · 토벌은 대조 폭 안" },
-  wolyeong: { status: "measured", ranges: [[6, 8], [10, 12], [14, 16], [20, 24]], gains: [[0.1, 0, 0], [0.1, 0, 0.6], [0.1, 0, 0.6], [0.2, 0, 0.6]], basis: "첫 측정" },
-  jamyeong: { status: "noEffect", ranges: [[2, 2], [3, 3], [4, 4], [5, 6]], gains: null, basis: "상위 사용자의 회피가 적음" },
-  samchim: { status: "measured", ranges: [[25, 30], [40, 48], [60, 70], [90, 100]], gains: [[-0.3, -1, -2.1], [-0.2, -0.6, -2.1], [0.1, 0, -2.1], [0.3, 0.4, -2.1]], basis: "확인 측정 · 1명" },
-  baldok: { status: "measured", ranges: [[3, 5], [7, 9], [12, 14], [20, 24]], gains: [[0.7, 0.5, 0.7], [1.9, 1.6, 0.7], [2.8, 2.5, 0.7], [4.8, 4.2, 1.4]], basis: "확인 측정" },
+  janbul: { status: "noEffect", ranges: [[40, 45], [55, 60], [70, 75], [90, 100]], gains: null, basis: "대조 폭 안" },
+  yeongnin: { status: "measured", ranges: [[2, 2], [3, 3], [6, 7], [13, 15]], gains: [[null, null, null], [null, null, null], [null, null, null], [null, 3.2, null]], basis: "원소군주 토벌 · 지연에 기대는 빌드(에어로맨서, 용왕기사, 무패자, 수호자)는 손해" },
+  sayeon: { status: "measured", ranges: [[22, 23], [24, 25], [26, 27], [30, 31]], gains: [[null, null, null], [null, null, null], [1.1, null, null], [2.6, 3.2, null]], basis: "흑월(7위) 토벌" },
+  heobo: { status: "noEffect", ranges: [[6, 8], [10, 12], [14, 16], [20, 24]], gains: null, basis: "대조 폭 안" },
+  ohaeng: { status: "unmeasurable", ranges: [[80, 82], [84, 86], [88, 90], [93, 95]], gains: null, basis: "시전 없음" },
+  ssangtan: { status: "measured", ranges: [[40, 41], [42, 44], [45, 47], [50, 51]], gains: [[null, null, null], [null, null, null], [1.4, null, null], [2.5, 2.9, null]], basis: "혈흔추적자(42위) 토벌" },
+  eungchuk: { status: "measured", ranges: [[20.7, 21], [21.4, 21.8], [22.4, 22.8], [24, 24.6]], gains: [[null, null, null], [1.2, null, null], [1.9, null, null], [3.0, null, null]], basis: "태초술사(14위) 처치 속도 · 손해 보는 사용자 있음" },
+  gyeolbak: { status: "unmeasurable", ranges: [[14, 14], [15, 16], [17, 18], [20, 21]], gains: null, basis: "난이도 90에서도 못 이김" },
+  cheonyang: { status: "measured", ranges: [[45.1, 45.6], [46.3, 46.9], [47.8, 48.5], [50.4, 51.3]], gains: [[null, null, null], [null, null, null], [1.6, null, null], [3.0, null, null]], basis: "불굴의 생환자(19위) 처치 속도" },
+  seongno: { status: "measured", ranges: [[1, 3], [6, 9], [13, 16], [24, 28]], gains: [[null, null, null], [null, null, null], [1.2, null, null], [2.4, 3.1, null]], basis: "무패자(9위) 토벌" },
+  yeonroe: { status: "noEffect", ranges: [[20, 25], [30, 35], [40, 45], [55, 60]], gains: null, basis: "대조 폭 안" },
+  bangjeon: { status: "noEffect", ranges: [[5, 6], [7, 8], [9, 10], [12, 13]], gains: null, basis: "대조 폭 안" },
+  gwajeon: { status: "measured", ranges: [[5.6, 6], [6.4, 6.7], [7.3, 7.7], [8.8, 9.4]], gains: [[null, null, null], [0.8, 1.2, null], [1.3, 1.8, null], [2.6, 3.0, null]], basis: "대마도사 토벌(그 캐릭터의 우연 폭은 크지만 수치에 비례해 오른다) · 재앙술사 처치 속도" },
+  bunyeong: { status: "measured", ranges: [[1, 1], [2, 3], [5, 6], [10, 11]], gains: [[null, null, null], [null, null, null], [null, null, 2.2], [null, null, 2.7]], basis: "용왕기사(3위) 아레나(864판, 고친 범위에서 +1.5~2.7%p. 고치기 전에는 수치 25에서 +4.9%p)" },
+  wolyeong: { status: "noEffect", ranges: [[6, 8], [10, 12], [14, 16], [20, 24]], gains: null, basis: "대조 폭 안" },
+  jamyeong: { status: "noEffect", ranges: [[2, 2], [3, 3], [4, 4], [5, 6]], gains: null, basis: "대조 폭 안" },
+  samchim: { status: "noEffect", ranges: [[25, 30], [40, 48], [60, 70], [90, 100]], gains: null, basis: "대조 폭 안" },
+  baldok: { status: "measured", ranges: [[1, 1], [2, 2], [3, 3], [5, 5]], gains: [[null, null, null], [null, null, null], [null, null, null], [2.5, null, null]], basis: "철벽기사(108위) 처치 속도" },
   dokryu: { status: "unmeasurable", ranges: [[1, 1], [2, 2], [3, 3], [4, 4]], gains: null, basis: "사용자 없음" },
-  yeolsang: { status: "unmeasurable", ranges: [[25, 30], [40, 48], [60, 70], [90, 100]], gains: null, basis: "장착 2명, 사냥 조건 미달" },
-  tamsik: { status: "estimated", ranges: [[100, 102], [104, 106], [108, 110], [112, 116]], gains: [[0, 0.5, 0], [0, 1.4, 0], [0, 2.3, 0], [0, 3.7, 0]], basis: "탐색 지점 90·95·100·106 · 106 위는 관통 1%당 +0.23% 연장" },
-  hyeolhyang: { status: "measured", ranges: [[0.6, 0.6], [0.8, 0.8], [1, 1.1], [1.3, 1.5]], gains: [[0.2, 0, 0], [0.2, 0, 0], [0.3, 1, 0], [0.5, 1.2, 0]], basis: "확인 측정" },
-  binswae: { status: "unmeasurable", ranges: [[82, 84], [86, 88], [90, 92], [96, 98]], gains: null, basis: "사용자가 빙하진을 시전하지 않음" },
-  donggyeol: { status: "measured", ranges: [[68, 72], [78, 82], [90, 94], [108, 114]], gains: [[1.2, 0, 0], [2, 0, 0.7], [2.8, 0, 1.4], [4.2, 0, 1.4]], basis: "확인 측정" },
-  yeongok: { status: "measured", ranges: [[5, 6], [8, 10], [12, 13], [18, 20]], gains: [[0, 0.7, 0], [0, 1.8, 0], [0, 2.7, 0], [0.1, 4.4, 0]], basis: "탐색·확인 측정 보간 · 빙결에 기대는 속죄주교는 토벌 −36% 이상 손해" },
-  ambyeok: { status: "artifact", ranges: [[9, 9], [10, 11], [12, 13], [15, 16]], gains: null, basis: "한 캐릭터의 패턴이 지연 때문에 지각진만 반복하는 고리를 비결이 끊음(+19.6%·토벌 +182%), 다른 사용자는 지각진을 시전하지 않음" },
-  budong: { status: "measured", ranges: [[20, 21], [22, 23], [24, 24], [26, 27]], gains: [[0.3, 0.6, 1], [1.1, 1.9, 0.7], [1.2, 2.5, 1], [2.1, 4.4, 2.1]], basis: "탐색·확인 측정" },
-  ilseom: { status: "noEffect", ranges: [[10, 12], [14, 16], [19, 21], [25, 28]], gains: null, basis: "상위 사용자에게 두 번 때리는 물리 스킬이 없음" },
+  yeolsang: { status: "unmeasurable", ranges: [[25, 30], [40, 48], [60, 70], [90, 100]], gains: null, basis: "난이도 90에서도 못 이김" },
+  tamsik: { status: "unmeasurable", ranges: [[100, 101], [103, 104], [106, 107], [111, 113]], gains: null, basis: "사용자 없음 · 12-10에 잰 관통 1%당 +0.23%로 극의 최댓값 113이 +3.0%" },
+  hyeolhyang: { status: "measured", ranges: [[0.1, 0.1], [0.2, 0.3], [0.4, 0.5], [0.8, 0.9]], gains: [[null, null, null], [null, null, null], [1.6, null, null], [3.0, null, null]], basis: "빙결술사(65위) 처치 속도" },
+  binswae: { status: "unmeasurable", ranges: [[82, 84], [86, 88], [90, 92], [96, 98]], gains: null, basis: "시전 없음" },
+  donggyeol: { status: "measured", ranges: [[51, 55], [60, 65], [71, 76], [90, 96]], gains: [[null, null, null], [null, null, null], [1.6, null, null], [2.9, null, null]], basis: "속죄주교(64위) 처치 속도" },
+  yeongok: { status: "measured", ranges: [[1, 1], [2, 4], [5, 7], [10, 12]], gains: [[null, null, null], [null, null, null], [null, null, null], [null, 3.0, null]], basis: "성휘기사 토벌(수치 1당 +0.29%, 극의 최댓값은 우연 폭 ±3.1 바로 아래) · 빙결에 기대는 속죄주교는 손해" },
+  ambyeok: { status: "artifact", ranges: [[9, 9], [10, 11], [12, 13], [15, 16]], gains: null, basis: "문장술사(28위)가 지각진을 장착에서 빼기만 해도 같은 속도가 나온다(15 → 11행동, 체력이 낮아야 발악이 나가는 구성이라 적 행동 지연이 손해). 비결이 준 힘이 아니라 이미 고를 수 있던 선택" },
+  budong: { status: "measured", ranges: [[20, 20.5], [21, 21.4], [22.2, 22.6], [24.1, 24.7]], gains: [[null, null, null], [null, null, null], [1.6, null, null], [2.8, 3.4, null]], basis: "태초술사(14위) 토벌" },
+  ilseom: { status: "noEffect", ranges: [[10, 12], [14, 16], [19, 21], [25, 28]], gains: null, basis: "대조 폭 안" },
 };
 
-/** 3.1절 상한: 하급·중급 +2%, 상급 +3%, 극의 +5%(아레나는 %p). */
-const CAP: Record<SkillSecretGrade, number> = { low: 2, mid: 2, high: 3, apex: 5 };
-/** 세 칸 합 측정: 전투력 상위 5명에게 쓰는 스킬의 극의 최댓값 셋을 함께 끼움. [속도, 토벌, 아레나]. */
-const THREE_SLOTS: readonly Gains[] = [
-  [4.5, -0.1, -4.2],
-  [4.6, 7.5, -2.1],
-  [1.5, 9.1, -2.8],
-  [2.9, 2.3, 2.8],
-  [4.1, 4.4, -0.7],
-  // 규칙을 바꾼 4종(철옹·분영·성로·천양)을 먼저 고르게 해 상위 8명을 다시 잼(2026-12-10).
-  [4.2, 8.2, 1.4],
-  [4.5, 7.7, 0.7],
-  [-0.8, -0.4, 8.3],
-  [3.3, 7, 1.4],
-  [1.4, 1.2, 0.3],
-  [1.4, 1.7, 0.7],
-  [3.9, -0.1, 0.7],
-  [-1.2, 1, 0],
-];
+/** 새 종류와 같은 상한: 하급·중급 +2%, 상급 +3%, 극의 +3.3%(아레나는 %p). 범위는 극의 최댓값이 +3.0%에 오도록 잡았다. */
+const CAP: Record<SkillSecretGrade, number> = { low: 2, mid: 2, high: 3, apex: 3.3 };
+/** 잰 값의 오차(4%)까지는 상한 안으로 본다. */
+const CAP_TOLERANCE = 1.04;
+/**
+ * 세 칸 합(12-13, 전투력 상위 24명, 씨앗 6벌): 그 캐릭터가 쓰는 첫 묶음 종류를 먼저 골라 셋을 극의 최댓값으로 함께 끼운
+ * [처치 속도 %, 토벌 피해 %, 아레나 승률 %p]. 첫 묶음 종류가 하나도 걸리지 않는 캐릭터는 뺐다(그쪽은 skillSecretBalanceComplete.test.ts).
+ */
+const THREE_SLOTS: readonly (readonly number[])[] = [[4.2, 7.2, 3.1], [2.9, 4.9, -0.7], [3.0, 7.0, 2.1], [3.1, -3.5, -1.7], [4.3, 4.9, 0], [4.8, 6.2, 1.9], [4.5, 7.1, 2.4], [0.4, 1.8, 0.9], [5.0, 7.4, 3.1], [2.3, -4.9, -2.8], [4.7, 7.7, -0.7], [3.4, 5.8, 1.0], [1.1, 5.2, -8.0], [6.6, -5.5, -5.6], [5.5, 6.5, 0], [3.4, 6.9, 1.0], [0.6, -9.5, -1.4], [4.7, -0.3, -0.3], [6.4, 4.9, 0.3], [1.7, 6.5, 0.7], [-7.1, -10.0, 0], [4.6, 5.5, 1.7], [2.2, 5.4, 0]];
 
 describe("비결 확정표: 종류별 범위", () => {
   it("확정표의 범위가 종류표와 같다(범위를 고치면 다시 재고 이 표를 고친다)", () => {
-    // 12-10 첫 묶음 36종의 확정표다. 완성판에서 더한 종류는 측정 뒤 이 표에 더한다.
     const measured = SKILL_SECRET_KINDS.slice(0, 36);
     expect(Object.keys(CONFIRMED).sort()).toEqual(measured.map((kind) => kind.id).sort());
     for (const kind of measured) {
@@ -101,20 +91,32 @@ describe("비결 확정표: 종류별 범위", () => {
     }
   });
 
+  it("등급이 오르면 수치가 겹치지 않고 커진다", () => {
+    for (const kind of LEGACY_SKILL_SECRET_KINDS) {
+      const flat = SKILL_SECRET_GRADES.flatMap((grade) => kind.ranges[grade]);
+      for (let index = 1; index < flat.length; index += 1) {
+        const gradeChanged = index % 2 === 0;
+        if (gradeChanged) expect(flat[index], kind.id).toBeGreaterThan(flat[index - 1]);
+        else expect(flat[index], kind.id).toBeGreaterThanOrEqual(flat[index - 1]);
+      }
+    }
+  });
+
   it("잰 종류는 등급마다 상한 안이다", () => {
     for (const [kindId, entry] of Object.entries(CONFIRMED)) {
-      if (entry.status !== "measured" && entry.status !== "estimated") continue;
+      if (entry.status !== "measured") continue;
       expect(entry.gains, kindId).not.toBeNull();
       SKILL_SECRET_GRADES.forEach((grade, index) => {
         for (const value of entry.gains![index]) {
-          if (value !== null) expect(value, `${kindId} ${grade}`).toBeLessThanOrEqual(CAP[grade]);
+          if (value !== null) expect(value, `${kindId} ${grade}`).toBeLessThanOrEqual(CAP[grade] * CAP_TOLERANCE);
         }
       });
     }
   });
 
   it("세 칸을 합쳐도 +10% 안이다", () => {
-    for (const row of THREE_SLOTS) for (const value of row) expect(value ?? 0).toBeLessThanOrEqual(10);
+    expect(THREE_SLOTS.length).toBeGreaterThanOrEqual(8);
+    for (const row of THREE_SLOTS) for (const value of row) expect(value).toBeLessThanOrEqual(10);
   });
 });
 

@@ -33,7 +33,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
       frame: "trade",
       passive: [{ op: "drop", key: "enemyPhysicalDefReductionPct" }, { op: "add", key: "physicalSkillDamagePct" }],
     },
-    [[4.2, 4.6], [5, 5.4], [6, 6.4], [7.6, 8.2]],
+    [[0.8, 1.1], [1.5, 1.9], [2.5, 2.9], [4.1, 4.7]],
     "파진경이 적 방어를 낮추지 않고 물리 스킬 피해가 n% 늘어납니다.",
     { step: 0.1 }),
   kind("jinpa", "v2c_sensei_formationbreak", "진파", "boost",
@@ -54,7 +54,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
     "강건의 활력 증가가 절반이 되고 받는 피해가 n% 줄어듭니다."),
   kind("geumsin", "v2c_martial_fortitude", "금신", "boost",
     { frame: "conditional", modifiers: [{ channel: "damageTakenReductionPct", when: HP_HALF_UP }] },
-    [[1, 1], [2, 2], [3, 4], [6, 7]],
+    [[1, 1], [2, 2], [3, 4], [5, 6]],
     "강건을 장착하면 체력이 절반 이상일 때 받는 피해가 n% 줄어듭니다."),
   // 보법 계열
   kind("dapbo", "v2c_boxer_fortitude", "답보", "convert",
@@ -76,7 +76,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
       frame: "conditional",
       modifiers: [{ channel: "damagePct", when: { kind: "all", of: [HP_HALF_UP, { kind: "selfMp", op: "gte", pct: 50 }] } }],
     },
-    [[0.1, 0.4], [0.7, 1.1], [1.7, 2], [3.2, 3.7]],
+    [[0.1, 0.3], [0.6, 0.9], [1.4, 1.6], [2.5, 3]],
     "절대 조화를 장착하면 체력과 MP가 모두 절반 이상일 때 직접 피해가 n% 늘어납니다.",
     { step: 0.1 }),
   // 초월 조화
@@ -104,7 +104,7 @@ export const RED_BERSERKERS_SKILL_SECRET_KINDS = [
   // 극한 적응
   kind("suneung", "v2c_extremesurvivor_adaptation", "순응", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "maxHpPct" }, { op: "add", key: "statusDamageReductionPct" }] },
-    [[10, 12], [14, 16], [18, 21], [25, 30]],
+    [[1, 1], [3, 4], [6, 7], [10, 12]],
     "극한 적응이 최대 체력을 올리지 않고 상태 피해를 n% 줄입니다."),
   kind("naeseong", "v2c_extremesurvivor_adaptation", "내성", "boost",
     { frame: "flow", modifiers: [{ channel: "damageTakenReductionPct", when: { kind: "actions", op: "gte", count: 5 } }] },

@@ -17,7 +17,7 @@ export const CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS = [
     "마력탄이 MP가 많이 남아 있을수록 강해져 피해가 최대 n% 늘어납니다."),
   // 템페스트 버스트
   kind("janpung", "v2c_stormbringer_burst", "잔풍", "boost", CUSTOM,
-    [[1, 2], [3, 5], [7, 9], [14, 16]],
+    [[1, 1], [3, 4], [6, 7], [11, 13]],
     "템페스트 버스트가 기류를 소비할 때 n% 확률로 기류 하나를 남깁니다."),
   // 질풍술
   kind("jeongpung", "v2c_windmage_tempest", "정풍", "convert",

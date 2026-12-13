@@ -45,15 +45,16 @@ export const IRON_LEGION_SKILL_SECRET_KINDS = [
   // 충격 방벽
   kind("wanchung", "v2c_warden_thorns", "완충", "convert",
     { frame: "shield", passive: [{ op: "drop", key: "fortressImpactDamagePctPerStack" }] },
-    [[2, 2], [3, 3], [4, 4], [5, 6]],
-    "충격 방벽의 충격이 공격을 강화하지 않고, 충격 방벽이 충격을 쌓을 때마다 최대 체력 n%의 보호막을 얻습니다."),
+    [[0.1, 0.2], [0.5, 0.7], [1.1, 1.3], [2, 2.4]],
+    "충격 방벽의 충격이 공격을 강화하지 않고, 충격 방벽이 충격을 쌓을 때마다 최대 체력 n%의 보호막을 얻습니다.",
+    { step: 0.1 }),
   kind("chukgyeok", "v2c_warden_thorns", "축격", "boost", { frame: "extra" },
     [[10, 12], [14, 16], [18, 21], [25, 30]],
     "충격 방벽이 공격을 받을 때 n% 확률로 충격을 하나 더 얻습니다."),
   // 기사도
   kind("pyeonmu", "v2c_paladin_might3", "편무", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "defPct" }, { op: "set", key: "statPct.str" }] },
-    [[10.1, 10.6], [11.2, 11.8], [12.7, 13.3], [15.1, 16]],
+    [[9.3, 9.5], [9.7, 9.9], [10.2, 10.3], [10.9, 11.2]],
     "기사도가 방어력을 올리지 않고 힘 증가가 n%가 됩니다.",
     { step: 0.1 }),
   kind("howi", "v2c_paladin_might3", "호위", "boost",
@@ -102,7 +103,7 @@ export const IRON_LEGION_SKILL_SECRET_KINDS = [
     [[7, 7], [8, 8], [9, 9], [10, 11]],
     "피의 서약이 방어력을 올리지 않고 받는 피해 감소가 n%가 됩니다."),
   kind("hyeolbyeok", "v2c_crimsontemplar_oath", "혈벽", "boost", { frame: "extra" },
-    [[10, 12], [14, 16], [18, 21], [25, 30]],
+    [[1, 2], [3, 5], [7, 9], [14, 16]],
     "피의 서약을 장착하면 직접 공격을 받을 때 n% 확률로 최대 체력 2%의 보호막을 얻습니다."),
   // 순교의 맹세
   kind("sunhyeol", "v2c_bloodtemplar_martyr", "순혈", "convert",

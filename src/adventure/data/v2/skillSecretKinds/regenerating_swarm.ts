@@ -28,7 +28,7 @@ export const REGENERATING_SWARM_SKILL_SECRET_KINDS = [
   // 불씨의 지배
   kind("hwasim", "v2c_firemage_ember", "화심", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "statPct.int" }, { op: "set", key: "magicSkillDamagePct" }] },
-    [[13.1, 13.6], [14.2, 14.7], [15.6, 16.1], [17.9, 18.7]],
+    [[13.1, 13.5], [13.9, 14.3], [14.9, 15.2], [16.4, 17]],
     "불씨의 지배가 지능을 올리지 않고 마법 스킬 피해 증가가 n%가 됩니다.",
     { step: 0.1 }),
   kind("yeosin", "v2c_firemage_ember", "여신", "boost",
@@ -92,7 +92,7 @@ export const REGENERATING_SWARM_SKILL_SECRET_KINDS = [
   // 성전의 심판
   kind("seongto", "v2c_crusader_judgment", "성토", "convert",
     { frame: "trade", effects: [{ op: "remove", kind: "selfBuffPct" }], modifiers: [OWN_SKILL_DAMAGE] },
-    [[8, 10], [12, 14], [16, 19], [22, 26]],
+    [[11, 11], [12, 12], [15, 17], [20, 21]],
     "성전의 심판이 받는 피해 감소를 걸지 않고 최종 피해가 n% 늘어납니다."),
   kind("seonggap", "v2c_crusader_judgment", "성갑", "boost",
     {

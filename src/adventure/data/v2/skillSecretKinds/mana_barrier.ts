@@ -11,7 +11,7 @@ export const MANA_BARRIER_SKILL_SECRET_KINDS = [
       frame: "conditional",
       modifiers: [{ channel: "damagePct", ownSkillOnly: true, when: { kind: "enemyHp", op: "gte", pct: 50 } }],
     },
-    [[3, 4], [5, 6], [7, 9], [11, 14]],
+    [[1, 1], [2, 4], [5, 6], [10, 11]],
     "비전 붕괴가 체력이 절반 이상인 적에게 최종 피해를 n% 더 줍니다."),
   // 만법불침
   kind("eunggyeol", "v2c_lawguardian_inviolable", "응결", "convert",
@@ -21,14 +21,14 @@ export const MANA_BARRIER_SKILL_SECRET_KINDS = [
   // 흉조 계열
   kind("simhyung", "v2c_shaman_omen3", "심흉", "convert",
     { frame: "stacks", passive: [{ op: "scaleToN", key: "enemyMagicVulnPctPerStack" }] },
-    [[160, 164], [167, 171], [176, 180], [190, 195]],
+    [[120, 122], [123, 125], [127, 129], [134, 136]],
     "흉조의 마법취약이 5중첩까지만 쌓이고 중첩당 효과가 원래의 n%가 됩니다."),
   // 만법수호영역
   kind("eungyeok", "v2c_lawguardian_domain", "응역", "convert", { frame: "stacks" },
-    [[7, 7], [8, 8], [9, 9], [10, 11]],
+    [[7, 7], [8, 8], [9, 9], [10, 10]],
     "만법수호영역의 영역 안정이 2중첩까지만 쌓이고 중첩당 받는 피해 감소가 n%가 됩니다."),
   kind("bulgoe", "v2c_lawguardian_domain", "불괴", "boost", { frame: "extra" },
-    [[8, 10], [12, 14], [16, 19], [23, 28]],
+    [[1, 2], [3, 5], [8, 9], [14, 17]],
     "만법수호영역의 결계가 소모될 때 n% 확률로 그 결계가 소모되지 않습니다."),
   // 대마도 이론
   kind("pyeonri", "v2c_archmage_theory", "편리", "convert",
@@ -64,7 +64,7 @@ export const MANA_BARRIER_SKILL_SECRET_KINDS = [
   // 마나 실드
   kind("maryu", "v2c_caster_acumen", "마류", "convert",
     { frame: "trade", modifiers: [{ channel: "damagePct", attack: "magicSkill", when: { kind: "selfBarrier" } }] },
-    [[0.1, 0.3], [0.6, 0.9], [1.4, 1.7], [2.6, 3]],
+    [[0.1, 0.2], [0.3, 0.5], [0.6, 0.8], [1.1, 1.3]],
     "마나 실드의 경감률이 절반이 되고, 실드가 남아 있는 동안 마법 스킬 피해가 n% 늘어납니다.",
     { step: 0.1 }),
   kind("jaemak", "v2c_caster_acumen", "재막", "boost", CUSTOM,
@@ -117,7 +117,7 @@ export const MANA_BARRIER_SKILL_SECRET_KINDS = [
     [[8, 9], [10, 12], [14, 16], [19, 23]],
     "명상이 MP를 회복하지 않고 최대 MP n%의 보호막을 3행동 동안 줍니다."),
   kind("jeongjwa", "v2c_mage_meditate", "정좌", "boost", { frame: "conditional" },
-    [[1, 3], [5, 7], [11, 13], [21, 25]],
+    [[1, 1], [2, 2], [3, 3], [4, 5]],
     "명상이 MP가 절반 이하일 때 n% 확률로 MP를 두 배 회복합니다."),
   // 문장 회로
   kind("gakhoe", "v2c_runecaster_circuit", "각회", "convert",

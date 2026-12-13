@@ -9,6 +9,7 @@
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts branch <snapshot.json> <out.json>
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts trace|raidtrace <snapshot.json> <kind>
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts combo <snapshot.json> <out.json> [우선 종류,...]
+//     (SECRETS_COMBO_PLAYERS=24 SECRETS_COMBO_MAP=<캐릭터별 순서.json> SECRETS_COMBO_RANGE=0-3 처럼 나눠 돌릴 수 있다)
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts sp <snapshot.json> <out.json>   (SP +3, SP 열매 VII)
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts hp <snapshot.json> <out.json>   (HP 성장 단계의 사냥·탑 영향)
 //
@@ -71,7 +72,11 @@ import { UNEXPLORED_POOL_BY_ID, UNEXPLORED_POOL_IDS, type UnexploredPoolId } fro
 type SaveMap = Record<string, unknown>;
 type SnapshotRow = { key: string; saves: SaveMap };
 
-const TOP_PER_KIND = Number(process.env.SECRETS_TOP ?? 3);
+/**
+ * 종류마다 대상 스킬 사용자 가운데 전투력 순으로 몇 명을 잴지. 3명으로 재면 많이 쓰는 스킬의 4번째 아래 사용자를 놓친다
+ * (2026-12-13: 8명으로 넓히니 상한을 넘는 종류가 49개 더 나왔다). 빠르게 훑을 때만 SECRETS_TOP=3으로 줄인다.
+ */
+const TOP_PER_KIND = Number(process.env.SECRETS_TOP ?? 8);
 const UNEXPLORED_MONSTERS = Number(process.env.SECRETS_U_MONSTERS ?? 20);
 const UNEXPLORED_TRIALS = Number(process.env.SECRETS_U_TRIALS ?? 6);
 const RAID_TRIALS = Number(process.env.SECRETS_R_TRIALS ?? 3);
@@ -1060,7 +1065,10 @@ function runCombo(rows: readonly SnapshotRow[], outPath: string, priority: reado
   const picked = players.filter((player) => farmDifficulty(player) !== null).slice(0, Number(process.env.SECRETS_COMBO_PLAYERS ?? 5));
   // SECRETS_COMBO_MAP=파일: { "전투력 N위 · 직업": [종류 id, …] } 캐릭터마다 단일 측정에서 폭이 컸던 순서. 없는 캐릭터는 공용 순서를 쓴다.
   const ownOrder: Record<string, string[]> = process.env.SECRETS_COMBO_MAP ? JSON.parse(readFileSync(process.env.SECRETS_COMBO_MAP, "utf8")) : {};
-  const report = picked.map((player, index) => {
+  // SECRETS_COMBO_RANGE=a-b: 고른 캐릭터 가운데 a번째부터 b번째(0부터, b 포함)만 잰다. 여러 프로세스로 나눠 돌릴 때 쓴다(씨앗은 원래 순번 그대로).
+  const [rangeFrom, rangeTo] = (process.env.SECRETS_COMBO_RANGE ?? "").split("-").map(Number);
+  const inRange = (index: number) => !process.env.SECRETS_COMBO_RANGE || (index >= rangeFrom && index <= rangeTo);
+  const report = picked.map((player, index) => ({ player, index })).filter(({ index }) => inRange(index)).map(({ player, index }) => {
     const chosen: SkillSecretKind[] = [];
     const own = ownOrder[`전투력 ${players.indexOf(player) + 1}위 · ${player.job}`];
     for (const id of own ? [...own, ...order.filter((entry) => !own.includes(entry))] : order) {

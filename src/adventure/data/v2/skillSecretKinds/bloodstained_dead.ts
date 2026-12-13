@@ -27,12 +27,12 @@ export const BLOODSTAINED_DEAD_SKILL_SECRET_KINDS = [
     [[1, 3], [5, 8], [11, 14], [21, 25]],
     "연속 할퀴기가 두 번만 할퀴고 n% 확률로 출혈을 1중첩 더 겁니다."),
   kind("nanjo", "v2c_beastkin_clawflurry", "난조", "boost", { frame: "extra" },
-    [[1, 1], [3, 4], [6, 8], [12, 13]],
+    [[1, 1], [2, 3], [4, 5], [7, 8]],
     "연속 할퀴기가 맞으면 n% 확률로 네 번째 할퀴기를 합니다."),
   // 혈흔 감식
   kind("hyeolgam", "v2c_bloodtracker_reading", "혈감", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "statPct.str" }] },
-    [[15.2, 15.4], [15.6, 15.8], [16, 16.2], [16.8, 17.1]],
+    [[10.4, 10.6], [10.7, 10.9], [11.1, 11.3], [11.8, 12]],
     "혈흔 감식이 힘을 올리지 않고, 출혈 10중첩인 적에게 방어 관통이 n%가 됩니다.",
     { step: 0.1 }),
   kind("chuhyeol", "v2c_bloodtracker_reading", "추혈", "boost", { frame: "widen" },
@@ -60,7 +60,7 @@ export const BLOODSTAINED_DEAD_SKILL_SECRET_KINDS = [
     { step: 0.1 }),
   // 야수의 정점
   kind("maengsu", "v2c_primalpredator_apex", "맹수", "convert", { frame: "trade" },
-    [[21, 21.6], [22.2, 22.8], [23.7, 24.2], [26, 26.9]],
+    [[12.5, 13.2], [13.9, 14.6], [15.6, 16.3], [18.4, 19.4]],
     "야수의 정점이 출혈 지속 시간을 늘리지 않고 출혈 10중첩 피해 증가가 n%가 됩니다.",
     { step: 0.1 }),
   kind("janghyeol", "v2c_primalpredator_apex", "장혈", "boost", { frame: "widen" },
@@ -83,7 +83,7 @@ export const BLOODSTAINED_DEAD_SKILL_SECRET_KINDS = [
     "불사의 순교가 흡혈을 주지 않고 받는 피해 감소가 n%가 됩니다."),
   kind("daesok", "v2c_bloodlord_martyrdom", "대속", "boost",
     { frame: "conditional", modifiers: [{ channel: "damageTakenReductionPct", when: { kind: "selfHp", op: "lte", pct: 50 } }] },
-    [[3, 4], [5, 6], [8, 9], [12, 14]],
+    [[1, 1], [2, 3], [5, 6], [10, 11]],
     "불사의 순교를 장착하면 체력이 절반 이하일 때 받는 피해가 n% 더 줄어듭니다."),
   // 불사마혈
   kind("tamhyeol", "v2c_blooddemon_immortalblood", "탐혈", "convert",

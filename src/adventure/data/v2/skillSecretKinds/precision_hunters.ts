@@ -73,7 +73,7 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
     "연사가 맞으면 n% 확률로 네 번째 화살을 쏩니다."),
   // 추격 본능
   kind("chuheun", "v2c_tracker_instinct", "추흔", "convert", CUSTOM,
-    [[3, 3.3], [3.7, 4], [4.5, 4.9], [5.9, 6.4]],
+    [[3, 3.2], [3.4, 3.6], [3.9, 4.1], [4.7, 5]],
     "추격 본능이 다음 행동을 앞당기지 않고, 출혈 5중첩 이상인 적에게 직접 물리 스킬 피해가 n% 늘어납니다.",
     { step: 0.1 }),
   kind("pochak", "v2c_tracker_instinct", "포착", "boost",

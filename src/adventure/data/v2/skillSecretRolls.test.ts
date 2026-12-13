@@ -109,7 +109,7 @@ describe("비결 드롭 굴림", () => {
       decimals.add(rollSkillSecretValue(hyeolhyang, "high", rng));
       integers.add(rollSkillSecretValue(gyeolsa, "apex", rng));
     }
-    expect([...decimals].sort()).toEqual([1, 1.1]);
+    expect([...decimals].sort()).toEqual([0.4, 0.5]);
     expect([...integers].sort((a, b) => a - b)).toEqual([63, 64, 65, 66]);
     expect(rollSkillSecretValue(gyeolsa, "apex", () => 0.999999)).toBe(66);
   });

@@ -28,7 +28,7 @@ describe("안내서 비결 절", () => {
     const text = html();
     expect(text).toContain("철옹");
     expect(text).toContain("철벽 태세를 걸 때 n% 확률로 직접 공격을 한 번 더(4번) 막습니다.");
-    expect(text).toContain("8~10 / 13~15 / 20~22 / 42~48");
+    expect(text).toContain("1~4 / 8~12 / 19~23 / 35~41");
     expect(text).toContain("결사");
     expect(text).toContain("45 / 50 / 55~58 / 63~66");
     expect((text.match(/<tr/g) ?? []).length).toBeGreaterThanOrEqual(SKILL_SECRET_KINDS.length);

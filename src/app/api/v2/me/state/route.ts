@@ -70,10 +70,6 @@ import { kstWeekMondayKey } from "@/lib/kst";
 import { loadCompletedQuestIds } from "@/lib/server/v2QuestContext";
 import { MAX_CHARGE } from "@/lib/v2-charge-config";
 import {
-  derivePlayerCombatV2FromSaves,
-  type SavedCharacterV2,
-} from "@/lib/server/derivePlayerCombatV2";
-import {
   isIntruderActive,
   parseLastHuntedOutpost,
 } from "@/adventure/data/v2/intruderTracking";
@@ -128,6 +124,7 @@ import {
   parseStateView,
   proficiencySummary,
 } from "./stateView";
+import { deriveStateCombat } from "./stateCombat";
 import {
   CORE_STATE_SAVE_KEYS,
   STATE_SAVE_KEYS,
@@ -230,12 +227,7 @@ export async function GET(req: Request) {
   const staminaPotionsRow = saveRow(STAMINA_POTIONS_KEY);
   const inventoryRow = saveRow("inventory.v2");
   const equipmentCodexRow = saveRow(EQUIPMENT_CODEX_KEY);
-  const combat = derivePlayerCombatV2FromSaves({
-    character: charRow?.value as SavedCharacterV2 | undefined,
-    equipmentSave: stateSaves.get("equipment.v2"),
-    proficiencyRaw: proficiencyRow?.value,
-    skillsRaw: skillsRow?.value,
-  });
+  const combat = deriveStateCombat(stateSaves);
 
   // 전투 횟수(전적) — 랭킹 battleCount 와 동일 정의(stateSections.battleCountOf).
   const battleCount = battleCountOf(adventureLogRow?.value);

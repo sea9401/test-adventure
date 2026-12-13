@@ -26,6 +26,7 @@ import { pickAutoAction } from "@/adventure/v2/combat/pickAutoAction";
 import { toReplayPayload } from "@/adventure/data/v2/replayPayload";
 import { readProfileValue } from "@/adventure/profile/profileValue";
 import { jobDisplayName, parseV2Class } from "@/adventure/data/v2/classes";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 
 const PREVIEW_KEYS = [
   "character.v2",
@@ -33,6 +34,7 @@ const PREVIEW_KEYS = [
   "equipment.v2",
   "proficiency.v2",
   "skills.v2",
+  SKILL_SECRETS_SAVE_KEY,
 ] as const;
 
 type PreviewCharacter = SavedCharacterV2 & {
@@ -116,6 +118,7 @@ export async function POST(req: Request) {
     equipmentSave,
     proficiencyRaw,
     skillsRaw,
+    skillSecretsRaw: saves.get(SKILL_SECRETS_SAVE_KEY),
   });
   if (!derived) {
     return Response.json({ ok: false, error: "no_character" }, { status: 400 });

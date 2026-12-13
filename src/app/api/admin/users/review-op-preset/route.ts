@@ -18,6 +18,7 @@ import {
   buildReviewAdminLifePreset,
   buildReviewAdminOpPreset,
 } from "@/lib/server/reviewAdminOpPreset";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 
 function nonNegativeInt(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value)
@@ -75,6 +76,7 @@ export async function POST(req: Request) {
       {},
     );
     const skillsRaw = await readSave<unknown>(tx, userId, "skills.v2", {});
+    const skillSecretsRaw = await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, null);
     const characterRaw = await lockSaveForUpdate<Record<string, unknown> | null>(
       tx,
       userId,
@@ -128,6 +130,7 @@ export async function POST(req: Request) {
       equipmentSave,
       proficiencyRaw: preset.proficiency,
       skillsRaw,
+      skillSecretsRaw,
     });
     if (!combat) {
       return { ok: false as const, error: "combat_unavailable" as const };

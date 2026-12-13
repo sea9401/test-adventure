@@ -55,6 +55,8 @@ export function previewEquipmentPowerFromSaves(input: {
   equipmentSave: unknown;
   proficiencyRaw: unknown;
   skillsRaw: unknown;
+  /** 끼운 룬(`skill-secrets.v1`). 전투와 같은 전투력을 보이려고 받는다. */
+  skillSecretsRaw: unknown;
   candidate: EquipmentPowerPreviewCandidate;
 }): EquipmentPowerPreviewResult {
   if (!input.character) return { ok: false, error: "no_character" };
@@ -102,6 +104,7 @@ export function previewEquipmentPowerFromSaves(input: {
     equipmentSave: { owned, equipped },
     proficiencyRaw: input.proficiencyRaw,
     skillsRaw: input.skillsRaw,
+    skillSecretsRaw: input.skillSecretsRaw,
   });
   const candidateItem = V2_EQUIPMENT[candidate.id];
   const candidateCombat = derivePlayerCombatV2FromSaves({
@@ -112,6 +115,7 @@ export function previewEquipmentPowerFromSaves(input: {
     },
     proficiencyRaw: input.proficiencyRaw,
     skillsRaw: input.skillsRaw,
+    skillSecretsRaw: input.skillSecretsRaw,
   });
   if (!current || !candidateCombat) {
     return { ok: false, error: "no_character" };

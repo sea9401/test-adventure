@@ -166,7 +166,7 @@ export function TabBar<K extends string>({
             aria-selected={selected}
             type="button"
             onClick={() => onChange(t.key)}
-            className={`shrink-0 whitespace-nowrap ${fit ? "flex-1 !px-1 text-center" : ""} ${desktopColumns ? "lg:text-center" : ""} ${TAB_BASE[variant]} ${SIZE[size]} transition-colors ${
+            className={`shrink-0 whitespace-nowrap ${fit ? "flex-1 !px-1 min-w-8 text-center" : ""} ${desktopColumns ? "lg:text-center" : ""} ${TAB_BASE[variant]} ${SIZE[size]} transition-colors ${
               selected ? state.active : state.inactive
             }`}
           >

@@ -477,6 +477,7 @@ export function FishingView({
             preBite={preBite}
             tapSignal={tapSignal}
             tideId={currentTideId}
+            spotId={fishingSpot?.id}
           />
         </button>
       )}
@@ -496,7 +497,7 @@ export function FishingView({
           ) : result?.caught ? (
             <div className="space-y-1">
               <div className="relative mx-auto flex h-24 w-full items-center justify-center overflow-hidden rounded-lg border border-sky-200 dark:border-sky-900/60">
-                <FishingResultScene result={result} tideId={currentTideId} />
+                <FishingResultScene result={result} tideId={currentTideId} spotId={fishingSpot?.id} />
                 {/* 희귀·대물 발광 */}
                 {TIER_REVEAL[result.tier].glow && (
                   <span className="fish-glow absolute left-1/2 top-[46%] h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300/35 blur-md" />
@@ -579,7 +580,7 @@ export function FishingView({
           ) : (
             <div className="space-y-1">
               <div className="relative mx-auto h-16 w-full overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
-                <FishingResultScene result={result} tideId={currentTideId} />
+                <FishingResultScene result={result} tideId={currentTideId} spotId={fishingSpot?.id} />
                 <FishIcon
                   fishId="minnow"
                   decorative

@@ -214,7 +214,7 @@ describe("주화 상점 조회", () => {
   });
 
   it("시즌 전에는 칭호 칸이 없다", async () => {
-    vi.setSystemTime(new Date("2026-12-20T12:00:00+09:00"));
+    vi.setSystemTime(new Date("2026-12-13T12:00:00+09:00"));
     saves.set(ADVENTURE_COIN_SHOP_SAVE_KEY, shopState({ day: "2026-12-20" }));
 
     const body = await (await GET()).json();

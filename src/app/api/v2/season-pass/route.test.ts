@@ -67,13 +67,13 @@ describe("시즌 패스 조회", () => {
   });
 
   it("첫 시즌 전에는 시작 시각만 돌려준다", async () => {
-    vi.setSystemTime(Date.parse("2026-12-20T12:00:00+09:00"));
+    vi.setSystemTime(Date.parse("2026-12-13T12:00:00+09:00"));
     mocks.sync.mockResolvedValue({ seasons: [] });
 
     const body = await (await GET()).json();
 
     expect(body).toMatchObject({ ok: true, season: null, current: null });
-    expect(body.nextStartsAt).toBe(Date.parse("2027-01-04T00:00:00+09:00"));
+    expect(body.nextStartsAt).toBe(Date.parse("2026-12-14T00:00:00+09:00"));
   });
 });
 

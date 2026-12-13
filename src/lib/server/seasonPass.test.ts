@@ -121,7 +121,7 @@ describe("신규 줄 대상", () => {
 
 describe("패스 맞추기", () => {
   it("첫 시즌 전에는 아무것도 읽거나 쓰지 않는다", async () => {
-    const save = await syncSeasonPass("u1", kst("2026-12-20T12:00:00"));
+    const save = await syncSeasonPass("u1", kst("2026-12-13T12:00:00"));
 
     expect(save).toEqual({ seasons: [] });
     expect(readSave).not.toHaveBeenCalled();
@@ -257,7 +257,7 @@ describe("단계 보상 받기", () => {
   });
 
   it("첫 시즌 전에는 받을 것이 없다", async () => {
-    const result = await claimSeasonPassRewards("u1", kst("2026-12-20T12:00:00"));
+    const result = await claimSeasonPassRewards("u1", kst("2026-12-13T12:00:00"));
 
     expect(result).toMatchObject({ ok: false, error: "nothing_to_claim" });
     expect(mocks.transaction).not.toHaveBeenCalled();

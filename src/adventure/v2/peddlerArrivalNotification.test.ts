@@ -23,7 +23,7 @@ function sent(state: PeddlerState, routeId: "river" | "ridge" | "harbor", hours:
       harbor: { ...state.routes.harbor, standingPoints: 600_000 },
     },
   };
-  const result = startPeddlerDispatch(unlocked, { routeId, hours, points: 2_000, preferredPoints: 0, now });
+  const result = startPeddlerDispatch(unlocked, { routeId, hours, points: 2_000, bonusWeight: 0, now });
   if ("error" in result) throw new Error(result.error);
   return result.state;
 }

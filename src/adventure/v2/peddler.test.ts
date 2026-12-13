@@ -35,7 +35,7 @@ function started(state: PeddlerState, input: Partial<Parameters<typeof startPedd
     routeId: "river",
     hours: 8,
     points: 2_000,
-    preferredPoints: 0,
+    bonusWeight: 0,
     now: NOW,
     ...input,
   });
@@ -116,7 +116,7 @@ describe("행상 파견", () => {
   it("잠긴 교역로, 진행 중인 교역로, 모자라거나 넘치는 짐은 거절한다", () => {
     const base = emptyPeddlerState(WEEK);
     const attempt = (input: Partial<Parameters<typeof startPeddlerDispatch>[1]>, state = base) =>
-      startPeddlerDispatch(state, { routeId: "river", hours: 8, points: 2_000, preferredPoints: 0, now: NOW, ...input });
+      startPeddlerDispatch(state, { routeId: "river", hours: 8, points: 2_000, bonusWeight: 0, now: NOW, ...input });
     expect(attempt({ routeId: "ridge" })).toEqual({ error: "route_locked" });
     expect(attempt({}, started(base).state)).toEqual({ error: "route_busy" });
     expect(attempt({ points: 199 })).toEqual({ error: "cargo_too_small" });
@@ -133,7 +133,7 @@ describe("행상 수령", () => {
   });
 
   it("받으면 증표와 교역 점수가 들어오고 수레가 빈다", () => {
-    const { state } = started(withStanding({ river: 5_000 }), { preferredPoints: 1_000 });
+    const { state } = started(withStanding({ river: 5_000 }), { bonusWeight: 1_000 * 50 });
     const result = claimPeddlerDispatch(state, "river", NOW + 8 * HOUR);
     if ("error" in result) throw new Error(result.error);
     expect(result.tokens).toBe(17);

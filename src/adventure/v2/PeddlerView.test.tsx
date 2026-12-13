@@ -223,6 +223,31 @@ describe("PeddlerView", () => {
     expect(within(river).getByText("조건에 맞는 품목이 없습니다.")).toBeTruthy();
   });
 
+  // 건의 #952 — 품질이 높은 요리는 적재 점수는 같고 증표를 더 받는다.
+  it("정성작 이상 요리 줄에 증표 추가 비율을 적고 받을 증표에 반영한다", async () => {
+    const data = viewData();
+    data.cargo.push(
+      { id: "dish:food2:rustic_bread:normal:o0:s0", group: "dish", name: "투박한 밀빵 (일반)", points: 200, held: 30 },
+      { id: "dish:food2:rustic_bread:masterpiece:o0:s0", group: "dish", name: "투박한 밀빵 (걸작)", points: 200, held: 30 },
+    );
+    stubFetch(data);
+    render(<PeddlerView onBack={() => {}} />);
+    const river = await screen.findByRole("region", { name: "강나루 장터" });
+    fireEvent.click(within(river).getByRole("button", { name: "짐 싣기" }));
+
+    const row = (name: string) => within(river).getByLabelText(`${name} 수량`).closest("li")!;
+    expect(row("투박한 밀빵 (걸작)").textContent).toContain("증표 +20%");
+    expect(row("투박한 밀빵 (일반)").textContent).not.toContain("증표 +");
+    expect(row("철광석").textContent).not.toContain("증표 +");
+
+    // 200×10 = 2,000점, 8시간 14개. 걸작이면 14 × 1.2 = 16.8개.
+    fireEvent.change(within(river).getByLabelText("투박한 밀빵 (일반) 수량"), { target: { value: "10" } });
+    expect(within(river).getByText("받을 증표 14개")).toBeTruthy();
+    fireEvent.change(within(river).getByLabelText("투박한 밀빵 (일반) 수량"), { target: { value: "0" } });
+    fireEvent.change(within(river).getByLabelText("투박한 밀빵 (걸작) 수량"), { target: { value: "10" } });
+    expect(within(river).getByText("받을 증표 16개")).toBeTruthy();
+  });
+
   // 건의 #920 — 자주 싣는 품목을 별표로 목록 맨 위에 모은다.
   it("즐겨찾기한 품목을 목록 맨 위로 올리고 기기에 기억한다", async () => {
     localStorage.clear();

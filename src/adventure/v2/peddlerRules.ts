@@ -3,6 +3,7 @@
 
 import { MINING_MATERIAL_ID } from "@/adventure/data/v2/miningSpots";
 import { WOODCUTTING_MATERIAL_ID } from "@/adventure/data/v2/woodcuttingSpots";
+import { parseCookingFoodIdFormat, type CookingQuality } from "./cooking/foodShared";
 import { CUT_GEMS } from "./gemCutting";
 import { LIFE_MAJOR_PRODUCT_ID } from "./lifeMajorProducts";
 import { LIFE_PROCESSED_MATERIAL_ID } from "./lifeWorkshopMaterials";
@@ -147,7 +148,7 @@ export function peddlerCargoItem(raw: unknown): PeddlerCargoItem | null {
 }
 
 export const PEDDLER_DISH_CARGO_PREFIX = "dish:";
-/** 요리는 재료 환산값의 약 1.2배. 품질과 무관하게 티어로 정한다. */
+/** 요리는 재료 환산값의 약 1.2배. 적재 점수는 품질과 무관하게 티어로 정한다. */
 export const PEDDLER_DISH_POINTS_BY_TIER: Record<1 | 2 | 3 | 4 | 5, number> = {
   1: 200,
   2: 400,
@@ -170,6 +171,21 @@ export const PEDDLER_TOKEN_LOAD_POINTS = 2_000;
 export const PEDDLER_TOKENS_PER_LOAD: Record<PeddlerDispatchHours, number> = { 4: 10, 8: 14, 12: 17 };
 /** 우대 품목의 적재 점수에 더 쳐 주는 비율(%). */
 export const PEDDLER_PREFERRED_BONUS_PCT = 50;
+/**
+ * 요리 품질에 따라 증표를 더 쳐 주는 비율(%). 적재 점수와 교역 점수는 품질과 무관하게 그대로다.
+ * 요리는 우대 품목이 되지 않으므로 우대 비율과 겹치지 않는다.
+ */
+export const PEDDLER_DISH_QUALITY_BONUS_PCT: Record<CookingQuality, number> = {
+  normal: 0,
+  careful: 10,
+  masterpiece: 20,
+  signature: 35,
+};
+/** 한 품목에 붙을 수 있는 가장 큰 추가 비율(%). */
+export const PEDDLER_MAX_BONUS_PCT = Math.max(
+  PEDDLER_PREFERRED_BONUS_PCT,
+  ...Object.values(PEDDLER_DISH_QUALITY_BONUS_PCT),
+);
 export const PEDDLER_MIN_CARGO_POINTS = 200;
 export const PEDDLER_CARGO_KIND_LIMIT = 30;
 
@@ -181,18 +197,28 @@ const TOKEN_DENOMINATOR = 100 * PEDDLER_TOKEN_LOAD_POINTS;
  */
 export function peddlerTokenReward({
   points,
-  preferredPoints,
+  bonusWeight,
   hours,
   carry,
 }: {
   points: number;
-  preferredPoints: number;
+  /** 품목마다 적재 점수 × 추가 비율(%)을 더한 값. 우대 품목과 품질 높은 요리가 여기에 들어간다. */
+  bonusWeight: number;
   hours: PeddlerDispatchHours;
   carry: number;
 }): { tokens: number; carry: number } {
-  const weighted = points * 100 + preferredPoints * PEDDLER_PREFERRED_BONUS_PCT;
+  const weighted = points * 100 + bonusWeight;
   const numerator = weighted * PEDDLER_TOKENS_PER_LOAD[hours] + Math.max(0, Math.floor(carry));
   return { tokens: Math.floor(numerator / TOKEN_DENOMINATOR), carry: numerator % TOKEN_DENOMINATOR };
+}
+
+/** 이 품목의 적재 점수에 증표를 더 쳐 주는 비율(%). 우대 품목이거나 정성작 이상 요리일 때만 0보다 크다. */
+export function peddlerCargoBonusPct(cargoId: string, preferredIds: readonly string[]): number {
+  if (cargoId.startsWith(PEDDLER_DISH_CARGO_PREFIX)) {
+    const quality = parseCookingFoodIdFormat(cargoId.slice(PEDDLER_DISH_CARGO_PREFIX.length))?.quality;
+    return quality ? PEDDLER_DISH_QUALITY_BONUS_PCT[quality] : 0;
+  }
+  return preferredIds.includes(cargoId) ? PEDDLER_PREFERRED_BONUS_PCT : 0;
 }
 
 // ── 교역 등급 ──

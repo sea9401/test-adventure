@@ -42,6 +42,24 @@ const prices: MarketplacePreviewData["prices"] = Object.fromEntries(
   ]),
 );
 
+const crafter = {
+  userId: "preview-smith",
+  name: "망치장이",
+  profession: "blacksmith" as const,
+  level: 10,
+  craftedAt: "2026-12-01T00:00:00.000Z",
+};
+
+// 판매 탭 미리보기용 보유 장비 — 일반·유니크·제작품·잠금(판매 목록에서 빠짐)을 섞는다.
+const owned: MarketplacePreviewData["owned"] = [
+  { iid: "w1", id: "v2_iron_sword", roll: { power: 9, weight: 2 } },
+  { iid: "w2", id: "v2_boss_mountain_axe", roll: { power: 30, weight: 5 } },
+  { iid: "w3", id: "v2_mithril_sword", roll: { power: 22, weight: 3 } },
+  { iid: "w4", id: "v2_iron_sword", locked: true },
+  { iid: "w5", id: "v2_boss_canyon_fang", craftedBy: { ...crafter, masterwork: true } },
+  { iid: "w6", id: "v2_mithril_sword", craftedBy: crafter },
+];
+
 export const marketplacePreview: MarketplacePreviewData = {
   viewerGold: 12_340_000,
   auctionHours: 6,
@@ -49,6 +67,7 @@ export const marketplacePreview: MarketplacePreviewData = {
   bidExtensionMinutes: 10,
   listings,
   prices,
+  owned,
 };
 
 export function MarketplaceHarness() {

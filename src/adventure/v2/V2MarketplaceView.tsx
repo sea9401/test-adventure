@@ -107,6 +107,7 @@ import { timeAgoKo as timeAgo } from "@/lib/timeFormat";
 import { usePagination } from "@/lib/usePagination";
 import { useSingleFlightGuard } from "@/lib/useSingleFlight";
 import { createMarketplaceSellActions } from "./marketplace/sellActions";
+import { isUniqueInstance } from "./inventory/equipmentFilterControls";
 import {
   Gavel,
   ListPlus,
@@ -153,6 +154,8 @@ export type MarketplacePreviewData = {
   bidExtensionMinutes: number;
   listings: Listing[];
   prices: Record<string, PriceStat>;
+  /** 판매 탭에 보여 줄 보유 장비. 없으면 판매 탭은 비어 있다. */
+  owned?: V2EquipInstance[];
 };
 
 // 거래소 목록 한 페이지에 보여줄 아이템 수.
@@ -215,6 +218,7 @@ export function V2MarketplaceView({
   const [sellSort, setSellSort] = useState<SortMode>("default");
   const [sellCraftFilter, setSellCraftFilter] =
     useState<SellCraftFilter>("all");
+  const [sellUniqueOnly, setSellUniqueOnly] = useState(false);
   const [listings, setListings] = useState<Listing[] | null>(
     preview?.listings ?? null,
   );
@@ -226,7 +230,7 @@ export function V2MarketplaceView({
   const [myHistory, setMyHistory] = useState<Listing[] | null>(null);
   const [priceAlerts, setPriceAlerts] = useState<PriceAlert[] | null>(null);
   // 팔기 — 내 인벤(미장착·미잠금 장비 + 재료). 강화 상태는 그대로 거래된다.
-  const [owned, setOwned] = useState<V2EquipInstance[]>([]);
+  const [owned, setOwned] = useState<V2EquipInstance[]>(preview?.owned ?? []);
   const [equipped, setEquipped] = useState<Partial<Record<V2EquipSlot, string>>>({});
   const [materials, setMaterials] = useState<Record<string, number>>({});
   const [rareMaps, setRareMaps] = useState<RareMapInstance[]>([]);
@@ -735,13 +739,18 @@ export function V2MarketplaceView({
     if (filter === "masterwork") return inst.craftedBy?.masterwork === true;
     return V2_EQUIPMENT[inst.id]?.craftOnly === true;
   };
-  // 판매 탭(슬롯)에 해당하는 장비만 + 정렬. 재료 탭이면 빈 목록.
-  const sellTabEquip =
+  // 판매 탭(슬롯)에 해당하는 장비만 + 걸러 보기 + 정렬. 재료 탭이면 빈 목록.
+  const sellSlotEquip =
     sellTab === "material" || sellTab === "consumable"
       ? []
+      : sellableEquip.filter((i) => V2_EQUIPMENT[i.id]?.slot === sellTab);
+  const sellUniqueCount = sellSlotEquip.filter(isUniqueInstance).length;
+  const sellTabEquip =
+    sellSlotEquip.length === 0
+      ? []
       : sortEquipInstances(
-          sellableEquip
-            .filter((i) => V2_EQUIPMENT[i.id]?.slot === sellTab)
+          sellSlotEquip
+            .filter((i) => !sellUniqueOnly || isUniqueInstance(i))
             .filter((i) => matchesSellCraftFilter(i, sellCraftFilter))
             .filter((i) => matchesItemSearch(V2_EQUIPMENT[i.id]?.name, sellSearch)),
           sellSort,
@@ -750,7 +759,7 @@ export function V2MarketplaceView({
   const sellEquipPager = usePagination(
     sellTabEquip,
     MARKETPLACE_PAGE_SIZE,
-    `${sellTab}:${sellSort}:${sellCraftFilter}:${sellSearch}`,
+    `${sellTab}:${sellSort}:${sellUniqueOnly}:${sellCraftFilter}:${sellSearch}`,
   );
   const sellMatPager = usePagination(
     sellableMaterialItems,
@@ -1690,6 +1699,9 @@ export function V2MarketplaceView({
               pager={sellEquipPager}
               sellSort={sellSort}
               setSellSort={setSellSort}
+              uniqueOnly={sellUniqueOnly}
+              setUniqueOnly={setSellUniqueOnly}
+              uniqueCount={sellUniqueCount}
               craftFilter={sellCraftFilter}
               setCraftFilter={setSellCraftFilter}
               prices={prices}

@@ -200,18 +200,23 @@ export function beginBossUniqueAttack(
   return { runtime: next, damageMult, defenseMult, logs };
 }
 
-/** 공격 시도가 끝난 뒤 한 번. hit=false는 완전 회피(피해 0)다. */
+/**
+ * 공격 시도가 끝난 뒤 한 번. hit=false는 완전 회피(피해 0)다.
+ * blockTargetStatus는 대상이 새 상태이상을 막을 수 있다는 뜻이다(장비 1회 방어·정화결계, 또는 이 행동에서 이미 막음).
+ * 그때는 혹한 증가·빙결·방어 감소를 건너뛰고, 실제로 건너뛴 것이 있으면 statusBlocked로 알린다.
+ */
 export function finishBossUniqueAttack(
   runtime: BossUniqueRuntime,
   effects: Effects,
-  input: { direct: boolean; hit: boolean; crit: boolean; atk: number; magicAtk: number },
-): { runtime: BossUniqueRuntime; commands: BossUniqueCommand[] } {
-  if (!input.direct || !effects?.length) return { runtime, commands: [] };
+  input: { direct: boolean; hit: boolean; crit: boolean; atk: number; magicAtk: number; blockTargetStatus?: boolean },
+): { runtime: BossUniqueRuntime; commands: BossUniqueCommand[]; statusBlocked: boolean } {
+  if (!input.direct || !effects?.length) return { runtime, commands: [], statusBlocked: false };
   let next = runtime;
+  let statusBlocked = false;
   const commands: BossUniqueCommand[] = [];
   if (!input.hit) {
     if (has(effects, "tracking_edge")) next = { ...next, orbitCalc: 0 };
-    return { runtime: next, commands };
+    return { runtime: next, commands, statusBlocked };
   }
   if (has(effects, "tracking_edge")) {
     next = { ...next, orbitCalc: Math.min(TRACKING_EDGE_MAX, next.orbitCalc + 1) };
@@ -226,12 +231,18 @@ export function finishBossUniqueAttack(
       : { ...next, correctionHits };
   }
   const chillGain = (has(effects, "glacial_crush") ? 2 : 0) + (has(effects, "absolute_zero") ? 3 : 0);
-  if (chillGain > 0) {
-    next = { ...next, targetChill: Math.min(CHILL_MAX, next.targetChill + chillGain) };
-  }
-  if (has(effects, "absolute_zero") && next.targetChill >= CHILL_MAX) {
-    next = { ...next, targetChill: 0, freezeBonusPending: true };
-    commands.push({ kind: "freeze", label: "절대영도" });
+  // 혹한이 이미 가득 차 더 늘지 않고 빙결도 없으면 새로 거는 상태이상이 아니다.
+  const chillApplies = chillGain > 0 && (next.targetChill < CHILL_MAX || has(effects, "absolute_zero"));
+  if (chillApplies && input.blockTargetStatus) {
+    statusBlocked = true;
+  } else {
+    if (chillGain > 0) {
+      next = { ...next, targetChill: Math.min(CHILL_MAX, next.targetChill + chillGain) };
+    }
+    if (has(effects, "absolute_zero") && next.targetChill >= CHILL_MAX) {
+      next = { ...next, targetChill: 0, freezeBonusPending: true };
+      commands.push({ kind: "freeze", label: "절대영도" });
+    }
   }
   if (has(effects, "starpath_aim") && !input.crit) {
     next = { ...next, starpathPending: true };
@@ -240,16 +251,20 @@ export function finishBossUniqueAttack(
     const focus = next.focus + (input.crit ? 2 : 1);
     if (focus >= FOCUS_MAX) {
       next = { ...next, focus: 0 };
-      commands.push(
-        { kind: "damage_fixed", label: "천공 포격", amount: Math.floor(Math.max(input.atk, input.magicAtk) * FOCUS_DAMAGE_MULT) },
-        { kind: "def_debuff", label: "천공 포격", pct: FOCUS_DEBUFF_PCT, actions: FOCUS_DEBUFF_ACTIONS },
-        { kind: "mdef_debuff", label: "천공 포격", pct: FOCUS_DEBUFF_PCT, actions: FOCUS_DEBUFF_ACTIONS },
-      );
+      commands.push({ kind: "damage_fixed", label: "천공 포격", amount: Math.floor(Math.max(input.atk, input.magicAtk) * FOCUS_DAMAGE_MULT) });
+      if (input.blockTargetStatus) {
+        statusBlocked = true;
+      } else {
+        commands.push(
+          { kind: "def_debuff", label: "천공 포격", pct: FOCUS_DEBUFF_PCT, actions: FOCUS_DEBUFF_ACTIONS },
+          { kind: "mdef_debuff", label: "천공 포격", pct: FOCUS_DEBUFF_PCT, actions: FOCUS_DEBUFF_ACTIONS },
+        );
+      }
     } else {
       next = { ...next, focus };
     }
   }
-  return { runtime: next, commands };
+  return { runtime: next, commands, statusBlocked };
 }
 
 /** 적의 타격마다 한 번. shieldAfter는 이 타격 뒤 남은 공용 보호막이다. */
@@ -295,21 +310,30 @@ export function bossUniqueLethalSave(
   };
 }
 
-/** 적 행동 하나가 끝날 때 한 번. 피격 계열 중첩은 여기서 행동당 1회만 쌓는다. */
+/**
+ * 적 행동 하나가 끝날 때 한 번. 피격 계열 중첩은 여기서 행동당 1회만 쌓는다.
+ * blockAttackerStatus는 공격자가 새 상태이상을 막을 수 있다는 뜻이다. 그때는 중독·혹한을 걸지 않고
+ * (중첩은 그대로 소비), 실제로 건너뛴 것이 있으면 statusBlocked로 알린다.
+ */
 export function finishBossUniqueEnemyAction(
   runtime: BossUniqueRuntime,
   effects: Effects,
-  input: { maxHp: number; hasDots: boolean; scaleShield?: (amount: number) => number },
-): { runtime: BossUniqueRuntime; commands: BossUniqueCommand[] } {
-  if (!effects?.length) return { runtime, commands: [] };
+  input: { maxHp: number; hasDots: boolean; scaleShield?: (amount: number) => number; blockAttackerStatus?: boolean },
+): { runtime: BossUniqueRuntime; commands: BossUniqueCommand[]; statusBlocked: boolean } {
+  if (!effects?.length) return { runtime, commands: [], statusBlocked: false };
   const scale = input.scaleShield ?? ((amount: number) => amount);
   let next = runtime;
+  let statusBlocked = false;
   const commands: BossUniqueCommand[] = [];
+  const pushPoison = (label: string, stacks: number) => {
+    if (input.blockAttackerStatus) statusBlocked = true;
+    else commands.push({ kind: "apply_poison", label, stacks });
+  };
   if (next.actionDamaged) {
     if (has(effects, "coagulated_venom")) {
       const coagulation = next.coagulation + 1;
       if (coagulation >= COAGULATION_MAX) {
-        commands.push({ kind: "apply_poison", label: "응고독 반격", stacks: COAGULATION_POISON });
+        pushPoison("응고독 반격", COAGULATION_POISON);
         next = { ...next, coagulation: 0 };
       } else {
         next = { ...next, coagulation };
@@ -322,15 +346,16 @@ export function finishBossUniqueEnemyAction(
           { kind: "cleanse_dots", label: "독혈 역류" },
           { kind: "heal", label: "독혈 역류", amount: pctOf(input.maxHp, TOXIC_BLOOD_HEAL_PCT) },
           { kind: "damage_fixed", label: "독혈 역류", amount: pctOf(input.maxHp, TOXIC_BLOOD_DAMAGE_PCT) },
-          { kind: "apply_poison", label: "독혈 역류", stacks: TOXIC_BLOOD_POISON },
         );
+        pushPoison("독혈 역류", TOXIC_BLOOD_POISON);
         next = { ...next, toxicBlood: 0 };
       } else {
         next = { ...next, toxicBlood };
       }
     }
-    if (has(effects, "frozen_bulwark")) {
-      next = { ...next, targetChill: Math.min(CHILL_MAX, next.targetChill + 1) };
+    if (has(effects, "frozen_bulwark") && next.targetChill < CHILL_MAX) {
+      if (input.blockAttackerStatus) statusBlocked = true;
+      else next = { ...next, targetChill: next.targetChill + 1 };
     }
   }
   if (next.actionEvadedFraction > 0 && has(effects, "phantom_haste")) {
@@ -348,7 +373,7 @@ export function finishBossUniqueEnemyAction(
     commands.push({ kind: "shield", label: "봉인 결계", amount: scale(pctOf(input.maxHp, SEAL_SHIELD_PCT)) });
     next = { ...next, sealCharges: next.sealCharges - 1 };
   }
-  return { runtime: { ...next, actionDamaged: false, actionEvadedFraction: 0 }, commands };
+  return { runtime: { ...next, actionDamaged: false, actionEvadedFraction: 0 }, commands, statusBlocked };
 }
 
 /** 받는 피해 보정. shield는 이 피해를 받을 때 남아 있는 공용 보호막이다. */

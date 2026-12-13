@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { db } from "@/db";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
@@ -29,12 +30,12 @@ export async function POST(req: Request) {
     const current = parseEmblemState(character.emblems);
     let result: ReturnType<typeof mutateEmblems>;
     try {
-      result = mutateEmblems(current, body as EmblemMutation);
+      result = mutateEmblems(current, body as EmblemMutation, Math.random, randomUUID);
     } catch (error) {
       if (!(error instanceof Error) || !MUTATION_ERRORS.has(error.message)) throw error;
       return Response.json({ ok: false, error: error.message, emblems: current }, { status: error.message === "stale_state" ? 409 : 400 });
     }
     await upsertSave(tx, userId, "character.v2", { ...character, emblems: result.state });
-    return Response.json({ ok: true, emblems: result.state, ...(result.success === undefined ? {} : { success: result.success }) });
+    return Response.json({ ok: true, emblems: result.state, ...(result.success === undefined ? {} : { success: result.success }), ...(result.result ? { result: result.result } : {}) });
   });
 }

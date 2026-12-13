@@ -11,11 +11,14 @@ import {
   type V2CraftQualityState,
 } from "@/adventure/data/v2/v2Equipment";
 import type { V2EnhanceState } from "@/adventure/data/v2/v2Enhance";
+import type { SortMode } from "../v2ItemListShared";
 import {
-  nextSortMode,
-  sortModeLabel,
-  type SortMode,
-} from "../v2ItemListShared";
+  EquipmentSortSelect,
+  FILTER_OPTION_CLASS,
+  FILTER_SELECT_CLASS,
+  FilterChip,
+  SELLABLE_SORT_OPTIONS,
+} from "../inventory/equipmentFilterControls";
 import { EquipmentListingCard } from "./EquipmentListingCard";
 import { comparableEquipmentPriceStat } from "./equipmentPriceIntelligence";
 import {
@@ -28,20 +31,23 @@ import {
 type SellCraftFilter = "all" | "crafted" | "quality" | "masterwork" | "craftOnly";
 
 const SELL_CRAFT_FILTER_OPTIONS: [SellCraftFilter, string][] = [
-  ["all", "전체"],
+  ["all", "제작 구분 · 전체"],
   ["crafted", "제작품"],
   ["quality", "★ 제작품"],
   ["masterwork", "명장"],
   ["craftOnly", "전용"],
 ];
 
-// 판매 탭 — 장비 슬롯. 빈 목록 안내 / 정렬 토글 + 장비 카드 목록 + 페이지네이션.
+// 판매 탭 — 장비 슬롯. 빈 목록 안내 / 정렬·걸러 보기(인벤토리와 같은 부품) + 장비 카드 목록 + 페이지네이션.
 export function MarketplaceEquipmentTab({
   searchActive = false,
   items,
   pager,
   sellSort,
   setSellSort,
+  uniqueOnly,
+  setUniqueOnly,
+  uniqueCount,
   craftFilter,
   setCraftFilter,
   prices,
@@ -56,6 +62,10 @@ export function MarketplaceEquipmentTab({
   pager: MarketplacePager<V2EquipInstance>;
   sellSort: SortMode;
   setSellSort: Dispatch<SetStateAction<SortMode>>;
+  uniqueOnly: boolean;
+  setUniqueOnly: (next: boolean) => void;
+  /** 이 부위에서 팔 수 있는 유니크 수(다른 조건과 무관). */
+  uniqueCount: number;
   craftFilter: SellCraftFilter;
   setCraftFilter: Dispatch<SetStateAction<SellCraftFilter>>;
   prices: Record<string, string>;
@@ -72,7 +82,7 @@ export function MarketplaceEquipmentTab({
     el: HTMLElement,
   ) => void;
 }) {
-  if (items.length === 0 && craftFilter === "all" && !searchActive) {
+  if (items.length === 0 && craftFilter === "all" && !uniqueOnly && !searchActive) {
     return (
       <Card padding="sm">
         <div className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -83,26 +93,30 @@ export function MarketplaceEquipmentTab({
   }
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap justify-end gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <EquipmentSortSelect
+          value={sellSort}
+          onChange={setSellSort}
+          options={SELLABLE_SORT_OPTIONS}
+        />
+        <FilterChip pressed={uniqueOnly} onClick={() => setUniqueOnly(!uniqueOnly)}>
+          {uniqueOnly ? `유니크만 ${uniqueCount}` : `유니크 ${uniqueCount}`}
+        </FilterChip>
         <select
+          aria-label="제작품 구분"
           value={craftFilter}
           onChange={(e) => setCraftFilter(e.target.value as SellCraftFilter)}
-          className="rounded border border-zinc-300 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200"
+          className={FILTER_SELECT_CLASS}
         >
           {SELL_CRAFT_FILTER_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>
+            <option key={value} value={value} className={FILTER_OPTION_CLASS}>
               {label}
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          title="누를 때마다 정렬 전환 (기본 → 획득순 → 티어순 → 품질순 → 위력순)"
-          onClick={() => setSellSort((m) => nextSortMode(m))}
-          className="rounded border border-zinc-300 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
-        >
-          정렬 ⇅ {sortModeLabel(sellSort)}
-        </button>
+        <span className="ml-auto text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+          {items.length.toLocaleString()}개
+        </span>
       </div>
       <div className={`${SURFACE_INSET} px-2.5 py-1.5 text-[11px] text-emerald-800 dark:text-emerald-200`}>
         제작품은 ★ 품질, 명장 표식, 제작 전용 여부에 따라 실거래가가 크게

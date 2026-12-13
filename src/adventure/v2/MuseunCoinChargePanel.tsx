@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { probeAndroidAppChannel, useAndroidAppChannel } from "@/lib/appChannel";
+import { probeAndroidAppChannel } from "@/lib/appChannel";
+import { useAndroidAppChannel } from "@/lib/useAndroidAppChannel";
 import { GooglePlayCoinCheckout } from "./GooglePlayCoinCheckout";
 import { MuseunCoinCheckout } from "./MuseunCoinCheckout";
 

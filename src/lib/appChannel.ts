@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import { GOOGLE_PLAY_BILLING_METHOD } from "./googlePlayCoinProducts";
 
 // Android 앱(TWA)으로 연 탭인지 표시한다. Play로 배포한 앱 안에서는 토스 결제와 웹 가격
@@ -73,11 +72,4 @@ export async function probeAndroidAppChannel(): Promise<boolean> {
   }
   markAndroidAppChannel();
   return true;
-}
-
-const subscribeNever = () => () => undefined;
-
-/** 서버 렌더링과 첫 하이드레이션에서는 false, 그 뒤 앱 탭이면 true. */
-export function useAndroidAppChannel(): boolean {
-  return useSyncExternalStore(subscribeNever, isAndroidAppChannel, () => false);
 }

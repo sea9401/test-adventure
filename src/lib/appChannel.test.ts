@@ -130,3 +130,14 @@ describe("probeAndroidAppChannel", () => {
     expect(connect).not.toHaveBeenCalled();
   });
 });
+
+describe("서버 컴포넌트에서 가져오기", () => {
+  // 루트 레이아웃(서버 컴포넌트)이 첫 화면 스크립트를 가져간다. React 클라이언트 훅을 같은
+  // 모듈에 두면 운영 빌드가 실패한다.
+  it("appChannel 모듈은 React를 가져오지 않는다", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const source = await readFile(join(process.cwd(), "src/lib/appChannel.ts"), "utf8");
+    expect(source).not.toMatch(/from\s+["']react["']/);
+  });
+});

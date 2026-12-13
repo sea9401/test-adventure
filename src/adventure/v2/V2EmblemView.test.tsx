@@ -121,6 +121,76 @@ describe("문장 화면", () => {
     expect(lastBody()).toEqual({ action: "fuse", iid: "dex-a", materialIid: "dex-b", expectedRevision: 7 });
   });
 
+  const leftovers: EmblemState = {
+    owned: [
+      { iid: "str-2", kind: "str", grade: 2 },
+      { iid: "hp-3", kind: "hp", grade: 3 },
+      { iid: "dex-1", kind: "dex", grade: 1 },
+      { iid: "luk-1", kind: "luk", grade: 1 },
+      { iid: "mp-1", kind: "mp", grade: 1 },
+      { iid: "vit-5", kind: "vit", grade: 5 },
+    ],
+    slots: ["str-2", "hp-3", null, null],
+    revision: 7,
+  };
+
+  it("다른 종류와 합성은 상대를 고른 뒤 눌러야 실행하고, 받은 문장을 알려 주며 그 문장을 연다", async () => {
+    respondWith(leftovers);
+    render(<V2EmblemView />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /민첩 1등급.*1개/ }));
+    const mixed = within(screen.getByRole("group", { name: "민첩 문장 1등급" })).getByRole("group", { name: "다른 종류와 합성" });
+    expect(mixed.textContent).toContain("두 문장을 모두 소모");
+    expect(mixed.textContent).toContain("성공률 17.5%");
+    expect(within(mixed).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["MP 1등급 고르기", "행운 1등급 고르기"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(mixed).getByRole("button", { name: "행운 1등급 고르기" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const result = { iid: "new", kind: "int", grade: 1 } as const;
+    respondWith(
+      { ...leftovers, owned: [...leftovers.owned.filter((item) => item.iid !== "dex-1" && item.iid !== "luk-1"), result], revision: 8 },
+      { success: false, result },
+    );
+    fireEvent.click(within(mixed).getByRole("button", { name: "행운 1등급과 합성하기" }));
+
+    const inventory = screen.getByRole("region", { name: "보유 문장" });
+    expect((await within(inventory).findByText(/등급은 오르지 않았습니다/)).textContent).toContain("지능 1등급 문장을 얻었습니다");
+    expect(lastBody()).toEqual({ action: "fuse_mixed", iid: "dex-1", materialIid: "luk-1", expectedRevision: 7 });
+    expect(screen.getByRole("group", { name: "지능 문장 1등급" })).toBeTruthy();
+  });
+
+  it("다른 종류와 합성에 성공하면 오른 등급의 문장을 알려 준다", async () => {
+    respondWith(leftovers);
+    render(<V2EmblemView />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /MP 1등급.*1개/ }));
+    fireEvent.click(screen.getByRole("button", { name: "민첩 1등급 고르기" }));
+    const result = { iid: "new", kind: "spi", grade: 2 } as const;
+    respondWith(
+      { ...leftovers, owned: [...leftovers.owned.filter((item) => item.iid !== "dex-1" && item.iid !== "mp-1"), result], revision: 8 },
+      { success: true, result },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "민첩 1등급과 합성하기" }));
+
+    expect((await screen.findByText(/합성에 성공했습니다/)).textContent).toContain("정신 2등급 문장을 얻었습니다");
+  });
+
+  it("장착 중인 문장만 있거나 같은 등급의 다른 문장이 없으면 다른 종류와 합성할 수 없는 이유를 보여 준다", async () => {
+    respondWith(leftovers);
+    render(<V2EmblemView />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /HP 3등급.*1개/ }));
+    const equipped = within(screen.getByRole("group", { name: "HP 문장 3등급" })).getByRole("group", { name: "다른 종류와 합성" });
+    expect(equipped.textContent).toContain("장착 중인 문장은 재료로 쓸 수 없습니다");
+    expect(within(equipped).queryAllByRole("button")).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: /활력 5등급.*1개/ }));
+    const max = screen.getByRole("group", { name: "활력 문장 5등급" });
+    expect(max.textContent).toContain("최대 등급입니다");
+    expect(within(max).queryByRole("group", { name: "다른 종류와 합성" })).toBeNull();
+  });
+
   it("묶음에서 원하는 칸을 골라 바로 장착할 수 있다", async () => {
     respondWith(sample);
     render(<V2EmblemView />);

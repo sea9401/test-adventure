@@ -1,4 +1,4 @@
-import { EMBLEM_BOSS_DROP_COUNT, EMBLEM_DIFFICULTIES, EMBLEM_DROP_CHANCE, EMBLEM_GRADE_PCT, EMBLEM_GROWTH_MAX, EMBLEM_FUSION_CHANCE, type EmblemGrade } from "@/adventure/data/v2/emblems";
+import { EMBLEM_BOSS_DROP_COUNT, EMBLEM_DIFFICULTIES, EMBLEM_DROP_CHANCE, EMBLEM_GRADE_PCT, EMBLEM_GROWTH_MAX, EMBLEM_FUSION_CHANCE, emblemChanceLabel, emblemMixedFusionChance, type EmblemGrade } from "@/adventure/data/v2/emblems";
 import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
 import {
   UNEXPLORED_BASE_DIFFICULTY,
@@ -220,9 +220,10 @@ export function HuntingContent() {
         <li>장착 중 실제 레벨업할 때 문장마다 0~최대치의 정수 값을 따로 추첨해 추가 성장합니다. 이전 레벨에는 소급하지 않으며, 장착 해제해도 이미 얻은 능력치는 유지됩니다.</li>
         <li>스탯 문장에는 기존 수행 한계치가 적용됩니다. 재전직으로 레벨이 초기화되면 해당 생애의 추가 성장도 초기화되지만 문장과 등급은 유지됩니다.</li>
         <li>동일 종류·동일 등급 문장 1개를 재료로 합성합니다. 성공하면 대상 등급이 하나 오르고, 실패하면 대상은 유지됩니다. 재료는 항상 소모하며 장착 중인 문장은 재료로 쓸 수 없습니다.</li>
+        <li>같은 등급이면 종류가 다른 문장끼리도 합성할 수 있습니다. 두 문장을 모두 소모하고 8종 중 무작위 종류의 문장 1개를 받습니다. 성공하면 한 등급 위, 실패하면 같은 등급입니다. 장착 중인 문장은 쓸 수 없습니다.</li>
       </UL>
       <Table head={["난이도", "일반 전투", "정예·수호자", "최종 보스", "등급 확률(1/2/3등급)"]} rows={EMBLEM_DIFFICULTIES.map((difficulty) => [SANCTUARY_DIFFICULTY_LABELS[difficulty], `${Math.round(EMBLEM_DROP_CHANCE[difficulty].early_trash * 100)}%`, `${Math.round(EMBLEM_DROP_CHANCE[difficulty].elite * 100)}%`, `${EMBLEM_BOSS_DROP_COUNT[difficulty]}개 확정`, `${EMBLEM_GRADE_PCT[difficulty][1]}% / ${EMBLEM_GRADE_PCT[difficulty][2]}% / ${EMBLEM_GRADE_PCT[difficulty][3]}%`])} />
-      <Table head={["등급", "HP 성장", "MP 성장", "스탯 성장", "다음 등급 합성 성공률"]} rows={([1, 2, 3, 4, 5] as EmblemGrade[]).map((grade) => [String(grade), `0~${EMBLEM_GROWTH_MAX.hp[grade]}`, `0~${EMBLEM_GROWTH_MAX.mp[grade]}`, `0~${EMBLEM_GROWTH_MAX.stat[grade]}`, grade === 5 ? "최대 등급" : `${Math.round(EMBLEM_FUSION_CHANCE[grade] * 100)}%`])} />
+      <Table head={["등급", "HP 성장", "MP 성장", "스탯 성장", "같은 종류 합성 성공률", "다른 종류 합성 성공률"]} rows={([1, 2, 3, 4, 5] as EmblemGrade[]).map((grade) => [String(grade), `0~${EMBLEM_GROWTH_MAX.hp[grade]}`, `0~${EMBLEM_GROWTH_MAX.mp[grade]}`, `0~${EMBLEM_GROWTH_MAX.stat[grade]}`, grade === 5 ? "최대 등급" : emblemChanceLabel(EMBLEM_FUSION_CHANCE[grade]), grade === 5 ? "최대 등급" : emblemChanceLabel(emblemMixedFusionChance(grade))])} />
       <H2>폭풍 원정</H2>
       <P>
         <Em>{huntStageName(STORM_EXPEDITION_UNLOCK_DEPTH)}</Em>를 돌파하면 전투 탭의

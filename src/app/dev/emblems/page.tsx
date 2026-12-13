@@ -40,7 +40,7 @@ function installMockFetch() {
     try {
       const result = mutateEmblems(current, body);
       current = result.state;
-      return Response.json({ ok: true, emblems: current, ...(result.success === undefined ? {} : { success: result.success }) });
+      return Response.json({ ok: true, emblems: current, ...(result.success === undefined ? {} : { success: result.success }), ...(result.result ? { result: result.result } : {}) });
     } catch (error) {
       return Response.json({ ok: false, error: (error as Error).message, emblems: current }, { status: 400 });
     }

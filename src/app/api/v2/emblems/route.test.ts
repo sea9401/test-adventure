@@ -52,6 +52,17 @@ describe("emblem route", () => {
     expect((await post({ action: "equip", iid: "a", slot: 0, expectedRevision: 0 })).status).toBe(404);
     expect(fixture.upsert).not.toHaveBeenCalled();
   });
+  it("서로 다른 종류를 합성하면 서버가 만든 번호의 새 문장을 저장하고 응답에 싣는다", async () => {
+    fixture.character = { level: 100, emblems: { revision: 4, slots: [null, null, null, null], owned: [{ iid: "a", kind: "hp", grade: 2 }, { iid: "b", kind: "mp", grade: 2 }] } };
+    const response = await post({ action: "fuse_mixed", iid: "a", materialIid: "b", expectedRevision: 4 });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(typeof body.success).toBe("boolean");
+    expect(body.result.grade).toBe(body.success ? 3 : 2);
+    expect(body.result.iid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/);
+    expect(body.emblems.owned).toEqual([body.result]);
+    expect(fixture.character).toMatchObject({ level: 100, emblems: { owned: [body.result], revision: 5 } });
+  });
   it("honors rate limits before starting a transaction", async () => {
     fixture.limit.mockReturnValue(Response.json({ error: "rate_limited" }, { status: 429 }));
     expect((await post({ action: "unequip", slot: 0, expectedRevision: 0 })).status).toBe(429);

@@ -67,17 +67,19 @@ describe("SP 열매 VI 사용", () => {
 });
 
 describe("SP 열매 VII 사용", () => {
-  it("세 번 쓰면 SP 예산이 3 오르고 넷째는 거부한다", async () => {
-    state.character = { class: "warrior", level: 100, materials: { sp_fruit_7: 4 }, spFruitUsed: { 1: 3, 6: 5 } };
+  it("다섯 번 쓰면 SP 예산이 5 오르고 여섯째는 거부한다", async () => {
+    state.character = { class: "warrior", level: 100, materials: { sp_fruit_7: 6 }, spFruitUsed: { 1: 3, 6: 5 } };
     const first = await (await useFruit(7)).json();
     expect(first).toMatchObject({ ok: true, tier: 7, used: { 1: 3, 6: 5, 7: 1 }, capBonus: 9 });
     await useFruit(7);
-    const third = await (await useFruit(7)).json();
-    expect(third).toMatchObject({ used: { 7: 3 }, capBonus: 11, materialCount: 1 });
-    expect(third.spBudget).toBe(first.spBudget + 2);
-    const fourth = await useFruit(7);
-    expect(fourth.status).toBe(400);
-    expect(await fourth.json()).toEqual({ ok: false, error: "use_cap_reached" });
-    expect(state.character).toMatchObject({ materials: { sp_fruit_7: 1 }, spFruitUsed: { 7: 3 } });
+    await useFruit(7);
+    await useFruit(7);
+    const fifth = await (await useFruit(7)).json();
+    expect(fifth).toMatchObject({ used: { 7: 5 }, capBonus: 13, materialCount: 1 });
+    expect(fifth.spBudget).toBe(first.spBudget + 4);
+    const sixth = await useFruit(7);
+    expect(sixth.status).toBe(400);
+    expect(await sixth.json()).toEqual({ ok: false, error: "use_cap_reached" });
+    expect(state.character).toMatchObject({ materials: { sp_fruit_7: 1 }, spFruitUsed: { 7: 5 } });
   });
 });

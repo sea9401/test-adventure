@@ -25,7 +25,7 @@ type SpFruitDef = {
   spPerUse: number;
 };
 
-// 등급 → 정의. I~V와 VII는 각 3회, VI는 5회 → 캐릭터당 최대 +23 SP.
+// 등급 → 정의. I~V는 각 3회, VI와 VII는 5회 → 캐릭터당 최대 +25 SP.
 export const SP_FRUIT: Record<SpFruitTier, SpFruitDef> = {
   1: { materialId: "sp_fruit_1", name: "SP 열매 I", useCap: 3, bossKind: "mountain_chief", spPerUse: 1 },
   2: { materialId: "sp_fruit_2", name: "SP 열매 II", useCap: 3, bossKind: "canyon_predator", spPerUse: 1 },
@@ -33,7 +33,7 @@ export const SP_FRUIT: Record<SpFruitTier, SpFruitDef> = {
   4: { materialId: "sp_fruit_4", name: "SP 열매 IV", useCap: 3, bossKind: "void_priest", spPerUse: 1 },
   5: { materialId: "sp_fruit_5", name: "SP 열매 V", useCap: 3, spPerUse: 1 },
   6: { materialId: "sp_fruit_6", name: "SP 열매 VI", useCap: 5, spPerUse: 1 },
-  7: { materialId: "sp_fruit_7", name: "SP 열매 VII", useCap: 3, spPerUse: 1 },
+  7: { materialId: "sp_fruit_7", name: "SP 열매 VII", useCap: 5, spPerUse: 1 },
 };
 
 // V2_MATERIALS 에 spread 등재(거래소 자동 거래·NPC 비매 — V2_MATERIAL_SELL_PRICE 미등록).
@@ -78,7 +78,7 @@ export const SP_FRUIT_MATERIALS: Record<string, V2Material> = {
     id: "sp_fruit_7",
     name: "SP 열매 VII",
     description:
-      "미답의 왕을 토벌하고 얻는 결정. 사용하면 SP 최대치가 영구히 +1 오른다(캐릭터당 3회). 거래 가능.",
+      "미답의 왕을 토벌하고 얻는 결정. 사용하면 SP 최대치가 영구히 +1 오른다(캐릭터당 5회). 거래 가능.",
   },
 };
 
@@ -98,7 +98,7 @@ export function parseSpFruitUsed(raw: unknown): SpFruitUsed {
   return out;
 }
 
-// 사용 횟수 → SP 최대치 보너스(각 등급 캡 클램프 후 × spPerUse 합). 미장착/없음=0. 최대 23.
+// 사용 횟수 → SP 최대치 보너스(각 등급 캡 클램프 후 × spPerUse 합). 미장착/없음=0. 최대 25.
 export function spCapBonusFromFruits(used: SpFruitUsed | null | undefined): number {
   if (!used) return 0;
   let sum = 0;

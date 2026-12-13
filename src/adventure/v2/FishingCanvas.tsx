@@ -1,22 +1,45 @@
 "use client";
 
 import { type MulttaeConditionId } from "@/adventure/data/v2/multtae";
+import { type FishingSpotId } from "@/adventure/data/v2/fishingSpots";
 import {
   drawFishingCanvasScene,
   drawResultCanvasScene,
-  FISHING_POND_SRC,
   type FishingSceneAssets,
 } from "./fishingCanvasDrawing";
+import { fishingSpotBackdropSrc } from "./fishingSpotBackdrop";
 import { type FishingPhase, type ReelOutcome } from "./FishingView";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { observeCanvasViewport } from "./canvasViewport";
+
+/** 낚시터 배경 그림을 불러 둔다. 다 불러오기 전에는 그리는 쪽이 직접 그린 연못을 쓴다. */
+function useFishingBackdrop(
+  assetsRef: RefObject<FishingSceneAssets>,
+  spotId: FishingSpotId | null | undefined,
+) {
+  const src = fishingSpotBackdropSrc(spotId);
+  useEffect(() => {
+    let current = true;
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => {
+      if (current) assetsRef.current = { ...assetsRef.current, pond: image };
+    };
+    image.src = src;
+    return () => {
+      current = false;
+    };
+  }, [assetsRef, src]);
+}
 
 export function FishingSceneCanvas({
   phase,
   preBite,
   tapSignal,
   tideId,
+  spotId,
 }: {
+  spotId?: FishingSpotId | null;
   phase: FishingPhase;
   preBite: boolean;
   tapSignal: number;
@@ -31,6 +54,7 @@ export function FishingSceneCanvas({
   const tapStartedAtRef = useRef(-Infinity);
   const tideIdRef = useRef<MulttaeConditionId>(tideId);
   const assetsRef = useRef<FishingSceneAssets>({ pond: null });
+  useFishingBackdrop(assetsRef, spotId);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -62,16 +86,6 @@ export function FishingSceneCanvas({
     let frameId = 0;
     let start = performance.now();
     phaseStartedAtRef.current = start;
-
-    const loadImage = (key: keyof FishingSceneAssets, src: string) => {
-      const image = new Image();
-      image.decoding = "async";
-      image.onload = () => {
-        assetsRef.current = { ...assetsRef.current, [key]: image };
-      };
-      image.src = src;
-    };
-    loadImage("pond", FISHING_POND_SRC);
 
     const viewport = observeCanvasViewport(wrap);
     const draw = (now: number) => {
@@ -148,7 +162,9 @@ export function FishingSceneCanvas({
 export function FishingResultScene({
   result,
   tideId,
+  spotId,
 }: {
+  spotId?: FishingSpotId | null;
   result: ReelOutcome | null;
   tideId: MulttaeConditionId;
 }) {
@@ -157,6 +173,7 @@ export function FishingResultScene({
   const resultRef = useRef(result);
   const tideIdRef = useRef<MulttaeConditionId>(tideId);
   const assetsRef = useRef<FishingSceneAssets>({ pond: null });
+  useFishingBackdrop(assetsRef, spotId);
 
   useEffect(() => {
     resultRef.current = result;
@@ -175,16 +192,6 @@ export function FishingResultScene({
     let reducedMotion = mediaQuery.matches;
     let frameId = 0;
     let start = performance.now();
-
-    const loadImage = (key: keyof FishingSceneAssets, src: string) => {
-      const image = new Image();
-      image.decoding = "async";
-      image.onload = () => {
-        assetsRef.current = { ...assetsRef.current, [key]: image };
-      };
-      image.src = src;
-    };
-    loadImage("pond", FISHING_POND_SRC);
 
     const viewport = observeCanvasViewport(wrap);
     const draw = (now: number) => {

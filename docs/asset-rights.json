@@ -5598,6 +5598,31 @@
       "source": "operator-cleared-game-art"
     },
     {
+      "path": "public/images/ui/fishing-spot-black_tideflat.webp",
+      "sha256": "c2d229abe72161a0dcf3b1a358f8942c32a0966c3090ed4818bb0595a14ceed7",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-mist_lake.webp",
+      "sha256": "a3393d27d2df3003110351c0e8fa6340f4072934f9123caa5e6a68543fb1e14b",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-rapid_gorge.webp",
+      "sha256": "5e961c07a6b335d31af18144dd144f414a3d53377fc35edb0c6123dec9d602cf",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-reed_wetlands.webp",
+      "sha256": "366578d562f03b7d1e48cf96d9e66b7c8e57f6b58bde4c3a0a4e768d018e1a3b",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-rocky_coast.webp",
+      "sha256": "973bf9cd208993f3ed5a5002a1d38105dec13ef515c911fb591e1dc6804dbab1",
+      "source": "operator-cleared-game-art"
+    },
+    {
       "path": "public/images/ui/fishing.webp",
       "sha256": "1971a00dd96749429682ac0f1dc01a8cccd8300baf84c8411f6e83d30bb16eb5",
       "source": "operator-cleared-game-art"

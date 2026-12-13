@@ -13,6 +13,7 @@ import {
   REACTION_MIN_MS,
   REACTION_WINDOW_MS,
 } from "@/adventure/v2/fishingSession";
+import type { FishingSpot } from "@/adventure/data/v2/fishingSpots";
 import type { FishingPressSample } from "@/adventure/v2/fishingPressSample";
 import {
   addFishingCatchXp,
@@ -23,7 +24,7 @@ import {
 
 // /dev/fishing 하니스 — 서버 권위 로직을 클라에서 흉내(같은 pickFishId/rollFishSize).
 // 로그인·DB 없이 반응 미니게임 UI 만 QA. 서버 시계 envelope 는 생략하고 반응 윈도우만 본다.
-export function FishingHarness() {
+export function FishingHarness({ fishingSpot }: { fishingSpot?: FishingSpot }) {
   const pending = useRef<Map<string, { fishId: FishId; size: number }>>(new Map());
   const seen = useRef<Set<string>>(new Set());
   const best = useRef<Record<string, number>>({});
@@ -107,6 +108,7 @@ export function FishingHarness() {
         reel={reel}
         progression={progression}
         progressionLoading={false}
+        fishingSpot={fishingSpot}
       />
     </div>
   );

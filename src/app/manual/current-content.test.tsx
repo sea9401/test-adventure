@@ -51,6 +51,9 @@ describe("최신 게임 안내서 내용", () => {
 
     expect(html).toContain("월간 스태미나 회복약 세트");
     expect(html).toContain("귀속 회복약 20개");
+    expect(html).toContain("귀속 회복약 60개");
+    expect(html).toContain("숙련 증서 300개 · 귀속 회복약 10개");
+    expect(html).toContain("숙련 증서 600개 · 귀속 회복약 10개");
     expect(html).toContain("월 3회");
     expect(html).toContain("800 무슨 코인");
     expect(html).toContain("계정당 평생 1회");
@@ -288,6 +291,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("카카오 90");
     expect(html).toContain("전설의 어획물 400");
     expect(html).toContain("티어 1~5: 200, 400, 800, 1,400, 1,700");
+    // 건의 #952 — 요리 품질별 증표 배율.
+    expect(html).toContain("정성작 1.1배, 걸작 1.2배, 명장 1.35배");
     expect(html).toContain("적재 2,000점당 행상 증표");
     expect(html).toContain("600,000");
     expect(html).toContain("4,000");
@@ -432,6 +437,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(skills).toContain("SP·MP·발동 확률·재사용 대기");
     expect(combat).toContain("현재 틱 / 전체 틱");
     expect(combat).toContain("같은 틱 안의 사건 순서");
+    expect(combat).toContain("6,000틱");
+    expect(combat).toContain("남은 HP 비율로 승부를 가립니다");
   });
 
   it("게임 개요에서 도감 숙련과 월간 연구를 장기 목표로 안내한다", () => {
@@ -519,6 +526,27 @@ describe("최신 게임 안내서 내용", () => {
     expect(hunting).toContain("11개");
     expect(hunting).toContain("1.5%");
     expect(hunting).toContain("위험을 좇는 자");
+  });
+
+  it("사냥 항목이 미답의 왕의 위험도 한도를 적는다", () => {
+    const hunting = renderToStaticMarkup(<HuntingContent />);
+
+    expect(hunting).toContain("미답의 왕은 위험도 30까지 고를 수 있습니다");
+  });
+
+  it("사냥 항목이 미답의 왕 위험도 사다리 보상과 열매 확률을 적는다", () => {
+    const hunting = renderToStaticMarkup(<HuntingContent />);
+
+    expect(hunting).toContain("룬 조각 30개");
+    expect(hunting).toContain("5단계마다는 220개");
+    expect(hunting).toContain("위험도 10, 20, 30을 처음 넘으면 칭호");
+    expect(hunting).toContain("위험도 30에서 12%");
+  });
+
+  it("스킬 항목이 SP 열매 VII 사용 한도를 5회로 적는다", () => {
+    const skills = renderToStaticMarkup(<SkillsContent />);
+
+    expect(skills).toContain("VI와 VII는 5회");
   });
 
   it("사냥 항목이 던전 심층 단계와 심층 교환소를 적는다", () => {

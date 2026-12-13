@@ -9,6 +9,7 @@ import { StatsContent } from "./stats";
 import { JobsContent } from "./jobs";
 import { JobCodexContent } from "./job-codex";
 import { SkillsContent } from "./skills";
+import { SkillSecretsContent } from "./skill-secrets";
 import { QuestsContent } from "./quests";
 import { LevelingContent } from "./leveling";
 import { EquipmentContent } from "./equipment";
@@ -33,6 +34,7 @@ export const MANUAL_CONTENT: Record<string, () => ReactNode> = {
   jobs: JobsContent,
   "job-codex": JobCodexContent,
   skills: SkillsContent,
+  "skill-secrets": SkillSecretsContent,
   quests: QuestsContent,
   leveling: LevelingContent,
   equipment: EquipmentContent,

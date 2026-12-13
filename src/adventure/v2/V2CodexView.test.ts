@@ -220,6 +220,11 @@ describe("모험의 서 SP 열매 획득처", () => {
   it("나머지 SP 열매는 기존 협동 보스 획득처만 표시한다", () => {
     expect(spFruitCodexSource(1)).toBe("산군 보상");
   });
+
+  it("SP 열매 VI와 VII는 미개척지 획득처를 표시한다", () => {
+    expect(spFruitCodexSource(6)).toBe("미개척지 사냥 보상");
+    expect(spFruitCodexSource(7)).toBe("미답의 왕 보상");
+  });
 });
 
 describe("모험의 서 SP 수집 목록", () => {

@@ -12,6 +12,7 @@ import {
   CaretDown,
   CastleTurret,
   CloudLightning,
+  Coins,
   Compass,
   CookingPot,
   Crown,
@@ -26,6 +27,7 @@ import {
   ShieldStar,
   SlidersHorizontal,
   Skull,
+  Scroll,
   Sparkle,
   Storefront,
   Sword,
@@ -148,6 +150,7 @@ export const TOWN_MENU_ITEMS = [
   { label: "치료소", href: "/town/healing", Icon: FirstAid, color: "text-rose-500" },
   { label: "은행", href: "/town/bank", Icon: Bank, color: "text-yellow-600" },
   { label: "통합 교환소", href: "/town/exchange", Icon: Storefront, color: "text-orange-600" },
+  { label: "주화 상점", href: "/town/coin-shop", Icon: Coins, color: "text-amber-600" },
   { label: "대장간", href: "/town/smithy", Icon: Hammer, color: "text-amber-600" },
 ] satisfies SubItem[];
 
@@ -269,6 +272,9 @@ export const CHARACTER_MENU_ITEMS = [
   { label: "인벤토리", href: "/character/inventory", Icon: Backpack, color: "text-emerald-600" },
   { label: "문장", href: "/character/emblems", Icon: Sparkle, color: "text-violet-500" },
   { label: "스킬", href: "/character/skills", Icon: Lightning, color: "text-violet-500" },
+  ...(V2_UNEXPLORED
+    ? [{ label: "룬", href: "/character/skill-secrets", Icon: Scroll, color: "text-violet-500" }]
+    : []),
   {
     label: "전투 프리셋",
     href: "/character/presets",

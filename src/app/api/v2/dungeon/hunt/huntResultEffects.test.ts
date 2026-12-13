@@ -19,3 +19,33 @@ describe("huntEquipmentCodexEvents", () => {
     expect(huntEquipmentCodexEvents([], [])).toEqual([]);
   });
 });
+
+describe("broadcastHuntUniqueDrops 극의 룬", () => {
+  it("단판·일괄 결과에서 극의 룬만 소식으로 보낸다", async () => {
+    const { insertFeedEntry } = await import("@/lib/server/serverFeed");
+    const { broadcastHuntUniqueDrops } = await import("./huntResultEffects");
+    const mocked = vi.mocked(insertFeedEntry);
+    mocked.mockClear();
+    await broadcastHuntUniqueDrops("u1", {
+      result: {
+        droppedUniques: [],
+        unexploredSummary: {
+          skillSecrets: [
+            { kindId: "samchim", grade: "high", value: 65 },
+            { kindId: "baldok", grade: "apex", value: 130 },
+          ],
+        },
+      },
+    });
+    await broadcastHuntUniqueDrops("u2", {
+      batch: {
+        droppedUniques: [],
+        unexploredSummary: { skillSecrets: [{ kindId: "dokryu", grade: "apex", value: 4 }] },
+      },
+    });
+    expect(mocked.mock.calls).toEqual([
+      ["u1", "skill_secret_apex", { kindId: "baldok" }],
+      ["u2", "skill_secret_apex", { kindId: "dokryu" }],
+    ]);
+  });
+});

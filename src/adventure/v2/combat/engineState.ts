@@ -5,6 +5,7 @@ import type { Potion,PotionId } from "@/adventure/data/potions";
 import type { V2Element } from "@/adventure/data/v2/elements";
 import { type UnexploredSetEffect } from "@/adventure/data/v2/unexploredSpecialtyEquipment";
 import { type UnexploredBossEffectKind } from "@/adventure/data/v2/unexploredBossUniqueEffects";
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SignatureEffect } from "@/adventure/data/v2/v2Equipment";
 import { type DreadnoughtState } from "./dreadnought";
 import { type HolyPowerState } from "./holyPower";
@@ -276,6 +277,8 @@ export type BattleBuffs = {
 
 // 가변 자원 스택 / 잔량 카운트.
 export type BattleStacks = {
+  /** 룬의 전투 중 상태(두 번째 사용 횟수 등). 룬이 없으면 없다. */
+  skillSecretRuntime?: import("./skillSecretEffects").SkillSecretRuntime;
   /** 전투 패턴 교대 행동의 정렬된 A/B 순서쌍별 마지막 실제 발동 스킬. */
   patternAlternateLastSkillByPair?: Record<string, string>;
   /** 대결계사·만법수호자 전용 삼중 결계와 영역 안정 상태. */
@@ -514,6 +517,8 @@ export { COMBO_FINISHER_PERIOD } from "@/adventure/data/v2/v2CombatConstants";
 export type PlayerCombat = {
   hp: number;
   maxHp: number;
+  /** 낀 룬 가운데 대상 스킬을 장착한 것만. 엔진은 skillSecretValue로 읽는다. */
+  skillSecrets?: readonly SkillSecretCombatEffect[];
   /** 장착한 광기 배타 패시브의 최고 단계. */
   berserkerMadnessRank?: 1 | 2 | 3 | 4;
   // v2 마법 시스템 — derive 에서 INT × MP_PER_INT + V2_BASE_MP 로 계산.
@@ -770,6 +775,8 @@ export type PlayerCombat = {
   passiveCounterChancePct?: number;
   /** 무승 계열의 반격 활력 계수 및 보호막 피격 반격 활성화. */
   passiveCounterVitCoef?: number;
+  /** 무승 계열의 반격 방어력 계수(2 = 방어력의 200%를 반격 원량에 더한다). */
+  passiveCounterDefCoef?: number;
   // 명시적 훅 — 평타를 마법공격력(magicAtk) 기반으로 전환, 적 magicDef(없으면 def 폴백)로 경감. undefined=미보유.
   passiveMagicBasicAttack?: boolean;
   // 전문화 패시브(철벽검류 등) — 받는 피해 -pct%(항상 활성, 곱연산). enchantEndurePct 와 동류,
@@ -818,6 +825,8 @@ export type PlayerCombat = {
   comboAtkPctPerHit?: number;
   // 연환 절초 — COMBO_FINISHER_PERIOD 타째 본타에 데미지 +%(마무리 강타). 0/undefined=미보유.
   comboFinisherBonusPct?: number;
+  /** 절초 주기. 사연 룬이 있으면 3, 없으면 COMBO_FINISHER_PERIOD(4). */
+  comboFinisherPeriod?: number;
   // 워메이지 주문 중첩 — 스킬 시전마다 그 이후 스킬 데미지 +%(state.stacks.spellCastCount × pct). 0/undefined=미보유.
   skillDmgPctPerCast?: number;
   // 마도사 약점 노출 — 스킬 적중 시 적 마법취약 +1스택, 스택당 받는 마법피해 +%. 0/undefined=미보유.

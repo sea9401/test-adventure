@@ -24,6 +24,7 @@ import {
   MAX_ACTIVE_PER_KIND,
   coopBossDurationMs,
   coopBossMaxMp,
+  coopBossRiskMax,
   coopBossSessionMaxHp,
   withCoopBossRiskTier,
   withCoopBossMp,
@@ -131,7 +132,8 @@ export async function createCoopBossSession(
   const sessionId = randomUUID();
   const expiresAt = args.now.getTime() + coopBossDurationMs(kind);
   const summonerGuildId = await getGuildId(ex, args.userId);
-  const riskTier = args.riskTier ?? 0;
+  // 소환 경로가 이미 막지만, 세션에 적히는 위험도도 그 보스의 한도 안으로 맞춘다.
+  const riskTier = Math.min(args.riskTier ?? 0, coopBossRiskMax(kind));
   const maxHp = coopBossSessionMaxHp(kind, riskTier);
   const initialMechanicState = withCoopBossRiskTier(
     withCoopBossTrackingThreat(

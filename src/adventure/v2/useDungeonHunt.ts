@@ -18,6 +18,7 @@ import type { BatchReplayEntry } from "@/adventure/v2/BatchSummaryCard";
 import type { AutoHuntStopConfig } from "@/adventure/v2/autoHuntStopPolicy";
 import type { UnexploredEncounterShare } from "@/adventure/data/v2/unexploredEncounters";
 import type { UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
+import type { SkillSecretHuntDrop } from "./skillSecrets/SkillSecretHuntRewards";
 import type { UnexploredRewardPercentages } from "@/adventure/data/v2/unexploredTree";
 
 export type DungeonHuntMode = "normal" | "unexplored";
@@ -38,6 +39,8 @@ export type UnexploredHuntSummary = {
     tag: string;
     source: string;
   }>;
+  /** 이번 사냥(일괄이면 모든 판)에서 얻은 룬. */
+  skillSecrets?: SkillSecretHuntDrop[];
 };
 
 // hunt API 응답 — UI 기록용 + replay 용 추가 필드.

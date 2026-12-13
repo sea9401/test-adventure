@@ -24,7 +24,8 @@ export function emblemChanceLabel(chance: number): string {
   return `${Math.round(chance * 1000) / 10}%`;
 }
 export const EMBLEM_GROWTH_MAX = {
-  hp: [0, 4, 8, 15, 24, 40],
+  // 2026-12-13: HP 성장 단계의 폭을 키우면서 HP 문장의 몫이 줄지 않게 약 1.3배로 올렸다(종전 4·8·15·24·40).
+  hp: [0, 5, 11, 20, 32, 53],
   mp: [0, 2, 4, 7, 11, 18],
   stat: [0, 1, 2, 4, 6, 9],
 } as const;

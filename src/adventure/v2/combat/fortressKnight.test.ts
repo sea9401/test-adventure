@@ -23,6 +23,7 @@ describe("fortress knight reaction", () => {
       ironWallReflectCharges: 2,
       ironWallReflected: true,
       rawReflectDamage: 1620,
+      secretShieldGain: 0,
     });
   });
 
@@ -40,6 +41,7 @@ describe("fortress knight reaction", () => {
       ironWallReflectCharges: 0,
       ironWallReflected: false,
       rawReflectDamage: 0,
+      secretShieldGain: 0,
     });
   });
 
@@ -57,6 +59,7 @@ describe("fortress knight reaction", () => {
       ironWallReflectCharges: 3,
       ironWallReflected: false,
       rawReflectDamage: 0,
+      secretShieldGain: 0,
     });
   });
 });

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="coopcoin-title coopcoin-desc">
+  <title id="coopcoin-title">협동 코인</title>
+  <desc id="coopcoin-desc">강철 청색 타일 위 두툼한 은빛 주화에 두 손이 맞잡은 협동 문양이 새겨져 있습니다.</desc>
+
+  <defs>
+    <linearGradient id="coopcoin-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#cbd5e1"/>
+      <stop offset=".48" stop-color="#6485a4"/>
+      <stop offset="1" stop-color="#334b65"/>
+    </linearGradient>
+    <linearGradient id="coopcoin-silver" x1="58" y1="48" x2="195" y2="210" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#cbd5e1"/>
+      <stop offset="1" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="coopcoin-face" x1="74" y1="73" x2="177" y2="185" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e0f2fe"/>
+      <stop offset=".55" stop-color="#94a3b8"/>
+      <stop offset="1" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#172b42"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#coopcoin-bg)" stroke="#e2e8f0" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#172b42" opacity=".4"/>
+<circle cx="128" cy="135" r="87" fill="#64748b" stroke="#2a0a5e" stroke-width="8"/>
+  <path d="M58 179v10M80 199v10M107 211v10M135 214v10M163 205v10M187 191v10M204 171v10" stroke="#2a0a5e" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="128" cy="124" r="87" fill="url(#coopcoin-silver)" stroke="#2a0a5e" stroke-width="8"/>
+  <circle cx="128" cy="124" r="69" fill="url(#coopcoin-face)" stroke="#2a0a5e" stroke-width="6"/>
+  <path d="M67 112c5-26 27-45 52-48M145 62l13 5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+  <path d="m82 115 21-16 20 3 19 17 29 17-24 28-17-4-30-21-18-3Z" fill="#fff8e8" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m173 113-21-14-22 1-18 15c-7 6 0 16 7 12l12-8 33 24 17-12Z" fill="#cbd5e1" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m73 104 17 5-8 38-18-6ZM183 103l-16 6 9 38 18-7Z" fill="#6485a4" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m129 140 17 13M117 149l13 11" stroke="#2a0a5e" stroke-width="5" stroke-linecap="round"/>
+  <path d="M103 180c16 7 33 7 49-1" fill="none" stroke="#e0f2fe" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+</svg>

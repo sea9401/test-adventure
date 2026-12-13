@@ -6,7 +6,7 @@ vi.mock("@/adventure/data/v2/coreLoopConfig", async importOriginal => ({
 import type { Monster } from "@/adventure/data/monsters";
 import type { UnexploredBossEffectKind } from "@/adventure/data/v2/unexploredBossUniqueEffects";
 import { groupBattleLogActions, groupBattleLogEntries } from "@/adventure/battle/BattleLogList";
-import { initialBattleState, resolveBattle, type BattleState, type PlayerCombat } from "./engine";
+import { applyPlayerV2SkillCast, initialBattleState, resolveBattle, type BattleState, type PlayerCombat } from "./engine";
 import { resolvePlayerPhase } from "./engine.playerPhase";
 import { resolveEnemyPhase } from "./engine.enemyPhase";
 import { resolveBattleAtb } from "./engine.atb";
@@ -158,6 +158,22 @@ describe("PvE boss unique wiring", () => {
     expect(next.phase).not.toBe("ended");
     expect(logsOf(next, "[영겁]")).toHaveLength(1);
     expect(effectivePlayerSpd(player, next)).toBeCloseTo(effectivePlayerSpd(player, initial) * 1.15);
+  });
+
+  // 건의 #953 — 영겁과 추적을 전투 패턴의 내 전투 자원 조건으로 쓸 수 있다.
+  it("pattern self_resource reads the live eternal and pursuit state", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = withBoss("eternal_life", "infinite_orbit");
+    const base = initialBattleState(player, ENEMY, "용사", { learned: ["v2c_martial_combo"], equipped: ["v2c_martial_combo"] });
+    const gated = (resource: "bossEternal" | "bossPursuit", value: number, fields: Partial<BossUniqueRuntime>): BattleState => runtime({
+      ...base,
+      v2Skills: { ...base.v2Skills, pattern: { blocks: [{ condition: { kind: "self_resource", resource, op: "atLeast", value }, action: { kind: "skill", skillId: "v2c_martial_combo" } }] } },
+    }, fields);
+    const cast = (state: BattleState) => applyPlayerV2SkillCast(state, player, { selfBuffs: {}, selfDebuffs: {}, enemyDebuffs: {} }).castFired;
+    expect(cast(gated("bossEternal", 1, { eternalFrenzy: false }))).toBe(false);
+    expect(cast(gated("bossEternal", 1, { eternalFrenzy: true }))).toBe(true);
+    expect(cast(gated("bossPursuit", 10, { pursuit: 9 }))).toBe(false);
+    expect(cast(gated("bossPursuit", 10, { pursuit: 10 }))).toBe(true);
   });
 
   it("pulsing regen heals on own actions in an ATB battle", () => {

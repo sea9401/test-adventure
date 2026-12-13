@@ -145,8 +145,12 @@ export function derivePlayerCombatV2Pure(
   const effectivePassiveDefPct = stackedDefenseIncreasePct(
     input.passiveDefPct ?? 0,
   );
-  const def = effectivePassiveDefPct
-    ? Math.floor(baseDef * (1 + effectivePassiveDefPct / 100))
+  // 물리 방어력에만 걸리는 몫(룬 편수)은 같은 감쇠 안에서 합치고 마법 방어력에는 싣지 않는다.
+  const effectivePhysicalDefPct = input.passivePhysicalDefPct
+    ? stackedDefenseIncreasePct((input.passiveDefPct ?? 0) + input.passivePhysicalDefPct)
+    : effectivePassiveDefPct;
+  const def = effectivePhysicalDefPct
+    ? Math.floor(baseDef * (1 + effectivePhysicalDefPct / 100))
     : baseDef;
   // 수호자 반사 — 피격 시 (확정 방어력 × thornsDefPct%) 만큼 적에게 고정 반사.
   //   미보유=0 → 키 생략(아래 spread)으로 byte-identical.
@@ -568,6 +572,7 @@ export function derivePlayerCombatV2Pure(
       sumOrUndef(undefined, specEff.counterChancePct),
     ), // 절정 반격(장착 패시브·input) + 철벽검류(전문화)
     ...(input.passiveCounterVitCoef ? { passiveCounterVitCoef: input.passiveCounterVitCoef } : {}),
+    ...(input.passiveCounterDefCoef ? { passiveCounterDefCoef: input.passiveCounterDefCoef } : {}),
     ...(input.passiveCounterDamageUsesReflectBoost
       ? { passiveCounterDamageUsesReflectBoost: true }
       : {}),

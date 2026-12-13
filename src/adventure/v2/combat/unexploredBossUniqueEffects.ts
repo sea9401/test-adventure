@@ -1,4 +1,5 @@
 import type { UnexploredBossEffectKind } from "@/adventure/data/v2/unexploredBossUniqueEffects";
+import type { BossUniquePatternResource } from "./combatPattern";
 
 // 미개척지 보스 고유 장비 효과의 순수 상태 기계. 전투 엔진 상태를 모르고 숫자와 명령만 돌려준다.
 // PvE·PvP 어댑터가 미개척지 세트 효과와 같은 연결 지점에서 호출한다.
@@ -428,6 +429,21 @@ export function bossUniqueTargetSpeedMult(runtime: BossUniqueRuntime | undefined
   return runtime && runtime.targetChill > 0
     ? 1 - (runtime.targetChill * CHILL_SPEED_PCT_PER_STACK) / 100
     : 1;
+}
+
+/** 전투 패턴의 "내 전투 자원" 조건이 읽는 값. 장비가 없으면 넘기지 않는다. */
+export function bossUniquePatternResources(
+  runtime: BossUniqueRuntime | undefined,
+): Record<BossUniquePatternResource, number> | undefined {
+  if (!runtime) return undefined;
+  return {
+    bossOrbit: runtime.orbitCalc,
+    bossPursuit: runtime.pursuit,
+    bossCoagulation: runtime.coagulation,
+    bossToxicBlood: runtime.toxicBlood,
+    bossFocus: runtime.focus,
+    bossEternal: runtime.eternalFrenzy ? 1 : 0,
+  };
 }
 
 export function bossUniqueResourceSnapshot(

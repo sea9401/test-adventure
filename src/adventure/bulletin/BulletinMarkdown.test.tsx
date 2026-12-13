@@ -57,6 +57,35 @@ describe("BulletinMarkdown", () => {
     expect(html).toContain("읽기 편하게 나눴지만\n게시된 본문에서는");
   });
 
+  it("범위를 적는 물결표 하나는 취소선으로 바꾸지 않는다", () => {
+    const html = renderToStaticMarkup(
+      <BulletinMarkdown
+        content={[
+          "## 변경",
+          "",
+          "- 회복약 30~40개, 보상 10~20개",
+          "",
+          ":::details 기간 12-01~12-10, 교환 12-11~12-14",
+          "피해 5~8%, 회복 2~3%",
+          ":::",
+        ].join("\n")}
+      />,
+    );
+
+    expect(html).not.toContain("<del");
+    expect(html).toContain("회복약 30~40개, 보상 10~20개");
+    expect(html).toContain("기간 12-01~12-10, 교환 12-11~12-14");
+    expect(html).toContain("피해 5~8%, 회복 2~3%");
+  });
+
+  it("물결표 두 개로 감싼 글자는 취소선으로 렌더링한다", () => {
+    const html = renderToStaticMarkup(
+      <BulletinMarkdown content={"~~지난 일정~~ 새 일정"} />,
+    );
+
+    expect(html).toMatch(/<del[^>]*>지난 일정<\/del>/);
+  });
+
   it("허용된 기본 색상 문법을 안전한 글자색으로 렌더링한다", () => {
     const html = renderToStaticMarkup(
       <BulletinMarkdown

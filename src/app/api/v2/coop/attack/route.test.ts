@@ -217,6 +217,33 @@ describe("POST /api/v2/coop/attack", () => {
     expect(mocks.updateValues[0]?.mechanicState).toMatchObject({ riskTier: 10 });
   });
 
+  it("미답의 왕은 남은 세션 체력의 구간 모습으로 싸우고 전투 기록 첫머리에 구간을 알린다", async () => {
+    const kind = COOP_BOSSES.unreached_king;
+    const maxHp = kind.sharedMaxHp;
+    // 둘째 구간(독혈 군주의 모습) 한가운데.
+    const hp = Math.round(maxHp * (1 - 1.5 / 6));
+    const session = personalSession({ regionId: "unreached_king", hp, maxHp, mechanicState: {} });
+    mocks.selectRows = [[session], [session], [], [{ damage: 20 }]];
+    mocks.updateRows = [[{ hp: hp - 20 }]];
+    mocks.insertRows = [[{ id: "attack-1" }]];
+
+    const response = await attack();
+
+    expect(response.status).toBe(200);
+    const boss = mocks.resolveBattle.mock.calls[0][1] as { name: string; hp: number; atk: number };
+    const options = mocks.resolveBattle.mock.calls[0][3] as { openingNote?: string; bossMechanic?: unknown };
+    const expected = coopBossForBattle(kind, hp, { sharedMaxHp: maxHp });
+    expect(expected.segment).toBe(2);
+    expect(boss.name).toBe("미답의 왕");
+    // 전투의 최대 체력은 세션 최대 체력이고, 남은 체력에서 시작한다.
+    expect(boss.hp).toBe(maxHp);
+    expect((options as { initialEnemyHp?: number }).initialEnemyHp).toBe(hp);
+    expect(boss.atk).toBe(expected.monster.atk);
+    expect(options.openingNote).toBe("구간 2/6: 독혈 군주의 모습.");
+    // 여섯 보스의 고유 기믹은 따라오지 않는다.
+    expect(options.bossMechanic).toBeUndefined();
+  });
+
   it("저장 게이지를 전투에 주입하고 사망 뒤 남은 게이지와 반격 지표를 저장한다", async () => {
     const session = personalSession();
     mocks.selectRows = [[session], [session], [], [{ damage: 20 }]];

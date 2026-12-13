@@ -37,12 +37,9 @@ import { toReplayPayload, toReplayPayloadLite } from "@/adventure/data/v2/replay
 import type { DungeonEnemy,DungeonFloorId } from "@/adventure/data/v2/types";
 import {
 UNEXPLORED_REGULAR_EQUIPMENT_DROP_MULTIPLIER,
-buildUnexploredRewardPlan,
-rollUnexploredHuntRewards,
 type UnexploredHuntRewardResult,
 } from "@/adventure/data/v2/unexploredHuntRewards";
 import { EXPLORATION_XP_PER_HUNT_WIN, grantExplorationXp } from "@/adventure/data/v2/unexploredProgression";
-import { explorationGrade, unexploredTraceCap } from "@/adventure/data/v2/unexploredGrade";
 import { announceExplorationGrade } from "@/lib/server/unexploredGradeAnnounce";
 import { parseUnexploredSave } from "@/adventure/data/v2/unexploredState";
 import { parseEquipmentSave, type EquipmentSave } from "@/adventure/data/v2/v2Equipment";
@@ -74,9 +71,10 @@ import { createRequestPhaseTracker } from "@/lib/server/runtimeProfiler/requestP
 import type { ProfileStage } from "@/lib/server/runtimeProfiler/stageMetrics";
 import { profileAsyncSequence, recordProfileCounter } from "@/lib/server/runtimeProfiler/stages";
 import { lockSaveForUpdate, readSave, upsertSave } from "@/lib/server/savesKv";
+import { grantHuntSkillSecrets } from "@/lib/server/skillSecretDrops";
+import { applyUnexploredHuntRewards } from "./huntUnexploredRewards";
 import {
 applyUnexploredHuntProgress,
-mintUnexploredRewardEquipment,
 prepareUnexploredHunt,
 type PreparedUnexploredHunt,
 } from "@/lib/server/unexploredHunt";
@@ -99,6 +97,7 @@ import { rollHuntDropsRepeated } from "./huntDrops";
 import { applyHuntAdventureProgress, recordMonsterKill, type AdventureLogSave } from "./huntKillLog";
 import { normalizedHuntLocationIds } from "./huntLocations";
 import { applyHuntProficiency } from "./huntProficiency";
+import { resolveHpGrowthStages } from "@/lib/server/hpGrowthStages";
 import { updateRareMaps } from "./huntRareMaps";
 import { HUNT_DROP_FLOOR_CAP } from "./huntRequestIntent";
 import { huntDiningExpBuff, huntEquipmentCodexEvents } from "./huntResultEffects";
@@ -782,40 +781,17 @@ async function runOneHuntPhased(
   let droppedUniques = commonDropResult.droppedUniques;
   let nextOwned = commonDropResult.nextOwned;
   let unexploredRewards: UnexploredHuntRewardResult | null = null;
-  let unexploredQualityBonusPct = 0;
   if (won && unexploredHunt) {
-    const rewardPlan = buildUnexploredRewardPlan(
-      unexploredHunt.runtime,
-      unexploredHunt.effects,
+    const applied = applyUnexploredHuntRewards(
+      unexploredHunt,
+      { gold: goldGross, drops, droppedEquipments, droppedUniques },
+      ownedEquip,
     );
-    unexploredQualityBonusPct = rewardPlan.commonBonusPct.quality;
-    unexploredRewards = rollUnexploredHuntRewards(rewardPlan, Math.random, {
-      common: {
-        gold: goldGross,
-        drops,
-        droppedEquipments,
-        droppedUniques,
-      },
-      existingTraces: unexploredHunt.save.traces,
-      traceCap: unexploredTraceCap(explorationGrade(unexploredHunt.save)),
-    });
-    goldGross = unexploredRewards.gold;
-    drops = unexploredRewards.drops;
-    droppedEquipments = unexploredRewards.droppedEquipments;
-    droppedUniques = unexploredRewards.droppedUniques;
-    // 공용 굴림이 만든 미저장 개체 대신 최종 보상 ID만 새로 발급한다. 감산형 노드로
-    // 제거된 장비는 저장되지 않고, 추가 굴림 복사본은 서로 다른 iid/옵션을 갖는다.
-    nextOwned = [
-      ...ownedEquip,
-      ...[...droppedEquipments, ...droppedUniques].map((id) =>
-        mintUnexploredRewardEquipment(
-          id,
-          unexploredQualityBonusPct,
-          Math.random,
-        ),
-      ),
-    ];
+    unexploredRewards = applied.rewards;
+    ({ gold: goldGross, drops, droppedEquipments, droppedUniques } = applied.rewards);
+    nextOwned = applied.nextOwned;
   }
+  const unexploredSkillSecrets = await grantHuntSkillSecrets(tx, userId, won ? unexploredHunt : null);
   // 구버전 단판 응답 소비자 호환. 압축 결과 전체는 아래 plural 필드로 함께 보낸다.
   const droppedEquipment = droppedEquipments[0] ?? null;
   const droppedUnique = droppedUniques[0] ?? null;
@@ -1058,6 +1034,10 @@ async function runOneHuntPhased(
 
   // PR-prof — 승리 시 직업군 숙련도 적립 + 레벨업 시 랜덤 스탯 성장(앵커 가중, cap 까지).
   // 산출은 huntProficiency(콜로케이트 순수 헬퍼), 쓰기만 여기서. lock 순서: character.v2 다음에
+  // 레벨이 오를 때만 HP 성장 단계를 다시 계산한다(저장 네 개를 읽으므로 평소 사냥에는 붙이지 않는다).
+  const hpGrowthStages = expResult.levelsGained > 0
+    ? (await resolveHpGrowthStages(tx, userId, charSave, now)).count
+    : 0;
   // proficiency.v2. PR-perf — upfront lock-read 한 proficiencyRaw 재사용(같은 tx 스냅샷).
   const {
     nextProficiency,
@@ -1075,9 +1055,10 @@ async function runOneHuntPhased(
     depth,
     charSave,
     proficiencyRaw,
-    equippedSkills: v2Skills.equipped,
+    equippedSkills: v2Skills.equipped, skillSecrets: player.player.skillSecrets,
     proficiencyChancePct: guildCombatSupply.proficiencyChancePct,
     levelsGained: expResult.levelsGained,
+    hpGrowthStages,
     rewardWins: rewardRolls,
     liberationGrowth: V2_EQUIPMENT_LIBERATION
       ? { growth: liberationSnapshot.growth }
@@ -1249,6 +1230,7 @@ async function runOneHuntPhased(
                 monsterKind: unexploredHunt.runtime.kind,
                 poolId: unexploredHunt.runtime.poolId,
                 grants: unexploredRewards?.grants ?? [],
+                ...(unexploredSkillSecrets.length > 0 ? { skillSecrets: unexploredSkillSecrets } : {}),
               },
             }
           : {}),

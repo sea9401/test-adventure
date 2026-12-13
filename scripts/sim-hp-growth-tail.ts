@@ -8,6 +8,7 @@
 // 실행: NODE_PATH=./scripts/server-only-stub nice -n 19 node --env-file=.env.production --import tsx scripts/sim-hp-growth-tail.ts --snapshot=<파일> [--days=0,180,365] [--hp=none,sv:10,all:10] [--arena=0.65x1,0.65x1.3] [--games=2] [--actual] [--skills] [--winshift] [--pve] [--no-pvp] [--runs=4] [--step=32]
 // --actual: 전망 없이 스냅샷 그대로 본선 진출자 리그전(운영 기록과 맞는지 검증). --skills: 즉사급 한 방을 낸 스킬 집계.
 // --winshift: 첫 아레나 후보 대비 계정별 승률 변화. --pve: 성소 최고 가산치(오래 걸림).
+// --stages=1,2,3,4,5: HP 성장 단계(2026-12 대형 업데이트) 수별 비교. --hp 대신 쓴다.
 
 import { readFileSync } from "node:fs";
 import type { Pool } from "pg";
@@ -28,6 +29,7 @@ import {
 } from "../src/adventure/data/v2/proficiency";
 import { masteryGrowthBonus, statGrowthMasteryTotals } from "../src/adventure/data/v2/statGrowthMastery";
 import { lifeResourceRanges } from "../src/adventure/data/v2/lifeResourceGrowth";
+import { HP_GROWTH_STAGE_MASTERY_SCALE } from "../src/adventure/data/v2/hpGrowthStages";
 import { V2_STAT_KEYS, type V2StatKey } from "../src/adventure/data/v2/v2StatKeys";
 import { loadoutEquipmentForApply, loadoutSkillsForApply, parseActiveArenaLoadout } from "../src/adventure/data/v2/arenaLoadout";
 import { parseEquipmentSave } from "../src/adventure/data/v2/v2Equipment";
@@ -57,11 +59,16 @@ type SnapshotRow = { user_id: string; email: null; game_name: null; qr: number |
 type HpCandidate = { label: string; statTail: boolean; kind: "none" | "sv" | "all"; k: number };
 const HP_CANDIDATES: HpCandidate[] = [
   { label: "패치 전(스탯 보강 없음)", statTail: false, kind: "none", k: 0 },
-  ...(arg("hp") ?? "none").split(",").map((spec): HpCandidate => {
+  // --stages=1,2,3,4,5: HP 성장 단계 수. 단계 하나가 여섯 스탯 숙련도 평균 ÷ HP_GROWTH_STAGE_MASTERY_SCALE이다.
+  ...(arg("stages") ? ["none", ...arg("stages")!.split(",").map((stage) => `all:${stage}:stage`)] : (arg("hp") ?? "none").split(",")).map((spec): HpCandidate => {
     if (spec === "none") return { label: "현행(HP 그대로)", statTail: true, kind: "none", k: 0 };
-    const [kind, k] = spec.split(":");
+    const [kind, k, stage] = spec.split(":");
     if (kind !== "sv" && kind !== "all") throw new Error(`--hp 형식 오류: ${spec}`);
-    return { label: `HP ${kind === "sv" ? "힘·체력" : "전체"} ×${k}`, statTail: true, kind, k: Number(k) };
+    // 단계 하나의 양은 hpGrowthStages.ts의 HP_GROWTH_STAGE_MASTERY_SCALE을 따른다(5만이면 "전체 ×4").
+    const perStage = STAT_TAIL_SCALE / HP_GROWTH_STAGE_MASTERY_SCALE;
+    return stage
+      ? { label: `HP 성장 단계 ${k}`, statTail: true, kind, k: Number(k) * perStage }
+      : { label: `HP ${kind === "sv" ? "힘·체력" : "전체"} ×${k}`, statTail: true, kind, k: Number(k) };
   }),
 ];
 /** 아레나 전용 후보: 피해 배율 x HP 배율. */

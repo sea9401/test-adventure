@@ -1,3 +1,4 @@
+import { HP_GROWTH_SAVE_KEY, parseHpGrowthSave } from "@/adventure/data/v2/hpGrowthStages";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { guilds, guildMembers, savesKv, users } from "@/db/schema";
@@ -5,6 +6,9 @@ import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 import { TITLES } from "@/adventure/data/titles";
 import { parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
+import { activePresetName } from "@/adventure/data/v2/activePreset";
+import { parseEquipmentSave } from "@/adventure/data/v2/v2Equipment";
+import { COMBAT_LOADOUT_PRESETS_KEY } from "@/lib/storage-keys";
 import { parseV2Class, jobDisplayName } from "@/adventure/data/v2/classes";
 import {
   V2_CORE_LOOP_V2,
@@ -214,6 +218,7 @@ export async function GET(req: Request) {
       .then((rows) => rows[0]),
   ]);
 
+  const parsedSkills = parseV2SkillsState(stateSaves.get("skills.v2"));
   const saveRow = (key: StateSaveKey): { value: unknown } | undefined =>
     stateSaves.has(key) ? { value: stateSaves.get(key) } : undefined;
   const charRow = saveRow("character.v2");
@@ -682,7 +687,13 @@ export async function GET(req: Request) {
       charSave.discoveredOutpostIds && charSave.discoveredOutpostIds.length > 0
         ? charSave.discoveredOutpostIds
         : seededDiscovery(),
-    skills: parseV2SkillsState(skillsRow?.value),
+    skills: parsedSkills,
+    // 지금 장착한 세팅과 같은 프리셋 이름(전투 프리셋 먼저, 없으면 스킬 프리셋). 맞는 것이 없으면 null.
+    activePresetName: activePresetName({
+      combatPresetsRaw: stateSaves.get(COMBAT_LOADOUT_PRESETS_KEY),
+      skills: parsedSkills,
+      equipment: parseEquipmentSave(stateSaves.get("equipment.v2")).equipped,
+    }),
     // P4 — 시그니처 직업 패시브 은퇴(전문화 패시브로 대체). 호환 위해 빈 배열 유지.
     signatures: [] as never[],
     // 학습 가능 스킬 풀 — 현 직업(jobId)의 시그니처 킷 + 학습/장착여부(학습 패널용).
@@ -716,6 +727,10 @@ export async function GET(req: Request) {
     // 프론티어 최고 도달 깊이 — MAX 캡으로 정규화(stateSections.frontierDepthOf).
     frontierDepth: frontierDepthOf(charSave.frontierDepth),
     // 직업 숙련도(직업 마스터리) — 총/직업 + 현 직업군 사용가능. 수행·전직·표시용.
-    proficiency: proficiencySection(proficiencyRow?.value, charSave),
+    proficiency: proficiencySection(
+      proficiencyRow?.value,
+      charSave,
+      parseHpGrowthSave(stateSaves.get(HP_GROWTH_SAVE_KEY)).unlocked.length,
+    ),
   });
 }

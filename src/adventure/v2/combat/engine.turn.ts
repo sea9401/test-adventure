@@ -1,12 +1,15 @@
 import { BLEED_MAX_STACKS } from "@/adventure/data/v2/v2CombatConstants";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
 import { distributeV2DotTicks, healingAfterReceivedMultiplier, statusDamageAfterReduction, tickV2Dots, v2DotLogCause } from "./combatShared";
 import { resolveEnemyPhase } from "./engine.enemyPhase";
 import { resolvePlayerPhase } from "./engine.playerPhase";
+import { omenDotDamage } from "./skillSecretEffects";
+import { equippedBleedHunt } from "./skillSecretCustom/bloodstained_dead";
 import { applyEnemyDamage, applyPhaseTriggerIfAny, decrementTimedEffects, rollEnemyAttackCount } from "./engine.pveOperations";
 import { BOSS_MAX_HP_DAMAGE_MULT, type BattleState, type PlayerAction, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
+import { pveSecretModifier } from "./skillSecretContext";
+import { withSecretBonusPct } from "./skillSecretModifiers";
 
 export function advanceTurn(
   state: BattleState,
@@ -41,10 +44,11 @@ export function advanceTurn(
       state.maxHpDamageMult ??
         (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
     );
-    const enemyDotDamageBeforeReduction =
+    const enemyDotDamageBeforeReduction = withSecretBonusPct(omenDotDamage(
       enemyDotTick.totalDmg > 0 && state.stacks.enemyDotVulnTurns > 0
         ? Math.floor(enemyDotTick.totalDmg * (1 + state.stacks.enemyDotVulnPct / 100))
-        : enemyDotTick.totalDmg;
+        : enemyDotTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks),
+      pveSecretModifier(state, player, "dotDamagePct", { attack: "dot" }));
     const enemyDotDamage = statusDamageAfterReduction(
       enemyDotDamageBeforeReduction,
       state.enemy.statusDamageReductionPct,
@@ -73,9 +77,7 @@ export function advanceTurn(
       const bleedTickHealPct =
         enemyBleedBeforeTick && enemyBleedBeforeTick.stacks >= BLEED_MAX_STACKS
           ? state.v2Skills.equipped.reduce((sum, skillId) => {
-              const mechanic = V2_SKILLS[skillId]?.passive
-                ? V2_SKILLS[skillId]?.bleedHunt
-                : undefined;
+              const mechanic = equippedBleedHunt(skillId, player.skillSecrets);
               return (
                 sum + Math.max(0, mechanic?.bleedTickHealMaxHpPct ?? 0)
               );

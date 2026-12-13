@@ -1,4 +1,5 @@
 import { combatRandom } from "./combatRandom";
+import { jamyeongAccuracyPenalty } from "./skillSecretJudgements";
 import { recordCombatMetric } from "./combatDiagnostics";
 import { healingAfterReceivedMultiplier } from "./combatShared";
 import {
@@ -89,7 +90,8 @@ export function playerPveEvasionReductionPct(
     (state.enemy.accuracy ?? 0) *
       (1 - Math.min(100, Math.max(0, accuracyDownPct)) / 100) -
       ((state.unexploredSetRuntime?.frost?.actions ?? 0) > 0
-        ? state.unexploredSetRuntime!.frost!.accuracyPenalty : 0),
+        ? state.unexploredSetRuntime!.frost!.accuracyPenalty : 0) -
+      jamyeongAccuracyPenalty(player.skillSecrets, state.stacks.skillSecretRuntime),
   );
   const evasionRating = Math.max(
     0,

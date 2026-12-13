@@ -337,7 +337,7 @@ describe("좌우 전투 상태 정렬", () => {
     expect(html).not.toContain("overflow-y-auto");
     expect(html).toContain('data-battle-log-tick-indicator="full"');
     expect(html).toContain('data-battle-log-tick-indicator="compact"');
-    expect(html).toContain("0 / 3,000틱");
+    expect(html).toContain("0 / 6,000틱");
   });
 
   it("전용 페이지여도 틱이 없는 레거시 로그에는 시간대를 표시하지 않는다", () => {

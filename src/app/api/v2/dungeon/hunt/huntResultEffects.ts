@@ -2,6 +2,9 @@ import { guildDiningMenu } from "@/adventure/data/v2/guildDining";
 import type { V2EquipmentId } from "@/adventure/data/v2/v2Equipment";
 import type { CodexMasteryGameplayEvent } from "@/lib/server/codexMasteryGameplay";
 import { insertFeedEntry } from "@/lib/server/serverFeed";
+import { apexSkillSecretDrops } from "@/lib/server/skillSecretDrops";
+
+export { mergeUnexploredSummaries } from "@/lib/server/skillSecretDrops";
 
 export function huntEquipmentCodexEvents(
   droppedEquipments: readonly V2EquipmentId[],
@@ -30,8 +33,12 @@ type HuntResultDrops = {
   result?: {
     droppedUnique?: V2EquipmentId | null;
     droppedUniques?: V2EquipmentId[];
+    unexploredSummary?: { skillSecrets?: readonly unknown[] } | null;
   };
-  batch?: { droppedUniques?: V2EquipmentId[] };
+  batch?: {
+    droppedUniques?: V2EquipmentId[];
+    unexploredSummary?: { skillSecrets?: readonly unknown[] } | null;
+  };
 };
 
 export async function broadcastHuntUniqueDrops(
@@ -44,5 +51,8 @@ export async function broadcastHuntUniqueDrops(
       (result.result?.droppedUnique ? [result.result.droppedUnique] : []));
   for (const itemId of uniqueIds) {
     await insertFeedEntry(userId, "unique_drop", { itemId });
+  }
+  for (const secret of apexSkillSecretDrops(result)) {
+    await insertFeedEntry(userId, "skill_secret_apex", { kindId: secret.kindId });
   }
 }

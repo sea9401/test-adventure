@@ -903,6 +903,11 @@
       "source": "operator-cleared-game-art"
     },
     {
+      "path": "public/images/items/cash/adventure_coin.svg",
+      "sha256": "72dc147a733d8b4880f4ae34b7bd07cebb5c334a8a2bd1eb9be40849609808c5",
+      "source": "repository-authored-vector"
+    },
+    {
       "path": "public/images/items/cash/adventure_support_30d.svg",
       "sha256": "0d3c8056484b8b44245bba517d1be154b6fa18d9d53cc52594ec27f8dff2b058",
       "source": "repository-authored-vector"
@@ -910,6 +915,11 @@
     {
       "path": "public/images/items/cash/adventure_support_premium_30d.svg",
       "sha256": "5f01c1b14e9c94669b5302ee6bb52d47c04152116ed1dbb0cf77fd1c1fe299e2",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/boss_summon_scroll.svg",
+      "sha256": "45d7fcfc399bc66d42e3856d62d7ce9f5385f13a724d05d0df8ca9db47b97340",
       "source": "repository-authored-vector"
     },
     {
@@ -923,13 +933,38 @@
       "source": "repository-authored-vector"
     },
     {
+      "path": "public/images/items/cash/coop_coin.svg",
+      "sha256": "88be2c13c69e119eb693bfdecc9f510c3c4aa4aeca7eae1d641e789045e316fa",
+      "source": "repository-authored-vector"
+    },
+    {
       "path": "public/images/items/cash/cosmetic_extension_30d.svg",
       "sha256": "8795fc0f8b66198f63233f3b20ca3bd7af06c76d1e9afcad5367c6a645d6f742",
       "source": "repository-authored-vector"
     },
     {
+      "path": "public/images/items/cash/cultivation_reset_potion.svg",
+      "sha256": "f3b338dc0d234d18726b9296498570c34751e5accbb5c9a2927f4435081c671c",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/emblem_box.svg",
+      "sha256": "d89472eb3305f32aab26ee300f07c8e1eff6aade12a10291f6024413cac3b0d2",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/enchant_scroll.svg",
+      "sha256": "5069444c2ba7a522545aea0ef3263f88f4d45f4dcc48db5dc5450db363c95dc7",
+      "source": "repository-authored-vector"
+    },
+    {
       "path": "public/images/items/cash/growth_leap_package.svg",
       "sha256": "fdd435cebda345eaf5c162870eaa793a01833d43473cf73de00b459d2c2746bc",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/mastery_certificate.svg",
+      "sha256": "aab2c759d98cd8946fec2b635f3926d2a515f37eee3a6db4562e5d06f5ffd5ab",
       "source": "repository-authored-vector"
     },
     {
@@ -953,8 +988,43 @@
       "source": "repository-authored-vector"
     },
     {
+      "path": "public/images/items/cash/quality_reroll_ticket.svg",
+      "sha256": "e2a5cab629b4dbcd4e34ddf375bc99544c9cadbe97ae5bbcb6354fe158cdfd45",
+      "source": "repository-authored-vector"
+    },
+    {
       "path": "public/images/items/cash/rename_permit.svg",
       "sha256": "beb076a2ef7485a3be2e7de3c0c94e3683ea521e81577ed7b26c312aeaaace7e",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/rune_fragment.svg",
+      "sha256": "954bfb15d64c7cef9a3f207c8e0973b1a35976525b759a69ea2e8b59fa328118",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/season_pass_premium.svg",
+      "sha256": "0b741db7f1ecdb2eca63fe86a19601a907d1d414addc25f7d827341a4f3b9543",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/season_title.svg",
+      "sha256": "b34a678ad833eccd88c8643ec2629bffdc6d19fdb21f9c0fcf19748b25b51b3f",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/stamina_potion.svg",
+      "sha256": "f5d81a557ba28e8bfc4448683abcb11ab49a212d655f131bb695c53e48772be1",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/unexplored_boss_core.svg",
+      "sha256": "19b1237c2df6832566e97dce0be4f1b905416a449b206d5a5fc92289d8e3add7",
+      "source": "repository-authored-vector"
+    },
+    {
+      "path": "public/images/items/cash/unexplored_group_material.svg",
+      "sha256": "cc854ec7cee18f0383ed31df29f200c0565c05b9435110416ea9c9669e0e65eb",
       "source": "repository-authored-vector"
     },
     {
@@ -4748,6 +4818,11 @@
       "source": "operator-cleared-game-art"
     },
     {
+      "path": "public/images/monster/v2/unexplored-boss-unreached-king.webp",
+      "sha256": "7f62c81c3babcbeecf9dea5c614b767dc8286871d52fe5134447c98ce7685015",
+      "source": "operator-cleared-game-art"
+    },
+    {
       "path": "public/images/monster/v2/unexplored-combo-automaton.webp",
       "sha256": "04eb459f557b995e26b700dba8ef8dc204765092bf6b6859844353a75eace90a",
       "source": "operator-cleared-game-art"
@@ -5520,6 +5595,31 @@
     {
       "path": "public/images/ui/fishing-pond.webp",
       "sha256": "45cd903c797d713389f43bcb45068f6aa81b09c09dd357b192e7129792297add",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-black_tideflat.webp",
+      "sha256": "c2d229abe72161a0dcf3b1a358f8942c32a0966c3090ed4818bb0595a14ceed7",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-mist_lake.webp",
+      "sha256": "a3393d27d2df3003110351c0e8fa6340f4072934f9123caa5e6a68543fb1e14b",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-rapid_gorge.webp",
+      "sha256": "5e961c07a6b335d31af18144dd144f414a3d53377fc35edb0c6123dec9d602cf",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-reed_wetlands.webp",
+      "sha256": "366578d562f03b7d1e48cf96d9e66b7c8e57f6b58bde4c3a0a4e768d018e1a3b",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/ui/fishing-spot-rocky_coast.webp",
+      "sha256": "973bf9cd208993f3ed5a5002a1d38105dec13ef515c911fb591e1dc6804dbab1",
       "source": "operator-cleared-game-art"
     },
     {

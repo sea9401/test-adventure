@@ -52,6 +52,11 @@ import { recordCodexMasteryGameplayBatch } from "@/lib/server/codexMasteryGamepl
 import { grantTitleIfMissingInTx } from "@/lib/server/grantTitle";
 import { V2_UNEXPLORED } from "@/adventure/data/v2/coreLoopConfig";
 import { parseUnexploredSave } from "@/adventure/data/v2/unexploredState";
+import { UNEXPLORED_FINAL_BOSS_ID } from "@/adventure/data/v2/unexploredFinalBoss";
+import {
+  claimUnexploredFinalBoss,
+  type FinalBossRewardSnapshot,
+} from "@/lib/server/unexploredFinalBossClaim";
 import {
   grantUnexploredAchievements,
   unexploredAchievementCandidates,
@@ -100,7 +105,10 @@ type PersonalRewardSnapshot = {
   titleId: string;
 };
 
-type RewardSnapshot = CoopRewardSnapshot | PersonalRewardSnapshot;
+type RewardSnapshot =
+  | CoopRewardSnapshot
+  | PersonalRewardSnapshot
+  | FinalBossRewardSnapshot;
 
 type CharSave = { materials?: unknown; [k: string]: unknown };
 
@@ -161,7 +169,8 @@ export async function POST(req: Request) {
       };
     }
     const personalBossId = parseUnexploredBossId(kindId);
-    if (personalBossId && session.summonerId !== userId) {
+    const isFinalBoss = kindId === UNEXPLORED_FINAL_BOSS_ID;
+    if ((personalBossId || isFinalBoss) && session.summonerId !== userId) {
       return {
         status: 403,
         body: { ok: false as const, error: "no_permission" as const },
@@ -192,6 +201,37 @@ export async function POST(req: Request) {
           ok: true as const,
           alreadyClaimed: true,
           reward: (contrib.claimedRewardSnapshot ?? null) as RewardSnapshot | null,
+        },
+      };
+    }
+    if (isFinalBoss) {
+      // 미답의 왕 — SP 열매 VII(확률과 천장), 칭호, HP 성장 단계. 핵·무리 재료·고유 장비는 없다.
+      const reward = await claimUnexploredFinalBoss(tx, {
+        userId,
+        charSave,
+        riskTier: coopBossRiskTier(session.mechanicState),
+        now,
+      });
+      await tx
+        .update(coopBossContributors)
+        .set({
+          claimedAt: new Date(now),
+          claimedTier: null,
+          claimedRewardSnapshot: reward,
+        })
+        .where(
+          and(
+            eq(coopBossContributors.sessionId, sessionId),
+            eq(coopBossContributors.userId, userId),
+          ),
+        );
+      return {
+        status: 200,
+        body: {
+          ok: true as const,
+          alreadyClaimed: false,
+          reward,
+          explorationProgressed: false,
         },
       };
     }
@@ -514,7 +554,24 @@ export async function POST(req: Request) {
     result.body.reward
   ) {
     const reward = result.body.reward;
-    if (reward.rewardMode === "unexplored_personal") {
+    if (reward.rewardMode === "unexplored_personal" && "final" in reward) {
+      recordEconomyEventSoon({
+        userId,
+        eventType: "reward.unexplored.boss_claim",
+        itemKind: "unexplored_boss_reward",
+        quantity: 1,
+        detail: {
+          sessionId,
+          final: true,
+          riskTier: reward.riskTier,
+          spFruitMaterialId: reward.spFruitMaterialId,
+          spFruitCount: reward.spFruit,
+          fruitPity: reward.fruitPity,
+          ladderFragments: reward.ladderFragments ?? 0,
+          ladderTiers: reward.ladderTiers ?? [],
+        },
+      });
+    } else if (reward.rewardMode === "unexplored_personal") {
       recordEconomyEventSoon({
         userId,
         eventType: "reward.unexplored.boss_claim",

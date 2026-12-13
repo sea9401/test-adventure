@@ -3,11 +3,10 @@ import type { Monster } from "@/adventure/data/monsters";
 import type { PotionId } from "@/adventure/data/potions";
 import { V2_ATB_SKILLS } from "@/adventure/data/v2/coreLoopConfig";
 import { BLEED_MAX_STACKS } from "@/adventure/data/v2/v2CombatConstants";
-import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import { finishBerserkerCurrentActionGuard } from "./berserkerCombat";
 import { recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
 import { decrementTimedBuffs, distributeV2DotTicks, healingAfterReceivedMultiplier, statusDamageAfterReduction, tickV2BuffMap, tickV2Dots, v2DotLogCause } from "./combatShared";
-import { ATB_TIMELINE_TICK_CAP, actionInterval, depthSpdCorrection, nextActor1v1 } from "./combatTimeline";
+import { ATB_TIMELINE_TICK_CAP, actionInterval, battleTickCap, depthSpdCorrection, nextActor1v1 } from "./combatTimeline";
 import { consumeDuelistCritHaste } from "./duelistCombat";
 import { finishUnexploredFrostEnemyAction, hasUnexploredEffect, sumMagicBarrierDamage, unyieldingDamagePve } from "./unexploredSetPveAdapter";
 import { consumeBossUniqueHastePve } from "./unexploredBossUniquePveAdapter";
@@ -40,11 +39,16 @@ import { recordChargeHpLoss } from "./ruinBladeCombat";
 import { enterShockAction } from "./shockAction";
 import { advanceSkywardCrystalEyeTimers, normalizeSkywardCrystalEyeState } from "./skywardCrystalEyeMechanic";
 import { accumulateTrackingThreat } from "./trackingWeaponMechanic";
+import { omenDotDamage } from "./skillSecretEffects";
+import { equippedBleedHunt } from "./skillSecretCustom/bloodstained_dead";
+import { pveSecretModifier } from "./skillSecretContext";
+import { withSecretBonusPct } from "./skillSecretModifiers";
 export { skywardCrystalEyeStackGainFromLogs } from "./engine.atbCrystal";
 export { activeFrostSpeedReduction,effectiveEnemyTimelineSpd,effectivePlayerSpd,rollEnemyAttackCount } from "./engine.atbSpeed";
 export const ATB_TICK_CAP = ATB_TIMELINE_TICK_CAP;
 
-export const ATB_ACTION_GUARD = 1000;
+// 무한 루프 가드. 양쪽이 최소 간격(10틱)으로 움직여도 틱 상한(6,000)보다 먼저 걸리지 않게 둔다.
+export const ATB_ACTION_GUARD = 2000;
 
 // 플레이어 행동 진입 시 — 버프/디버프 tick + 추가타 큐 반영. DoT 는 별도 helper 에서 먼저 처리한다.
 function tickPlayerBundleEntry(state: BattleState): BattleState {
@@ -217,7 +221,7 @@ export function tickPlayerDotsOnAction(
 }
 
 // 적 행동 시작 — 적에게 걸린 DoT 가 먼저 틱한다. 로그는 적 행동 묶음(tick)에 붙인다.
-function tickEnemyDotsOnAction(
+export function tickEnemyDotsOnAction(
   state: BattleState,
   player: PlayerCombat,
 ): BattleState {
@@ -230,12 +234,13 @@ function tickEnemyDotsOnAction(
     state.maxHpDamageMult ??
       (state.isBoss ? BOSS_MAX_HP_DAMAGE_MULT : 1),
   );
-  const damageBeforeReduction =
+  const damageBeforeReduction = withSecretBonusPct(omenDotDamage(
     eTick.totalDmg > 0 && state.stacks.enemyDotVulnTurns > 0
       ? Math.floor(
           eTick.totalDmg * (1 + state.stacks.enemyDotVulnPct / 100),
         )
-      : eTick.totalDmg;
+      : eTick.totalDmg, player.skillSecrets, state.stacks.enemyMagicVulnStacks),
+    pveSecretModifier(state, player, "dotDamagePct", { attack: "dot" }));
   const damage = statusDamageAfterReduction(
     damageBeforeReduction,
     state.enemy.statusDamageReductionPct,
@@ -260,9 +265,7 @@ function tickEnemyDotsOnAction(
   const bleedTickHealPct =
     bleedBeforeTick && bleedBeforeTick.stacks >= BLEED_MAX_STACKS
       ? state.v2Skills.equipped.reduce((sum, skillId) => {
-          const mechanic = V2_SKILLS[skillId]?.passive
-            ? V2_SKILLS[skillId]?.bleedHunt
-            : undefined;
+          const mechanic = equippedBleedHunt(skillId, player.skillSecrets);
           return sum + Math.max(0, mechanic?.bleedTickHealMaxHpPct ?? 0);
         }, 0)
       : 0;
@@ -360,7 +363,7 @@ function tickEnemyDotsOnAction(
 
 /** 시간 초과 패배의 실제 사유. 로그 문구가 끝난 이유와 어긋나지 않게 구분한다. */
 type AtbLossReason =
-  | { kind: "tick_cap" }
+  | { kind: "tick_cap"; tickCap: number }
   | { kind: "turn_limit"; maxTurns: number }
   | { kind: "action_guard" };
 
@@ -371,7 +374,7 @@ function atbLossText(reason: AtbLossReason): string {
   if (reason.kind === "action_guard") {
     return `행동 ${ATB_ACTION_GUARD}회 경과, 적을 쓰러뜨리지 못했다.`;
   }
-  return `${ATB_TICK_CAP}틱 경과, 적을 쓰러뜨리지 못했다.`;
+  return `${reason.tickCap}틱 경과, 적을 쓰러뜨리지 못했다.`;
 }
 
 function forceAtbLoss(
@@ -592,6 +595,7 @@ export function resolveBattleAtb(
       ? GLACIAL_FIELD_INTERVAL_TICKS
       : Number.POSITIVE_INFINITY;
   let actions = 0;
+  const tickCap = battleTickCap(ctx.tickCap);
   let turns = 0;
   let lastTick = 0; // 최종 hp_bar 스탬프용(루프 밖)
   while (state.phase !== "ended") {
@@ -604,20 +608,20 @@ export function resolveBattleAtb(
       glacialFieldNextTick,
     );
     lastTick = nextTick;
-    if (nextTick > ATB_TICK_CAP) {
+    if (nextTick > tickCap) {
       if (state.bossMechanic?.kind === "skyward_crystal_eye") {
         state = {
           ...state,
           bossMechanic: advanceSkywardCrystalEyeTimers(
             state.bossMechanic,
-            Math.max(0, ATB_TICK_CAP - skywardClockTick),
+            Math.max(0, tickCap - skywardClockTick),
           ),
         };
-        skywardClockTick = ATB_TICK_CAP;
+        skywardClockTick = tickCap;
       }
-      return forceAtbLoss(state, turns, consumed, { kind: "tick_cap" });
+      return forceAtbLoss(state, turns, consumed, { kind: "tick_cap", tickCap });
     }
-    // 턴 제한(숙련의 탑 80턴 등)은 3,000틱보다 먼저 끝나므로 문구도 턴 수로 적는다.
+    // 턴 제한(숙련의 탑 80턴 등)은 틱 상한보다 먼저 끝나므로 문구도 턴 수로 적는다.
     if (ctx.maxTurns !== undefined && turns >= ctx.maxTurns) {
       return forceAtbLoss(state, turns, consumed, {
         kind: "turn_limit",

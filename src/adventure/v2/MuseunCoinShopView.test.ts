@@ -12,11 +12,14 @@ import {
   SHOP_ITEM_GROUPS,
   bundlePurchaseUsesFixedQuantity,
   limitedBundlePurchaseState,
+  seasonPassPremiumSummary,
   supportBenefitsForItem,
   sortCosmeticPreviewEntries,
+  visibleShopItemIds,
   MuseunCoinShopView,
 } from "./MuseunCoinShopView";
 import { MUSEUN_COIN_PACKAGES } from "@/adventure/data/v2/adventureSupport";
+import { MUSEUN_SHOP_ITEM_IDS } from "@/adventure/data/v2/museunCashItems";
 
 describe("무슨 코인 상점 상품 그룹", () => {
   it("충전 패키지는 서버 카탈로그의 원화 가격을 표시한다", () => {
@@ -27,21 +30,25 @@ describe("무슨 코인 상점 상품 그룹", () => {
       50_000,
     ]);
   });
-  it("상점에 두 한정 패키지를 포함한 열한 상품을 노출한다", () => {
+  it("상점에 열여섯 상품을 노출하고 모두 그림이 있다", () => {
     const shopItemIds = SHOP_ITEM_GROUPS.flatMap((group) => group.itemIds);
 
-    expect(shopItemIds).toHaveLength(11);
+    expect(shopItemIds).toHaveLength(16);
+    expect([...shopItemIds].sort()).toEqual([...MUSEUN_SHOP_ITEM_IDS].sort());
     expect(shopItemIds).toContain("monthly_stamina_potion_bundle");
     expect(shopItemIds).toContain("growth_leap_package");
     expect(shopItemIds).toContain("profile_badge_display_stand");
     for (const itemId of shopItemIds) {
+      // 모험 주화 상품 넷은 주화 그림 하나를 같이 쓴다.
       expect(CASH_ITEM_ART_PATHS[itemId]).toBe(
-        `/images/items/cash/${itemId}.svg`,
+        itemId.startsWith("adventure_coin_")
+          ? "/images/items/cash/adventure_coin.svg"
+          : `/images/items/cash/${itemId}.svg`,
       );
     }
   });
 
-  it("상품을 모험 지원·꾸미기·프로필·계정 세 탭으로 나눈다", () => {
+  it("상품을 모험 지원·꾸미기·프로필·계정·모험 주화 네 탭으로 나눈다", () => {
     expect(
       SHOP_ITEM_GROUPS.map((group) => ({
         id: group.id,
@@ -55,6 +62,7 @@ describe("무슨 코인 상점 상품 그룹", () => {
         itemIds: [
           "adventure_support_premium_30d",
           "adventure_support_30d",
+          "season_pass_premium",
           "monthly_stamina_potion_bundle",
           "growth_leap_package",
         ],
@@ -78,6 +86,37 @@ describe("무슨 코인 상점 상품 그룹", () => {
           "profile_image_permit",
         ],
       },
+      {
+        id: "adventure_coin",
+        title: "모험 주화",
+        itemIds: [
+          "adventure_coin_500",
+          "adventure_coin_1000",
+          "adventure_coin_3000",
+          "adventure_coin_5000",
+        ],
+      },
+    ]);
+  });
+
+  it("시즌이 없으면 프리미엄 패스를, 첫 시즌이 시작하면 성장 도약 패키지를 숨긴다", () => {
+    const support = SHOP_ITEM_GROUPS[0].itemIds;
+
+    expect(
+      visibleShopItemIds(support, { seasonActive: false, growthLeapClosed: false }),
+    ).toEqual([
+      "adventure_support_premium_30d",
+      "adventure_support_30d",
+      "monthly_stamina_potion_bundle",
+      "growth_leap_package",
+    ]);
+    expect(
+      visibleShopItemIds(support, { seasonActive: true, growthLeapClosed: true }),
+    ).toEqual([
+      "adventure_support_premium_30d",
+      "adventure_support_30d",
+      "season_pass_premium",
+      "monthly_stamina_potion_bundle",
     ]);
   });
 
@@ -88,30 +127,69 @@ describe("무슨 코인 상점 상품 그룹", () => {
   });
 
   it("월간 한도와 평생 구매 여부를 구매 차단 상태로 바꾼다", () => {
+    const base = {
+      monthlyStaminaBundle: { purchases: 0, remaining: 3, limit: 3 },
+      growthLeapPackage: { owned: false },
+      seasonPassPremium: { owned: false },
+    };
     expect(
       limitedBundlePurchaseState("monthly_stamina_potion_bundle", {
+        ...base,
         monthlyStaminaBundle: { purchases: 2, remaining: 1, limit: 3 },
-        growthLeapPackage: { owned: false },
       }),
     ).toEqual({ label: "이번 달 2/3회 구매", blocked: false });
     expect(
       limitedBundlePurchaseState("monthly_stamina_potion_bundle", {
+        ...base,
         monthlyStaminaBundle: { purchases: 3, remaining: 0, limit: 3 },
-        growthLeapPackage: { owned: false },
       }),
     ).toEqual({ label: "이번 달 구매 완료 (3/3)", blocked: true });
     expect(
       limitedBundlePurchaseState("growth_leap_package", {
-        monthlyStaminaBundle: { purchases: 0, remaining: 3, limit: 3 },
+        ...base,
         growthLeapPackage: { owned: true },
       }),
     ).toEqual({ label: "계정 구매 완료", blocked: true });
   });
 
-  it("두 패키지는 구매 확인에서 수량을 1개로 고정한다", () => {
+  it("시즌 패스 프리미엄은 시즌마다 한 번만 살 수 있다", () => {
+    const base = {
+      monthlyStaminaBundle: { purchases: 0, remaining: 3, limit: 3 },
+      growthLeapPackage: { owned: false },
+      seasonPassPremium: { owned: false },
+    };
+    expect(limitedBundlePurchaseState("season_pass_premium", base)).toEqual({
+      label: "시즌마다 1회",
+      blocked: false,
+    });
+    expect(
+      limitedBundlePurchaseState("season_pass_premium", {
+        ...base,
+        seasonPassPremium: { owned: true },
+      }),
+    ).toEqual({ label: "이번 시즌 구매 완료", blocked: true });
+    expect(limitedBundlePurchaseState("adventure_coin_500", base)).toBeNull();
+  });
+
+  it("패키지·모험 주화·시즌 패스는 구매 확인에서 수량을 1개로 고정한다", () => {
     expect(bundlePurchaseUsesFixedQuantity("monthly_stamina_potion_bundle")).toBe(true);
     expect(bundlePurchaseUsesFixedQuantity("growth_leap_package")).toBe(true);
+    expect(bundlePurchaseUsesFixedQuantity("adventure_coin_500")).toBe(true);
+    expect(bundlePurchaseUsesFixedQuantity("season_pass_premium")).toBe(true);
     expect(bundlePurchaseUsesFixedQuantity("rename_permit")).toBe(false);
+  });
+
+  it("프리미엄 패스 상세에 한 시즌에 받는 것을 보상표에서 계산해 적는다", () => {
+    expect(seasonPassPremiumSummary()).toEqual([
+      "모험 주화 5,000",
+      "마법부여서 10장",
+      "귀속 스태미나 회복약 30개",
+      "숙련 증서 500개",
+      "룬 조각 100개",
+      "문장 상자 8개",
+      "품질 재굴림권 2장",
+      "월간 모험 지원 14일",
+    ]);
   });
 
   it("프리미엄 상세에는 합산하지 않은 전용 혜택과 연장권 지급을 표시한다", () => {

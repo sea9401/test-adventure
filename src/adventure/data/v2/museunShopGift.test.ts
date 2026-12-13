@@ -7,6 +7,7 @@ import {
 import { MUSEUN_SHOP_ITEM_IDS } from "./museunCashItems";
 import {
   ONE_TIME_GIFT_ITEM_IDS,
+  isGiftableMuseunShopItemId,
   isOneTimeGiftItemId,
   maxMuseunShopGiftQuantity,
   parseMuseunShopGiftQuantity,
@@ -42,7 +43,7 @@ describe("상점 선물 규칙", () => {
     expect(isOneTimeGiftItemId("rename_permit")).toBe(false);
   });
 
-  it("상점의 모든 상품에 수령 효과가 정해져 있다", () => {
+  it("선물할 수 있는 모든 상품에 수령 효과가 정해져 있다", () => {
     for (const id of MUSEUN_SHOP_ITEM_IDS) {
       const e = shopGiftClaimEffects(id, 1);
       expect(
@@ -50,8 +51,20 @@ describe("상점 선물 규칙", () => {
           e.boundStaminaPotions > 0 ||
           e.activateGrowthLeap ||
           e.grantBadgeStand,
-      ).toBe(true);
+      ).toBe(isGiftableMuseunShopItemId(id));
     }
+  });
+
+  it("모험 주화와 시즌 패스 프리미엄만 선물 대상에서 뺀다", () => {
+    expect(
+      MUSEUN_SHOP_ITEM_IDS.filter((id) => !isGiftableMuseunShopItemId(id)),
+    ).toEqual([
+      "season_pass_premium",
+      "adventure_coin_500",
+      "adventure_coin_1000",
+      "adventure_coin_3000",
+      "adventure_coin_5000",
+    ]);
   });
 
   it("상품별 수령 효과", () => {
@@ -72,7 +85,7 @@ describe("상점 선물 규칙", () => {
         { itemId: "chroma_name_box", count: 1 },
         { itemId: "profile_border_box", count: 1 },
       ],
-      boundStaminaPotions: 30,
+      boundStaminaPotions: 60,
       activateGrowthLeap: true,
       grantBadgeStand: false,
     });

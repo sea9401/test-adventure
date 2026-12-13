@@ -190,10 +190,11 @@ describe("resolveBattle ATB invariants", () => {
     expect(result.outcome).toBe("lose");
     expect(result.endReason).toBe("timeout");
     expect(result.finalState.outcome).toBe("lose");
-    expect(ATB_TICK_CAP).toBe(3_000);
+    // 2026-12-13 오너 결정: 전투 길이 상한 3,000 → 6,000틱.
+    expect(ATB_TICK_CAP).toBe(6_000);
     expect(
       result.finalState.log.some(
-        (entry) => typeof entry.t === "number" && entry.t > 2_000,
+        (entry) => typeof entry.t === "number" && entry.t > 5_000,
       ),
     ).toBe(true);
     expect(
@@ -201,6 +202,33 @@ describe("resolveBattle ATB invariants", () => {
         entry.text.includes(`${ATB_TICK_CAP}틱 경과`),
       ),
     ).toBe(true);
+  });
+
+  it("시뮬 전용 tickCap은 측정 구간을 줄이기만 하고 공통 상한 위로는 늘리지 못한다", () => {
+    const player: PlayerCombat = { ...basePlayer, hp: 1_000_000, maxHp: 1_000_000, atk: 1, def: 100, spd: 30 };
+    const enemy: Monster = { ...baseEnemy, hp: 1_000_000, atk: 1, def: 100, spd: 6 };
+    const lastTick = (tickCap?: number) => {
+      vi.spyOn(Math, "random").mockImplementation(mulberry32(11));
+      const result = resolveBattle(player, enemy, "시험", {
+        pickAction: () => ({ kind: "attack" }),
+        potions: {},
+        tickCap,
+      });
+      vi.restoreAllMocks();
+      expect(result.endReason).toBe("timeout");
+      const ticks = result.finalState.log.flatMap((entry) => (typeof entry.t === "number" ? [entry.t] : []));
+      return { last: Math.max(...ticks), text: result.finalState.log.find((entry) => entry.text.includes("틱 경과"))?.text };
+    };
+    const short = lastTick(3_000);
+    expect(short.last).toBeLessThanOrEqual(3_000);
+    expect(short.last).toBeGreaterThan(2_000);
+    expect(short.text).toContain("3000틱 경과");
+    for (const requested of [undefined, 0, -5, Number.NaN, 99_999]) {
+      const full = lastTick(requested);
+      expect(full.last).toBeGreaterThan(5_000);
+      expect(full.last).toBeLessThanOrEqual(ATB_TICK_CAP);
+      expect(full.text).toContain(`${ATB_TICK_CAP}틱 경과`);
+    }
   });
 
   it("maxTurns caps player action bundles, not player+enemy phase pairs", () => {
@@ -228,7 +256,7 @@ describe("resolveBattle ATB invariants", () => {
     expect(counts.player).toBe(5);
   });
 
-  it("턴 제한으로 끝난 전투는 3,000틱이 아니라 턴 수를 종료 사유로 적는다", () => {
+  it("턴 제한으로 끝난 전투는 틱 상한이 아니라 턴 수를 종료 사유로 적는다", () => {
     const result = run(
       { ...basePlayer, hp: 1_000_000, maxHp: 1_000_000, atk: 1, def: 100, spd: 30 },
       { ...baseEnemy, hp: 1_000_000, atk: 1, def: 100, spd: 6 },
@@ -248,7 +276,7 @@ describe("resolveBattle ATB invariants", () => {
     expect(infoTexts.some((text) => text.includes("틱 경과"))).toBe(false);
   });
 
-  it("협동 보스 공격은 20행동에서 끊지 않고 공통 3,000틱까지 진행한다", () => {
+  it("협동 보스 공격은 20행동에서 끊지 않고 공통 6,000틱까지 진행한다", () => {
     const result = run(
       {
         ...basePlayer,

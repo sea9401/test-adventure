@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SkillSecretHuntRewards, type SkillSecretHuntDrop } from "./skillSecrets/SkillSecretHuntRewards";
 import { Card } from "@/components/ui/Card";
 import {
   V2_MATERIALS,
@@ -97,6 +98,8 @@ export type BatchSummary = {
     | Exclude<HuntEndReason, "rare_map_exhausted" | "request_failed">
     | null;
   replays?: BatchReplayEntry[];
+  /** 판마다 얻은 룬(미개척지)을 모두 모은 것. */
+  skillSecretDrops?: SkillSecretHuntDrop[];
 };
 
 export function BatchSummaryCard({
@@ -276,6 +279,7 @@ export function BatchSummaryCard({
           {utilityMapNames.join(", ")} 획득! 가방 소모품에서 사용하세요
         </DiscoveryNotice>
       )}
+      <SkillSecretHuntRewards drops={summary.skillSecretDrops ?? []} />
       {uniqueItems.length > 0 && (
         <div className="ui-reward-flash mb-2 flex items-center justify-center gap-1.5 rounded-md border border-violet-400 bg-violet-50 px-2 py-1.5 text-center text-xs font-semibold text-violet-800 dark:border-violet-600 dark:bg-violet-950 dark:text-violet-200">
           <GameIcon name="Sparkle" size={15} className="shrink-0" />

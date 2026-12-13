@@ -15,6 +15,7 @@ import { COMBO_FINISHER_PERIOD } from "../../data/v2/v2CombatConstants";
 import { finishBerserkerPlayerAttack } from "./berserkerCombat";
 import { recordCombatMetric } from "./combatDiagnostics";
 import { combatRandom } from "./combatRandom";
+import { hyeolhyangBasicAttackMult } from "./skillSecretJudgements";
 import { applyV2DotsToTarget, damageBetween, extractApEffect, healingAfterReceivedMultiplier, v2AtkBuffMult, v2DefBuffMult } from "./combatShared";
 import { consumeDuelistBasicHit, duelistDeclarationProgress, interruptDuelistRamp, type DuelistBasicHitModifiers } from "./duelistCombat";
 import { beginUnexploredPlayerAttack, finishUnexploredPlayerAttack, unexploredDefensePve } from "./unexploredSetPveAdapter";
@@ -31,6 +32,7 @@ import { canApplyShock } from "./shockAction";
 import { everyNHitsEffect, firesOnCritPoison, formatChillSlowLog, formatDefDebuffLog, formatShockAppliedLog, onCritEnemyChill, onCritEnemyDefDebuff, onCritSpeedBuff, rollOnHitBleed, rollOnHitPoison, rollOnHitShock, SIGNATURE_CRIT_POISON_PCT_MAX_HP_PER_STACK, SIGNATURE_HIT_POISON_PCT_MAX_HP_PER_STACK } from "./signatureEffects";
 import { applyTier6UniquePveEvent, tier6DotContext, tier6StatusKindCount } from "./tier6UniquePveAdapter";
 import { type UnexploredAttackContext } from "./unexploredSetEffects";
+import { pveSecretModifier } from "./skillSecretContext";
 
 type AttackDamageResult = {
   assassinFires: boolean;
@@ -298,7 +300,7 @@ function computeAttackDamage(
   const comboFinisherPct = player.comboFinisherBonusPct ?? 0;
   const comboFinisherFires =
     comboFinisherPct > 0 &&
-    (state.stacks.comboHitCount + 1) % COMBO_FINISHER_PERIOD === 0;
+    (state.stacks.comboHitCount + 1) % (player.comboFinisherPeriod ?? COMBO_FINISHER_PERIOD) === 0;
   const dmgBeforeVuln = comboFinisherFires
     ? Math.max(1, Math.floor(dmgAfterExtraHit * (1 + comboFinisherPct / 100)))
     : dmgAfterExtraHit;
@@ -482,7 +484,8 @@ export function resolvePlayerPhase(
     Math.max(0, state.enemy.evasionPct ?? 0) *
     (1 - Math.min(100, Math.max(0, evaDown)) / 100) *
     precisionMult;
-  const playerAccRating = player.accRating ?? player.accuracyPct ?? 0;
+  const playerAccRating = (player.accRating ?? player.accuracyPct ?? 0) *
+    (1 + pveSecretModifier(state, player, "accuracyPct", { attack: "basic" }) / 100);
   const evasionReductionPct = apIgnoresEvasion
     ? 0
     : evasionDamageReductionPct(enemyEvaRating, playerAccRating);
@@ -532,7 +535,7 @@ export function resolvePlayerPhase(
     unexploredAttack.context.kind === "manual_basic"
       ? player.basicAttackDamagePct ?? 0 : player.extraBasicAttackDamagePct ?? 0
   ) / 100);
-  const dmg = Math.floor(directDamageAfterEvasion * basicDamageMult * unexploredAttack.damageMult + 1e-9);
+  const dmg = Math.floor(directDamageAfterEvasion * basicDamageMult * unexploredAttack.damageMult * hyeolhyangBasicAttackMult(player.skillSecrets, state.enemyV2Dots) * (1 + pveSecretModifier(state, player, "damagePct", { attack: "basic" }) / 100) + 1e-9);
   // Independent equipment/AP damage is outside the direct-body multipliers.
   const totalDmg = totalDamageAfterEvasion - directDamageAfterEvasion + dmg;
   const labels: string[] = [];

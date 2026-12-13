@@ -25,6 +25,7 @@ function character(selectedNodeIds: string[], level = 100) {
       craftReceipts: [],
       equipmentCraftReceipts: [],
       bossRisk: {},
+      finalBoss: { defeated: false, bestRisk: 0, fruitPity: 0 },
     },
   };
 }

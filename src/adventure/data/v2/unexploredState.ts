@@ -23,6 +23,7 @@ import {
   type UnexploredBossRiskRecord,
 } from "./unexploredBossRisk";
 import type { V2EquipmentId } from "./v2Equipment";
+import { parseUnexploredFinalBoss, type UnexploredFinalBossState } from "./unexploredFinalBoss";
 
 type UnexploredBossAchievementId = `defeat_${UnexploredBossId}`;
 
@@ -86,6 +87,8 @@ export type UnexploredSave = {
   equipmentCraftReceipts: UnexploredEquipmentCraftReceipt[];
   /** 개인 보스별 최고 처치 위험도(unexploredBossRisk.ts). */
   bossRisk: UnexploredBossRiskRecord;
+  /** 최종 우두머리(미답의 왕) 처치 여부, 최고 위험도, SP 열매 VII 천장 횟수. */
+  finalBoss: UnexploredFinalBossState;
 };
 
 const achievementIdSet = new Set<string>(UNEXPLORED_ACHIEVEMENT_IDS);
@@ -225,6 +228,7 @@ export function emptyUnexploredSave(): UnexploredSave {
     craftReceipts: [],
     equipmentCraftReceipts: [],
     bossRisk: {},
+    finalBoss: parseUnexploredFinalBoss(undefined),
   };
 }
 
@@ -267,6 +271,7 @@ export function parseUnexploredSave(raw: unknown): UnexploredSave {
       source.equipmentCraftReceipts,
     ),
     bossRisk: parseBossRiskRecord(source.bossRisk),
+    finalBoss: parseUnexploredFinalBoss(source.finalBoss),
   };
 }
 

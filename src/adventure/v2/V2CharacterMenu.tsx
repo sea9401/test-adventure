@@ -6,6 +6,7 @@ import {
   Compass,
   Lightning,
   MapTrifold,
+  Scroll,
   SlidersHorizontal,
   Sparkle,
   Trophy,
@@ -29,6 +30,7 @@ export type CharacterAction =
   | { kind: "open-info" }
   | { kind: "open-inventory" }
   | { kind: "open-skills" }
+  | { kind: "open-skill-secrets" }
   | { kind: "open-presets" }
   | { kind: "open-shrine" }
   | { kind: "open-quests" }
@@ -96,6 +98,14 @@ export function V2CharacterMenu({
           status={menuStatus?.("/character/skills", "스킬")}
           onClick={() => onAction({ kind: "open-skills" })}
         />
+        {unexploredEnabled && (
+          <EntryTile
+            icon={<Scroll size={24} weight="duotone" className="text-violet-500" />}
+            title="룬"
+            status={menuStatus?.("/character/skill-secrets", "룬")}
+            onClick={() => onAction({ kind: "open-skill-secrets" })}
+          />
+        )}
         <EntryTile
           icon={
             <SlidersHorizontal

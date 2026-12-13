@@ -10,7 +10,7 @@ describe("성력", () => {
       state = tick.state;
       expect(state).toEqual({ power: i * 10, sanctuaryTurns: 4 - i });
     }
-    expect(tickHolyPower(state)).toEqual({ state, healPct: 0, gained: 0 });
+    expect(tickHolyPower(state)).toEqual({ state, healPct: 0, gained: 0, active: false });
   });
   it("성역 갱신은 자원을 보존하고 지속시간만 갱신한다", () => {
     expect(castHolyPower({ power: 80, sanctuaryTurns: 1 }, "sanctuary"))

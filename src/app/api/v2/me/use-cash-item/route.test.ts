@@ -23,6 +23,10 @@ vi.mock("@/adventure/data/v2/coreLoopConfig", async (importActual) => {
   return { ...actual, V2_EQUIPMENT_LIBERATION: true };
 });
 vi.mock("@/lib/server/savesKv", () => ({
+  // HP 성장 단계 재계산이 탑·성소·원정 저장을 한 번에 읽는다.
+  readSaves: vi.fn(async (_tx, _userId, fallbacks: Record<string, unknown>) =>
+    Object.fromEntries(Object.keys(fallbacks).map((key) => [key, mocks.store.has(key) ? mocks.store.get(key) : fallbacks[key]])),
+  ),
   lockSaveForUpdate: vi.fn(
     async (_tx, _userId, key: string, fallback: unknown) =>
       mocks.store.has(key) ? mocks.store.get(key) : fallback,

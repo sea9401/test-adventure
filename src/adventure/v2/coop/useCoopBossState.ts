@@ -157,6 +157,22 @@ export type CoopClaimReward =
       equipmentBoxName?: string | null;
     }
   | {
+      // 미개척지 최종 우두머리(미답의 왕). 재료와 고유 장비 대신 SP 열매 VII을 굴린다.
+      rewardMode: "unexplored_personal";
+      final: true;
+      riskTier: number;
+      spFruit: 0 | 1;
+      spFruitMaterialId: string;
+      spFruitName: string;
+      /** 이번 수령 뒤의 천장 횟수(열매를 얻으면 0). */
+      fruitPity: number;
+      titleId: string;
+      /** 위험도 사다리: 이번 처치로 새로 넘은 단계와 보상. 사다리 전의 수령 기록에는 없다. */
+      ladderFragments?: number;
+      ladderTiers?: number[];
+      ladderTitleNames?: string[];
+    }
+  | {
       rewardMode: "unexplored_personal";
       /** 이 세션의 위험도. 위험도 기능 전에 받은 보상에는 없다. */
       riskTier?: number;

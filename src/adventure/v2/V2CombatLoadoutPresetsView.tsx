@@ -11,6 +11,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { ADVENTURE_SUPPORT_PASS } from "@/adventure/data/v2/adventureSupport";
+import { V2_UNEXPLORED } from "@/adventure/data/v2/coreLoopConfig";
 import type {
   CombatLoadoutPreset,
   CombatLoadoutPresetSlots as CombatLoadoutPresetSlotData,
@@ -21,6 +22,8 @@ import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_ACCENT, SURFACE_CARD } from "@/components/ui/surfaces";
 import { TextInput } from "@/components/ui/TextInput";
+import { skillSecretDisplayName } from "@/adventure/data/v2/skillSecrets";
+import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import { useSystemMessageState } from "./RewardToastProvider";
 import {
   confirmPresetDelete,
@@ -36,7 +39,19 @@ const SUPPORT_SLOT_HINT = `모험 지원권 이용 중에는 ${SUPPORT_SLOT_BONU
 type ExcludedPresetItems = {
   skillIds: string[];
   equipmentIids: string[];
+  skillSecretIids?: string[];
 };
+
+/** 제외한 것들: "스킬 1개", "스킬 1개와 장비 1개", "스킬 1개, 장비 1개와 룬 1개". 없으면 "". */
+function excludedItemsText(excluded: ExcludedPresetItems): string {
+  const parts = [
+    excluded.skillIds.length > 0 ? `스킬 ${excluded.skillIds.length}개` : "",
+    excluded.equipmentIids.length > 0 ? `장비 ${excluded.equipmentIids.length}개` : "",
+    (excluded.skillSecretIids?.length ?? 0) > 0 ? `룬 ${excluded.skillSecretIids!.length}개` : "",
+  ].filter(Boolean);
+  if (parts.length <= 1) return parts.join("");
+  return `${parts.slice(0, -1).join(", ")}와 ${parts.at(-1)}`;
+}
 
 export type CombatLoadoutSpSummary = {
   budget: number;
@@ -76,17 +91,8 @@ export function applyResultMessage(
   name: string,
   excluded: ExcludedPresetItems,
 ): string {
-  const skillCount = excluded.skillIds.length;
-  const equipmentCount = excluded.equipmentIids.length;
-  if (skillCount === 0 && equipmentCount === 0) {
-    return `'${name}' 프리셋의 스킬·전투패턴·장비를 적용했어요.`;
-  }
-  const excludedText = [
-    skillCount > 0 ? `스킬 ${skillCount}개` : "",
-    equipmentCount > 0 ? `장비 ${equipmentCount}개` : "",
-  ]
-    .filter(Boolean)
-    .join("와 ");
+  const excludedText = excludedItemsText(excluded);
+  if (!excludedText) return `'${name}' 프리셋의 스킬·전투패턴·장비·룬을 적용했어요.`;
   return `'${name}' 프리셋을 적용했어요. 사용할 수 없는 ${excludedText}는 제외했어요.`;
 }
 
@@ -103,6 +109,20 @@ export function firstEmptyPresetSlot(
 // 저장 카드 하나 + 저장된 프리셋 행. 빈 칸은 카드로 늘어놓지 않고 개수로만 알린다.
 // 이름 변경은 한 번에 한 행만 입력칸으로 연다.
 // slotLimit 번째부터는 지원권이 끝나 잠긴 칸이라, 저장해 둔 프리셋을 보여 주되 삭제만 받는다.
+/** 프리셋에 저장한 룬 칸 3개를 한 줄로. 없어진 룬은 "없어짐"으로 보인다. */
+export function skillSecretPresetText(
+  slots: readonly (string | null)[],
+  items: readonly SkillSecretItem[],
+): string {
+  return slots
+    .map((iid) => {
+      if (!iid) return "빈 칸";
+      const item = items.find((entry) => entry.iid === iid);
+      return item ? skillSecretDisplayName(item.kindId, item.grade) : "없어짐";
+    })
+    .join(" · ");
+}
+
 export function CombatLoadoutPresetList({
   presets,
   slotLimit = BASE_PRESET_SLOT_COUNT,
@@ -117,6 +137,7 @@ export function CombatLoadoutPresetList({
   onDelete,
   onOverwrite,
   onRename,
+  skillSecretItems,
 }: {
   presets: CombatLoadoutPresetSlotData;
   slotLimit?: number;
@@ -131,6 +152,8 @@ export function CombatLoadoutPresetList({
   onDelete: (slot: number) => void;
   onOverwrite: (slot: number) => void;
   onRename: (slot: number, name: string) => void;
+  /** 가진 룬. 주면 프리셋마다 저장한 룬 칸을 이름으로 보인다. */
+  skillSecretItems?: readonly SkillSecretItem[];
 }) {
   const [renamingSlot, setRenamingSlot] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -152,7 +175,7 @@ export function CombatLoadoutPresetList({
       <section className={`${SURFACE_CARD} space-y-3 p-4`} aria-label="현재 세팅 저장">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <label className="text-sm font-semibold" htmlFor="preset-name">
-            지금 장착한 스킬·전투패턴·장비 저장
+            지금 장착한 스킬·전투패턴·장비·룬 저장
           </label>
           {sp ? (
             <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
@@ -276,6 +299,11 @@ export function CombatLoadoutPresetList({
                       <span className="mx-1">·</span>
                       {formatSavedAt(preset.savedAt)} 저장
                     </p>
+                    {skillSecretItems && preset.skillSecrets ? (
+                      <p className="mt-0.5 truncate text-xs text-zinc-600 dark:text-zinc-300">
+                        룬 {skillSecretPresetText(preset.skillSecrets, skillSecretItems)}
+                      </p>
+                    ) : null}
                   </div>
                   {locked ? (
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
@@ -371,6 +399,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
   const [loadError, setLoadError] = useState(false);
   const [excluded, setExcluded] = useState<ExcludedPresetItems | null>(null);
   const [, setMessage] = useSystemMessageState();
+  const [skillSecretItems, setSkillSecretItems] = useState<readonly SkillSecretItem[] | undefined>(undefined);
 
   const acceptResponse = useCallback((response: PresetResponse) => {
     setPresets(response.presets);
@@ -401,6 +430,19 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 1회 서버 프리셋 조회
     void load();
   }, [load]);
+
+  // 프리셋 행에 저장한 룬 칸을 이름으로 보이려고 가진 룬을 한 번 읽는다. 못 읽으면 그 줄만 생략한다.
+  useEffect(() => {
+    if (!V2_UNEXPLORED) return;
+    const controller = new AbortController();
+    void fetch("/api/v2/skill-secrets", { signal: controller.signal, cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { ok?: boolean; save?: { items?: SkillSecretItem[] } }) => {
+        if (!controller.signal.aborted && data?.ok && Array.isArray(data.save?.items)) setSkillSecretItems(data.save.items);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
 
   const mutate = useCallback(
     async (
@@ -484,7 +526,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
       const result = await mutate(slot, "apply");
       if (!result) return;
       const skipped = result.excluded ?? { skillIds: [], equipmentIids: [] };
-      setExcluded(skipped.skillIds.length + skipped.equipmentIids.length > 0 ? skipped : null);
+      setExcluded(excludedItemsText(skipped) ? skipped : null);
       setMessage(`✓ ${applyResultMessage(current.name, skipped)}`);
     },
     [mutate, presets, setMessage],
@@ -522,10 +564,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
       {excluded ? (
         <div className={`${SURFACE_ACCENT} flex items-start gap-2 p-3 text-sm`} role="status">
           <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-amber-600" />
-          <p>
-            사용할 수 없는 스킬 {excluded.skillIds.length}개와 장비 {excluded.equipmentIids.length}개는
-            제외하고 적용했습니다.
-          </p>
+          <p>사용할 수 없는 {excludedItemsText(excluded)}는 제외하고 적용했습니다.</p>
         </div>
       ) : null}
 
@@ -550,6 +589,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
           onDelete={(slot) => void remove(slot)}
           onOverwrite={(slot) => void overwrite(slot)}
           onRename={(slot, name) => void rename(slot, name)}
+          skillSecretItems={skillSecretItems}
         />
       )}
     </main>

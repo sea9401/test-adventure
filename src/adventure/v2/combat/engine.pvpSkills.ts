@@ -9,7 +9,6 @@ import { tier7CombatJobIdForSkillId, tier7PvpDirectDamagePct } from "@/adventure
 import {
 applyEvasionDamageReduction,
 EVASION_DAMAGE_REDUCTION_MAX_PCT,
-MAGIC_VULN_STACK_CAP,
 PVP_CRIT_RESIST_MAX_FRACTION,
 pvpEvasionDamageReductionPct,
 SKILL_CRIT_MULT,
@@ -26,7 +25,11 @@ import { healingReductionPct } from "./burnHealing";
 import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
 import { advancePatternAlternateState, preservePatternAlternateTransition } from "./combatPattern";
 import { combatRandom } from "./combatRandom";
+import { baldokBurstDamage, baldokLogText, venomSecretDots } from "./skillSecretVenom";
+import { budongMagicBonusInput, gwajeonMagicDamagePct, skillSecretCritDmgPct, skillSecretRuntimeAfterCast, yeolsangBleedChange, secretExtraHit } from "./skillSecretJudgements";
 import { applyBleedChangeToDots, applyComboFinisherToHits, applyV2BuffsToMap, applyV2DotsToTarget, bleedChangeLogText, healingAfterReceivedMultiplier, makeBleedDot, removeMissedV2SkillTargetEffects, resolveV2SkillCast, v2DamageAmount, v2MagicBuffMult, type V2SkillCastInput, type V2SkillCastResult } from "./combatShared";
+import { limitStrikeLowHpRatio, magicVulnStackCap, mpAfterSecretRefund, skillSecretCastDamagePct, skillSecretValue, secretCritPending, formulaBonus } from "./skillSecretHooks";
+import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
 import { computeCritOverflowBonus, computeDirectSkillDamage, resolveCriticalChanceAfterResistance } from "./engine.damageHelpers";
@@ -63,6 +66,7 @@ import { type EnemyHitResolution } from "./unexploredSetEffects";
 import { appendIronWallGainLogPvP, beginUnexploredAttackPvP, finishUnexploredAttackPvP, recordUnexploredHitPvP, unyieldingDamagePvP } from "./unexploredSetPvpAdapter";
 import { previewPlayerWindCurrent, settlePlayerWindCurrent } from "./windCurrentCast";
 import { lightningCritHastePct, skillCritChanceBonusPct } from "./lightningCast";
+import { pvpSecretModifier, secretAttackOfSkill } from "./skillSecretContext";
 export { applyImmediateProvokedBasicAttacksPvP } from "./engine.pvpProvoke";
 
 
@@ -211,7 +215,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     };
   }
   const castDefinition = result.castSkillId
-    ? V2_SKILLS[result.castSkillId]
+    ? skillSecretDefinition(V2_SKILLS[result.castSkillId], side.player.skillSecrets)
     : undefined;
   const directDamageEffects = castDefinition?.effects.filter(
     (effect) => effect.kind === "damage",
@@ -246,7 +250,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       ? previewFormulaCast({
           state: formulaState,
           skillId: result.castSkillId,
-          stages: formulaStages,
+          stages: formulaStages, secrets: side.player.skillSecrets,
         })
       : undefined;
   const potentialCrossover = crossCoreEquipped
@@ -294,7 +298,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       EVASION_DAMAGE_REDUCTION_MAX_PCT,
       pvpEvasionDamageReductionPct(
         sDefenderEvaR,
-        effectivePvPAccuracyRating(side) +
+        effectivePvPAccuracyRating(side, opp) +
           (castDefinition?.accuracyBonusPct ?? 0) +
           result.skillAccuracyBonusPct +
           (potentialCrossover?.accuracyBonusPct ?? 0),
@@ -309,7 +313,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         pvp: true,
       })
     : undefined;
-  const formulaPierceAdd = formulaPreview?.completes ? 20 : 0;
+  const formulaPierceAdd = formulaPreview?.completes ? formulaBonus("pierce", 20, side.player.skillSecrets) : 0;
   const crossoverPierceAdd =
     crossover?.bonus === "capture" ? crossover.penetrationPct : 0;
   if (
@@ -420,9 +424,10 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const vulnMult = nextEnemyVulnTurns > 0 ? 1 + nextEnemyVulnPct / 100 : 1;
   const magicSkillDamageBonus = directMagicSkillDamageBonus({
     damage: result.magicEnemyDamage,
-    shield: side.stacks.playerShield,
-    basePct: side.player.magicSkillDamagePct,
-    passivePct: side.player.shieldedMagicSkillDamagePct,
+    ...budongMagicBonusInput(side.player.skillSecrets, side.stacks.skillSecretRuntime, {
+      shield: side.stacks.playerShield, passivePct: side.player.shieldedMagicSkillDamagePct,
+      basePct: (side.player.magicSkillDamagePct ?? 0) + gwajeonMagicDamagePct(side.player.skillSecrets, side.mp, side.maxMp),
+    }),
     skillPct: result.castSkillId ? V2_SKILLS[result.castSkillId]?.shieldedDirectMagicDamagePct : undefined,
   });
   const lawMagicVulnBonus =
@@ -442,7 +447,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
   // 취약 대상 조건부 가산(연쇄 뇌격) — 이번 행동에 유효한 시전 전 취약만 인정한다(행동 시작 감소 반영).
   const rawSkillCritPct =
     (side.player.critChancePct ?? 0) +
-    skillCritChanceBonusPct(castDefinition, side.stacks.enemyVulnTurns > 1);
+    skillCritChanceBonusPct(castDefinition, side.stacks.enemyVulnTurns > 1) +
+    pvpSecretModifier(side, opp, "critPct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined });
   const skillCritResolution = resolveCriticalChanceAfterResistance(
     rawSkillCritPct,
     opp.player.critResistPct ?? 0,
@@ -490,6 +496,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const skillCriticalMultiplier = skillCritFired
     ? SKILL_CRIT_MULT +
       Math.max(0, side.player.skillCritDmgPct ?? 0) / 100 +
+      skillSecretCritDmgPct(side.player.skillSecrets, side.stacks.skillSecretRuntime) / 100 +
+      pvpSecretModifier(side, opp, "critDmgPct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: true }) / 100 +
       result.berserkerTransition.bonusSkillCritDamagePct / 100 +
       (side.player.skillCritOverflow
         ? guaranteedSkillCrit
@@ -518,7 +526,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   ) {
     tier7FinalDamagePct += (side.stacks.tier7?.swordIntent ?? 0) * 8;
   }
-  if (result.castSkillId === "v2c_ruinblade_limitstrike") {
+  if (result.castSkillId === "v2c_ruinblade_limitstrike" && skillSecretValue(side.player.skillSecrets, "manjeon") === undefined) { // 룬 만전은 남은 체력 비례 수정자로 바꾼다
     tier7FinalDamagePct += ruinIntentStrikeBonus({
       hp: side.hp,
       maxHp: side.maxHp,
@@ -536,7 +544,9 @@ export function castV2SkillOnAttackerTurnPvPBody(
   if (crossover?.bonus === "capture") {
     tier7FinalDamagePct += crossover.damagePct;
   }
-  if (formulaPreview?.completes) tier7FinalDamagePct += 30;
+  if (formulaPreview?.completes) tier7FinalDamagePct += formulaBonus("damage", 30, side.player.skillSecrets);
+  tier7FinalDamagePct += skillSecretCastDamagePct(side.player.skillSecrets, side.stacks.skillSecretRuntime, castDefinition, skillCritFired, opp.turn.completedPlayerTurns);
+  tier7FinalDamagePct += pvpSecretModifier(side, opp, "damagePct", { attack: secretAttackOfSkill(castDefinition), castSkillId: result.castSkillId ?? undefined, isCrit: skillCritFired });
   const shadowFollowUp = consumeShadowFollowUp({
     pendingPct: side.stacks.tier7?.shadowFollowUpPct ?? 0,
     isSinglePhysical: Boolean(isSinglePhysicalSkill),
@@ -548,7 +558,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const castTier7Mechanic = result.castSkillId
     ? V2_SKILLS[result.castSkillId]?.tier7Mechanic
     : undefined;
-  const windPreview = previewPlayerWindCurrent(side.stacks, side.player, castDefinition?.windCurrent);
+  const windPreview = previewPlayerWindCurrent(side.stacks, side.player, castDefinition?.windCurrent, castDefinition?.id);
   const singleSkillDamage = Math.round(
     shadowFollowUp.damage *
       (tier7PvpDirectDamagePct(castTier7Mechanic) / 100) * windPreview.damageMultiplier,
@@ -580,10 +590,16 @@ export function castV2SkillOnAttackerTurnPvPBody(
       repeatedHits.push(...singleHits);
       repeatedHitManaShieldEligible.push(...singleHitManaShieldEligible);
     }
+    const secretHit = secretExtraHit(result.castSkillId, side.player.skillSecrets, singleSkillDamage);
+    if (secretHit.damage > 0) {
+      repeatedHits.push(secretHit.damage);
+      repeatedHitManaShieldEligible.push(true);
+      nextLog = appendLog(nextLog, { kind: "info", text: secretHit.text, side: who });
+    }
     const comboResult = applyComboFinisherToHits(
       repeatedHits,
       side.stacks.comboHitCount,
-      side.player.comboFinisherBonusPct,
+      side.player.comboFinisherBonusPct, side.player.comboFinisherPeriod,
     );
     const pursuitRawDamage =
       crossover?.bonus === "pursuit"
@@ -616,7 +632,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     }
     const finalDirectHits = perHitAfterEvasion.map((hit, index) => index < comboResult.hitDamages.length
       ? Math.floor(hit * unexploredAttack.damageMult + 1e-9) : hit);
-    const damageReductionPct = pvpSideDamageTakenReductionPct(opp);
+    const damageReductionPct = pvpSideDamageTakenReductionPct(opp, side);
     const perHitBeforeReduction = finalDirectHits.map((hit) =>
       scalePvPDamage(st, hit),
     );
@@ -1011,7 +1027,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
             bodyRawDamage,
             skillEvasionReductionPct,
           );
-          const damageReductionPct = pvpSideDamageTakenReductionPct(opp);
+          const damageReductionPct = pvpSideDamageTakenReductionPct(opp, side);
           const afterReduction =
             damageReductionPct > 0
               ? Math.max(
@@ -1447,7 +1463,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   ) {
     const gain =
       result.castSkillId === "v2c_ruinblade_limitstrike" &&
-      side.hp / Math.max(1, side.maxHp) <= 0.4
+      side.hp / Math.max(1, side.maxHp) <= limitStrikeLowHpRatio(side.player.skillSecrets)
         ? 2
         : 1;
     nextTier7.swordIntent = gainSwordIntent(
@@ -1590,6 +1606,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ironWallReflectCharges:
       result.ironWallReflectToApply?.charges ??
       side.stacks.ironWallReflectCharges,
+    ...skillSecretRuntimeAfterCast(side.stacks.skillSecretRuntime, result.skillSecretRuntime, side.player.skillSecrets, result.enemyDamage > 0, skillCritFired, { frozeAtEnemyAction: frostChill.triggered ? opp.turn.completedPlayerTurns : undefined, shieldAfter: side.stacks.playerShield + shieldGain + healShieldAmount, cast: castDefinition, actions: side.turn.completedPlayerTurns }),
     ...((side.stacks.lawInscriptions != null ||
       side.player.lawInscription ||
       result.lawInscriptionsToConsume != null)
@@ -1752,10 +1769,9 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ? opp.v2SelfDebuffs
     : applyV2BuffsToMap(opp.v2SelfDebuffs, result.enemyDebuffsToApply);
   // PR-8 — dot 결과는 상대 side 의 v2Dots 에 박힌다.
-  const dotsToApplyToTarget = applyDotDamageToDots(
-    result.dotsToApplyToTarget,
-    side.player,
-  );
+  const venom = venomSecretDots(result.dotsToApplyToTarget, result.castSkillId, side.player.skillSecrets, landedSkillHits > 0 && !blockHostileStatus, Math.max(side.player.atk, side.player.lukStat ?? 0));
+  for (const text of venom.notes) nextLog = appendLog(nextLog, { kind: "info", text, side: who });
+  const dotsToApplyToTarget = applyDotDamageToDots(venom.dots, side.player);
   const dotsBeforeBleedHunt = blockHostileStatus
     ? opp.v2Dots
     : applyV2DotsToTarget(
@@ -1763,12 +1779,16 @@ export function castV2SkillOnAttackerTurnPvPBody(
         applyStatusDotDamageBonus(sigSkillTargetDots, side.player.statusDotDamagePct),
         opp.maxHp,
       );
+  const yeolsang = yeolsangBleedChange(result.bleedChangeToApply, result.castSkillId, side.player.skillSecrets);
+  if (yeolsang.note) nextLog = appendLog(nextLog, { kind: "info", text: yeolsang.note, side: who });
   const nextOppDots = blockHostileStatus
     ? dotsBeforeBleedHunt
     : applyBleedChangeToDots(
         dotsBeforeBleedHunt,
-        result.bleedChangeToApply,
+        yeolsang.change,
       );
+  const baldok = baldokBurstDamage({ castSkillId: result.castSkillId, effects: side.player.skillSecrets, landed: landedSkillHits > 0 && !blockHostileStatus, targetDots: nextOppDots, targetMaxHp: opp.maxHp, dotVulnPct: result.enemyDotVulnToApply?.pct ?? (opp.stacks.dotVulnTurns > 0 ? opp.stacks.dotVulnPct : 0), magicVulnStacks: opp.stacks.magicVulnStacks, statusDamageReductionPct: opp.player.statusDamageReductionPct });
+  if (baldok > 0) { nextOppHp = Math.max(0, nextOppHp - scalePvPDamage(st, baldok)); nextLog = appendLog(nextLog, { kind: "info", text: baldokLogText(scalePvPDamage(st, baldok), side.player.skillSecrets, result.castSkillId), side: who }); }
   const bleedBeforeChange = dotsBeforeBleedHunt.find(
     (dot) => dot.tag === "bleed" && dot.turns > 0,
   );
@@ -1777,7 +1797,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   );
   if (
     !blockHostileStatus &&
-    result.bleedChangeToApply &&
+    yeolsang.change &&
     bleedBeforeChange &&
     bleedAfterChange &&
     (bleedBeforeChange.stacks !== bleedAfterChange.stacks ||
@@ -1786,7 +1806,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     nextLog = appendLog(nextLog, {
       kind: "info",
       text: bleedChangeLogText(
-        result.bleedChangeToApply,
+        yeolsang.change,
         { previousStacks: bleedBeforeChange.stacks, resultingStacks: bleedAfterChange.stacks, resultingTurns: bleedAfterChange.turns },
       ),
       side: who,
@@ -1856,7 +1876,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       : side.attacksLeft,
     hp: nextSideHp,
     ...(nextBerserker ? { berserker: nextBerserker } : {}),
-    mp: settledCastMp + windMpRestored,
+    mp: mpAfterSecretRefund(side.player.skillSecrets, settledCastMp + windMpRestored, side.maxMp, result.mpSpent, skillCritFired),
     duelistBuff: nextDuelistBuff,
     buffs: hasSigSkillBuffs
       ? { ...side.buffs, ...sigSkillBuffs }
@@ -1866,7 +1886,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     v2SelfDebuffs: tickedSelfDebuffs,
     flags: skillCritAfterEvadeFired
       ? { ...side.flags, skillCritAfterEvadePending: false }
-      : side.flags,
+      : secretCritPending(side.flags, side.player.skillSecrets, result.castSkillId),
     stacks:
       healShieldAmount > 0
         ? {
@@ -1887,7 +1907,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       combatRandom() * 100 < magicVulnApplyChancePct);
   const nextOppMagicVuln =
     magicVulnApplied
-      ? Math.min(MAGIC_VULN_STACK_CAP, opp.stacks.magicVulnStacks + 1)
+      ? Math.min(magicVulnStackCap(side.player.skillSecrets), opp.stacks.magicVulnStacks + 1)
       : opp.stacks.magicVulnStacks;
   const nextOppTier7 = opp.stacks.tier7?.ruinCharge
     ? {
@@ -1906,7 +1926,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   if (nextOppMagicVuln > opp.stacks.magicVulnStacks) {
     nextLog = appendLog(nextLog, {
       kind: "info",
-      text: `[흉조] ${opp.name}에게 마법취약 +1 (${nextOppMagicVuln}/${MAGIC_VULN_STACK_CAP})`,
+      text: `[흉조] ${opp.name}에게 마법취약 +1 (${nextOppMagicVuln}/${magicVulnStackCap(side.player.skillSecrets)})`,
       side: who,
     });
   }
@@ -2003,7 +2023,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   const selfHastePct = Math.max(
     result.selfHasteToApply?.pct ?? 0,
     crossover?.hastePct ?? 0,
-    formulaPreview?.completes ? 12 : 0,
+    formulaPreview?.completes ? formulaBonus("haste", 12, side.player.skillSecrets) : 0,
     windFinal.hastePct,
     lightningCritHastePct({ def: castDefinition, equipped: side.v2Skills.equipped, critical: skillCritFired, landed: landedSkillHits > 0 }),
   );

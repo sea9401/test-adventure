@@ -1417,7 +1417,7 @@ export function V2CodexView({ onBack }: { onBack: () => void }) {
             <div className="flex items-baseline justify-between gap-2 px-1">
               <h3 className="text-sm font-bold">SP 열매 상세</h3>
               <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                협동 보스 · 폭풍 원정 보상
+                협동 보스 · 폭풍 원정 · 미개척지 보상
               </span>
             </div>
             <div className="grid gap-2 sm:grid-cols-3">

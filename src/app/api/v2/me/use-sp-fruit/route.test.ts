@@ -65,3 +65,21 @@ describe("SP 열매 VI 사용", () => {
     expect(await response.json()).toEqual({ ok: false, error: "no_fruit" });
   });
 });
+
+describe("SP 열매 VII 사용", () => {
+  it("다섯 번 쓰면 SP 예산이 5 오르고 여섯째는 거부한다", async () => {
+    state.character = { class: "warrior", level: 100, materials: { sp_fruit_7: 6 }, spFruitUsed: { 1: 3, 6: 5 } };
+    const first = await (await useFruit(7)).json();
+    expect(first).toMatchObject({ ok: true, tier: 7, used: { 1: 3, 6: 5, 7: 1 }, capBonus: 9 });
+    await useFruit(7);
+    await useFruit(7);
+    await useFruit(7);
+    const fifth = await (await useFruit(7)).json();
+    expect(fifth).toMatchObject({ used: { 7: 5 }, capBonus: 13, materialCount: 1 });
+    expect(fifth.spBudget).toBe(first.spBudget + 4);
+    const sixth = await useFruit(7);
+    expect(sixth.status).toBe(400);
+    expect(await sixth.json()).toEqual({ ok: false, error: "use_cap_reached" });
+    expect(state.character).toMatchObject({ materials: { sp_fruit_7: 1 }, spFruitUsed: { 7: 5 } });
+  });
+});

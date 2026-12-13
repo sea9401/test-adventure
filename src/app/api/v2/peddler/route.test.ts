@@ -123,6 +123,25 @@ describe("peddler route", () => {
     expect(json.dispatched.tokens).toBe(Math.floor((points * 1.5 * 10) / 2_000));
   });
 
+  it("품질이 높은 요리는 적재 점수는 같고 증표만 더 받는다(건의 #952)", async () => {
+    const bread = (quality: string) => `food2:rustic_bread:${quality}:o0:s0`;
+    const dispatchBread = async (quality: string) => {
+      store.delete(PEDDLER_SAVE_KEY);
+      store.set("inventory.v2", { cookingFoods: { [bread(quality)]: 10 } });
+      const view = await (await GET()).json();
+      const item = view.cargo.find((entry: { id: string }) => entry.id === `dish:${bread(quality)}`);
+      const json = await (
+        await post({ action: "dispatch", routeId: "river", hours: 12, cargo: { [`dish:${bread(quality)}`]: 10 } })
+      ).json();
+      return { points: item.points, loaded: peddler().routes.river.dispatch?.points, tokens: json.dispatched.tokens };
+    };
+    // 1티어 200점 × 10개 = 2,000점, 12시간 17개가 기준이다.
+    expect(await dispatchBread("normal")).toEqual({ points: 200, loaded: 2_000, tokens: 17 });
+    expect(await dispatchBread("careful")).toEqual({ points: 200, loaded: 2_000, tokens: 18 });
+    expect(await dispatchBread("masterpiece")).toEqual({ points: 200, loaded: 2_000, tokens: 20 });
+    expect(await dispatchBread("signature")).toEqual({ points: 200, loaded: 2_000, tokens: 22 });
+  });
+
   it("짐이 모자라거나 적재량을 넘으면 아무것도 빼지 않는다", async () => {
     const over = await post({ action: "dispatch", routeId: "river", hours: 8, cargo: { [IRON]: 1_001 } });
     expect(await over.json()).toMatchObject({ ok: false, error: "over_capacity" });

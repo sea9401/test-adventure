@@ -526,6 +526,42 @@ describe("수정 집속 패턴 편집", () => {
   });
 });
 
+describe("미개척지 우두머리 장비 자원 패턴 편집(건의 #953)", () => {
+  it("영겁 발동 여부를 전투 자원으로 고르고 발동 뒤 값을 안내한다", () => {
+    const html = renderToStaticMarkup(<ConditionParams
+      condition={{ kind: "self_resource", resource: "bossEternal", op: "atLeast", value: 1 }}
+      onChange={vi.fn()}
+    />);
+    expect(html).toContain("영겁 발동 여부");
+    expect(html).toContain('max="1"');
+    expect(html).toContain("영겁으로 버틴 뒤에는 전투가 끝날 때까지 1입니다.");
+  });
+
+  it.each([
+    ["bossOrbit", "궤도", 5],
+    ["bossPursuit", "추적", 10],
+    ["bossCoagulation", "응고", 3],
+    ["bossToxicBlood", "독혈", 6],
+    ["bossFocus", "조준", 20],
+  ] as const)("%s 자원은 %s 이름과 최대 %i까지 입력한다", (resource, label, max) => {
+    const html = renderToStaticMarkup(<ConditionParams
+      condition={{ kind: "self_resource", resource, op: "atLeast", value: 1 }}
+      onChange={vi.fn()}
+    />);
+    expect(html).toContain(label);
+    expect(html).toContain(`max="${max}"`);
+  });
+
+  it("기존 자원의 입력 상한은 그대로다", () => {
+    const max = (resource: "pain" | "holyPower" | "impact" | "inscription" | "darkSanctuaryUsed") =>
+      renderToStaticMarkup(<ConditionParams
+        condition={{ kind: "self_resource", resource, op: "atLeast", value: 1 }}
+        onChange={vi.fn()}
+      />).match(/max="(\d+)"/)?.[1];
+    expect([max("pain"), max("holyPower"), max("impact"), max("inscription"), max("darkSanctuaryUsed")]).toEqual(["20", "100", "3", "8", "1"]);
+  });
+});
+
 describe("조건 종류 변경(건의 #920)", () => {
   it("단일 조건에서 AND를 고르면 쓰던 조건이 첫 하위 조건으로 남는다", () => {
     const prev = { kind: "enemy_hp", op: "below", pct: 30 } as const;

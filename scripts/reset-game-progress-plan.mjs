@@ -33,6 +33,9 @@ export const PRESERVED_TABLES = Object.freeze([
 // public table, so a future launch cannot silently preserve or erase new data.
 export const RESET_TABLES = Object.freeze([
   "account_link_intents",
+  "adventure_coin_accounts",
+  "adventure_coin_ledger",
+  "adventure_coin_weeks",
   "adventurer_association_dining_weekly",
   "adventurer_association_facilities",
   "adventurer_association_trade_weekly",
@@ -100,6 +103,7 @@ export const RESET_TABLES = Object.freeze([
   "marketplace_price_alerts_v2",
   "marketplace_price_daily",
   "marketplace_user_trade_totals",
+  "mastery_tower_weekly_bests",
   "messages",
   "outpost_claim_attempts",
   "outpost_defenders",

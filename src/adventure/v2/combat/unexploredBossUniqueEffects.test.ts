@@ -5,6 +5,7 @@ import {
   bossUniqueBeginLogText,
   bossUniqueDamageTaken,
   bossUniqueLethalSave,
+  bossUniquePatternResources,
   bossUniqueResourceSnapshot,
   bossUniqueSelfSpeedMult,
   bossUniqueTargetSpeedMult,
@@ -285,6 +286,19 @@ describe("resource snapshot", () => {
     expect(bossUniqueResourceSnapshot(runtime)).toEqual({
       unexploredBossPursuit: "추적 3/10",
       unexploredBossChill: "혹한 6/10",
+    });
+  });
+});
+
+describe("전투 패턴용 자원(건의 #953)", () => {
+  it("장비가 없으면 넘기지 않고, 있으면 내 쪽 자원을 숫자로 넘긴다", () => {
+    expect(bossUniquePatternResources(undefined)).toBeUndefined();
+    expect(bossUniquePatternResources(init())).toEqual({
+      bossOrbit: 0, bossPursuit: 0, bossCoagulation: 0, bossToxicBlood: 0, bossFocus: 0, bossEternal: 0,
+    });
+    const runtime = { ...init("eternal_life"), orbitCalc: 4, pursuit: 10, coagulation: 2, toxicBlood: 5, focus: 18, eternalFrenzy: true };
+    expect(bossUniquePatternResources(runtime)).toEqual({
+      bossOrbit: 4, bossPursuit: 10, bossCoagulation: 2, bossToxicBlood: 5, bossFocus: 18, bossEternal: 1,
     });
   });
 });

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowRight,
   CastleTurret,
   CheckCircle,
   CoinVertical,
@@ -34,6 +33,10 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageShell } from "@/components/ui/PageShell";
 import { TabBar } from "@/components/ui/TabBar";
+import {
+  SHOP_PRODUCT_GRID_CLASS,
+  ShopProductTile,
+} from "@/components/ui/ShopProductTile";
 import { ProfileDecorationMotion } from "@/components/ui/ProfileDecorationMotion";
 import { PlumpGameIcon } from "@/components/icons/PlumpGameIcon";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
@@ -173,56 +176,6 @@ export const CASH_ITEM_ART_PATHS: Partial<Record<MuseunCashItemId, string>> = {
   chat_badge_box: "/images/items/cash/chat_badge_box.svg",
   cosmetic_extension_30d: "/images/items/cash/cosmetic_extension_30d.svg",
 };
-
-function itemSummary(itemId: MuseunCashItemId): string {
-  const item = MUSEUN_CASH_ITEMS[itemId];
-  if (
-    item.effect.kind === "adventure_support" ||
-    item.effect.kind === "adventure_support_premium"
-  ) {
-    return `${item.effect.days}일간 모험 편의 혜택을 활성화합니다.`;
-  }
-  if (item.effect.kind === "rename") return "캐릭터 이름을 한 번 변경합니다.";
-  if (item.effect.kind === "profile_image") {
-    return "직접 등록한 이미지로 프로필 이미지를 한 번 변경합니다.";
-  }
-  if (item.effect.kind === "chroma_name_box") {
-    return "미보유 닉네임 꾸미기 한 종류를 중복 없이 획득합니다.";
-  }
-  if (item.effect.kind === "profile_border_box") {
-    return "미보유 프로필 꾸미기 한 종류를 중복 없이 획득합니다.";
-  }
-  if (item.effect.kind === "chat_badge_box") {
-    return "미보유 채팅 배지 한 종류를 중복 없이 획득합니다.";
-  }
-  if (item.effect.kind === "cosmetic_extension") {
-    return `해금된 꾸미기 한 종류의 사용 기간을 ${item.effect.days}일 연장합니다.`;
-  }
-  if (item.effect.kind === "profile_badge_stand") {
-    return "프로필에 업적 배지 3개를 전시하는 전시대를 영구 해금합니다.";
-  }
-  if (item.effect.kind === "cultivation_reset") {
-    return "골드 소모 없이 수행 한계치를 초기화하고 숙달 포인트를 돌려받으며, 레벨 1·경험치 0으로 돌아갑니다.";
-  }
-  if (item.effect.kind === "level_target") {
-    return `사용 즉시 ${item.effect.level}레벨을 달성합니다.`;
-  }
-  if (item.effect.kind === "stamina_potion_bundle") {
-    return `귀속 스태미나 회복약 ${item.effect.potions}개를 받습니다.`;
-  }
-  if (item.effect.kind === "growth_leap") {
-    return `귀속 회복약 ${item.effect.potions}개와 ${item.effect.missionDays}일 성장 의뢰를 받습니다.`;
-  }
-  if (item.effect.kind === "enchant_scroll") {
-    return "골드 대신 사용해 장비 마법부여 또는 재마법부여를 1회 진행합니다.";
-  }
-  if (item.effect.kind === "emblem_box") {
-    return "문장 하나를 무작위 종류와 등급으로 얻습니다.";
-  }
-  return item.effect.slot === "profile_border"
-    ? "프로필 바깥 테두리와 상단 배경 꾸미기를 해금하고 30일간 사용합니다."
-    : "채팅 닉네임 앞에 표시할 배지를 해금하고 30일간 사용합니다.";
-}
 
 // 상점 화면의 종류 탭. 파는 상품은 빠짐없이 한 탭에만 넣는다.
 export const SHOP_ITEM_GROUPS = [
@@ -480,32 +433,20 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
       spacing="loose"
       className={embedded ? "!max-w-none !px-0 !py-0" : undefined}
     >
-      <Card padding="lg">
-        <div className="flex items-center gap-3">
-          <MuseunCoinMark />
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold">무슨 코인 상점</h1>
-          </div>
-        </div>
-      </Card>
-
       <Card padding="md">
         <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">보유 재화</p>
-            <p className="mt-1 text-lg font-bold tabular-nums">
-              무슨 코인 {coins.toLocaleString()}개
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <MuseunCoinMark />
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold">무슨 코인 상점</h1>
+              <p className="text-sm font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                무슨 코인 {coins.toLocaleString()}개
+              </p>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setChargeOpen(true)}
-              className="ui-game-button rounded-md border border-amber-500 bg-amber-500 px-3 py-1.5 text-sm font-bold text-white transition hover:bg-amber-600"
-            >
-              충전
-            </button>
-          </div>
+          <Button variant="primary" size="md" onClick={() => setChargeOpen(true)}>
+            충전
+          </Button>
         </div>
       </Card>
 
@@ -519,7 +460,7 @@ export function MuseunCoinShopView({ embedded = false }: { embedded?: boolean })
           scrollable
           className="px-1"
         />
-        <div className="grid gap-3 p-4 sm:grid-cols-2">
+        <div className={`${SHOP_PRODUCT_GRID_CLASS} p-3 sm:p-4`}>
           {activeGroup.itemIds.map((itemId) => (
             <CashItemCard
               key={itemId}
@@ -901,50 +842,32 @@ function CashItemCard({
   onClick: () => void;
 }) {
   const item = MUSEUN_CASH_ITEMS[itemId];
-  const summary = itemSummary(itemId);
   const limited = limitedBundlePurchaseState(itemId, limitedState);
-  return (
-    <Card
-      as="button"
-      type="button"
-      padding="md"
-      onClick={onClick}
-      className="group text-left transition hover:border-amber-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:hover:border-amber-700"
+  const caption = limited ? (
+    <span
+      className={
+        limited.blocked ? "font-semibold text-emerald-600 dark:text-emerald-400" : undefined
+      }
     >
-      <div className="flex items-start gap-3">
-        <CashItemIcon itemId={itemId} />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-bold">{item.name}</h3>
-          <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-            {summary}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 flex items-end justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-700">
-        <div>
-          <p className="font-bold tabular-nums text-amber-600 dark:text-amber-300">
-            {item.coinPrice.toLocaleString()}코인
-          </p>
-          {limited ? (
-            <p className={`mt-0.5 text-[11px] ${limited.blocked ? "font-semibold text-emerald-600 dark:text-emerald-400" : "text-zinc-500 dark:text-zinc-400"}`}>
-              {limited.label}
-            </p>
-          ) : (owned > 0 || permanentOwned) && (
-            <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-              {item.delivery === "permanent"
-                ? "영구 보유 중"
-                : item.delivery === "entitlement"
-                ? "도감 해금 · 기간 중 장착 가능"
-                : `가방에 ${owned}개 보유`}
-            </p>
-          )}
-        </div>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 group-hover:text-amber-600 dark:text-zinc-400 dark:group-hover:text-amber-300">
-          자세히
-          <ArrowRight size={14} aria-hidden />
-        </span>
-      </div>
-    </Card>
+      {limited.label}
+    </span>
+  ) : owned > 0 || permanentOwned ? (
+    item.delivery === "permanent" ? (
+      "영구 보유 중"
+    ) : item.delivery === "entitlement" ? (
+      "도감 해금 · 기간 중 장착 가능"
+    ) : (
+      `가방에 ${owned}개 보유`
+    )
+  ) : null;
+  return (
+    <ShopProductTile
+      art={<CashItemIcon itemId={itemId} size={56} />}
+      name={item.name}
+      caption={caption}
+      price={`${item.coinPrice.toLocaleString()}코인`}
+      onClick={onClick}
+    />
   );
 }
 

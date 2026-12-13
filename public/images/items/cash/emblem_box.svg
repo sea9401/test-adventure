@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="emblembox-title emblembox-desc">
+  <title id="emblembox-title">문장 상자</title>
+  <desc id="emblembox-desc">남보라색 타일 위 금속 테두리를 두른 작은 보물 상자의 둥근 뚜껑에 황금 방패 문장이 박혀 있습니다.</desc>
+
+  <defs>
+    <linearGradient id="emblembox-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c7d2fe"/>
+      <stop offset=".48" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="emblembox-wood" x1="56" y1="98" x2="199" y2="216" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c4b5fd"/>
+      <stop offset=".55" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+    <linearGradient id="emblembox-lid" x1="68" y1="53" x2="182" y2="142" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e9d5ff"/>
+      <stop offset=".55" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#6d28d9"/>
+    </linearGradient>
+    <linearGradient id="emblembox-gold" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff7bd"/>
+      <stop offset=".55" stop-color="#ffca28"/>
+      <stop offset="1" stop-color="#b66b0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#1e1b4b"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#emblembox-bg)" stroke="#e0e7ff" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#1e1b4b" opacity=".4"/>
+<path d="M43 128h170v80c0 8-6 14-14 14H57c-8 0-14-6-14-14Z" fill="url(#emblembox-wood)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M43 130V96c0-28 22-48 49-48h72c27 0 49 20 49 48v34Z" fill="url(#emblembox-lid)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M58 95c0-18 15-32 34-32h69" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+  <path d="M64 58v72h19V49M173 49v81h19V58" fill="url(#emblembox-gold)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M43 130h170v20H43Z" fill="url(#emblembox-gold)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M63 150v70h19v-70M174 150v70h19v-70" fill="url(#emblembox-gold)" stroke="#2a0a5e" stroke-width="6"/>
+  <path d="M87 186h82M91 204h74" stroke="#4c1d95" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 65c11 7 23 10 35 10v24c0 19-12 33-35 43-23-10-35-24-35-43V75c12 0 24-3 35-10Z" fill="url(#emblembox-gold)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 82v41c-13-7-20-16-20-27V85c7 0 14-1 20-3Z" fill="#fff8c9"/>
+  <path d="m128 86 15 14-15 18-15-18Z" fill="#6d28d9" stroke="#2a0a5e" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="116" y="143" width="24" height="29" rx="7" fill="#fff1a8" stroke="#2a0a5e" stroke-width="6"/>
+  <circle cx="128" cy="156" r="4" fill="#2a0a5e"/>
+</svg>

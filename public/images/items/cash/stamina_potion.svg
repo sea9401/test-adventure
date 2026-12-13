@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="stamina-title stamina-desc">
+  <title id="stamina-title">스태미나 회복약</title>
+  <desc id="stamina-desc">장밋빛 타일 위 코르크로 막은 둥근 분홍 물약병 안에서 하얀 별빛이 반짝입니다.</desc>
+
+  <defs>
+    <linearGradient id="stamina-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fbcfe8"/>
+      <stop offset=".48" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#9d174d"/>
+    </linearGradient>
+    <linearGradient id="stamina-glass" x1="68" y1="66" x2="194" y2="217" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#fce7f3"/>
+      <stop offset="1" stop-color="#e9a4c7"/>
+    </linearGradient>
+    <linearGradient id="stamina-liquid" x1="83" y1="111" x2="179" y2="214" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fda4af"/>
+      <stop offset=".55" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#9d174d"/>
+    </linearGradient>
+    <linearGradient id="stamina-cork" x1="105" y1="36" x2="149" y2="71" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffefc2"/>
+      <stop offset=".55" stop-color="#d5a365"/>
+      <stop offset="1" stop-color="#97613b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#500724"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#stamina-bg)" stroke="#fce7f3" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#500724" opacity=".4"/>
+<path d="M103 62h50v27c33 11 55 35 55 66 0 39-35 64-80 64s-80-25-80-64c0-31 22-55 55-66Z" fill="url(#stamina-glass)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M62 140c19-16 40 14 66 1 22-11 42-12 66-1 11 39-19 65-66 65-45 0-75-26-66-65Z" fill="url(#stamina-liquid)" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M65 141c19-15 41 14 64 1 22-11 42-10 62-1" fill="none" stroke="#fecdd3" stroke-width="5" stroke-linecap="round"/>
+  <path d="m105 37 5 30h36l5-30Z" fill="url(#stamina-cork)" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M116 45h23M121 56h10" stroke="#97613b" stroke-width="5" stroke-linecap="round"/>
+  <rect x="96" y="63" width="64" height="22" rx="8" fill="#fff8e8" stroke="#2a0a5e" stroke-width="7"/>
+  <path d="M107 72h36" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M95 104c-16 7-25 17-28 31" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+  <path d="M77 160c0 13 6 22 17 28" fill="none" stroke="#fff1f2" stroke-width="6" stroke-linecap="round" opacity=".68"/>
+  <path d="m137 145 7 17 18 7-18 7-7 18-7-18-18-7 18-7Z" fill="#fff8e8" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="163" cy="119" r="7" fill="#fff" opacity=".8"/>
+  <circle cx="108" cy="121" r="5" fill="#fff" opacity=".7"/>
+</svg>

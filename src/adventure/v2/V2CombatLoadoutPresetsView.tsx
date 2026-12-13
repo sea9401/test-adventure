@@ -116,7 +116,7 @@ export function skillSecretPresetText(
 ): string {
   return slots
     .map((iid) => {
-      if (!iid) return "빈 칸";
+      if (!iid) return "빈 자리";
       const item = items.find((entry) => entry.iid === iid);
       return item ? skillSecretDisplayName(item.kindId, item.grade) : "없어짐";
     })

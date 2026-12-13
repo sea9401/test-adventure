@@ -290,6 +290,6 @@ describe("프리셋 화면의 룬 칸", () => {
         : { ok: true, presets: [preset, null, null, null, null, null, null, null, null, null], activeSlot: 0 },
     })));
     render(<V2CombatLoadoutPresetsView onBack={vi.fn()} />);
-    expect(await screen.findByText("룬 사연 룬(하급) · 빈 칸 · 없어짐")).toBeTruthy();
+    expect(await screen.findByText("룬 사연 룬(하급) · 빈 자리 · 없어짐")).toBeTruthy();
   });
 });

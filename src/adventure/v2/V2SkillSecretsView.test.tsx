@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/ui/gameDialog", () => ({ confirmGameAction: mocks.confirmGameAction }));
 
 const fetchMock = vi.fn();
+/** 사연 룬의 대상 스킬. 룬이 끼어 있으면 가진 룬 목록이 장착한 스킬의 룬부터 보여 줘서 함께 장착해 둔다. */
+const BREATH = ["v2c_celestialdragon_breath"];
 const item = (iid: string, extra: Partial<SkillSecretItem> = {}): SkillSecretItem => ({
   iid, kindId: "sayeon", grade: "low", value: 24, bound: false, locked: false, obtainedAt: "2026-12-10T00:00:00.000Z", seen: true, ...extra,
 });
@@ -110,16 +112,81 @@ describe("룬 화면", () => {
     expect(postBodies().find((body) => body.action === "craft")).toEqual({ action: "craft", kindId: "samchim", grade: "low" });
   });
 
-  it("칸에 낀 룬의 대상 스킬을 장착하지 않았으면 효과 없음 이유를 칸에 적는다", async () => {
+  it("낀 룬의 대상 스킬을 장착하지 않았으면 효과 없음 이유를 적는다", async () => {
     const save = { items: [item("a", { bound: true })], fragments: 0, slots: ["a", null, null] as SkillSecretSave["slots"] };
     respondWith(viewOf(save));
     render(<V2SkillSecretsView />);
-    const slots = await screen.findByRole("region", { name: "룬 칸" });
+    const slots = await screen.findByRole("region", { name: "끼운 룬" });
     expect(slots.textContent).toContain("천룡의 호흡을 장착해야 효과가 있습니다");
     cleanup();
     respondWith(viewOf(save, ["v2c_celestialdragon_breath"]));
     render(<V2SkillSecretsView />);
-    expect((await screen.findByRole("region", { name: "룬 칸" })).textContent).not.toContain("장착해야 효과가 있습니다");
+    expect((await screen.findByRole("region", { name: "끼운 룬" })).textContent).not.toContain("장착해야 효과가 있습니다");
+  });
+
+  it("끼운 룬 카드는 칸 번호 없이 룬과 빈 자리만 보인다", async () => {
+    respondWith(viewOf({ items: [item("a", { bound: true })], fragments: 0, slots: [null, "a", null] as SkillSecretSave["slots"] }));
+    render(<V2SkillSecretsView />);
+    const slots = await screen.findByRole("region", { name: "끼운 룬" });
+    expect(slots.textContent).toContain("1 / 3");
+    expect(slots.textContent).toContain("사연 룬");
+    expect(within(slots).getAllByText("빈 자리")).toHaveLength(2);
+    expect(slots.textContent).not.toMatch(/칸 ?\d/);
+    const list = screen.getByRole("region", { name: "가진 룬" });
+    expect(list.textContent).toContain("끼어 있음");
+    expect(list.textContent).not.toMatch(/칸 ?\d/);
+  });
+
+  it("빈 자리가 있으면 끼기 하나로 첫 빈 자리에 낀다", async () => {
+    const other = item("b", { kindId: "samchim", bound: true });
+    respondWith(viewOf({ items: [item("a", { bound: true }), other], fragments: 0, slots: ["b", null, null] as SkillSecretSave["slots"] }, BREATH));
+    render(<V2SkillSecretsView />);
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
+    expect(screen.queryAllByRole("button", { name: /바꾸기/ })).toEqual([]);
+    respondWith(viewOf({ items: [item("a", { bound: true }), other], fragments: 0, slots: ["b", "a", null] as SkillSecretSave["slots"] }, BREATH));
+    fireEvent.click(screen.getAllByRole("button", { name: "끼기" })[0]);
+    await screen.findAllByText("사연 룬(하급)을 끼었습니다.");
+    expect(postBodies().filter((body) => body.action === "equip")).toEqual([{ action: "equip", slot: 1, iid: "a" }]);
+  });
+
+  it("세 자리가 모두 차면 끼어 있는 룬마다 바꾸기를 보인다", async () => {
+    const full = [item("b", { kindId: "samchim", bound: true }), item("c", { kindId: "manjeon", bound: true }), item("d", { kindId: "bangeuk", bound: true })];
+    respondWith(viewOf({ items: [item("a", { bound: true }), ...full], fragments: 0, slots: ["b", "c", "d"] as SkillSecretSave["slots"] }, BREATH));
+    render(<V2SkillSecretsView />);
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
+    expect(screen.queryAllByRole("button", { name: "끼기" })).toEqual([]);
+    expect(screen.getAllByRole("button", { name: "만전 룬과 바꾸기" }).length).toBeGreaterThan(0);
+    respondWith(viewOf({ items: [item("a", { bound: true }), ...full], fragments: 0, slots: ["b", "a", "d"] as SkillSecretSave["slots"] }, BREATH));
+    fireEvent.click(screen.getAllByRole("button", { name: "만전 룬과 바꾸기" })[0]);
+    await screen.findAllByText("사연 룬(하급)을 끼었습니다.");
+    expect(postBodies().filter((body) => body.action === "equip")).toEqual([{ action: "equip", slot: 1, iid: "a" }]);
+  });
+
+  it("같은 스킬의 룬이 끼어 있으면 빈 자리가 있어도 그 룬과만 바꾼다", async () => {
+    const same = item("b", { kindId: "josik", bound: true });
+    respondWith(viewOf({ items: [item("a", { bound: true }), same], fragments: 0, slots: [null, null, "b"] as SkillSecretSave["slots"] }, BREATH));
+    render(<V2SkillSecretsView />);
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
+    expect(screen.queryAllByRole("button", { name: "끼기" })).toEqual([]);
+    expect(screen.getAllByText("같은 스킬의 룬은 하나만 낄 수 있습니다.").length).toBeGreaterThan(0);
+    respondWith(viewOf({ items: [item("a", { bound: true }), same], fragments: 0, slots: [null, null, "a"] as SkillSecretSave["slots"] }, BREATH));
+    fireEvent.click(screen.getAllByRole("button", { name: "조식 룬과 바꾸기" })[0]);
+    await screen.findAllByText("사연 룬(하급)을 끼었습니다.");
+    expect(postBodies().filter((body) => body.action === "equip")).toEqual([{ action: "equip", slot: 2, iid: "a" }]);
+  });
+
+  it("낀 룬은 빼기로 빼고 이름으로 알린다", async () => {
+    respondWith(viewOf({ items: [item("a", { bound: true })], fragments: 0, slots: [null, "a", null] as SkillSecretSave["slots"] }));
+    render(<V2SkillSecretsView />);
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
+    respondWith(viewOf({ items: [item("a", { bound: true })], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] }));
+    fireEvent.click(screen.getAllByRole("button", { name: "빼기" })[0]);
+    await screen.findAllByText("사연 룬(하급)을 뺐습니다.");
+    expect(postBodies().filter((body) => body.action === "unequip")).toEqual([{ action: "unequip", slot: 1 }]);
   });
 
   it("묶이지 않은 룬을 처음 낄 때 묶인다는 확인을 받고, 거절하면 끼지 않는다", async () => {
@@ -129,14 +196,14 @@ describe("룬 화면", () => {
     const list = await screen.findByRole("region", { name: "가진 룬" });
     fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
     mocks.confirmGameAction.mockResolvedValueOnce(false);
-    fireEvent.click(screen.getAllByRole("button", { name: "칸 1에 끼기" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "끼기" })[0]);
     await waitFor(() => expect(mocks.confirmGameAction).toHaveBeenCalledTimes(1));
     expect(mocks.confirmGameAction.mock.calls[0][0].message).toContain("계정에 묶여 거래할 수 없습니다");
     expect(postBodies().filter((body) => body.action === "equip")).toEqual([]);
 
     respondWith(viewOf({ ...save, items: [item("a", { bound: true })], slots: ["a", null, null] as SkillSecretSave["slots"] }));
-    fireEvent.click(screen.getAllByRole("button", { name: "칸 1에 끼기" })[0]);
-    await screen.findAllByText("칸 1에 끼었습니다.");
+    fireEvent.click(screen.getAllByRole("button", { name: "끼기" })[0]);
+    await screen.findAllByText("사연 룬(하급)을 끼었습니다.");
     expect(postBodies().filter((body) => body.action === "equip")).toEqual([{ action: "equip", slot: 0, iid: "a" }]);
   });
 
@@ -146,8 +213,8 @@ describe("룬 화면", () => {
     const list = await screen.findByRole("region", { name: "가진 룬" });
     fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
     respondWith(viewOf({ items: [item("a", { bound: true })], fragments: 0, slots: ["a", null, null] as SkillSecretSave["slots"] }));
-    fireEvent.click(screen.getAllByRole("button", { name: "칸 1에 끼기" })[0]);
-    await screen.findAllByText("칸 1에 끼었습니다.");
+    fireEvent.click(screen.getAllByRole("button", { name: "끼기" })[0]);
+    await screen.findAllByText("사연 룬(하급)을 끼었습니다.");
     expect(mocks.confirmGameAction).not.toHaveBeenCalled();
   });
 

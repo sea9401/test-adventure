@@ -13,7 +13,7 @@ describe("거래소 오류 문구", () => {
     expect(label("not_owned")).toBe("갖고 있지 않은 룬이에요.");
     expect(label("bound")).toBe("한 번 낀 룬은 거래할 수 없어요.");
     expect(label("locked")).toBe("잠근 룬은 등록할 수 없어요.");
-    expect(label("equipped")).toBe("칸에 낀 룬은 등록할 수 없어요.");
+    expect(label("equipped")).toBe("끼어 있는 룬은 등록할 수 없어요.");
     // 룬과 상관없는 오류는 그대로다.
     expect(label("slot_full")).toBe("활성 매물이 가득 찼어요.");
   });

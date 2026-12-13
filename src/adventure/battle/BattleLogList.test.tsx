@@ -105,12 +105,33 @@ describe("BattleLogList 표시 기호", () => {
     expect(html).toContain('data-battle-log-group-tick="420"');
   });
 
+  it("ATB 로그는 줄마다 틱을 노출해 묶음 안에서도 현재 시간대를 추적할 수 있다", () => {
+    const html = renderToStaticMarkup(
+      <BattleLogList
+        entries={[
+          { kind: "info", text: "전투 시작" },
+          { kind: "player_attack", text: "공격! 10 피해", t: 420 },
+          { kind: "enemy_attack", text: "공격! 5 피해", t: 610 },
+          { kind: "player_attack", text: "공격! 12 피해", t: 790 },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('data-battle-log-group-tick="420"');
+    expect(html).toContain('data-battle-log-item-tick="420"');
+    expect(html).toContain('data-battle-log-item-tick="610"');
+    expect(html).toContain('data-battle-log-item-tick="790"');
+  });
+
   it("틱이 없는 레거시 묶음은 DOM에 시간대 메타데이터를 노출하지 않는다", () => {
     const entries: BattleLogEntry[] = [{ kind: "info", text: "옛 로그" }];
 
     expect(battleLogGroupFirstTick(entries)).toBeNull();
     expect(renderToStaticMarkup(<BattleLogList entries={entries} />)).not.toContain(
       "data-battle-log-group-tick",
+    );
+    expect(renderToStaticMarkup(<BattleLogList entries={entries} />)).not.toContain(
+      "data-battle-log-item-tick",
     );
   });
 

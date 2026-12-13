@@ -1,6 +1,7 @@
 import { healingAfterBurn } from "./burnHealing";
 import { recordCombatDamage, recordCombatMetric } from "./combatDiagnostics";
-export { bossUniqueLethalSavePvp, carryBossUniqueStacks } from "./unexploredBossUniquePvpSurvival";
+export { bossUniqueLethalSavePvp, carryBossUniqueStacks, flushBossUniqueLogsPvp } from "./unexploredBossUniquePvpSurvival";
+import { flushBossUniqueLogsPvp } from "./unexploredBossUniquePvpSurvival";
 import { applyV2DotsToTarget } from "./combatShared";
 import { setSide } from "./engine.pvpSide";
 import { scalePositivePvPValue, scalePvPHealing, scalePvPShield } from "./engine.pvpScaling";
@@ -146,16 +147,6 @@ export function finishBossUniqueActionPvp(
   return flushBossUniqueLogsPvp(flushBossUniqueLogsPvp(state, actor), target);
 }
 
-export function flushBossUniqueLogsPvp(state: PvPBattleState, key: Key): PvPBattleState {
-  const pending = state[key].stacks.unexploredBossLogs;
-  if (!pending?.length) return state;
-  const { unexploredBossLogs: _flushed, ...stacks } = state[key].stacks;
-  void _flushed;
-  let log = state.log;
-  for (const text of pending) log = appendLog(log, { kind: "info", side: key, text });
-  return setSide({ ...state, log }, key, { ...state[key], stacks });
-}
-
 export function consumeBossUniqueHastePvp(state: PvPBattleState, key: Key): { state: PvPBattleState; pct: number } {
   const runtime = state[key].stacks.unexploredBoss;
   if (!runtime) return { state, pct: 0 };
@@ -233,6 +224,7 @@ export function applyBossUniqueCommandsPvp(
     next = setSide(setSide(next, owner, self), foe, target);
     next = { ...next, log: appendLog(next.log, { kind: "info", side: owner, text: `[${command.label}] ${text}` }) };
     if (survival) next = { ...next, log: appendPvPSurvivalLogs(next, foe, target.name, survival).log };
+    next = flushBossUniqueLogsPvp(next, foe);
     if (target.hp <= 0 && next.phase !== "ended") {
       next = {
         ...next,

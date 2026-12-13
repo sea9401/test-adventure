@@ -51,6 +51,9 @@ describe("최신 게임 안내서 내용", () => {
 
     expect(html).toContain("월간 스태미나 회복약 세트");
     expect(html).toContain("귀속 회복약 20개");
+    expect(html).toContain("귀속 회복약 60개");
+    expect(html).toContain("숙련 증서 300개 · 귀속 회복약 10개");
+    expect(html).toContain("숙련 증서 600개 · 귀속 회복약 10개");
     expect(html).toContain("월 3회");
     expect(html).toContain("800 무슨 코인");
     expect(html).toContain("계정당 평생 1회");

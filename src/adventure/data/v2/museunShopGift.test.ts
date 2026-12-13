@@ -72,7 +72,7 @@ describe("상점 선물 규칙", () => {
         { itemId: "chroma_name_box", count: 1 },
         { itemId: "profile_border_box", count: 1 },
       ],
-      boundStaminaPotions: 30,
+      boundStaminaPotions: 60,
       activateGrowthLeap: true,
       grantBadgeStand: false,
     });

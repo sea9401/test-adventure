@@ -166,11 +166,12 @@ describe("inbox claim — 상점 선물", () => {
     expect(json.claimed).toEqual([1]);
     expect(json.growthLeapActivated).toBe(true);
     expect(json.badgeStandGranted).toBe(false);
-    expect(json.staminaPotionsAdded).toBe(30);
+    expect(json.staminaPotionsAdded).toBe(60);
     const growthLeap = savesStore.get("u1::growth-leap.v1") as {
-      mission?: { purchasedAt: number };
+      mission?: { purchasedAt: number; potionsGranted?: number };
     };
     expect(growthLeap.mission?.purchasedAt).toBeGreaterThanOrEqual(before);
+    expect(growthLeap.mission?.potionsGranted).toBe(60);
     expect(savesStore.get("u1::character.v2")).toMatchObject({
       cashItems: { chroma_name_box: 1, profile_border_box: 1 },
     });

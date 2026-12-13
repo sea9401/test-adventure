@@ -1091,10 +1091,10 @@ function CashItemDetailDialog({
           ) : itemId === GROWTH_LEAP_PACKAGE_ITEM_ID ? (
             <div className="space-y-3">
               <div className={`${SURFACE_INSET} space-y-1.5 p-3 text-sm`}>
-                <p>귀속 스태미나 회복약 30개</p>
+                <p>귀속 스태미나 회복약 60개</p>
                 <p>닉네임 꾸미기 상자 1개 · 프로필 꾸미기 상자 1개</p>
                 <p>30일 성장 의뢰 · 숙련 증서 최대 5,000개</p>
-                <p>의뢰 보상: 귀속 회복약 10개 · 꾸미기 30일 연장권 1개</p>
+                <p>의뢰 보상: 귀속 회복약 20개 · 꾸미기 30일 연장권 1개</p>
               </div>
               <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
                 계정당 평생 한 번만 구매할 수 있습니다. 구매 즉시 의뢰가 시작되며,

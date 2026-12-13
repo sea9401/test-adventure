@@ -303,7 +303,7 @@ describe("무슨 코인 상점 일괄 구매", () => {
     });
   });
 
-  it("성장 도약 패키지는 회복약 30개와 꾸미기 상자 두 종류를 지급하고 평생 재구매를 막는다", async () => {
+  it("성장 도약 패키지는 회복약 60개와 꾸미기 상자 두 종류를 지급하고 평생 재구매를 막는다", async () => {
     const first = await POST(request({ itemId: "growth_leap_package" }));
 
     expect(first.status).toBe(200);
@@ -314,11 +314,14 @@ describe("무슨 코인 상점 일괄 구매", () => {
       delivery: "bundle",
       growthLeapPackage: { owned: true },
       cashItems: { chroma_name_box: 3, profile_border_box: 1 },
-      staminaPotions: 30,
+      staminaPotions: 60,
     });
     expect(saves.get(STAMINA_POTIONS_KEY)).toEqual({
-      count: 30,
-      boundCount: 30,
+      count: 60,
+      boundCount: 60,
+    });
+    expect(saves.get(GROWTH_LEAP_SAVE_KEY)).toMatchObject({
+      mission: { potionsGranted: 60 },
     });
 
     const second = await POST(request({ itemId: "growth_leap_package" }));

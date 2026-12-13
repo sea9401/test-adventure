@@ -191,7 +191,7 @@ describe("재굴림권 기대치(설계 문서 6절)", () => {
   it("품질 50%인 장비는 평균 2장 안쪽에 80%를 넘는다", () => {
     const average = averageTickets(50, 80);
     expect(average).toBeGreaterThan(1.2);
-    expect(average).toBeLessThan(2.2);
+    expect(average).toBeLessThan(2);
   });
 
   it("품질 80%인 장비는 평균 3장 안쪽에 95%를 넘는다", () => {

@@ -8,6 +8,7 @@ import {
 } from "@/adventure/data/v2/growthPass";
 import { questRewardText } from "@/adventure/data/v2/questRewardText";
 import { H2, H3, P, UL, Em, Note } from "./primitives";
+import { SeasonPassManual } from "./season-pass";
 
 export function QuestsContent() {
   return (
@@ -96,6 +97,8 @@ export function QuestsContent() {
           목록 위의 묶음 보상을 받을 수 있습니다.
         </li>
       </UL>
+
+      <SeasonPassManual />
 
       <H2>업적</H2>
       <P>

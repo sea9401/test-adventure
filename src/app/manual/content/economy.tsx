@@ -9,6 +9,7 @@ import {
   MIN_HUNT_HP_FRACTION,
 } from "@/adventure/v2/hpRegen";
 import { H2, H3, P, UL, Em, Code, Table, Note } from "./primitives";
+import { AdventureCoinManual } from "./season-pass";
 
 const HP_RESTORE_MINUTES = HP_RESTORE_MS / 60_000;
 const MIN_HUNT_HP_PERCENT = MIN_HUNT_HP_FRACTION * 100;
@@ -126,6 +127,8 @@ export function EconomyContent() {
         이후에는 미수령 보상이 만료됩니다. 전체 단계 보상은 숙련 증서 총 5,000개,
         귀속 회복약 10개, 꾸미기 30일 연장권 1개입니다.
       </P>
+
+      <AdventureCoinManual />
 
       <H2>HP 회복</H2>
       <UL>

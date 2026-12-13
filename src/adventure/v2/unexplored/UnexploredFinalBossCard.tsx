@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/Button";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { UNEXPLORED_BOSS_CORE_MATERIAL, UNEXPLORED_BOSS_IDS } from "@/adventure/data/v2/unexploredBosses";
 import {
-  maxSelectableBossRisk,
   riskHpMultiplier,
   riskStatMultiplier,
 } from "@/adventure/data/v2/unexploredBossRisk";
@@ -14,6 +13,7 @@ import {
   UNEXPLORED_FINAL_BOSS,
   UNEXPLORED_FINAL_BOSS_STONE_COST,
   UNEXPLORED_FINAL_BOSS_SUMMON_STONE,
+  maxSelectableFinalBossRisk,
   finalBossFruitChancePct,
   finalBossRewardLines,
   type UnexploredFinalBossState,
@@ -57,7 +57,7 @@ export function UnexploredFinalBossCard({
   const boss = UNEXPLORED_FINAL_BOSS;
   const total = UNEXPLORED_BOSS_IDS.length;
   const unlocked = defeatedCount >= total;
-  const maxRisk = maxSelectableBossRisk({ defeated: finalBoss.defeated, best: finalBoss.bestRisk });
+  const maxRisk = maxSelectableFinalBossRisk(finalBoss);
   const riskTier = Math.min(pickedRisk, maxRisk);
   const hasRecipe = bossCores >= UNEXPLORED_FINAL_BOSS_STONE_COST.bossCore && spendableGold >= goldCost;
   return (

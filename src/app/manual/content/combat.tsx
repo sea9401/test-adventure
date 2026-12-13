@@ -1,5 +1,6 @@
 import { LOSS_TAX_RATE } from "@/adventure/data/v2/coreLoopConfig";
 import { CRYSTAL_FOCUS_DAMAGE_MULT } from "@/adventure/v2/combat/unexploredSetEffects";
+import { ATB_TIMELINE_TICK_CAP } from "@/adventure/v2/combat/combatTimeline";
 import { Code, H2, P, UL, Em, Note } from "./primitives";
 
 export function CombatContent() {
@@ -164,6 +165,11 @@ export function CombatContent() {
         어느 시점을 보고 있는지 알려 줍니다. 같은 틱 안의 사건 순서는 기록에
         저장된 순서대로 재생되므로 연속 발동·반격·상태 피해의 앞뒤를 확인할 수
         있습니다.
+      </P>
+      <P>
+        한 전투는 <Em>{ATB_TIMELINE_TICK_CAP.toLocaleString("ko-KR")}틱</Em>까지 진행됩니다. 사냥에서는 그때까지
+        적을 쓰러뜨리지 못하면 패배하고, 투기장에서는 남은 HP 비율로 승부를 가립니다.
+        토벌전과 우두머리 공격은 그때까지 준 피해가 기록됩니다.
       </P>
 
       <H2>상태이상</H2>

@@ -340,7 +340,7 @@ export async function POST(req: Request) {
             ].join(" "),
           }
         : {}),
-      // 라이브 ATB는 공통 3,000틱 제한이 먼저 끝낸다. maxTurns는 같은 수치의 안전 가드로만
+      // 라이브 ATB는 공통 틱 제한(6,000)이 먼저 끝낸다. maxTurns는 같은 수치의 안전 가드로만
       // 남겨 20행동 조기 종료 없이 생존·지속형 빌드도 전투 시간 전체를 활용하게 한다.
       // 타임아웃 lose 는 협동에선 정상 흐름이며 그때까지 준 데미지만 누적한다.
       maxTurns: COOP_ATTACK_TURNS,

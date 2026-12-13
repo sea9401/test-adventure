@@ -432,6 +432,8 @@ describe("최신 게임 안내서 내용", () => {
     expect(skills).toContain("SP·MP·발동 확률·재사용 대기");
     expect(combat).toContain("현재 틱 / 전체 틱");
     expect(combat).toContain("같은 틱 안의 사건 순서");
+    expect(combat).toContain("6,000틱");
+    expect(combat).toContain("남은 HP 비율로 승부를 가립니다");
   });
 
   it("게임 개요에서 도감 숙련과 월간 연구를 장기 목표로 안내한다", () => {

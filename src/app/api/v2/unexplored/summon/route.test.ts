@@ -225,6 +225,14 @@ describe("POST /api/v2/unexplored/summon: 미답의 왕", () => {
     expect(mocks.createCoopBossSession.mock.calls[0][1]).toMatchObject({ kindId: "unreached_king", riskTier: 3 });
   });
 
+  it("미답의 왕 위험도는 30까지만 고를 수 있다", async () => {
+    withProgress({ achievementIds: SIX, finalBoss: { defeated: true, bestRisk: 30, fruitPity: 0 } });
+    const locked = await POST(request({ bossId: "unreached_king", riskTier: 31 }));
+    expect(locked.status).toBe(409);
+    expect(await locked.json()).toMatchObject({ error: "risk_tier_locked", maxRiskTier: 30 });
+    expect((await POST(request({ bossId: "unreached_king", riskTier: 30 }))).status).toBe(200);
+  });
+
   it("여섯 보스의 위험도 기록은 미답의 왕 위험도를 열지 않는다", async () => {
     withProgress({ achievementIds: SIX, bossRisk: { tracking_weapon: 9, immortal_berserker: 9 } });
     expect((await POST(request({ bossId: "unreached_king", riskTier: 1 }))).status).toBe(409);

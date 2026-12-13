@@ -242,8 +242,26 @@ describe("resolveBattlePvP ATB invariants", () => {
     const result = run(p1, p2, 11);
     expect(result.outcome).toBe("p1_win");
     expect(result.finalState.phase).toBe("ended");
-    expect(PVP_ATB_TICK_CAP).toBe(3_000);
+    expect(PVP_ATB_TICK_CAP).toBe(6_000);
     expect(result.finalState.log.some((entry) => entry.text.includes("틱 경과"))).toBe(true);
+  });
+
+  it("시뮬 전용 tickCap은 PvP 측정 구간을 줄이기만 한다", () => {
+    const p1: PlayerCombat = { ...basePlayer, hp: 900, maxHp: 1_000, atk: 1, def: 100, spd: 30 };
+    const p2: PlayerCombat = { ...basePlayer, hp: 400, maxHp: 500, atk: 1, def: 100, spd: 30 };
+    const timeoutText = (tickCap?: number) => {
+      vi.spyOn(Math, "random").mockImplementation(mulberry32(11));
+      const result = resolveBattlePvP(p1, p2, "P1", "P2", {
+        pickAction: () => ({ kind: "attack" }),
+        potions: { p1: {}, p2: {} },
+        tickCap,
+      });
+      vi.restoreAllMocks();
+      return result.finalState.log.find((entry) => entry.text.includes("틱 경과"))?.text;
+    };
+    expect(timeoutText(3_000)).toContain("3000틱 경과");
+    expect(timeoutText()).toContain(`${PVP_ATB_TICK_CAP}틱 경과`);
+    expect(timeoutText(99_999)).toContain(`${PVP_ATB_TICK_CAP}틱 경과`);
   });
 
   it("outcome is one of the PvP outcomes", () => {

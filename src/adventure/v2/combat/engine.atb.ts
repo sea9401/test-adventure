@@ -6,7 +6,7 @@ import { BLEED_MAX_STACKS } from "@/adventure/data/v2/v2CombatConstants";
 import { finishBerserkerCurrentActionGuard } from "./berserkerCombat";
 import { recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
 import { decrementTimedBuffs, distributeV2DotTicks, healingAfterReceivedMultiplier, statusDamageAfterReduction, tickV2BuffMap, tickV2Dots, v2DotLogCause } from "./combatShared";
-import { ATB_TIMELINE_TICK_CAP, actionInterval, depthSpdCorrection, nextActor1v1 } from "./combatTimeline";
+import { ATB_TIMELINE_TICK_CAP, actionInterval, battleTickCap, depthSpdCorrection, nextActor1v1 } from "./combatTimeline";
 import { consumeDuelistCritHaste } from "./duelistCombat";
 import { finishUnexploredFrostEnemyAction, hasUnexploredEffect, sumMagicBarrierDamage, unyieldingDamagePve } from "./unexploredSetPveAdapter";
 import { consumeBossUniqueHastePve } from "./unexploredBossUniquePveAdapter";
@@ -47,7 +47,8 @@ export { skywardCrystalEyeStackGainFromLogs } from "./engine.atbCrystal";
 export { activeFrostSpeedReduction,effectiveEnemyTimelineSpd,effectivePlayerSpd,rollEnemyAttackCount } from "./engine.atbSpeed";
 export const ATB_TICK_CAP = ATB_TIMELINE_TICK_CAP;
 
-export const ATB_ACTION_GUARD = 1000;
+// 무한 루프 가드. 양쪽이 최소 간격(10틱)으로 움직여도 틱 상한(6,000)보다 먼저 걸리지 않게 둔다.
+export const ATB_ACTION_GUARD = 2000;
 
 // 플레이어 행동 진입 시 — 버프/디버프 tick + 추가타 큐 반영. DoT 는 별도 helper 에서 먼저 처리한다.
 function tickPlayerBundleEntry(state: BattleState): BattleState {
@@ -364,6 +365,7 @@ function forceAtbLoss(
   state: BattleState,
   turns: number,
   consumed: Partial<Record<PotionId, number>>,
+  tickCap: number,
 ): BattleResolution {
   return {
     outcome: "lose",
@@ -373,7 +375,7 @@ function forceAtbLoss(
       log: appendLog(
         appendLog(state.log, {
           kind: "info",
-          text: `${ATB_TICK_CAP}틱 경과, 적을 쓰러뜨리지 못했다.`,
+          text: `${tickCap}틱 경과, 적을 쓰러뜨리지 못했다.`,
         }),
         hpBarEntry(state),
       ),
@@ -577,6 +579,7 @@ export function resolveBattleAtb(
       ? GLACIAL_FIELD_INTERVAL_TICKS
       : Number.POSITIVE_INFINITY;
   let actions = 0;
+  const tickCap = battleTickCap(ctx.tickCap);
   let turns = 0;
   let lastTick = 0; // 최종 hp_bar 스탬프용(루프 밖)
   while (state.phase !== "ended") {
@@ -589,25 +592,25 @@ export function resolveBattleAtb(
       glacialFieldNextTick,
     );
     lastTick = nextTick;
-    if (nextTick > ATB_TICK_CAP) {
+    if (nextTick > tickCap) {
       if (state.bossMechanic?.kind === "skyward_crystal_eye") {
         state = {
           ...state,
           bossMechanic: advanceSkywardCrystalEyeTimers(
             state.bossMechanic,
-            Math.max(0, ATB_TICK_CAP - skywardClockTick),
+            Math.max(0, tickCap - skywardClockTick),
           ),
         };
-        skywardClockTick = ATB_TICK_CAP;
+        skywardClockTick = tickCap;
       }
-      return forceAtbLoss(state, turns, consumed);
+      return forceAtbLoss(state, turns, consumed, tickCap);
     }
     if (
-      nextTick > ATB_TICK_CAP ||
+      nextTick > tickCap ||
       (!ctx.damageMeter && actions >= ATB_ACTION_GUARD) ||
       turns >= (ctx.maxTurns ?? Number.POSITIVE_INFINITY)
     ) {
-      return forceAtbLoss(state, turns, consumed);
+      return forceAtbLoss(state, turns, consumed, tickCap);
     }
 
     if (state.bossMechanic?.kind === "skyward_crystal_eye") {

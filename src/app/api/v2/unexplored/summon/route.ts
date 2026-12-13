@@ -11,6 +11,7 @@ import {
   UNEXPLORED_FINAL_BOSS,
   UNEXPLORED_FINAL_BOSS_ID,
   canSummonFinalBoss,
+  maxSelectableFinalBossRisk,
 } from "@/adventure/data/v2/unexploredFinalBoss";
 import { parseUnexploredSave } from "@/adventure/data/v2/unexploredState";
 import { db } from "@/db";
@@ -81,14 +82,12 @@ export async function POST(req: Request) {
     }
     const boss = isFinalBoss ? UNEXPLORED_FINAL_BOSS : UNEXPLORED_BOSSES[bossId];
     // 위험도는 그 보스를 처치한 위험도 다음 단계까지만 고를 수 있다.
-    const maxRiskTier = maxSelectableBossRisk(
-      isFinalBoss
-        ? { defeated: unexplored.finalBoss.defeated, best: unexplored.finalBoss.bestRisk }
-        : {
-            defeated: unexplored.achievementIds.includes(`defeat_${bossId}`),
-            best: unexplored.bossRisk[bossId] ?? 0,
-          },
-    );
+    const maxRiskTier = isFinalBoss
+      ? maxSelectableFinalBossRisk(unexplored.finalBoss)
+      : maxSelectableBossRisk({
+          defeated: unexplored.achievementIds.includes(`defeat_${bossId}`),
+          best: unexplored.bossRisk[bossId] ?? 0,
+        });
     if (riskTier > maxRiskTier) {
       return {
         status: 409,

@@ -1,9 +1,10 @@
 // 전투 틱 상한과 방어·반격·회복 구성의 관계를 운영 스냅숏으로 잰다.
 // 입력은 읽기 전용으로 받은 익명 스냅숏(JSON 배열: { user_id: md5, qr, saves })이며 DB·네트워크에 접근하지 않는다.
 // 틱 상한과 반격 계수는 측정할 때만 전투 코드를 임시로 고쳐서 바꾼다(커밋하지 않는다).
-//   combatTimeline.ts: ATB_TIMELINE_TICK_CAP = Number(process.env.SIM_TICK_CAP) || 3_000
+//   combatTimeline.ts: ATB_TIMELINE_TICK_CAP = Number(process.env.SIM_TICK_CAP) || 6_000
 //   martialCounter.ts: 반격 원량에 방어력 × SIM_COUNTER_DEF_COEF를 더하고 활력 몫에 SIM_COUNTER_VIT_MULT를 곱한다
 // 임시 수정이 없으면 두 환경 변수는 아무 효과가 없고 현재 규칙 그대로 잰다.
+// 2026-12-13에 이 측정 뒤 상한은 6,000틱, 반격 원량의 방어력 계수는 200%로 정해져 코드에 들어갔다.
 // 실행(워크트리 루트):
 //   export NEXT_PUBLIC_V2_CORE_LOOP_V2=true NEXT_PUBLIC_V2_ATB_SKILLS=true NEXT_PUBLIC_V2_SKILL_PROC_IN_PATTERN=true
 //   SIM_TICK_CAP=3000 NODE_PATH=./scripts/server-only-stub npx tsx scripts/sim-defense-tick-cap.ts <snapshot.json> <out.json> [profile|pve|arena|probe]

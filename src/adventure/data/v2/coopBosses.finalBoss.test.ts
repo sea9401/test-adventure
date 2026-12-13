@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COOP_BOSSES, coopBossForBattle, coopBossPortrait, coopBossSessionMaxHp } from "./coopBosses";
+import { COOP_BOSSES, coopBossForBattle, coopBossPortrait, coopBossRiskMax, coopBossSessionMaxHp } from "./coopBosses";
 import { UNEXPLORED_BOSSES } from "./unexploredBosses";
 import { UNEXPLORED_BOSS_RISK_MAX } from "./unexploredBossRisk";
 import { UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER } from "./unexploredFinalBoss";
@@ -82,11 +82,16 @@ describe("협동 보스 그림", () => {
 
 describe("개인 보스 세션 체력과 DB 정수 범위", () => {
   it("최대 위험도에서도 세션 체력이 정수 열(int4)에 들어간다", () => {
-    // coop_boss_sessions.hp, max_hp는 integer다. 미답의 왕 체력을 올릴 때 이 한도(기본 약 6,927만)를 넘기면 안 된다.
+    // coop_boss_sessions.hp, max_hp는 integer다. 체력을 올릴 때는 그 보스의 위험도 한도에서 이 범위를 넘기면 안 된다.
+    // 미답의 왕은 체력이 커서 위험도 한도가 30이다(여섯 보스는 60).
     const INT4_MAX = 2_147_483_647;
+    expect(coopBossRiskMax(COOP_BOSSES.unreached_king)).toBe(30);
+    expect(coopBossRiskMax(COOP_BOSSES.tracking_weapon)).toBe(UNEXPLORED_BOSS_RISK_MAX);
     for (const kind of Object.values(COOP_BOSSES)) {
       if (kind.rewardMode !== "unexplored_personal") continue;
-      expect(coopBossSessionMaxHp(kind, UNEXPLORED_BOSS_RISK_MAX), kind.id).toBeLessThanOrEqual(INT4_MAX);
+      expect(coopBossSessionMaxHp(kind, coopBossRiskMax(kind)), kind.id).toBeLessThanOrEqual(INT4_MAX);
+      // 한도보다 높은 위험도를 넘겨도 한도의 체력으로 만든다.
+      expect(coopBossSessionMaxHp(kind, 999), kind.id).toBe(coopBossSessionMaxHp(kind, coopBossRiskMax(kind)));
     }
   });
 });

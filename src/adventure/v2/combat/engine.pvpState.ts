@@ -232,7 +232,7 @@ export type PvPAttackDamageResult = {
 
 // ── 결판 (full simulation) ─────────────────────────────────────────────────
 
-export type PvPResolveContext = {
+export type PvPResolveContext = Pick<import("./engineResolutionTypes").ResolveContext, "tickCap"> & {
   logMode?: "full" | "summary";
   random?: () => number;
   pickAction: (state: PvPBattleState, who: "p1" | "p2") => PlayerAction;

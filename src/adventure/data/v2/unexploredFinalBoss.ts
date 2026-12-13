@@ -10,7 +10,7 @@ import {
   UNEXPLORED_SUMMON_STONE_MATERIALS,
   type UnexploredBossId,
 } from "./unexploredBosses";
-import { UNEXPLORED_BOSS_RISK_MAX, UNEXPLORED_BOSS_RISK_REWARD_CAP } from "./unexploredBossRisk";
+import { UNEXPLORED_BOSS_RISK_REWARD_CAP, maxSelectableBossRisk } from "./unexploredBossRisk";
 import { SP_FRUIT } from "./spFruit";
 
 export const UNEXPLORED_FINAL_BOSS_ID = "unreached_king";
@@ -25,8 +25,9 @@ export const UNEXPLORED_FINAL_BOSS = {
   image: "/images/monster/v2/unexplored-boss-unreached-king.webp",
   summonMaterialId: UNEXPLORED_FINAL_BOSS_SUMMON_STONE.id,
   titleId: "v2_unexplored_unreached_king",
-  // 후반 보스 세션 체력의 1.5배(시작값, 측정으로 맞춘다).
-  sharedMaxHp: UNEXPLORED_BOSS_SHARED_MAX_HP * 1.5,
+  // 후반 보스 세션 체력의 2.625배. 처음 값은 1.5배였고, 전투 길이 상한을 6,000틱으로 올리면서
+  // 1.75배를 더 곱했다(2026-12-13 측정: 3,000틱·1.5배 때와 처치 인원·공격 수가 같다).
+  sharedMaxHp: UNEXPLORED_BOSS_SHARED_MAX_HP * 2.625,
   anchorDepth: 120,
   traits: [
     "체력이 여섯 구간으로 나뉨",
@@ -34,6 +35,12 @@ export const UNEXPLORED_FINAL_BOSS = {
     "추적 병기, 독혈 군주, 빙하 거수, 불괴의 성채, 천공의 수정안, 불멸의 광전왕 순서",
   ],
 } as const;
+
+/**
+ * 미답의 왕의 위험도 한도. 세션 체력이 정수 열이라 체력 × 위험도 배율(위험도 30에서 16배, 약 17.7억)이
+ * 21억을 넘지 않게 여섯 보스의 한도(60)보다 낮게 둔다.
+ */
+export const UNEXPLORED_FINAL_BOSS_RISK_MAX = 30;
 
 /** 소환석 제작 비용(시작값). 탐사망 노드 조건은 없다. */
 export const UNEXPLORED_FINAL_BOSS_STONE_COST = { bossCore: 30, gold: 10_000_000 } as const;
@@ -124,6 +131,14 @@ export type UnexploredFinalBossState = {
   fruitPity: number;
 };
 
+/** 다음 소환에서 고를 수 있는 가장 높은 위험도. 처치한 적이 없으면 0, 한도는 30. */
+export function maxSelectableFinalBossRisk(state: Pick<UnexploredFinalBossState, "defeated" | "bestRisk">): number {
+  return Math.min(
+    UNEXPLORED_FINAL_BOSS_RISK_MAX,
+    maxSelectableBossRisk({ defeated: state.defeated, best: state.bestRisk }),
+  );
+}
+
 export function parseUnexploredFinalBoss(raw: unknown): UnexploredFinalBossState {
   const source = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const clamp = (value: unknown, max: number) => {
@@ -132,7 +147,7 @@ export function parseUnexploredFinalBoss(raw: unknown): UnexploredFinalBossState
   };
   return {
     defeated: source.defeated === true,
-    bestRisk: clamp(source.bestRisk, UNEXPLORED_BOSS_RISK_MAX),
+    bestRisk: clamp(source.bestRisk, UNEXPLORED_FINAL_BOSS_RISK_MAX),
     fruitPity: clamp(source.fruitPity, FINAL_BOSS_FRUIT_PITY),
   };
 }

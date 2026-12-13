@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { UNEXPLORED_BOSSES, UNEXPLORED_BOSS_IDS, UNEXPLORED_BOSS_SHARED_MAX_HP } from "./unexploredBosses";
 import { parseUnexploredSave } from "./unexploredState";
+import { UNEXPLORED_BOSS_RISK_MAX, riskHpMultiplier } from "./unexploredBossRisk";
 import {
   FINAL_BOSS_FRUIT_BASE_PCT,
   FINAL_BOSS_FRUIT_PER_RISK_PCT,
@@ -8,6 +9,8 @@ import {
   FINAL_BOSS_FRUIT_RISK_CAP,
   UNEXPLORED_FINAL_BOSS,
   UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_RISK_MAX,
+  maxSelectableFinalBossRisk,
   UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
   UNEXPLORED_FINAL_BOSS_STONE_COST,
   canSummonFinalBoss,
@@ -29,10 +32,12 @@ describe("미답의 왕 정의", () => {
       name: "미답의 왕",
       summonMaterialId: "v2_unexplored_unreached_king_summon_stone",
       titleId: "v2_unexplored_unreached_king",
-      sharedMaxHp: 63_180_000,
+      sharedMaxHp: 110_565_000,
       anchorDepth: 120,
     });
-    expect(UNEXPLORED_FINAL_BOSS.sharedMaxHp).toBe(UNEXPLORED_BOSS_SHARED_MAX_HP * 1.5);
+    // 2026-12-13: 전투 길이 상한 6,000틱에 맞춰 1.5배 → 2.625배(예전 값의 1.75배).
+    expect(UNEXPLORED_FINAL_BOSS.sharedMaxHp).toBe(UNEXPLORED_BOSS_SHARED_MAX_HP * 2.625);
+    expect(UNEXPLORED_FINAL_BOSS_RISK_MAX).toBe(30);
     expect(UNEXPLORED_FINAL_BOSS_STONE_COST).toEqual({ bossCore: 30, gold: 10_000_000 });
     expect([FINAL_BOSS_FRUIT_BASE_PCT, FINAL_BOSS_FRUIT_PER_RISK_PCT, FINAL_BOSS_FRUIT_RISK_CAP, FINAL_BOSS_FRUIT_PITY]).toEqual([4, 0.4, 10, 25]);
   });
@@ -107,7 +112,17 @@ describe("미답의 왕 정의", () => {
     expect(parseUnexploredFinalBoss(undefined)).toEqual({ defeated: false, bestRisk: 0, fruitPity: 0 });
     expect(parseUnexploredFinalBoss("x")).toEqual({ defeated: false, bestRisk: 0, fruitPity: 0 });
     expect(parseUnexploredFinalBoss({ defeated: "yes", bestRisk: -2, fruitPity: 3.9 })).toEqual({ defeated: false, bestRisk: 0, fruitPity: 3 });
-    expect(parseUnexploredFinalBoss({ defeated: true, bestRisk: 999, fruitPity: 999 })).toEqual({ defeated: true, bestRisk: 60, fruitPity: 25 });
+    expect(parseUnexploredFinalBoss({ defeated: true, bestRisk: 999, fruitPity: 999 })).toEqual({ defeated: true, bestRisk: 30, fruitPity: 25 });
+  });
+
+  it("고를 수 있는 위험도는 30까지이고, 그 체력은 세션 체력 열(정수)에 들어간다", () => {
+    expect(maxSelectableFinalBossRisk({ defeated: false, bestRisk: 0 })).toBe(0);
+    expect(maxSelectableFinalBossRisk({ defeated: true, bestRisk: 4 })).toBe(5);
+    expect(maxSelectableFinalBossRisk({ defeated: true, bestRisk: 30 })).toBe(30);
+    expect(Math.round(UNEXPLORED_FINAL_BOSS.sharedMaxHp * riskHpMultiplier(UNEXPLORED_FINAL_BOSS_RISK_MAX))).toBeLessThanOrEqual(2_147_483_647);
+    for (const id of UNEXPLORED_BOSS_IDS) {
+      expect(Math.round(UNEXPLORED_BOSSES[id].sharedMaxHp * riskHpMultiplier(UNEXPLORED_BOSS_RISK_MAX))).toBeLessThanOrEqual(2_147_483_647);
+    }
   });
 
   it("저장에 finalBoss가 없으면 처치 전이다", () => {

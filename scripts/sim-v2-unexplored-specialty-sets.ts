@@ -619,6 +619,7 @@ function runPveScenario(args: {
             potions: {},
             v2Skills: snapshot.v2Skills,
             forceAtbSkills: true,
+            tickCap: REFERENCE_TICK_WINDOW,
             maxTurns: args.scenario.maxTurns,
           },
         ),
@@ -724,6 +725,7 @@ function runPvpSet(args: {
           potions: { p1: {}, p2: {} },
           initiativeRoll: 0,
           v2Skills: { p1: specialty.v2Skills, p2: baseline.v2Skills },
+          tickCap: REFERENCE_TICK_WINDOW,
         },
       ),
     );
@@ -740,6 +742,7 @@ function runPvpSet(args: {
           potions: { p1: {}, p2: {} },
           initiativeRoll: 0,
           v2Skills: { p1: baseline.v2Skills, p2: specialty.v2Skills },
+          tickCap: REFERENCE_TICK_WINDOW,
         },
       ),
     );
@@ -763,6 +766,11 @@ function runPvpSet(args: {
 // 선형 항을 더한 뒤(2026-11-20) 표본 캐릭터의 스탯이 올라 독혈 세트가 0.968이 됐고, 하한을 0.97에서 0.96으로 낮췄다.
 // 비전 계열 주력기 산식을 바꾼 뒤(2026-12-05) 지능 표본의 주문 피해가 올라 심층 비전 세트가 0.955가 됐고,
 // 하한을 0.95로 낮췄다. 주문 피해에 곱해지는 개척자 세트 쪽이 조금 더 오르기 때문이다.
+// 세트 비교 기준 구간. 허용 범위(장기전·PvP 비율)는 3,000틱 구간으로 잰 값에 맞춰 정했으므로, 실제 전투 상한이
+// 6,000틱으로 오른 뒤(2026-12-13)에도 이 시뮬은 같은 구간으로 잰다. 6,000틱 구간의 값은
+// docs/content-modification-records/2026-12-13-battle-tick-cap-6000.md에 적어 두었다.
+const REFERENCE_TICK_WINDOW = 3_000;
+
 const PIONEER_ROLE_RATIO_MIN = 0.95;
 const PIONEER_ROLE_RATIO_MAX = 1.08;
 

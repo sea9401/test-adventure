@@ -50,11 +50,13 @@ import { UNEXPLORED_POOL_BY_ID } from "./unexploredMonsterPools";
 import {
   UNEXPLORED_FINAL_BOSS,
   UNEXPLORED_FINAL_BOSS_ID,
+  UNEXPLORED_FINAL_BOSS_RISK_MAX,
   UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
   finalBossSegmentIndex,
   finalBossSegmentMonster,
 } from "./unexploredFinalBoss";
 import {
+  UNEXPLORED_BOSS_RISK_MAX,
   parseBossRiskTier,
   riskHpMultiplier,
   riskStatMultiplier,
@@ -293,7 +295,7 @@ export function rollCoopUnique(
 
 // === 공격 다이얼 =======================================================
 
-// 1회 공격의 플레이어 행동 안전 상한. 라이브 ATB에서는 공통 3,000틱 제한이 먼저 적용되므로
+// 1회 공격의 플레이어 행동 안전 상한. 라이브 ATB에서는 공통 틱 제한(6,000)이 먼저 적용되므로
 // 공격력뿐 아니라 생존력·지속력도 끝까지 기여한다. 레거시 폴백에서도 무한 전투를 막는다.
 export const COOP_ATTACK_TURNS = 3_000;
 
@@ -518,10 +520,15 @@ export function withCoopBossRiskTier(
   return tier > 0 ? { ...rest, riskTier: tier } : rest;
 }
 
-/** 세션 최대 체력. 개인 보스만 위험도 배율을 곱한다. */
+/** 그 보스에서 고를 수 있는 위험도 한도. 미답의 왕은 체력이 커서 세션 체력(정수 열)에 맞춰 낮게 둔다. */
+export function coopBossRiskMax(kind: Pick<CoopBossKind, "id">): number {
+  return kind.id === UNEXPLORED_FINAL_BOSS_ID ? UNEXPLORED_FINAL_BOSS_RISK_MAX : UNEXPLORED_BOSS_RISK_MAX;
+}
+
+/** 세션 최대 체력. 개인 보스만 위험도 배율을 곱한다. 위험도는 그 보스의 한도까지만 반영한다. */
 export function coopBossSessionMaxHp(kind: CoopBossKind, riskTier: number): number {
   return kind.rewardMode === "unexplored_personal"
-    ? Math.round(kind.sharedMaxHp * riskHpMultiplier(riskTier))
+    ? Math.round(kind.sharedMaxHp * riskHpMultiplier(Math.min(riskTier, coopBossRiskMax(kind))))
     : kind.sharedMaxHp;
 }
 

@@ -218,7 +218,7 @@ describe("coopBosses 카탈로그", () => {
       name: "미답의 왕",
       summonMaterialId: "v2_unexplored_unreached_king_summon_stone",
       scrollCost: 0,
-      sharedMaxHp: 63_180_000,
+      sharedMaxHp: 110_565_000,
       anchorDepth: 120,
       uniqueIds: [],
       titleId: "v2_unexplored_unreached_king",
@@ -229,7 +229,7 @@ describe("coopBosses 카탈로그", () => {
     expect(COOP_BOSSES.unreached_king.base.image).toBe("/images/monster/v2/unexplored-boss-unreached-king.webp");
     expect(isStandardCoopBossKindId("unreached_king")).toBe(false);
     expect(parseCoopBossKindId("unreached_king")).toBe("unreached_king");
-    expect(coopBossSessionMaxHp(COOP_BOSSES.unreached_king, 2)).toBe(Math.round(63_180_000 * 2));
+    expect(coopBossSessionMaxHp(COOP_BOSSES.unreached_king, 2)).toBe(Math.round(110_565_000 * 2));
     for (const id of UNEXPLORED_BOSS_IDS) expect(COOP_BOSSES[id].segments).toBeUndefined();
   });
 

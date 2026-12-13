@@ -222,7 +222,7 @@ export function SeasonPassManual() {
       <H2>시즌 패스</H2>
       <P>
         일일·주간 퀘스트를 채우면 시즌 패스 경험치가 쌓이고, 단계가 오를 때마다
-        보상을 받습니다. 퀘스트 화면 맨 위의 <Em>시즌 패스</Em>에서 확인합니다.
+        보상을 받습니다. 홈과 퀘스트 화면의 <Em>시즌 패스</Em>에서 확인합니다.
         첫 시즌은 {FIRST_SEASON_DATE} 0시에 시작해 시작 주를 여유 주로 더한{" "}
         {SEASON_PASS_FIRST_SEASON_WEEKS}주 동안 이어지고, 그 뒤 시즌은 {SEASON_PASS_WEEKS}주마다 쉬는
         주 없이 이어집니다.

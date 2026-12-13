@@ -8,6 +8,7 @@ const FULL_WIDTH = new Set<AdventureHomeWidgetId>([
   "stamina",
   "activity_checklist",
   "quest_rewards",
+  "season_pass",
   "hot_time",
 ]);
 

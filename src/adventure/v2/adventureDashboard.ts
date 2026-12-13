@@ -3,6 +3,8 @@ export const DEFAULT_ADVENTURE_HOME_WIDGET_ORDER = [
   "stamina",
   // 튜토리얼 카드가 첫 화면 안에 보이도록 오늘의 모험 체크보다 앞에 둔다.
   "quest_rewards",
+  // 퀘스트로 단계를 올리는 것이라 퀘스트 카드 바로 아래에 둔다.
+  "season_pass",
   "activity_checklist",
   // 생활 명성으로 편의가 열린 계정에만 나타난다.
   "life_collect",
@@ -99,6 +101,25 @@ function uniqueKnownStrings(
   ))];
 }
 
+/**
+ * 저장한 순서에 없는 위젯(저장한 뒤에 생긴 위젯)을 채운다. 기본 순서에서 바로 앞에 있던 위젯
+ * 뒤에 넣어, 새 위젯이 맨 아래로 밀리지 않게 한다. 앞선 위젯이 하나도 없으면 맨 뒤에 붙인다.
+ */
+function withMissingWidgets(
+  savedOrder: readonly AdventureHomeWidgetId[],
+): AdventureHomeWidgetId[] {
+  const order = [...savedOrder];
+  DEFAULT_ADVENTURE_HOME_WIDGET_ORDER.forEach((id, defaultIndex) => {
+    if (order.includes(id)) return;
+    const before = DEFAULT_ADVENTURE_HOME_WIDGET_ORDER.slice(0, defaultIndex)
+      .reverse()
+      .find((candidate) => order.includes(candidate));
+    if (before) order.splice(order.indexOf(before) + 1, 0, id);
+    else order.push(id);
+  });
+  return order;
+}
+
 export function normalizeAdventureHomePreferences(
   value: unknown,
   knownActivityIds: readonly string[],
@@ -117,10 +138,7 @@ export function normalizeAdventureHomePreferences(
   const raw = value as Record<string, unknown>;
   const savedOrder = uniqueKnownStrings(raw.widgetOrder, WIDGET_IDS) as AdventureHomeWidgetId[];
   const savedSet = new Set(savedOrder);
-  const widgetOrder = [
-    ...savedOrder,
-    ...DEFAULT_ADVENTURE_HOME_WIDGET_ORDER.filter((id) => !savedSet.has(id)),
-  ];
+  const widgetOrder = withMissingWidgets(savedOrder);
   const hiddenWidgetIds = uniqueKnownStrings(
     raw.hiddenWidgetIds,
     WIDGET_IDS,

@@ -8,7 +8,7 @@ import {
 } from "@/adventure/data/v2/seasonPass";
 import { EntryList, EntryRow } from "@/components/ui/EntryList";
 
-/** 퀘스트 화면 맨 위 시즌 패스 줄의 상태 글. 보여 줄 것이 없으면 null. */
+/** 홈과 퀘스트 화면의 시즌 패스 줄에 적는 상태 글. 보여 줄 것이 없으면 null. */
 export function seasonPassEntryText(view: SeasonPassView | null | undefined): string | null {
   if (!view) return null;
   const pastClaimable = view.past.reduce((total, entry) => total + entry.claimable, 0);
@@ -28,7 +28,7 @@ export function seasonPassEntryText(view: SeasonPassView | null | undefined): st
     : `${current.level}단계 · 다음까지 경험치 ${current.xpPerLevel - current.xpIntoLevel}`;
 }
 
-/** 퀘스트 화면에서 시즌 패스로 가는 줄. */
+/** 홈과 퀘스트 화면에서 시즌 패스로 가는 줄. */
 export function SeasonPassEntry({ view }: { view: SeasonPassView }) {
   const router = useRouter();
   const text = seasonPassEntryText(view);

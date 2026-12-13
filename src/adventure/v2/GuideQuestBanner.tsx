@@ -14,6 +14,7 @@ import { isGrowthPassLine } from "@/adventure/data/v2/growthPass";
 import { questRewardText } from "@/adventure/data/v2/questRewardText";
 import { firstHuntHref } from "@/adventure/v2/dungeonNavigation";
 import { buttonClassName } from "@/components/ui/Button";
+import { loadHomeQuestSnapshot } from "./homeQuestSnapshot";
 import type {
   RepeatBundleView,
   RepeatScope,
@@ -116,29 +117,15 @@ export function GuideQuestBanner() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/v2/me/quests")
-      .then((r) => r.json())
-      .then(
-        (
-          j:
-            | {
-                ok?: boolean;
-                quests?: QuestView[];
-                current?: QuestView | null;
-                repeat?: RepeatRewardSummary;
-                trackedQuestId?: string | null;
-              }
-            | null,
-        ) => {
-          if (alive && j?.ok) {
-            setQuests(Array.isArray(j.quests) ? j.quests : []);
-            setCurrent(j.current ?? null);
-            setRepeat(j.repeat ?? null);
-            setTrackedQuestId(j.trackedQuestId ?? null);
-          }
-        },
-      )
-      .catch(() => {})
+    loadHomeQuestSnapshot()
+      .then((j) => {
+        if (alive && j) {
+          setQuests(Array.isArray(j.quests) ? j.quests : []);
+          setCurrent(j.current ?? null);
+          setRepeat(j.repeat ?? null);
+          setTrackedQuestId(j.trackedQuestId ?? null);
+        }
+      })
       .finally(() => {
         if (alive) setLoaded(true);
       });

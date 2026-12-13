@@ -65,6 +65,7 @@ vi.mock("./AdventureActivityChecklist", () => ({
   AdventureActivityChecklist: () => <div>활동</div>,
 }));
 vi.mock("./GuideQuestBanner", () => ({ GuideQuestBanner: () => <div>퀘스트</div> }));
+vi.mock("./SeasonPassHomeWidget", () => ({ SeasonPassHomeWidget: () => <div>시즌 패스</div> }));
 vi.mock("./V2AnnouncementsPanel", () => ({ V2AnnouncementsPanel: () => <div>공지</div> }));
 vi.mock("./RecentBulletinPreview", () => ({ RecentBulletinPreview: () => <div>게시글</div> }));
 vi.mock("./AdventureRankingPreview", () => ({ AdventureRankingPreview: () => <div>랭킹</div> }));

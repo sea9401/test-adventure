@@ -72,6 +72,7 @@ const SAVE_KEYS = [
   "woodcutting-log.v1",
   "mining-log.v1",
   "guide-quests.v2",
+  "skill-secrets.v1",
 ] as const;
 
 type SaveMap = Record<string, unknown>;
@@ -415,6 +416,8 @@ function preparePlayer(candidate: Candidate): SimPlayer | null {
     equipmentSave: saves["equipment.v2"],
     proficiencyRaw: saves["proficiency.v2"],
     skillsRaw: skills,
+    // 룬 저장이 스냅숏에 있으면 끼운 룬까지 반영한다(없으면 종전과 같다).
+    ...(saves["skill-secrets.v1"] ? { skillSecretsRaw: saves["skill-secrets.v1"] } : {}),
   });
   if (!combat) return null;
   const spec =

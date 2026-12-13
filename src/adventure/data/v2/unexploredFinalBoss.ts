@@ -90,15 +90,57 @@ export function canSummonFinalBoss(achievementIds: readonly string[]): { ok: boo
   return { ok: defeated === UNEXPLORED_BOSS_IDS.length, defeated };
 }
 
-// SP 열매 VII: 처치마다 4%, 위험도 1마다 +0.4%p(보상 위험도 한도 10에서 8%). 25번 연속으로 못 얻으면 다음 처치에서 확정.
+// SP 열매 VII: 처치마다 4%, 위험도 10까지 1마다 +0.4%p(8%), 그 위로는 1마다 +0.2%p씩 한도 30(12%)까지.
+// 25번 연속으로 못 얻으면 다음 처치에서 확정. 여섯 보스의 보상은 위험도 10에서 멈추지만(UNEXPLORED_BOSS_RISK_REWARD_CAP),
+// 미답의 왕은 위험도를 계속 올릴 이유가 있도록 한도까지 오른다(2026-12-13 위험도 사다리).
 export const FINAL_BOSS_FRUIT_BASE_PCT = 4;
 export const FINAL_BOSS_FRUIT_PER_RISK_PCT = 0.4;
-export const FINAL_BOSS_FRUIT_RISK_CAP = UNEXPLORED_BOSS_RISK_REWARD_CAP;
+/** 위험도 10 위에서 위험도 1마다 오르는 확률(%p). */
+export const FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT = 0.2;
+/** 확률 기울기가 바뀌는 위험도. */
+export const FINAL_BOSS_FRUIT_STEEP_RISK = UNEXPLORED_BOSS_RISK_REWARD_CAP;
+export const FINAL_BOSS_FRUIT_RISK_CAP = UNEXPLORED_FINAL_BOSS_RISK_MAX;
 export const FINAL_BOSS_FRUIT_PITY = 25;
 
 export function finalBossFruitChancePct(riskTier: number): number {
   const tier = Number.isFinite(riskTier) ? Math.max(0, Math.min(FINAL_BOSS_FRUIT_RISK_CAP, Math.floor(riskTier))) : 0;
-  return Math.round((FINAL_BOSS_FRUIT_BASE_PCT + FINAL_BOSS_FRUIT_PER_RISK_PCT * tier) * 100) / 100;
+  const steep = Math.min(tier, FINAL_BOSS_FRUIT_STEEP_RISK);
+  const high = tier - steep;
+  return Math.round((FINAL_BOSS_FRUIT_BASE_PCT + FINAL_BOSS_FRUIT_PER_RISK_PCT * steep + FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT * high) * 100) / 100;
+}
+
+// 위험도 사다리: 위험도를 처음 넘을 때마다 한 번씩 주는 보상. 룬을 모아 올라갈 목표를 두려고 넣었다.
+//   단계마다 룬 조각 30개, 5단계마다는 상급 룬 제작 한 번 분량(220개)이다. 위험도 10·20·30에서는 칭호를 준다.
+export const FINAL_BOSS_LADDER_FRAGMENTS = 30;
+export const FINAL_BOSS_LADDER_MILESTONE_EVERY = 5;
+export const FINAL_BOSS_LADDER_MILESTONE_FRAGMENTS = 220;
+export const FINAL_BOSS_LADDER_TITLES: Readonly<Record<number, string>> = {
+  10: "v2_unexplored_king_risk_10",
+  20: "v2_unexplored_king_risk_20",
+  30: "v2_unexplored_king_risk_30",
+};
+
+/** 그 위험도를 처음 넘을 때 받는 룬 조각. 위험도 0과 한도 밖은 0. */
+export function finalBossLadderFragments(riskTier: number): number {
+  if (!Number.isInteger(riskTier) || riskTier < 1 || riskTier > UNEXPLORED_FINAL_BOSS_RISK_MAX) return 0;
+  return riskTier % FINAL_BOSS_LADDER_MILESTONE_EVERY === 0 ? FINAL_BOSS_LADDER_MILESTONE_FRAGMENTS : FINAL_BOSS_LADDER_FRAGMENTS;
+}
+
+export type FinalBossLadderReward = { fragments: number; titleIds: string[]; tiers: number[] };
+
+/** 이번 처치로 새로 넘은 위험도 단계의 보상. 화면에서는 한 번에 한 단계씩만 오르지만, 여러 단계를 넘으면 모두 준다. */
+export function finalBossLadderReward(
+  state: Pick<UnexploredFinalBossState, "defeated" | "bestRisk">,
+  riskTier: number,
+): FinalBossLadderReward {
+  const cleared = Number.isFinite(riskTier) ? Math.max(0, Math.min(UNEXPLORED_FINAL_BOSS_RISK_MAX, Math.floor(riskTier))) : 0;
+  const from = state.defeated ? Math.max(0, Math.floor(state.bestRisk)) : 0;
+  const tiers = Array.from({ length: Math.max(0, cleared - from) }, (_, index) => from + 1 + index);
+  return {
+    fragments: tiers.reduce((sum, tier) => sum + finalBossLadderFragments(tier), 0),
+    titleIds: tiers.flatMap((tier) => (FINAL_BOSS_LADDER_TITLES[tier] ? [FINAL_BOSS_LADDER_TITLES[tier]] : [])),
+    tiers,
+  };
 }
 
 /** pity: 지금까지 연속으로 못 얻은 처치 수. 얻으면 0으로 돌아간다. */
@@ -111,9 +153,11 @@ export function rollFinalBossFruit(pity: number, riskTier: number, rng: () => nu
 /** 보상 안내 줄. 소환 카드와 토벌 보상표가 같이 쓴다. */
 export function finalBossRewardLines(): string[] {
   return [
-    `${SP_FRUIT[7].name} ${FINAL_BOSS_FRUIT_BASE_PCT}% (위험도 1마다 +${FINAL_BOSS_FRUIT_PER_RISK_PCT}%p, 위험도 ${FINAL_BOSS_FRUIT_RISK_CAP}에서 ${finalBossFruitChancePct(FINAL_BOSS_FRUIT_RISK_CAP)}%)`,
+    `${SP_FRUIT[7].name} ${FINAL_BOSS_FRUIT_BASE_PCT}% (위험도 ${FINAL_BOSS_FRUIT_STEEP_RISK}까지 1마다 +${FINAL_BOSS_FRUIT_PER_RISK_PCT}%p, 그 위는 +${FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT}%p, 위험도 ${FINAL_BOSS_FRUIT_RISK_CAP}에서 ${finalBossFruitChancePct(FINAL_BOSS_FRUIT_RISK_CAP)}%)`,
     `${FINAL_BOSS_FRUIT_PITY}번 연속으로 못 얻으면 다음 처치에서 확정`,
     "첫 처치: HP 성장 단계",
+    `위험도를 처음 넘을 때마다 룬 조각 ${FINAL_BOSS_LADDER_FRAGMENTS}개 (${FINAL_BOSS_LADDER_MILESTONE_EVERY}단계마다 ${FINAL_BOSS_LADDER_MILESTONE_FRAGMENTS}개)`,
+    `위험도 ${Object.keys(FINAL_BOSS_LADDER_TITLES).join(", ")} 첫 처치: 칭호`,
   ];
 }
 

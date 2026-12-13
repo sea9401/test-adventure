@@ -2,7 +2,13 @@ import { EMBLEM_BOSS_DROP_COUNT, EMBLEM_DIFFICULTIES, EMBLEM_DROP_CHANCE, EMBLEM
 import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
 import {
   FINAL_BOSS_FRUIT_BASE_PCT,
+  FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT,
   FINAL_BOSS_FRUIT_PER_RISK_PCT,
+  FINAL_BOSS_FRUIT_STEEP_RISK,
+  FINAL_BOSS_LADDER_FRAGMENTS,
+  FINAL_BOSS_LADDER_MILESTONE_EVERY,
+  FINAL_BOSS_LADDER_MILESTONE_FRAGMENTS,
+  FINAL_BOSS_LADDER_TITLES,
   FINAL_BOSS_FRUIT_PITY,
   FINAL_BOSS_FRUIT_RISK_CAP,
   UNEXPLORED_FINAL_BOSS,
@@ -523,10 +529,16 @@ export function HuntingContent() {
           {UNEXPLORED_BOSS_RISK_MAX}까지).
         </li>
         <li>
-          처치하면 <Em>SP 열매 VII</Em>를 {FINAL_BOSS_FRUIT_BASE_PCT}% 확률로 얻습니다. 위험도 1마다{" "}
-          {FINAL_BOSS_FRUIT_PER_RISK_PCT}%p씩 올라 위험도 {FINAL_BOSS_FRUIT_RISK_CAP}에서{" "}
-          {finalBossFruitChancePct(FINAL_BOSS_FRUIT_RISK_CAP)}%가 됩니다. {FINAL_BOSS_FRUIT_PITY}번 연속으로 얻지 못하면 다음
-          처치에서 확정으로 얻고, 얻으면 횟수가 0으로 돌아갑니다.
+          처치하면 <Em>SP 열매 VII</Em>를 {FINAL_BOSS_FRUIT_BASE_PCT}% 확률로 얻습니다. 위험도 {FINAL_BOSS_FRUIT_STEEP_RISK}까지는
+          1마다 {FINAL_BOSS_FRUIT_PER_RISK_PCT}%p씩, 그 위로는 1마다 {FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT}%p씩 올라 위험도{" "}
+          {FINAL_BOSS_FRUIT_RISK_CAP}에서 {finalBossFruitChancePct(FINAL_BOSS_FRUIT_RISK_CAP)}%가 됩니다.{" "}
+          {FINAL_BOSS_FRUIT_PITY}번 연속으로 얻지 못하면 다음 처치에서 확정으로 얻고, 얻으면 횟수가 0으로 돌아갑니다.
+        </li>
+        <li>
+          위험도를 처음 넘을 때마다 <Em>룬 조각 {FINAL_BOSS_LADDER_FRAGMENTS}개</Em>를 한 번씩 받습니다.{" "}
+          {FINAL_BOSS_LADDER_MILESTONE_EVERY}단계마다는 {FINAL_BOSS_LADDER_MILESTONE_FRAGMENTS}개(상급 룬 제작 한 번 분량)이고,
+          위험도 {Object.keys(FINAL_BOSS_LADDER_TITLES).join(", ")}을 처음 넘으면 칭호를 받습니다. 위험도는 처치한 최고
+          위험도의 다음 단계까지만 고를 수 있어 한 번에 한 단계씩 오릅니다.
         </li>
         <li>
           SP 열매 VII는 사용 시 최대 SP +1, 사용 한도 {SP_FRUIT[7].useCap}회이며 거래할 수 있습니다. 우두머리 핵, 고유

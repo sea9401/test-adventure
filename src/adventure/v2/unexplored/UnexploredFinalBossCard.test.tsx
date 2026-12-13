@@ -73,10 +73,27 @@ describe("미답의 왕 카드", () => {
     card({ bossCores: 12, goldCost: 9_000_000, finalBoss: { defeated: true, bestRisk: 0, fruitPity: 7 } });
     expect(screen.getByText("12 / 30")).toBeTruthy();
     expect(screen.getByText("9,000,000G")).toBeTruthy();
-    expect(screen.getByText("SP 열매 VII 4% (위험도 1마다 +0.4%p, 위험도 10에서 8%)")).toBeTruthy();
+    expect(screen.getByText("SP 열매 VII 4% (위험도 10까지 1마다 +0.4%p, 그 위는 +0.2%p, 위험도 30에서 12%)")).toBeTruthy();
+    expect(screen.getByText("위험도를 처음 넘을 때마다 룬 조각 30개 (5단계마다 220개)")).toBeTruthy();
     expect(screen.getByText("25번 연속으로 못 얻으면 다음 처치에서 확정")).toBeTruthy();
     expect(screen.getByText("첫 처치: HP 성장 단계")).toBeTruthy();
     expect(screen.getByText("연속으로 못 얻은 처치 7/25")).toBeTruthy();
+  });
+
+  it("다음에 넘을 위험도와 그 보상을 알려 준다", () => {
+    card({ finalBoss: { defeated: true, bestRisk: 2, fruitPity: 0 } });
+    expect(screen.getByText("다음 목표: 위험도 3 첫 처치 · 룬 조각 30개")).toBeTruthy();
+    cleanup();
+    card({ finalBoss: { defeated: true, bestRisk: 9, fruitPity: 0 } });
+    expect(screen.getByText("다음 목표: 위험도 10 첫 처치 · 룬 조각 220개 · 칭호 왕좌를 흔든 자")).toBeTruthy();
+    cleanup();
+    card({ finalBoss: { defeated: true, bestRisk: 30, fruitPity: 0 } });
+    expect(screen.getByText("가장 높은 위험도까지 처치했습니다.")).toBeTruthy();
+    expect(screen.queryByText(/다음 목표/)).toBeNull();
+    cleanup();
+    // 처치 전에는 위험도를 고를 수 없으므로 목표 줄도 없다.
+    card();
+    expect(screen.queryByText(/다음 목표/)).toBeNull();
   });
 
   it("잠긴 카드도 배경은 불투명하고 컨테이너에 투명도를 걸지 않는다", () => {

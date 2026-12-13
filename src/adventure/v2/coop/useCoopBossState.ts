@@ -167,6 +167,10 @@ export type CoopClaimReward =
       /** 이번 수령 뒤의 천장 횟수(열매를 얻으면 0). */
       fruitPity: number;
       titleId: string;
+      /** 위험도 사다리: 이번 처치로 새로 넘은 단계와 보상. 사다리 전의 수령 기록에는 없다. */
+      ladderFragments?: number;
+      ladderTiers?: number[];
+      ladderTitleNames?: string[];
     }
   | {
       rewardMode: "unexplored_personal";

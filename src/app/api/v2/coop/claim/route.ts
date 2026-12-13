@@ -567,6 +567,8 @@ export async function POST(req: Request) {
           spFruitMaterialId: reward.spFruitMaterialId,
           spFruitCount: reward.spFruit,
           fruitPity: reward.fruitPity,
+          ladderFragments: reward.ladderFragments ?? 0,
+          ladderTiers: reward.ladderTiers ?? [],
         },
       });
     } else if (reward.rewardMode === "unexplored_personal") {

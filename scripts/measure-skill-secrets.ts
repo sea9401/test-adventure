@@ -10,6 +10,8 @@
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts trace|raidtrace <snapshot.json> <kind>
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts combo <snapshot.json> <out.json> [우선 종류,...]
 //     (SECRETS_COMBO_PLAYERS=24 SECRETS_COMBO_MAP=<캐릭터별 순서.json> SECRETS_COMBO_RANGE=0-3 처럼 나눠 돌릴 수 있다)
+//   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts inject <snapshot.json> <out.json> [우선 종류,...]
+//     (세 칸을 채운 룬 저장을 넣은 스냅숏 사본. sim-unexplored-boss-risk.ts의 --snapshot에 넣어 룬 유무를 견준다)
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts sp <snapshot.json> <out.json>   (SP +3, SP 열매 VII)
 //     (SECRETS_SP_BONUS=5: 열매 5개. SECRETS_SP_DISCOUNT=스킬id:n,…: SP 비용을 내린 스킬을 낀 캐릭터의 변화)
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts hp <snapshot.json> <out.json>   (HP 성장 단계의 사냥·탑 영향)
@@ -65,6 +67,7 @@ import {
 import { SECRET_REFINE_WEIGHT_MULT, SECRET_SALVAGE_BONUS, SECRET_TARGET_SHARE } from "../src/adventure/data/v2/skillSecretBranch";
 import { SECRET_BRANCH_POINT_CAP, SECRET_MASTERY_SCORE, SECRET_START_POINTS } from "../src/adventure/data/v2/skillSecretMastery";
 import { skillSecretGradeWeight } from "../src/adventure/data/v2/skillSecretRolls";
+import { SKILL_SECRETS_SAVE_KEY } from "../src/adventure/data/v2/skillSecretSave";
 import { parseUnexploredSave } from "../src/adventure/data/v2/unexploredState";
 import { deriveUnexploredEffects } from "../src/adventure/data/v2/unexploredTree";
 import { unexploredEncounterShares } from "../src/adventure/data/v2/unexploredEncounters";
@@ -1078,6 +1081,37 @@ function runTrace(rows: readonly SnapshotRow[], kindId: string): void {
  * 세 칸 합: 상위 캐릭터 COMBO_PLAYERS명에게 그 캐릭터가 쓰는 스킬의 룬 셋을 극의 최댓값으로 함께 끼워 잰다.
  * 고르는 순서는 우선순위 목록(단일 측정에서 폭이 컸던 순서, 목록에 없는 종류는 쓰지 않음) → 목록이 없으면 종류표 순서. 대상 스킬은 서로 달라야 한다.
  */
+/** 순서대로 훑어, 이 캐릭터가 실제로 쓰는 스킬의 룬을 대상이 겹치지 않게 세 개까지 고른다. */
+function comboKindsFor(player: Prepared, order: readonly string[]): SkillSecretKind[] {
+  const chosen: SkillSecretKind[] = [];
+  for (const id of order) {
+    const kind = SKILL_SECRET_KINDS.find((entry) => entry.id === id)!;
+    if (chosen.length >= 3 || chosen.some((entry) => entry.targetId === kind.targetId)) continue;
+    if (usesSkill(player, measuredSkillId(kind)) && (V2_SKILLS[measuredSkillId(kind)]?.category === "passive" || probeCasts(player, player.skills, measuredSkillId(kind)) > 0)) chosen.push(kind);
+  }
+  return chosen;
+}
+
+/**
+ * inject: 캐릭터마다 세 칸을 채운 룬 저장(`skill-secrets.v1`)을 넣은 스냅숏 사본을 쓴다(보스 시뮬 입력용, `{ user_id, saves }` 배열).
+ * 고르는 순서는 combo와 같다. SECRETS_INJECT_GRADE=low|mid|high|apex(기본 apex): 하급은 최솟값, 나머지는 그 등급 최댓값.
+ */
+function runInject(rows: readonly SnapshotRow[], outPath: string, priority: readonly string[]): void {
+  const order = priority.length > 0 ? [...priority] : SKILL_SECRET_KINDS.map((kind) => kind.id);
+  const grade = (process.env.SECRETS_INJECT_GRADE ?? "apex") as SkillSecretGrade;
+  const byKey = new Map(preparePlayers(rows).map((player) => [player.key, player]));
+  let filled = 0;
+  const out = rows.map((row) => {
+    const player = byKey.get(row.key);
+    const chosen = player ? comboKindsFor(player, order) : [];
+    if (chosen.length === 3) filled += 1;
+    const secrets = chosen.map((kind) => ({ kindId: kind.id, grade, value: grade === "low" ? kind.ranges.low[0] : kind.ranges[grade][1] }));
+    return { user_id: row.key, saves: chosen.length > 0 ? { ...row.saves, [SKILL_SECRETS_SAVE_KEY]: secretsRawOf(secrets) } : row.saves };
+  });
+  writeFileSync(outPath, JSON.stringify(out));
+  console.log(`${rows.length}명 가운데 세 칸을 채운 캐릭터 ${filled}명 · 등급 ${SKILL_SECRET_GRADE_LABEL[grade]}`);
+}
+
 function runCombo(rows: readonly SnapshotRow[], outPath: string, priority: readonly string[]): void {
   const players = preparePlayers(rows);
   const order = priority.length > 0 ? [...priority] : SKILL_SECRET_KINDS.map((kind) => kind.id);
@@ -1088,13 +1122,8 @@ function runCombo(rows: readonly SnapshotRow[], outPath: string, priority: reado
   const [rangeFrom, rangeTo] = (process.env.SECRETS_COMBO_RANGE ?? "").split("-").map(Number);
   const inRange = (index: number) => !process.env.SECRETS_COMBO_RANGE || (index >= rangeFrom && index <= rangeTo);
   const report = picked.map((player, index) => ({ player, index })).filter(({ index }) => inRange(index)).map(({ player, index }) => {
-    const chosen: SkillSecretKind[] = [];
     const own = ownOrder[`전투력 ${players.indexOf(player) + 1}위 · ${player.job}`];
-    for (const id of own ? [...own, ...order.filter((entry) => !own.includes(entry))] : order) {
-      const kind = SKILL_SECRET_KINDS.find((entry) => entry.id === id)!;
-      if (chosen.length >= 3 || chosen.some((entry) => entry.targetId === kind.targetId)) continue;
-      if (usesSkill(player, measuredSkillId(kind)) && (V2_SKILLS[measuredSkillId(kind)]?.category === "passive" || probeCasts(player, player.skills, measuredSkillId(kind)) > 0)) chosen.push(kind);
-    }
+    const chosen = comboKindsFor(player, own ? [...own, ...order.filter((entry) => !own.includes(entry))] : order);
     const opponents = players
       .filter((opponent) => opponent.key !== player.key)
       .sort((a, b) => Math.abs(a.difficulty - player.difficulty) - Math.abs(b.difficulty - player.difficulty) || b.rank - a.rank)
@@ -1159,5 +1188,6 @@ if (mode !== "drops" && mode !== "branch" && !V2_CORE_LOOP_V2) {
   else if (mode === "sp") runSp(rows, outPath);
   else if (mode === "hp") runHp(rows, outPath);
   else if (mode === "combo") runCombo(rows, outPath, kindsArg ? kindsArg.split(",") : []);
+  else if (mode === "inject") runInject(rows, outPath, kindsArg ? kindsArg.split(",") : []);
   else runPower(rows, outPath, kindsArg ? new Set(kindsArg.split(",")) : undefined);
 }

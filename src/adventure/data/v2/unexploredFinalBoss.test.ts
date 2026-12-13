@@ -7,6 +7,9 @@ import {
   FINAL_BOSS_FRUIT_PER_RISK_PCT,
   FINAL_BOSS_FRUIT_PITY,
   FINAL_BOSS_FRUIT_RISK_CAP,
+  FINAL_BOSS_LADDER_TITLES,
+  finalBossLadderFragments,
+  finalBossLadderReward,
   UNEXPLORED_FINAL_BOSS,
   UNEXPLORED_FINAL_BOSS_ID,
   UNEXPLORED_FINAL_BOSS_RISK_MAX,
@@ -39,7 +42,7 @@ describe("미답의 왕 정의", () => {
     expect(UNEXPLORED_FINAL_BOSS.sharedMaxHp).toBe(UNEXPLORED_BOSS_SHARED_MAX_HP * 2.625);
     expect(UNEXPLORED_FINAL_BOSS_RISK_MAX).toBe(30);
     expect(UNEXPLORED_FINAL_BOSS_STONE_COST).toEqual({ bossCore: 30, gold: 10_000_000 });
-    expect([FINAL_BOSS_FRUIT_BASE_PCT, FINAL_BOSS_FRUIT_PER_RISK_PCT, FINAL_BOSS_FRUIT_RISK_CAP, FINAL_BOSS_FRUIT_PITY]).toEqual([4, 0.4, 10, 25]);
+    expect([FINAL_BOSS_FRUIT_BASE_PCT, FINAL_BOSS_FRUIT_PER_RISK_PCT, FINAL_BOSS_FRUIT_RISK_CAP, FINAL_BOSS_FRUIT_PITY]).toEqual([4, 0.4, 30, 25]);
   });
 
   it("여섯 보스 표에는 들어가지 않는다", () => {
@@ -96,7 +99,12 @@ describe("미답의 왕 정의", () => {
     expect(finalBossFruitChancePct(0)).toBe(4);
     expect(finalBossFruitChancePct(5)).toBe(6);
     expect(finalBossFruitChancePct(10)).toBe(8);
-    expect(finalBossFruitChancePct(60)).toBe(8);
+    // 위험도 10 위로는 1마다 +0.2%p씩 한도(30)까지 오른다.
+    expect(finalBossFruitChancePct(11)).toBe(8.2);
+    expect(finalBossFruitChancePct(20)).toBe(10);
+    expect(finalBossFruitChancePct(30)).toBe(12);
+    expect(finalBossFruitChancePct(60)).toBe(12);
+    expect(FINAL_BOSS_FRUIT_RISK_CAP).toBe(UNEXPLORED_FINAL_BOSS_RISK_MAX);
     expect(finalBossFruitChancePct(-3)).toBe(4);
     expect(finalBossFruitChancePct(Number.NaN)).toBe(4);
     expect(rollFinalBossFruit(0, 0, () => 0.99)).toEqual({ fruit: 0, pity: 1 });
@@ -134,10 +142,38 @@ describe("미답의 왕 정의", () => {
 describe("미답의 왕 화면 글", () => {
   it("보상 줄은 상수에서 만든다", () => {
     expect(finalBossRewardLines()).toEqual([
-      "SP 열매 VII 4% (위험도 1마다 +0.4%p, 위험도 10에서 8%)",
+      "SP 열매 VII 4% (위험도 10까지 1마다 +0.4%p, 그 위는 +0.2%p, 위험도 30에서 12%)",
       "25번 연속으로 못 얻으면 다음 처치에서 확정",
       "첫 처치: HP 성장 단계",
+      "위험도를 처음 넘을 때마다 룬 조각 30개 (5단계마다 220개)",
+      "위험도 10, 20, 30 첫 처치: 칭호",
     ]);
+  });
+
+  it("위험도 사다리: 처음 넘는 단계마다 룬 조각, 5단계마다 상급 제작 한 번 분량", () => {
+    expect(finalBossLadderFragments(0)).toBe(0);
+    expect(finalBossLadderFragments(1)).toBe(30);
+    expect(finalBossLadderFragments(4)).toBe(30);
+    expect(finalBossLadderFragments(5)).toBe(220);
+    expect(finalBossLadderFragments(30)).toBe(220);
+    expect(finalBossLadderFragments(31)).toBe(0);
+    expect(finalBossLadderFragments(Number.NaN)).toBe(0);
+    // 0부터 30까지 다 오르면 24 × 30 + 6 × 220.
+    expect(Array.from({ length: 31 }, (_, tier) => finalBossLadderFragments(tier)).reduce((sum, n) => sum + n, 0)).toBe(2_040);
+  });
+
+  it("위험도 사다리: 새로 넘은 단계만 준다", () => {
+    expect(finalBossLadderReward({ defeated: false, bestRisk: 0 }, 0)).toEqual({ fragments: 0, titleIds: [], tiers: [] });
+    expect(finalBossLadderReward({ defeated: true, bestRisk: 0 }, 1)).toEqual({ fragments: 30, titleIds: [], tiers: [1] });
+    expect(finalBossLadderReward({ defeated: true, bestRisk: 4 }, 5)).toEqual({ fragments: 220, titleIds: [], tiers: [5] });
+    expect(finalBossLadderReward({ defeated: true, bestRisk: 9 }, 10)).toEqual({ fragments: 220, titleIds: [FINAL_BOSS_LADDER_TITLES[10]], tiers: [10] });
+    // 이미 넘은 단계나 더 낮은 단계는 다시 주지 않는다.
+    expect(finalBossLadderReward({ defeated: true, bestRisk: 10 }, 10)).toEqual({ fragments: 0, titleIds: [], tiers: [] });
+    expect(finalBossLadderReward({ defeated: true, bestRisk: 10 }, 3)).toEqual({ fragments: 0, titleIds: [], tiers: [] });
+    // 한 번에 여러 단계를 넘는 일은 화면에서는 없지만, 생기면 넘은 단계를 모두 준다.
+    expect(finalBossLadderReward({ defeated: false, bestRisk: 0 }, 3)).toEqual({ fragments: 90, titleIds: [], tiers: [1, 2, 3] });
+    expect(finalBossLadderReward({ defeated: true, bestRisk: 18 }, 60).tiers.at(-1)).toBe(30);
+    expect(Object.keys(FINAL_BOSS_LADDER_TITLES).map(Number)).toEqual([10, 20, 30]);
   });
 
   it("구간 표시", () => {

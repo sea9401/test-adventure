@@ -529,6 +529,21 @@ describe("최신 게임 안내서 내용", () => {
     expect(hunting).toContain("미답의 왕은 위험도 30까지 고를 수 있습니다");
   });
 
+  it("사냥 항목이 미답의 왕 위험도 사다리 보상과 열매 확률을 적는다", () => {
+    const hunting = renderToStaticMarkup(<HuntingContent />);
+
+    expect(hunting).toContain("룬 조각 30개");
+    expect(hunting).toContain("5단계마다는 220개");
+    expect(hunting).toContain("위험도 10, 20, 30을 처음 넘으면 칭호");
+    expect(hunting).toContain("위험도 30에서 12%");
+  });
+
+  it("스킬 항목이 SP 열매 VII 사용 한도를 5회로 적는다", () => {
+    const skills = renderToStaticMarkup(<SkillsContent />);
+
+    expect(skills).toContain("VI와 VII는 5회");
+  });
+
   it("사냥 항목이 던전 심층 단계와 심층 교환소를 적는다", () => {
     const hunting = renderToStaticMarkup(<HuntingContent />);
 

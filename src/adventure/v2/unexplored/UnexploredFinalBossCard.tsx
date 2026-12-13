@@ -8,9 +8,13 @@ import {
   riskHpMultiplier,
   riskStatMultiplier,
 } from "@/adventure/data/v2/unexploredBossRisk";
+import { TITLES } from "@/adventure/data/titles";
 import {
   FINAL_BOSS_FRUIT_PITY,
+  FINAL_BOSS_LADDER_TITLES,
   UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_RISK_MAX,
+  finalBossLadderFragments,
   UNEXPLORED_FINAL_BOSS_STONE_COST,
   UNEXPLORED_FINAL_BOSS_SUMMON_STONE,
   maxSelectableFinalBossRisk,
@@ -40,6 +44,15 @@ export type UnexploredFinalBossCardProps = {
 };
 
 const multiplier = (value: number) => (Math.round(value * 100) / 100).toString();
+
+/** 위험도 사다리의 다음 목표. 한도까지 올랐으면 끝났다고 알린다. */
+function ladderGoalText(bestRisk: number): string {
+  const next = bestRisk + 1;
+  if (next > UNEXPLORED_FINAL_BOSS_RISK_MAX) return "가장 높은 위험도까지 처치했습니다.";
+  const titleId = FINAL_BOSS_LADDER_TITLES[next];
+  const title = titleId ? ` · 칭호 ${TITLES[titleId]?.name ?? ""}` : "";
+  return `다음 목표: 위험도 ${next} 첫 처치 · 룬 조각 ${finalBossLadderFragments(next)}개${title}`;
+}
 
 export function UnexploredFinalBossCard({
   defeatedCount,
@@ -107,6 +120,7 @@ export function UnexploredFinalBossCard({
             </select>
             <span>최고 처치 위험도 {finalBoss.bestRisk}</span>
           </div>
+          <p className="font-semibold text-zinc-700 dark:text-zinc-200">{ladderGoalText(finalBoss.bestRisk)}</p>
           {riskTier > 0 && (
             <p>
               체력 {multiplier(riskHpMultiplier(riskTier))}배 · 공격·방어 {multiplier(riskStatMultiplier(riskTier))}배 · SP 열매 VII 확률 {finalBossFruitChancePct(riskTier)}%

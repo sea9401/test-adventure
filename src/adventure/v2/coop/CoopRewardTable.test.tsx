@@ -22,7 +22,8 @@ describe("개인 보스 보상 안내", () => {
       <CoopRewardTable kind={COOP_BOSSES.unreached_king} />,
     );
 
-    expect(html).toContain("SP 열매 VII 4% (위험도 1마다 +0.4%p, 위험도 10에서 8%)");
+    expect(html).toContain("SP 열매 VII 4% (위험도 10까지 1마다 +0.4%p, 그 위는 +0.2%p, 위험도 30에서 12%)");
+    expect(html).toContain("위험도를 처음 넘을 때마다 룬 조각 30개 (5단계마다 220개)");
     expect(html).toContain("25번 연속으로 못 얻으면 다음 처치에서 확정");
     expect(html).toContain("첫 처치: HP 성장 단계");
     expect(html).not.toContain("우두머리 핵");

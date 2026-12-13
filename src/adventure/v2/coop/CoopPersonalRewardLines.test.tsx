@@ -30,6 +30,20 @@ describe("개인 토벌 수령 결과", () => {
     expect(html).toContain("SP 열매 VII: 얻지 못함 (연속 7/25)");
   });
 
+  it("미답의 왕: 위험도를 처음 넘으면 룬 조각과 칭호 줄을 보인다", () => {
+    const html = renderToStaticMarkup(
+      <ul><CoopPersonalRewardLines reward={{ ...FINAL, riskTier: 10, ladderFragments: 220, ladderTiers: [10], ladderTitleNames: ["왕좌를 흔든 자"] }} /></ul>,
+    );
+    expect(html).toContain("위험도 10 첫 처치: 룬 조각 ×220");
+    expect(html).toContain("왕좌를 흔든 자");
+    expect(html).toContain("칭호");
+  });
+
+  it("미답의 왕: 예전 수령 기록(사다리 항목 없음)도 그대로 보인다", () => {
+    const html = renderToStaticMarkup(<ul><CoopPersonalRewardLines reward={FINAL} /></ul>);
+    expect(html).not.toContain("룬 조각");
+  });
+
   it("여섯 우두머리: 핵, 특화 재료, 고유 장비를 보인다", () => {
     const html = renderToStaticMarkup(
       <ul>

@@ -104,6 +104,7 @@ describe("POST /api/v2/coop/claim: 미답의 왕", () => {
         rewardMode: "unexplored_personal", final: true, riskTier: 3,
         spFruit: 1, spFruitMaterialId: "sp_fruit_7", spFruitName: "SP 열매 VII", fruitPity: 0,
         titleId: "v2_unexplored_unreached_king",
+        ladderFragments: 90, ladderTiers: [1, 2, 3], ladderTitleNames: [],
       },
     });
     expect(character().materials).toEqual({ v2_unexplored_boss_core: 4, sp_fruit_7: 1 });
@@ -144,6 +145,34 @@ describe("POST /api/v2/coop/claim: 미답의 왕", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
     await claim();
     expect(character().unexplored.finalBoss.bestRisk).toBe(9);
+  });
+
+  it("위험도를 처음 넘으면 룬 조각을 룬 저장에 더하고, 다시 잡을 때는 주지 않는다", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const save = mocks.saves.get("character.v2") as { unexplored: { finalBoss: { defeated: boolean; bestRisk: number } } };
+    save.unexplored.finalBoss.defeated = true;
+    save.unexplored.finalBoss.bestRisk = 2;
+    mocks.saves.set("skill-secrets.v1", { items: [], fragments: 7, slots: [null, null, null] });
+    const first = await (await claim()).json();
+    expect(first.reward).toMatchObject({ ladderFragments: 30, ladderTiers: [3], ladderTitleNames: [] });
+    expect(mocks.saves.get("skill-secrets.v1")).toMatchObject({ fragments: 37 });
+
+    mocks.contributor = { userId: "owner", damage: 1, claimedAt: null, claimedRewardSnapshot: null };
+    const again = await (await claim()).json();
+    expect(again.reward).toMatchObject({ ladderFragments: 0, ladderTiers: [], ladderTitleNames: [] });
+    expect(mocks.saves.get("skill-secrets.v1")).toMatchObject({ fragments: 37 });
+  });
+
+  it("위험도 10을 처음 넘으면 칭호를 하나 더 준다", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const save = mocks.saves.get("character.v2") as { unexplored: { finalBoss: { defeated: boolean; bestRisk: number } } };
+    save.unexplored.finalBoss.defeated = true;
+    save.unexplored.finalBoss.bestRisk = 9;
+    mocks.session.mechanicState = { riskTier: 10 };
+    const body = await (await claim()).json();
+    expect(body.reward).toMatchObject({ ladderFragments: 220, ladderTiers: [10], ladderTitleNames: ["왕좌를 흔든 자"] });
+    expect(mocks.grantTitle).toHaveBeenCalledWith(expect.anything(), "owner", "v2_unexplored_king_risk_10", expect.any(Number));
+    expect(mocks.saves.get("skill-secrets.v1")).toMatchObject({ fragments: 220 });
   });
 
   it("수령 뒤 HP 성장 다섯째 단계가 열린다", async () => {

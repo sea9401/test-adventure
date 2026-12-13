@@ -745,6 +745,27 @@ export const TITLES: Record<TitleId, Title> = {
     condition: "미개척지 최종 우두머리 미답의 왕 최초 처치",
     category: "battle",
   },
+  v2_unexplored_king_risk_10: {
+    id: "v2_unexplored_king_risk_10",
+    name: "왕좌를 흔든 자",
+    description: "한층 사나워진 미답의 왕을 열 번 넘게 몰아세워 왕좌를 흔든 자.",
+    condition: "미답의 왕 위험도 10 최초 처치",
+    category: "battle",
+  },
+  v2_unexplored_king_risk_20: {
+    id: "v2_unexplored_king_risk_20",
+    name: "왕관을 꺾은 자",
+    description: "누구도 버티지 못한 왕의 맹공을 끝까지 받아 내고 왕관을 꺾은 자.",
+    condition: "미답의 왕 위험도 20 최초 처치",
+    category: "battle",
+  },
+  v2_unexplored_king_risk_30: {
+    id: "v2_unexplored_king_risk_30",
+    name: "미답의 끝",
+    description: "미답의 왕이 낼 수 있는 가장 큰 힘까지 꺾고 길의 끝에 선 자.",
+    condition: "미답의 왕 위험도 30 최초 처치",
+    category: "battle",
+  },
   // ── 5막 잔영 처치 칭호 3종 + 셋 모두 처치 시 컬렉션 칭호 ────────────────────
   starlit_giant_breaker: {
     id: "starlit_giant_breaker",

@@ -18,6 +18,16 @@ export function CoopPersonalRewardLines({ reward }: { reward: PersonalReward }) 
             {reward.spFruitName}: 얻지 못함 (연속 {reward.fruitPity}/{FINAL_BOSS_FRUIT_PITY})
           </li>
         )}
+        {reward.ladderFragments ? (
+          <li>
+            위험도 {reward.ladderTiers?.at(-1) ?? reward.riskTier} 첫 처치: 룬 조각 ×{reward.ladderFragments.toLocaleString()}
+          </li>
+        ) : null}
+        {reward.ladderTitleNames?.map((name) => (
+          <li key={name}>
+            칭호 <span className="font-semibold">{name}</span>
+          </li>
+        ))}
       </>
     );
   }

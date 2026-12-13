@@ -18,7 +18,7 @@ import { HUNT_COST } from "@/adventure/v2/stamina";
 import { flushHuntSaves, type HuntBatchState } from "./huntBatchState";
 import { RunOneHuntCtx, runOneHunt } from "./huntExecution";
 import { parseHuntRequestIntent } from "./huntRequestIntent";
-import { broadcastHuntUniqueDrops } from "./huntResultEffects";
+import { broadcastHuntUniqueDrops, mergeUnexploredSummaries } from "./huntResultEffects";
 import { db } from "@/db";
 import { BATCH_HUNT_REPLAY_KEEP_BATCHES, deferLongBattleReplays } from "@/lib/server/battleReplayStore";
 import {
@@ -214,7 +214,7 @@ export async function handleHunt(req: Request, userId: string) {
       rareMapCount = res.rareMapCount;
       if (res.ejected && !ejected) ejected = res.ejected;
       if ("unexploredSummary" in res && res.unexploredSummary) {
-        unexploredSummary = res.unexploredSummary as unknown as Record<string, unknown>;
+        unexploredSummary = mergeUnexploredSummaries(unexploredSummary, res.unexploredSummary);
       }
       replays.push({
         index: completed,

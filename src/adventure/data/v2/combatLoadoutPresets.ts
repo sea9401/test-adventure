@@ -1,3 +1,4 @@
+import { SKILL_SECRET_SLOT_COUNT } from "./skillSecrets";
 import {
   V2_EQUIPMENT,
   type V2EquipInstance,
@@ -54,6 +55,8 @@ export type CombatLoadoutPreset = {
   skills: V2SkillId[];
   pattern: V2CombatPattern | null;
   equipment: Partial<Record<V2EquipSlot, string>>;
+  /** 룬 칸 3개(iid). 룬 전에 저장한 프리셋에는 없고, 그때는 불러와도 칸을 건드리지 않는다. */
+  skillSecrets?: (string | null)[];
 };
 
 export type CombatLoadoutPresetSlots = Array<CombatLoadoutPreset | null>;
@@ -94,6 +97,14 @@ function parseOne(value: unknown, slotIndex: number): CombatLoadoutPreset | null
     skills,
     pattern: raw.pattern == null ? null : parseCombatPattern(raw.pattern),
     equipment,
+    ...(Array.isArray(raw.skillSecrets)
+      ? {
+          skillSecrets: Array.from({ length: SKILL_SECRET_SLOT_COUNT }, (_, index) => {
+            const iid = (raw.skillSecrets as unknown[])[index];
+            return typeof iid === "string" && iid.length > 0 ? iid : null;
+          }),
+        }
+      : {}),
   };
 }
 

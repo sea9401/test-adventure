@@ -31,8 +31,16 @@ export const HIGH_SPD_RATE_POW =
 export const ATB_LOG_WINDOW_TICKS = 400;
 
 // PvE·PvP·전투 로그 UI가 공유하는 전투 타임라인 상한. 기준 속도(actionInterval≈100)에서
-// 플레이어 행동 약 30회분으로, 지속형 빌드가 작동할 여지를 주되 장기전을 제한한다.
-export const ATB_TIMELINE_TICK_CAP = 3_000;
+// 플레이어 행동 약 60회분으로, 지속형 빌드가 작동할 여지를 주되 장기전을 제한한다.
+// 2026-12-13 오너 결정: 3,000 → 6,000(스탯과 HP가 올라 전투가 길어졌다). 숙련의 탑 80턴,
+// 태초의 성소·폭풍 원정 100턴 제한은 따로 있어 그대로다.
+export const ATB_TIMELINE_TICK_CAP = 6_000;
+
+/** 이 전투에 쓸 상한. 시뮬레이터가 넘긴 측정 구간은 공통 상한 안에서만 받는다. */
+export function battleTickCap(requested?: number): number {
+  const value = Math.floor(Number(requested));
+  return Number.isFinite(value) && value > 0 ? Math.min(ATB_TIMELINE_TICK_CAP, value) : ATB_TIMELINE_TICK_CAP;
+}
 
 // 행동 레이트 — 저속 제곱근, 중속 투자 체감, 초고속 강한 점감을 잇는 연속 곡선.
 export function actionRate(spd: number): number {

@@ -3,10 +3,17 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
+
+// 룬 칸 줄은 미개척지가 켜진 운영 설정에서만 가진 룬을 읽는다.
+vi.mock("@/adventure/data/v2/coreLoopConfig", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/adventure/data/v2/coreLoopConfig")>()),
+  V2_UNEXPLORED: true,
+}));
 import type { CombatLoadoutPreset } from "@/adventure/data/v2/combatLoadoutPresets";
 import {
   CombatLoadoutPresetList,
   type CombatLoadoutSpSummary,
+  V2CombatLoadoutPresetsView,
   applyResultMessage,
   firstEmptyPresetSlot,
 } from "./V2CombatLoadoutPresetsView";
@@ -246,7 +253,16 @@ describe("통합 프리셋 적용 안내", () => {
   it("세 구성을 함께 적용한 성공을 안내한다", () => {
     expect(
       applyResultMessage("사냥", { skillIds: [], equipmentIids: [] }),
-    ).toBe("'사냥' 프리셋의 스킬·전투패턴·장비를 적용했어요.");
+    ).toBe("'사냥' 프리셋의 스킬·전투패턴·장비·룬을 적용했어요.");
+  });
+
+  it("사용할 수 없어 제외된 룬 수도 안내한다", () => {
+    expect(
+      applyResultMessage("사냥", { skillIds: [], equipmentIids: [], skillSecretIids: ["gone"] }),
+    ).toBe("'사냥' 프리셋을 적용했어요. 사용할 수 없는 룬 1개는 제외했어요.");
+    expect(
+      applyResultMessage("사냥", { skillIds: ["old"], equipmentIids: ["gone"], skillSecretIids: ["x", "y"] }),
+    ).toBe("'사냥' 프리셋을 적용했어요. 사용할 수 없는 스킬 1개, 장비 1개와 룬 2개는 제외했어요.");
   });
 
   it("사용할 수 없어 제외된 스킬과 장비 수를 함께 안내한다", () => {
@@ -258,5 +274,22 @@ describe("통합 프리셋 적용 안내", () => {
     ).toBe(
       "'사냥' 프리셋을 적용했어요. 사용할 수 없는 스킬 1개와 장비 1개는 제외했어요.",
     );
+  });
+});
+
+describe("프리셋 화면의 룬 칸", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("가진 룬을 불러와 프리셋마다 저장한 룬 칸을 이름으로 보인다", async () => {
+    const preset = { name: "탑 등반", savedAt: "2026-12-10T00:00:00.000Z", skills: { learned: [], equipped: [] }, pattern: null, equipment: {}, skillSecrets: ["a", null, "gone"] };
+    const secrets = { items: [{ iid: "a", kindId: "sayeon", grade: "low", value: 24, bound: true, locked: false, obtainedAt: "", seen: true }], fragments: 0, slots: [null, null, null] };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => url.includes("skill-secrets")
+        ? { ok: true, save: secrets, slotStatus: [], equippedSkillIds: [], wallet: { gold: 0, bankedGold: 0 }, poolMaterials: {} }
+        : { ok: true, presets: [preset, null, null, null, null, null, null, null, null, null], activeSlot: 0 },
+    })));
+    render(<V2CombatLoadoutPresetsView onBack={vi.fn()} />);
+    expect(await screen.findByText("룬 사연 룬(하급) · 빈 칸 · 없어짐")).toBeTruthy();
   });
 });

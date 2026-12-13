@@ -24,4 +24,35 @@ describe("압축 던전 문맥", () => {
     expect(html.match(/ui-surface-card/g)).toHaveLength(1);
     expect(html).toContain("dark:bg-zinc-900");
   });
+
+  it("지금 쓰는 프리셋 이름을 안내 줄에 함께 적는다", () => {
+    const html = renderToStaticMarkup(
+      <DungeonContextSummary
+        displayName="미개척지"
+        challenge={false}
+        growthLabel={null}
+        readiness={{ label: "탐사 노드 적용", tone: "neutral" }}
+        activePresetName="토벌전 빌드"
+        onBack={vi.fn()}
+      />,
+    );
+    expect(html).toContain("프리셋 토벌전 빌드");
+    expect(html).toContain('aria-label="지금 쓰는 프리셋 토벌전 빌드"');
+    // 안내 줄은 여전히 하나다.
+    expect(html.match(/ui-surface-card/g)).toHaveLength(1);
+  });
+
+  it("맞는 프리셋이 없으면 프리셋 칸을 그리지 않는다", () => {
+    const html = renderToStaticMarkup(
+      <DungeonContextSummary
+        displayName="미개척지"
+        challenge={false}
+        growthLabel={null}
+        readiness={{ label: "탐사 노드 적용", tone: "neutral" }}
+        activePresetName={null}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(html).not.toContain("프리셋");
+  });
 });

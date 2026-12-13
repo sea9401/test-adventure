@@ -135,10 +135,13 @@ export type DerivePlayerCombatV2PureInput = {
   /** 반격 확률 +%p(절정 반격) — passiveCounterChancePct 에 가산(클래스 패시브·전문화와 합산). */
   passiveCounterChancePct?: number;
   passiveCounterVitCoef?: number;
+  passiveCounterDefCoef?: number;
   /** 금강나한 연계 — 활성 반사 증폭을 나한금신 반격 피해에도 적용. */
   passiveCounterDamageUsesReflectBoost?: boolean;
   /** 방어력 +%(철벽, 다양성 2차) — def 와 magicDef 에 곱연산. PvE/PvP 양쪽. */
   passiveDefPct?: number;
+  /** 물리 방어력에만 걸리는 +%(룬 편수). passiveDefPct와 합쳐 같은 중첩 감쇠를 받고 magicDef에는 닿지 않는다. */
+  passivePhysicalDefPct?: number;
   /** 반사(수호자) — 피격 시 내 방어력의 이 %만큼 고정 데미지 반사. def 확정 후 thornsFlatFromDef 로 환산. */
   passiveThornsDefPct?: number;
   passiveCounterImpactGain?: number;

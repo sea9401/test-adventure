@@ -73,6 +73,9 @@ function cashItemUseLabel(itemId: MuseunCashItemId): string {
   }
   if (effect.kind === "enchant_scroll") return "대장간에서 골드 대신 마법부여 1회";
   if (effect.kind === "emblem_box") return "문장 1개 무작위 획득";
+  if (effect.kind === "quality_reroll") {
+    return "장비 하나의 품질을 지금 품질 이상에서 다시 굴림";
+  }
   if (effect.kind === "profile_border_box") return "미보유 프로필 꾸미기 1종 확정";
   if (effect.kind === "chat_badge_box") return "미보유 채팅 배지 1종 확정";
   return "미보유 닉네임 꾸미기 1종 확정";

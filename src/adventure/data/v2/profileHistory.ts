@@ -64,6 +64,7 @@ const UNEXPLORED_BOSS_LABELS: Record<string, string> = {
   v2_unexplored_invincible_fortress: "불괴의 성채 처치",
   v2_unexplored_immortal_berserker: "불멸의 광전왕 처치",
   v2_unexplored_skyward_crystal_eye: "천공의 수정안 처치",
+  v2_unexplored_unreached_king: "미답의 왕 처치",
 };
 
 const LIFE_LABELS: Record<keyof typeof LIFE_GRAND_TITLE_ID, string> = {

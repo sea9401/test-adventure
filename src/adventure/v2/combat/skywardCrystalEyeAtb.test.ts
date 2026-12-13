@@ -115,7 +115,8 @@ describe("skyward crystal eye ATB mechanic", () => {
     expect(skywardCrystalEyeStackGainFromLogs(logs, 0)).toBe(8);
   });
 
-  it("fires independently at ticks 900, 1800, and 2700", () => {
+  // 전투 길이 상한이 6,000틱이라 900틱마다 여섯 번 쏜다(3,000틱일 때는 세 번).
+  it("fires independently every 900 ticks until the tick cap", () => {
     const result = runEye({
       maxTurns: 100,
       player: { ...player, atk: 1 },
@@ -124,14 +125,17 @@ describe("skyward crystal eye ATB mechanic", () => {
       (entry) => entry.kind === "enemy_attack" && entry.text.startsWith("천공 포격!"),
     );
 
-    expect(shots.map((entry) => entry.t)).toEqual([900, 1800, 2700]);
+    expect(shots.map((entry) => entry.t)).toEqual([900, 1800, 2700, 3600, 4500, 5400]);
     expect(result.finalState.skywardCrystalEyeArtilleryEvents?.map((event) => event.tick)).toEqual([
       900,
       1800,
       2700,
+      3600,
+      4500,
+      5400,
     ]);
-    expect(eyeState(result).artilleryCount).toBe(3);
-    expect(eyeState(result).aimTicksRemaining).toBe(600);
+    expect(eyeState(result).artilleryCount).toBe(6);
+    expect(eyeState(result).aimTicksRemaining).toBe(300);
   });
 
   it("continues inherited partial aim and exposure timers", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { GrowthPreview, type GrowthPreviewState } from "./GrowthPreview";
+import { HpGrowthStagesCard } from "./HpGrowthStagesCard";
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchGameState } from "./fetchGameState";
@@ -366,6 +367,7 @@ export function V2CharacterScreen({
             statDescriptions={playerName ? undefined : V2_STAT_DESCRIPTIONS}
           />
           {state?.proficiency && <GrowthPreview {...state.proficiency} />}
+          {!playerName && state?.proficiency && <HpGrowthStagesCard />}
         </Card>
       )}
 

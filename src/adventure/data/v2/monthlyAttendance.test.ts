@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   LEGACY_MONTHLY_ATTENDANCE_REWARDS,
   MONTHLY_ATTENDANCE_REWARDS,
+  NOVEMBER_2026_ATTENDANCE_REWARDS,
   monthlyAttendanceRewardsForMonth,
   monthlyAttendanceRewardLabel,
   monthlyAttendanceState,
@@ -177,22 +178,22 @@ describe("월간 출석 (2026년 10월까지)", () => {
   });
 });
 
-describe("월간 출석 (2026년 11월부터)", () => {
-  it("10월까지는 기존 출석판, 11월부터는 새 출석판을 쓴다", () => {
+describe("월간 출석 (2026년 11~12월)", () => {
+  it("10월까지는 기존 출석판, 11~12월은 마법부여서 3장 출석판을 쓴다", () => {
     expect(monthlyAttendanceRewardsForMonth("2026-10")).toBe(
       LEGACY_MONTHLY_ATTENDANCE_REWARDS,
     );
     expect(monthlyAttendanceRewardsForMonth("2026-11")).toBe(
-      MONTHLY_ATTENDANCE_REWARDS,
+      NOVEMBER_2026_ATTENDANCE_REWARDS,
     );
-    expect(monthlyAttendanceRewardsForMonth("2027-03")).toBe(
-      MONTHLY_ATTENDANCE_REWARDS,
+    expect(monthlyAttendanceRewardsForMonth("2026-12")).toBe(
+      NOVEMBER_2026_ATTENDANCE_REWARDS,
     );
   });
 
   it("월간 모험 지원권과 꾸미기 상자를 지급하지 않는다", () => {
-    expect(MONTHLY_ATTENDANCE_REWARDS).toHaveLength(28);
-    for (const reward of MONTHLY_ATTENDANCE_REWARDS) {
+    expect(NOVEMBER_2026_ATTENDANCE_REWARDS).toHaveLength(28);
+    for (const reward of NOVEMBER_2026_ATTENDANCE_REWARDS) {
       expect(reward.kind).not.toBe("adventure_support");
       expect(reward).not.toHaveProperty("adventureSupportDays");
       expect(reward).not.toHaveProperty("cosmeticBox");
@@ -200,7 +201,7 @@ describe("월간 출석 (2026년 11월부터)", () => {
   });
 
   it("특수 보상 칸에 마법부여서와 문장 상자를 배치한다", () => {
-    const day = (n: number) => MONTHLY_ATTENDANCE_REWARDS[n - 1];
+    const day = (n: number) => NOVEMBER_2026_ATTENDANCE_REWARDS[n - 1];
     expect(day(1)).toEqual({ kind: "enchant_scroll", count: 1 });
     expect(day(7)).toEqual({ kind: "stamina_potion", count: 2, emblemBoxes: 1 });
     expect(day(14)).toEqual({ kind: "enchant_scroll", count: 1 });
@@ -216,7 +217,7 @@ describe("월간 출석 (2026년 11월부터)", () => {
   it("나머지 칸은 기존 출석판과 같다", () => {
     for (let index = 0; index < 28; index += 1) {
       if ([0, 6, 13, 20, 27].includes(index)) continue;
-      expect(MONTHLY_ATTENDANCE_REWARDS[index]).toEqual(
+      expect(NOVEMBER_2026_ATTENDANCE_REWARDS[index]).toEqual(
         LEGACY_MONTHLY_ATTENDANCE_REWARDS[index],
       );
     }
@@ -225,7 +226,7 @@ describe("월간 출석 (2026년 11월부터)", () => {
   it("한 달에 마법부여서 3장과 문장 상자 2개를 지급한다", () => {
     let enchantScrolls = 0;
     let emblemBoxes = 0;
-    for (const reward of MONTHLY_ATTENDANCE_REWARDS) {
+    for (const reward of NOVEMBER_2026_ATTENDANCE_REWARDS) {
       if (reward.kind === "enchant_scroll") enchantScrolls += reward.count;
       enchantScrolls += reward.enchantScrolls ?? 0;
       emblemBoxes += reward.emblemBoxes ?? 0;
@@ -237,14 +238,87 @@ describe("월간 출석 (2026년 11월부터)", () => {
   });
 
   it("보상 이름에 마법부여서와 문장 상자를 함께 표시한다", () => {
-    expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[0])).toBe(
+    expect(monthlyAttendanceRewardLabel(NOVEMBER_2026_ATTENDANCE_REWARDS[0])).toBe(
       "마법부여서 1장",
     );
-    expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[6])).toBe(
+    expect(monthlyAttendanceRewardLabel(NOVEMBER_2026_ATTENDANCE_REWARDS[6])).toBe(
       "스태미나 회복약 2개 · 문장 상자 1개",
     );
-    expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[27])).toBe(
+    expect(monthlyAttendanceRewardLabel(NOVEMBER_2026_ATTENDANCE_REWARDS[27])).toBe(
       "숙련의 증표 500개 · 마법부여서 1장 · 문장 상자 1개",
+    );
+  });
+});
+
+describe("월간 출석 (2027년 1월부터)", () => {
+  it("2027년 1월부터는 마법부여서를 늘린 출석판을 쓴다", () => {
+    expect(monthlyAttendanceRewardsForMonth("2027-01")).toBe(
+      MONTHLY_ATTENDANCE_REWARDS,
+    );
+    expect(monthlyAttendanceRewardsForMonth("2027-03")).toBe(
+      MONTHLY_ATTENDANCE_REWARDS,
+    );
+  });
+
+  it("7일마다 마법부여서를 준다", () => {
+    const day = (n: number) => MONTHLY_ATTENDANCE_REWARDS[n - 1];
+    expect(day(1)).toEqual({ kind: "enchant_scroll", count: 2 });
+    expect(day(7)).toEqual({
+      kind: "stamina_potion",
+      count: 2,
+      enchantScrolls: 1,
+      emblemBoxes: 1,
+    });
+    expect(day(14)).toEqual({ kind: "enchant_scroll", count: 2 });
+    expect(day(21)).toEqual({
+      kind: "mastery_certificate",
+      count: 300,
+      enchantScrolls: 1,
+    });
+    expect(day(28)).toEqual({
+      kind: "mastery_certificate",
+      count: 500,
+      enchantScrolls: 2,
+      emblemBoxes: 1,
+    });
+  });
+
+  it("나머지 칸은 2026년 11월 출석판과 같다", () => {
+    expect(MONTHLY_ATTENDANCE_REWARDS).toHaveLength(28);
+    for (let index = 0; index < 28; index += 1) {
+      if ([0, 6, 13, 20, 27].includes(index)) continue;
+      expect(MONTHLY_ATTENDANCE_REWARDS[index]).toEqual(
+        NOVEMBER_2026_ATTENDANCE_REWARDS[index],
+      );
+    }
+  });
+
+  it("한 달에 마법부여서 8장과 문장 상자 2개를 지급한다", () => {
+    let enchantScrolls = 0;
+    let emblemBoxes = 0;
+    for (const reward of MONTHLY_ATTENDANCE_REWARDS) {
+      if (reward.kind === "enchant_scroll") enchantScrolls += reward.count;
+      enchantScrolls += reward.enchantScrolls ?? 0;
+      emblemBoxes += reward.emblemBoxes ?? 0;
+    }
+    expect({ enchantScrolls, emblemBoxes }).toEqual({
+      enchantScrolls: 8,
+      emblemBoxes: 2,
+    });
+  });
+
+  it("보상 이름에 늘어난 마법부여서 수량을 표시한다", () => {
+    expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[0])).toBe(
+      "마법부여서 2장",
+    );
+    expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[6])).toBe(
+      "스태미나 회복약 2개 · 마법부여서 1장 · 문장 상자 1개",
+    );
+    expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[20])).toBe(
+      "숙련의 증표 300개 · 마법부여서 1장",
+    );
+    expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[27])).toBe(
+      "숙련의 증표 500개 · 마법부여서 2장 · 문장 상자 1개",
     );
   });
 });

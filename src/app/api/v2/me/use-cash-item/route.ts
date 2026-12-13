@@ -48,6 +48,7 @@ import {
   unownedProfileBorders,
 } from "@/adventure/data/v2/museunCosmetics";
 import { applyLevelTargetGrant } from "@/lib/server/levelTargetGrant";
+import { resolveHpGrowthStages } from "@/lib/server/hpGrowthStages";
 import { parseEmblemState, rollEmblemBox } from "@/adventure/data/v2/emblems";
 import { V2_EQUIPMENT_LIBERATION } from "@/adventure/data/v2/coreLoopConfig";
 import { deriveEquippedLiberationEffects } from "@/adventure/data/v2/equipmentLiberationEffects";
@@ -376,10 +377,13 @@ export async function POST(req: Request) {
         "proficiency.v2",
         {},
       );
+      const hpGrowth = await resolveHpGrowthStages(tx, userId, character, Date.now());
       const grant = applyLevelTargetGrant(
         character,
         proficiency,
         targetLevel,
+        Math.random,
+        hpGrowth.count,
       );
       const liberationGrowth =
         V2_EQUIPMENT_LIBERATION && grant.levelsGained > 0

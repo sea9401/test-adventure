@@ -3,6 +3,7 @@
 import {
   Bank,
   Buildings,
+  Coins,
   Compass,
   CookingPot,
   FirstAid,
@@ -28,6 +29,7 @@ export type TownAction =
   | { kind: "open-association" }
   | { kind: "open-healing" }
   | { kind: "open-exchange" }
+  | { kind: "open-coin-shop" }
   | { kind: "open-smithy" }
   | { kind: "open-farm" }
   | { kind: "open-kitchen" }
@@ -92,6 +94,12 @@ export function V2TownHome({
           title="통합 교환소"
           status={menuStatus?.("/town/exchange", "통합 교환소")}
           onClick={() => onAction({ kind: "open-exchange" })}
+        />
+        <EntryTile
+          icon={<Coins size={24} weight="duotone" className="text-amber-600" />}
+          title="주화 상점"
+          status={menuStatus?.("/town/coin-shop", "주화 상점")}
+          onClick={() => onAction({ kind: "open-coin-shop" })}
         />
         <EntryTile
           icon={<Hammer size={24} weight="duotone" className="text-amber-600" />}

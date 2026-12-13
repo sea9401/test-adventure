@@ -417,3 +417,31 @@ describe("HuntResultCard 방금 전투 머리가 있을 때", () => {
     expect(html).not.toContain("전투 기록 보기");
   });
 });
+
+describe("사냥 결과의 룬 줄", () => {
+  const drops = [
+    { kindId: "dokryu", grade: "apex" as const, value: 4 },
+    { kindId: "sayeon", grade: "low" as const, value: 24 },
+  ];
+
+  it("한 번 사냥: 극의는 희귀 획득 줄, 나머지는 보상 알림 한 줄로 보여 준다", () => {
+    const html = renderToStaticMarkup(
+      <HuntResultCard result={{ ...BASE_RESULT, won: true }} skillSecretDrops={drops} />,
+    );
+    expect(html).toContain("극의 「독류 룬」 획득!");
+    expect(html).toContain("룬 획득 · 사연 룬(하급)");
+    // 극의 50 + 하급 1.
+    expect(html).toContain("탐색 숙련 +51");
+  });
+
+  it("여러 번 사냥 요약에도 판마다 얻은 룬을 모두 보여 준다", () => {
+    const summary: BatchSummary = {
+      attempted: 2, completed: 2, wins: 2, losses: 0, totalExp: 0, totalProficiency: 0, totalGold: 0,
+      levelsGained: 0, statGains: {}, drops: {}, droppedEquipments: [], droppedUniques: [],
+      skillSecretDrops: drops,
+    };
+    const html = renderToStaticMarkup(<BatchSummaryCard summary={summary} />);
+    expect(html).toContain("극의 「독류 룬」 획득!");
+    expect(html).toContain("룬 획득 · 사연 룬(하급)");
+  });
+});

@@ -9,6 +9,7 @@ import {
 import { FISHING_CODEX_SP_MILESTONES } from "./fishingCodex";
 import { SP_FRUIT, type SpFruitTier } from "@/adventure/data/v2/spFruit";
 import { COOP_BOSSES } from "@/adventure/data/v2/coopBosses";
+import { UNEXPLORED_FINAL_BOSS } from "@/adventure/data/v2/unexploredFinalBoss";
 import { STORM_EXPEDITION_SP_FRUIT_MATERIAL_ID } from "@/adventure/data/v2/stormExpeditionRewards";
 import { jobUnlockSpForCount } from "@/adventure/data/v2/jobSpPolicy";
 
@@ -21,6 +22,8 @@ export function spFruitCodexSource(tier: SpFruitTier): string {
   if (def.materialId === STORM_EXPEDITION_SP_FRUIT_MATERIAL_ID) {
     sources.push("폭풍 원정 완주 보상");
   }
+  if (tier === 6) sources.push("미개척지 사냥 보상");
+  if (tier === 7) sources.push(`${UNEXPLORED_FINAL_BOSS.name} 보상`);
   return sources.join(" · ");
 }
 

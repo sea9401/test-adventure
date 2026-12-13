@@ -10,6 +10,7 @@ import {
   statGrowthMasteryTotals,
   masteryGrowthBonus,
 } from "./statGrowthMastery";
+import { HP_GROWTH_STAGE_IDS, HP_GROWTH_STAGE_MASTERY_SCALE } from "./hpGrowthStages";
 export {
   statGrowthRanges,
   statGrowthMasteryTotals,
@@ -55,9 +56,14 @@ export function computeStatFloors(prof: V2ProficiencyState): Record<V2StatKey, n
   return prof.lifeStartStats ? { ...prof.lifeStartStats } : computeLegacyStatFloors(prof);
 }
 
+/**
+ * hpGrowthStages: 열린 HP 성장 단계 수(0~5, hpGrowthStages.ts). 단계마다 레벨업 HP 범위의 아래·위 끝이
+ * 여섯 스탯 숙련도 평균 ÷ 5만(HP_GROWTH_STAGE_MASTERY_SCALE)만큼 함께 올라간다. 넘기지 않으면 0이라 종전과 같다. MP는 건드리지 않는다.
+ */
 export function lifeResourceRangesForProficiency(
   prof: V2ProficiencyState,
   version: V2LifeResourceGrowthVersion = LIFE_RESOURCE_GROWTH_VERSION,
+  hpGrowthStages: number = 0,
 ): V2LifeResourceRanges {
   const floors = computeStatFloors(prof);
   const ranges = lifeResourceRanges(
@@ -70,11 +76,17 @@ export function lifeResourceRangesForProficiency(
     version,
   );
   const mastery = statGrowthMasteryTotals(prof);
+  const stages = Number.isFinite(hpGrowthStages)
+    ? Math.max(0, Math.min(HP_GROWTH_STAGE_IDS.length, Math.floor(hpGrowthStages)))
+    : 0;
+  const stageShift = stages === 0
+    ? 0
+    : stages * V2_STAT_KEYS.reduce((sum, stat) => sum + Math.max(0, mastery[stat]), 0) / V2_STAT_KEYS.length / HP_GROWTH_STAGE_MASTERY_SCALE;
   return {
     ...ranges,
     hpPerLevel: masteryResourceRange(
       ranges.hpPerLevel,
-      3 * masteryGrowthBonus(mastery.str),
+      3 * masteryGrowthBonus(mastery.str) + stageShift,
       3 * masteryGrowthBonus(mastery.vit),
     ),
     mpPerLevel: masteryResourceRange(

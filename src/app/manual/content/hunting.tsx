@@ -1,6 +1,24 @@
 import { EMBLEM_BOSS_DROP_COUNT, EMBLEM_DIFFICULTIES, EMBLEM_DROP_CHANCE, EMBLEM_GRADE_PCT, EMBLEM_GROWTH_MAX, EMBLEM_FUSION_CHANCE, emblemChanceLabel, emblemMixedFusionChance, type EmblemGrade } from "@/adventure/data/v2/emblems";
 import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
 import {
+  FINAL_BOSS_FRUIT_BASE_PCT,
+  FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT,
+  FINAL_BOSS_FRUIT_PER_RISK_PCT,
+  FINAL_BOSS_FRUIT_STEEP_RISK,
+  FINAL_BOSS_LADDER_FRAGMENTS,
+  FINAL_BOSS_LADDER_MILESTONE_EVERY,
+  FINAL_BOSS_LADDER_MILESTONE_FRAGMENTS,
+  FINAL_BOSS_LADDER_TITLES,
+  FINAL_BOSS_FRUIT_PITY,
+  FINAL_BOSS_FRUIT_RISK_CAP,
+  UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_RISK_MAX,
+  UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER,
+  UNEXPLORED_FINAL_BOSS_STONE_COST,
+  finalBossFruitChancePct,
+} from "@/adventure/data/v2/unexploredFinalBoss";
+import { SP_FRUIT } from "@/adventure/data/v2/spFruit";
+import {
   UNEXPLORED_BASE_DIFFICULTY,
   UNEXPLORED_MAX_DIFFICULTY,
   UNEXPLORED_MIN_DIFFICULTY_CAP,
@@ -27,6 +45,7 @@ import {
   UNEXPLORED_BOSS_JACKPOT_BASE_PCT,
   UNEXPLORED_BOSS_RISK_HP_STEP,
   UNEXPLORED_BOSS_RISK_JACKPOT_STEP_PCT,
+  UNEXPLORED_BOSS_RISK_MAX,
   UNEXPLORED_BOSS_RISK_QUALITY_STEP_PCT,
   UNEXPLORED_BOSS_RISK_REWARD_CAP,
   UNEXPLORED_BOSS_RISK_STAT_STEP,
@@ -490,6 +509,44 @@ export function HuntingContent() {
         ]}
         caption={`보상은 위험도 ${UNEXPLORED_BOSS_RISK_REWARD_CAP}까지 오르고 그 위는 기록용입니다. 다른 고유 장비의 확률과 군 재료는 그대로입니다. 여섯 보스의 최고 처치 위험도 합계 ${Object.keys(UNEXPLORED_BOSS_RISK_TITLE_IDS).join(" · ")}에 칭호(${Object.values(UNEXPLORED_BOSS_RISK_TITLE_IDS).map((titleId) => TITLES[titleId]?.name ?? titleId).join(", ")})를 받고, 랭킹의 심층 단계 탭에서 순위를 볼 수 있습니다.`}
       />
+      <H3>최종 우두머리: {UNEXPLORED_FINAL_BOSS.name}</H3>
+      <P>
+        여섯 개인 보스를 각각 한 번 이상 처치하면 흔적 보관함에서 <Em>{UNEXPLORED_FINAL_BOSS.name}</Em>을 소환할 수
+        있습니다. 소환석은 우두머리 핵 {UNEXPLORED_FINAL_BOSS_STONE_COST.bossCore}개와 골드{" "}
+        {UNEXPLORED_FINAL_BOSS_STONE_COST.gold.toLocaleString()}으로 만들며(장비 해방의 제작 할인 적용), 탐사 노드 조건은
+        없습니다. 소환석은 여섯 보스를 다 잡기 전에도 만들고 거래할 수 있지만, 쓰는 조건은 산 사람에게도
+        같습니다.
+      </P>
+      <UL>
+        <li>
+          세션 체력은 {UNEXPLORED_FINAL_BOSS.sharedMaxHp.toLocaleString()}이고 여섯 구간으로 나뉩니다. 구간마다{" "}
+          {UNEXPLORED_FINAL_BOSS_SEGMENT_ORDER.map((bossId) => UNEXPLORED_BOSSES[bossId].name).join(", ")} 순서로 그 보스의
+          능력치와 스킬로 싸웁니다. 여섯 보스의 고유 기믹(추적, 독혈 폭발, 빙결, 방벽, 조준 붕괴, 부활)은
+          쓰지 않습니다.
+        </li>
+        <li>
+          혼자 싸우는 개인 보스이며 위험도 규칙과 세션 시간(24시간)은 다른 개인 보스와 같습니다. 다만{" "}
+          {UNEXPLORED_FINAL_BOSS.name}은 위험도 {UNEXPLORED_FINAL_BOSS_RISK_MAX}까지 고를 수 있습니다(다른 개인 보스는{" "}
+          {UNEXPLORED_BOSS_RISK_MAX}까지).
+        </li>
+        <li>
+          처치하면 <Em>SP 열매 VII</Em>를 {FINAL_BOSS_FRUIT_BASE_PCT}% 확률로 얻습니다. 위험도 {FINAL_BOSS_FRUIT_STEEP_RISK}까지는
+          1마다 {FINAL_BOSS_FRUIT_PER_RISK_PCT}%p씩, 그 위로는 1마다 {FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT}%p씩 올라 위험도{" "}
+          {FINAL_BOSS_FRUIT_RISK_CAP}에서 {finalBossFruitChancePct(FINAL_BOSS_FRUIT_RISK_CAP)}%가 됩니다.{" "}
+          {FINAL_BOSS_FRUIT_PITY}번 연속으로 얻지 못하면 다음 처치에서 확정으로 얻고, 얻으면 횟수가 0으로 돌아갑니다.
+        </li>
+        <li>
+          위험도를 처음 넘을 때마다 <Em>룬 조각 {FINAL_BOSS_LADDER_FRAGMENTS}개</Em>를 한 번씩 받습니다.{" "}
+          {FINAL_BOSS_LADDER_MILESTONE_EVERY}단계마다는 {FINAL_BOSS_LADDER_MILESTONE_FRAGMENTS}개(상급 룬 제작 한 번 분량)이고,
+          위험도 {Object.keys(FINAL_BOSS_LADDER_TITLES).join(", ")}을 처음 넘으면 칭호를 받습니다. 위험도는 처치한 최고
+          위험도의 다음 단계까지만 고를 수 있어 한 번에 한 단계씩 오릅니다.
+        </li>
+        <li>
+          SP 열매 VII는 사용 시 최대 SP +1, 사용 한도 {SP_FRUIT[7].useCap}회이며 거래할 수 있습니다. 우두머리 핵, 고유
+          장비, 군 재료는 주지 않습니다.
+        </li>
+        <li>첫 처치에 칭호와 HP 성장 단계 하나가 열립니다(스탯과 성장 항목 참고).</li>
+      </UL>
       <H2>난이도 노드와 최대 난이도</H2>
       <P>
         난이도를 올리고 보상을 주는 노드는 기본 {UNEXPLORED_BASE_DIFFICULTY}단에서 최대 {UNEXPLORED_MAX_DIFFICULTY}단까지만 반영됩니다.

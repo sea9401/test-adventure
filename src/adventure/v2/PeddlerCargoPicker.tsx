@@ -12,6 +12,7 @@ import {
   PEDDLER_CARGO_FAVORITES_KEY,
   filterPeddlerCargo,
   peddlerCargoDishQualities,
+  peddlerCargoDishQuality,
   peddlerCargoPayload,
   peddlerMaxLoadable,
   peddlerSelectionTotals,
@@ -24,6 +25,7 @@ import {
   PEDDLER_CARGO_GROUP_NAMES,
   PEDDLER_CARGO_KIND_LIMIT,
   PEDDLER_DISPATCH_HOURS,
+  PEDDLER_DISH_QUALITY_BONUS_PCT,
   PEDDLER_MIN_CARGO_POINTS,
   peddlerTokenReward,
   type PeddlerCargoGroup,
@@ -180,7 +182,11 @@ export function PeddlerCargoPicker({
             <p className="py-2 text-sm text-zinc-600 dark:text-zinc-300">조건에 맞는 품목이 없습니다.</p>
           ) : (
             <ul className="max-h-80 divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-800">
-              {visible.map((item) => (
+              {visible.map((item) => {
+                // 긴 요리 이름은 품질이 잘려 보이므로 증표 비율 옆에 품질을 다시 적는다.
+                const dishQuality = peddlerCargoDishQuality(item);
+                const dishBonusPct = dishQuality ? PEDDLER_DISH_QUALITY_BONUS_PCT[dishQuality] : 0;
+                return (
                 <li key={item.id} className="flex items-center gap-2 py-2">
                   <button
                     type="button"
@@ -203,6 +209,11 @@ export function PeddlerCargoPicker({
                     <p className="text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
                       개당 {formatNumber(item.points)}점 · 보유 {formatNumber(item.held)}
                     </p>
+                    {dishQuality && dishBonusPct > 0 ? (
+                      <p className="text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                        {cookingQualityName(dishQuality)} · 증표 +{dishBonusPct}%
+                      </p>
+                    ) : null}
                   </div>
                   <input
                     type="number"
@@ -224,7 +235,8 @@ export function PeddlerCargoPicker({
                     최대
                   </Button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </>

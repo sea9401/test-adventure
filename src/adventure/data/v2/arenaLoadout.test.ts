@@ -525,6 +525,20 @@ describe("아레나 결계 조건 요약", () => {
   });
 });
 
+describe("아레나 미개척지 우두머리 장비 자원 조건 요약(건의 #953)", () => {
+  it("영겁 발동 여부와 수치 자원 조건을 표시한다", () => {
+    expect(arenaPatternConditionSummary({
+      kind: "self_resource", resource: "bossEternal", op: "atLeast", value: 1,
+    })).toBe("내 영겁 발동 여부 1 이상");
+    expect(arenaPatternConditionSummary({
+      kind: "self_resource", resource: "bossEternal", op: "none", value: 0,
+    })).toBe("내 영겁 발동 여부 없음");
+    expect(arenaPatternConditionSummary({
+      kind: "self_resource", resource: "bossPursuit", op: "atLeast", value: 10,
+    })).toBe("내 추적 10 이상");
+  });
+});
+
 describe("아레나 수정 집속 조건 요약", () => {
   it("수정 집속 누적 횟수 조건을 표시한다", () => {
     expect(arenaPatternConditionSummary({

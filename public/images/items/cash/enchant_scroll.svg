@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="enchant-title enchant-desc">
+  <title id="enchant-title">마법부여서</title>
+  <desc id="enchant-desc">보라색 타일 위 말린 양피지 두루마리에 보라색 마법 문양이 새겨지고 별빛이 빛납니다.</desc>
+
+  <defs>
+    <linearGradient id="enchant-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ddd6fe"/>
+      <stop offset=".48" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+    <linearGradient id="enchant-paper" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffef8"/>
+      <stop offset=".55" stop-color="#ffefc2"/>
+      <stop offset="1" stop-color="#d5b778"/>
+    </linearGradient>
+    <linearGradient id="enchant-magic" x1="94" y1="94" x2="164" y2="169" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e9d5ff"/>
+      <stop offset=".55" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#6b21a8"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#2e1065"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#enchant-bg)" stroke="#f5f3ff" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#2e1065" opacity=".4"/>
+<path d="M69 43h113c16 0 25 11 25 26v11H97Z" fill="#d5b778" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M69 43c-15 0-24 11-24 26s9 24 24 24h8v87c0 20 12 33 31 33h64V69c0-15 9-26 23-26Z" fill="url(#enchant-paper)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M68 56c-7 0-11 5-11 13s5 12 12 12h8V69H65" fill="none" stroke="#9a7348" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M89 58h71M90 85v19" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <path d="M103 183h96v9c0 14-11 25-25 25h-66c-15 0-26-12-26-26v-8Z" fill="url(#enchant-paper)" stroke="#2a0a5e" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M102 183v10c0 7 5 12 12 12h62" fill="none" stroke="#b8995f" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="126" cy="133" r="31" fill="url(#enchant-magic)" stroke="#2a0a5e" stroke-width="7"/>
+  <path d="m126 108 17 25-17 25-17-25Z" fill="#fff8e8" stroke="#2a0a5e" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="126" cy="133" r="6" fill="#8b5cf6"/>
+  <path d="M126 94v8M88 133h8M156 133h8M126 163v8" stroke="#6b21a8" stroke-width="6" stroke-linecap="round"/>
+  <path d="m204 92 6 15 15 6-15 6-6 15-6-15-15-6 15-6ZM48 133l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z" fill="#fff8e8" stroke="#2a0a5e" stroke-width="6" stroke-linejoin="round"/>
+</svg>

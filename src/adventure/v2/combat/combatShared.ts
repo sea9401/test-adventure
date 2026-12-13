@@ -20,9 +20,12 @@ import type { StatKey } from "@/adventure/data/stats";
 import { resolveElementalResonanceCombat, selectV2CastVariant } from "@/adventure/data/v2/elementalResonance";
 import { V2_ELEMENT_LABEL, type V2Element } from "@/adventure/data/v2/elements";
 import { skillRitualFocusBonusFor, skillRitualPowerBonusFor } from "@/adventure/data/v2/skillRitual";
+import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
+import { cheolongIronWall } from "./fortressKnight";
+import { skillSecretDefinition } from "./skillSecretDefinitions";
+import { ilseomTwoHitPct, manaRestoreCap, meditateRestorePct, skillSecretCastRuntime, skillSecretHitWeights, skillSecretOnceCooldown, type SkillSecretRuntime, bloodScentBonusPct, equippedBleedHunt } from "./skillSecretHooks";
 import {
 BLEED_MAX_STACKS,
-COMBO_FINISHER_PERIOD,
 DEFAULT_MAGIC_PENETRATION,
 magicDefenseDamageReductionPct,
 PHYSICAL_DEF_MITIGATION_MAX_PCT,
@@ -42,7 +45,7 @@ type V2SkillId,
 type V2SkillsState,
 } from "@/adventure/data/v2/v2Skills";
 import { normalizeWindCurrent } from "@/adventure/data/v2/windCurrent";
-import { evaluateCombatPatternCandidates, V2_PATTERN_DOT_POWER_MULT, V2_PATTERN_SKILL_MIN_BASIC_MULT_BY_TIER, V2_PATTERN_SKILL_POWER_MULT_BY_TIER, v2PureSkillFormulaCoefficients, v2SkillAttackCoef, v2SkillHealStatCoef, v2SpecializedSkillStatCoef, type V2CombatPattern, type V2CombatRole, type V2PatternCtx, type V2PatternSelfStatus } from "./combatPattern";
+import { evaluateCombatPatternCandidates, V2_PATTERN_DOT_POWER_MULT, V2_PATTERN_SKILL_MIN_BASIC_MULT_BY_TIER, V2_PATTERN_SKILL_POWER_MULT_BY_TIER, v2PureSkillFormulaCoefficients, v2SkillAttackCoef, v2SkillHealStatCoef, v2SpecializedSkillStatCoef, type BossUniquePatternResource, type V2CombatPattern, type V2CombatRole, type V2PatternCtx, type V2PatternSelfStatus } from "./combatPattern";
 import { type PlayerCombat } from "./engineState";
 import { lineageSpellMpReductionFor, lineageSpellMpReductions, vulnDurationBonusTurns, vulnerableTargetPiercePct } from "./lightningCast";
 import { holyJudgmentCoefficient, normalizeHolyPower, type HolyPowerState } from "./holyPower";
@@ -567,6 +570,7 @@ export type V2SkillCastResult = {
   lawInscriptionComplete: boolean;
   /** 철벽 태세 시전 시 전투 엔진이 갱신할 전용 반사 상태. */
   ironWallReflectToApply?: NonNullable<V2SkillDefinition["ironWallReflect"]>;
+  skillSecretRuntime?: SkillSecretRuntime;
   /** 만법불침 시전 성공 시 삼중 결계를 최대 횟수로 갱신한다. */
   refreshTripleWards?: boolean;
   /** 시전 성공으로 확정된 중량 변화. 대상 회피와 무관하게 적용한다. */
@@ -678,6 +682,9 @@ export type V2SkillCastInput = {
   attacker: {
     mp: number;
     atk: number;
+    /** 대상 스킬을 장착한 룬. 정의를 바꾸는 종류는 skillSecretDefinition이 적용한다. */
+    skillSecrets?: readonly SkillSecretCombatEffect[];
+    skillSecretRuntime?: SkillSecretRuntime;
     // 한 턴 평타 횟수(>=1). 패턴 경로 "평타 기준 보너스" 모델의 평타 바닥 = 단타 평타 × 이 값.
     // 미지정=1(구 호출·테스트 호환). 패턴 경로(viaPattern)에서만 쓰인다.
     attackCount?: number;
@@ -709,6 +716,8 @@ export type V2SkillCastInput = {
     bloodlineBurstReady?: boolean;
     /** 수정 집속 누적(0~2). 2면 다음 MP 소모 직접 피해 스킬이 강화된다. */
     crystalFocus?: number;
+    /** 미개척지 우두머리 고유 장비의 내 쪽 자원(궤도·추적·응고·독혈·조준·영겁). 패턴 평가 전용. */
+    bossUniqueResources?: Readonly<Partial<Record<BossUniquePatternResource, number>>>;
     bleedPhysicalSkillDamagePctPerStack?: number;
     str?: number;
     int?: number;
@@ -860,6 +869,7 @@ function buildPatternCtx(input: V2SkillCastInput): V2PatternCtx {
       purificationWard: a.tripleWard?.purification ?? 0,
       bloodlineBurstReady: a.bloodlineBurstReady ? 1 : 0,
       crystalFocus: a.crystalFocus ?? 0,
+      ...a.bossUniqueResources,
     },
     enemyHpPct: ((t.currentHp ?? enemyMaxHp) / enemyMaxHp) * 100,
     enemyMaxMp: t.maxMp,
@@ -1081,7 +1091,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       castSkillName: null,
     };
   }
-  const def = V2_SKILLS[id];
+  const def = skillSecretDefinition(V2_SKILLS[id], input.attacker.skillSecrets, input.attacker.skillSecretRuntime, equippedSet);
   const painEnabled = equippedSet.has(PAIN_CORE) && input.attacker.pain != null;
   const painCast = def.painRitual ? castPainRitual(
     painEnabled ? input.attacker.pain! : createPain(input.attacker.maxHp),
@@ -1355,10 +1365,8 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     turns: Math.max(0, Math.floor(input.target.bleedTurns ?? 0)),
   };
   const equippedPassiveMechanics = input.skills.equipped.flatMap((skillId) => {
-    const equippedDef = V2_SKILLS[skillId];
-    return equippedDef?.passive && equippedDef.bleedHunt
-      ? [equippedDef.bleedHunt]
-      : [];
+    const hunt = equippedBleedHunt(skillId, input.attacker.skillSecrets);
+    return hunt ? [hunt] : [];
   });
   const activeBleedHuntMechanics = [
     ...(def.bleedHunt ? [def.bleedHunt] : []),
@@ -1487,6 +1495,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   // 중독 스택당 +고정 피해는 방어에 다시 먹히거나 패턴 빈도 보정에 사라지지 않는 회수 보상이다.
   // 최종 패턴 피해를 계산할 때 평타 바닥/초과분과 분리해 그대로 더한다.
   let stackPayoffBonusDamage = 0;
+  const secretHits = skillSecretHitWeights();
   for (const effect of castEffects) {
     if (effect.kind === "damage") {
       const base = damageWith(
@@ -1518,6 +1527,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
           )
         : 0;
       dealDamage(base + pierceBonus, effect.scaling);
+      secretHits.weigh(hitDamages, effect.damagePct);
     } else if (effect.kind === "heal") {
       let amount = 0;
       if (effect.pctLostHp != null) {
@@ -1562,9 +1572,9 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
         turns: effect.turns,
       };
     } else if (effect.kind === "manaRestore") {
-      manaRestore += Math.floor(((input.attacker.maxMp ?? 0) * effect.pctMaxMp) / 100);
+      manaRestore += Math.floor(((input.attacker.maxMp ?? 0) * meditateRestorePct(effect.pctMaxMp, id, input.attacker.skillSecrets, input.attacker.mp, input.attacker.maxMp ?? 0)) / 100);
     } else if (effect.kind === "guaranteedEvade") {
-      guaranteedEvadesToAdd += Math.max(0, Math.floor(effect.count));
+      if (effect.chancePct == null || combatRandom() * 100 < effect.chancePct) guaranteedEvadesToAdd += Math.max(0, Math.floor(effect.count));
     } else if (effect.kind === "enemyDebuff") {
       enemyDebuffsToApply.push({ stat: effect.stat, pct: effect.pct, turns: effect.turns });
     } else if (effect.kind === "enemyVuln") {
@@ -1842,7 +1852,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   // 법칙 각인 해방은 앞선 시전으로 모은 각인을 전부 소비해야 나가는 마무리다. 발동률이 100%여도
   //   매 턴 나가는 스킬이 아니므로 확정 발동 빈도 감쇠를 걸면 표기 계수의 초과분이 32%만 남는다.
   const resourceFinisher = def.consumesLawInscriptions === true;
-  const scaledEnemyDamage = ((): number => {
+  const scaledEnemyDamage = secretHits.scale(((): number => {
     if (!viaPattern || enemyDamage <= 0 || ambushOpener || missingHpFinisher || resourceFinisher || def.holyPower === "judgment") {
       return enemyDamage;
     }
@@ -1888,7 +1898,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
         basicFloor * V2_PATTERN_SKILL_MIN_BASIC_MULT_BY_TIER[def.tier],
       ) + preservedPayoff;
     return Math.max(throttled, minimum);
-  })();
+  })());
   const scaledMagicEnemyDamage =
     magicEnemyDamage <= 0
       ? 0
@@ -1899,7 +1909,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
           );
   const singleHitPhysicalDamageMult = singleHitPhysicalBonusActive
     ? 1 + (input.attacker.singleHitPhysicalSkillDamagePct ?? 0) / 100
-    : 1;
+    : 1 + ilseomTwoHitPct(def.category, directDamageEffects, input.attacker.skillSecrets, input.attacker.singleHitPhysicalSkillDamagePct) / 100;
   const boostedEnemyDamage =
     singleHitPhysicalDamageMult === 1
       ? scaledEnemyDamage
@@ -1922,14 +1932,10 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     0,
     fortressBoostedEnemyDamage - scaledMagicEnemyDamage,
   );
-  const bloodScentBonusPct = Math.min(
-    20,
-    Math.max(0, Math.floor(input.target.bleedStacks ?? 0)) *
-      Math.max(0, input.attacker.bleedPhysicalSkillDamagePctPerStack ?? 0),
-  );
+  const bloodScentBonus = bloodScentBonusPct(input.target.bleedStacks, input.attacker.bleedPhysicalSkillDamagePctPerStack, input.attacker.skillSecrets);
   const physicalMutationMult =
     weightPhysicalSkillMultiplier(mutationWeight) *
-    (1 + bloodScentBonusPct / 100) *
+    (1 + bloodScentBonus / 100) *
     (1 + bleedHuntDamagePct / 100);
   const mutationPhysicalDamage =
     directPhysicalDamage > 0
@@ -1995,7 +2001,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   // 유료 스킬의 MP 회복은 이번 시전에서 실제 지불한 MP를 넘지 않는다. MP 부족 강제
   // 시전에서도 자원이 생성되지 않게 하며, 비용 0 명상은 기존 최대 MP 비례 회복을 유지한다.
   const appliedManaRestore =
-    def.mpCost > 0 ? Math.min(manaRestore, mpSpent) : manaRestore;
+    def.mpCost > 0 ? Math.min(manaRestore, manaRestoreCap(mpSpent, id, input.attacker.skillSecrets)) : manaRestore;
   return {
     nextMp: Math.max(0, input.attacker.mp - effectiveMpCost) + appliedManaRestore,
     mpSpent,
@@ -2003,9 +2009,10 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       ...ticked,
       [id]:
         def.oncePerBattle && !(id === "v2c_hegemon_annihilation" && input.berserker != null)
-          ? ONCE_PER_BATTLE_COOLDOWN
+          ? skillSecretOnceCooldown(def, input.attacker) ?? ONCE_PER_BATTLE_COOLDOWN
           : def.cooldown + 1,
     },
+    ...skillSecretCastRuntime(def, input.attacker),
     castSkillId: id,
     // 원소술사 "속성 마법" → 로그에 시전자 속성으로 동적 표기("불 마법" 등). 그 외=정적 def.name.
     castSkillName:
@@ -2066,45 +2073,10 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       : {}),
     lawInscriptionComplete: lawRelease?.complete ?? false,
     fortressImpactToConsume,
-    ironWallReflectToApply: def.ironWallReflect,
+    ironWallReflectToApply: cheolongIronWall(def.ironWallReflect, input.attacker.skillSecrets),
     refreshTripleWards: def.refreshTripleWards,
     mutationTransition,
   };
 }
 
-// 절초 — 평타와 액티브 다단타가 같은 누적 적중 카운터를 공유한다.
-// 피해가 0 이하인 분배 타격은 로그에도 표시되지 않으므로 카운터에서도 제외한다.
-export function applyComboFinisherToHits(
-  rawHits: readonly number[],
-  comboHitCount: number,
-  bonusPct: number | undefined,
-): { hitDamages: number[]; nextComboHitCount: number } {
-  const pct = bonusPct ?? 0;
-  if (pct <= 0) {
-    return { hitDamages: [...rawHits], nextComboHitCount: comboHitCount };
-  }
-  let nextComboHitCount = comboHitCount;
-  const hitDamages = rawHits.map((hit) => {
-    if (hit <= 0) return hit;
-    nextComboHitCount += 1;
-    if (nextComboHitCount % COMBO_FINISHER_PERIOD !== 0) return hit;
-    return Math.max(1, Math.floor(hit * (1 + pct / 100)));
-  });
-  return { hitDamages, nextComboHitCount };
-}
-
-// V2BuffMap 갱신 — selfBuff/enemyDebuff effect 의 결과를 stat 키에 박는다.
-// 같은 stat 키에 새 entry 박히면 덮어쓰기 (refresh): pct/turns 새 값으로.
-// turns 는 +1 박는다 — 다음 턴의 tickV2BuffMap 이 -1 하므로 정확히 N 턴 활성이 되려면 N+1 시드.
-// (cd off-by-one 과 같은 패턴 — 매 player turn 진입 시 tick 후 cast/damage 계산.)
-export function applyV2BuffsToMap(
-  map: V2BuffMap,
-  buffs: readonly V2SkillBuffApply[],
-): V2BuffMap {
-  if (buffs.length === 0) return map;
-  const next: V2BuffMap = { ...map };
-  for (const b of buffs) {
-    next[b.stat] = { pct: b.pct, turns: b.turns + 1 };
-  }
-  return next;
-}
+export { applyComboFinisherToHits, applyV2BuffsToMap } from "./castResultHelpers";

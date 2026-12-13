@@ -339,6 +339,7 @@ export function V2DungeonFloorView({
   onSeekHealing,
   onBack,
   playerSubtitle,
+  activePresetName = null,
   firstBattleIntro = false,
   playerProficiency = null,
   playerJobId = null,
@@ -397,6 +398,8 @@ export function V2DungeonFloorView({
   onBack: () => void;
   // 전투 장면 플레이어 이름 아래 부제(예: "Lv.42 · 견습 검사 · 무속성").
   playerSubtitle?: string;
+  /** 지금 장착한 세팅과 같은 프리셋 이름. 머리 줄에 함께 보여 준다. */
+  activePresetName?: string | null;
   /** 캐릭터를 만든 직후의 첫 사냥 화면. 첫 전투를 치르기 전까지 안내 한 줄을 보여 준다. */
   firstBattleIntro?: boolean;
   // 현재 전직 중인 구체 직업의 숙련도("직업 숙련도") — 캐릭터 카드 상시 readout 의 시작값(화면 진입 시점).
@@ -849,6 +852,7 @@ export function V2DungeonFloorView({
         rareMapDropInstances: b.rareMapDropInstances,
         stoppedReason: b.stoppedReason,
         replays: b.replays,
+        skillSecretDrops: b.unexploredSummary?.skillSecrets,
       };
       setBatchSummary(summary);
       setLatestPresentedResult({ kind: "batch", summary });
@@ -1412,6 +1416,7 @@ export function V2DungeonFloorView({
             ? { label: "탐사 노드 적용", tone: "neutral" }
             : readiness
         }
+        activePresetName={activePresetName}
         onBack={onBack}
       />
       {isUnexplored && unexploredSummary && (
@@ -1839,6 +1844,7 @@ export function V2DungeonFloorView({
             <HuntResultCard
               encounter={encounter}
               result={latestPresentedResult.result}
+              skillSecretDrops={latestPresentedResult.result.unexploredSummary?.skillSecrets}
               hpCharges={latestPresentedResult.result.hpCharges}
               mpCharges={latestPresentedResult.result.mpCharges}
               hasMp={(mp?.maxMp ?? 0) > 0}

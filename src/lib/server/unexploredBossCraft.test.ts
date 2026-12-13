@@ -7,6 +7,7 @@ import {
 import {
   UNEXPLORED_SUMMON_STONE_GOLD_COST,
   applyUnexploredBossCraft,
+  applyUnexploredFinalBossCraft,
 } from "./unexploredBossCraft";
 
 const BOSS = UNEXPLORED_BOSSES.tracking_weapon;
@@ -176,5 +177,68 @@ describe("applyUnexploredBossCraft", () => {
         200,
       ),
     ).toEqual({ ok: false, error: "request_conflict" });
+  });
+});
+
+describe("applyUnexploredFinalBossCraft", () => {
+  const CORE = "v2_unexplored_boss_core";
+  const STONE = "v2_unexplored_unreached_king_summon_stone";
+  // 은행 골드를 함께 쓰는지는 spendGold의 설정에 달려 있어 여기서는 소지금만 쓴다.
+  const ready = () => ({ level: 100, gold: 11_000_000, materials: { [CORE]: 31 }, unexplored: {} });
+
+  it("핵이 29개면 만들지 않고 아무것도 차감하지 않는다", () => {
+    const character = { ...ready(), materials: { [CORE]: 29 } };
+    const before = structuredClone(character);
+    expect(applyUnexploredFinalBossCraft(character, "req", 1)).toEqual({ ok: false, error: "insufficient_material" });
+    expect(character).toEqual(before);
+  });
+
+  it("골드가 모자라면 만들지 않는다", () => {
+    const character = { ...ready(), gold: 9_999_999 };
+    expect(applyUnexploredFinalBossCraft(character, "req", 1)).toEqual({ ok: false, error: "insufficient_gold" });
+  });
+
+  it("탐사망 노드나 흔적 없이 핵 30개와 골드 1,000만으로 만든다", () => {
+    const result = applyUnexploredFinalBossCraft(ready(), "req-king", 777);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.idempotent).toBe(false);
+    expect(result.character.materials).toEqual({ [CORE]: 1, [STONE]: 1 });
+    expect(result.character.gold).toBe(1_000_000);
+    expect(result.character.unexplored.achievementIds).toContain("first_summon_stone_craft");
+    expect(result.receipt).toEqual({
+      requestId: "req-king", bossId: "unreached_king", craftedAt: 777,
+      baseGoldCost: 10_000_000, goldCost: 10_000_000, liberationDiscountPct: 0,
+    });
+  });
+
+  it("같은 요청 id 재시도는 한 번만 만든다", () => {
+    const first = applyUnexploredFinalBossCraft(ready(), "req-king", 1);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const retry = applyUnexploredFinalBossCraft(first.character, "req-king", 2);
+    expect(retry).toMatchObject({ ok: true, idempotent: true, receipt: first.receipt });
+    if (!retry.ok) return;
+    expect(retry.character.materials).toEqual(first.character.materials);
+    expect(retry.character.gold).toBe(first.character.gold);
+  });
+
+  it("다른 보스 제작에 쓴 요청 id는 충돌로 거부하고, 반대도 같다", () => {
+    const king = applyUnexploredFinalBossCraft({ ...readyCharacter(), gold: 20_000_000, materials: { ...readyCharacter().materials, [CORE]: 30 } }, "shared", 1);
+    expect(king.ok).toBe(true);
+    if (!king.ok) return;
+    expect(applyUnexploredBossCraft(king.character, "tracking_weapon", "shared", 2)).toEqual({ ok: false, error: "request_conflict" });
+    const weapon = applyUnexploredBossCraft(readyCharacter(), "tracking_weapon", "shared-2", 1);
+    expect(weapon.ok).toBe(true);
+    if (!weapon.ok) return;
+    expect(applyUnexploredFinalBossCraft({ ...weapon.character, materials: { ...weapon.character.materials, [CORE]: 30 } }, "shared-2", 2)).toEqual({ ok: false, error: "request_conflict" });
+  });
+
+  it("장비 해방 제작 할인을 골드에 적용하고 영수증에 남긴다", () => {
+    const result = applyUnexploredFinalBossCraft(ready(), "req-discount", 1, 10);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.receipt).toMatchObject({ baseGoldCost: 10_000_000, goldCost: 9_000_000, liberationDiscountPct: 10 });
+    expect(result.character.gold).toBe(2_000_000);
   });
 });

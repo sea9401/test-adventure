@@ -9,6 +9,7 @@ import {
   MIN_HUNT_HP_FRACTION,
 } from "@/adventure/v2/hpRegen";
 import { H2, H3, P, UL, Em, Code, Table, Note } from "./primitives";
+import { AdventureCoinManual } from "./season-pass";
 
 const HP_RESTORE_MINUTES = HP_RESTORE_MS / 60_000;
 const MIN_HUNT_HP_PERCENT = MIN_HUNT_HP_FRACTION * 100;
@@ -104,16 +105,16 @@ export function EconomyContent() {
       </P>
       <P>
         <Em>성장 도약 패키지</Em>는 800 무슨 코인이며 계정당 평생 1회만 구매할
-        수 있습니다. 귀속 회복약 30개, 닉네임 꾸미기 상자 1개, 프로필 꾸미기 상자
+        수 있습니다. 귀속 회복약 60개, 닉네임 꾸미기 상자 1개, 프로필 꾸미기 상자
         1개를 즉시 받고 성장 도약 의뢰를 시작합니다. 꾸미기 상자 2개는 거래할 수
         있습니다. 모험 지원권이나 장비는 포함되지 않습니다.
       </P>
       <Table
         head={["누적 스태미나", "성장 도약 의뢰 보상"]}
         rows={[
-          ["3,000", "숙련 증서 300개 · 귀속 회복약 5개"],
+          ["3,000", "숙련 증서 300개 · 귀속 회복약 10개"],
           ["10,000", "숙련 증서 1,000개"],
-          ["20,000", "숙련 증서 600개 · 귀속 회복약 5개"],
+          ["20,000", "숙련 증서 600개 · 귀속 회복약 10개"],
           ["35,000", "숙련 증서 1,400개"],
           ["50,000", "숙련 증서 1,700개 · 꾸미기 30일 연장권 1개"],
         ]}
@@ -126,6 +127,8 @@ export function EconomyContent() {
         이후에는 미수령 보상이 만료됩니다. 전체 단계 보상은 숙련 증서 총 5,000개,
         귀속 회복약 10개, 꾸미기 30일 연장권 1개입니다.
       </P>
+
+      <AdventureCoinManual />
 
       <H2>HP 회복</H2>
       <UL>

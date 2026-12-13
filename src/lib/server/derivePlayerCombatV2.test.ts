@@ -1750,7 +1750,7 @@ describe("derivePlayerCombatV2 preloaded (사냥 배치 char/equip 중복 select
     expect(viaPreloaded).toEqual(baseline); // char/equip 재select 없이 동일 결과
   });
 
-  it("preloaded 4개 모두(char+equip+prof+skills) → select 0회 + full derive 와 동일", async () => {
+  it("preloaded 5개 모두(char+equip+prof+skills+룬) → select 0회 + full derive 와 동일", async () => {
     // baseline — 4-key select.
     const fullRows = [
       { key: "character.v2", value: character },
@@ -1768,7 +1768,7 @@ describe("derivePlayerCombatV2 preloaded (사냥 배치 char/equip 중복 select
     const noQueryExec = {
       select: () => {
         selectCalls++;
-        throw new Error("preloaded 4개면 select 가 호출되면 안 된다");
+        throw new Error("preloaded 5개면 select 가 호출되면 안 된다");
       },
     } as never;
     const viaAllPreloaded = await derivePlayerCombatV2("u", noQueryExec, {
@@ -1776,11 +1776,39 @@ describe("derivePlayerCombatV2 preloaded (사냥 배치 char/equip 중복 select
       equipmentSave,
       proficiencyRaw: profVal,
       skillsRaw: skillsVal,
+      skillSecretsRaw: {},
     });
 
     expect(selectCalls).toBe(0); // DB 왕복 0
     expect(viaAllPreloaded).not.toBeNull();
     expect(viaAllPreloaded).toEqual(baseline); // 재select 없이 동일 결과
+  });
+
+  it("룬 저장을 preload 하지 않으면 그 키만 읽어 낀 룬을 싣는다", async () => {
+    const poison = "v2c_rogue_poison";
+    const secretsVal = {
+      items: [{ iid: "s1", kindId: "samchim", grade: "low", value: 27, bound: true, locked: false, obtainedAt: "", seen: true }],
+      slots: ["s1", null, null],
+    };
+    let requestedKeys: unknown = null;
+    const exec = {
+      select: () => ({
+        from: () => ({
+          where: async (condition: unknown) => {
+            requestedKeys = condition;
+            return [{ key: "skill-secrets.v1", value: secretsVal }];
+          },
+        }),
+      }),
+    } as never;
+    const derived = await derivePlayerCombatV2("u", exec, {
+      character,
+      equipmentSave,
+      proficiencyRaw: profVal,
+      skillsRaw: { learned: [poison], equipped: [poison] },
+    });
+    expect(requestedKeys).not.toBeNull();
+    expect(derived?.player.skillSecrets).toEqual([{ kindId: "samchim", value: 27, skillId: "v2c_rogue_poison" }]);
   });
 });
 

@@ -15,6 +15,7 @@ import {
   Megaphone,
   ShieldCheck,
   Skull,
+  Scroll,
   Sparkle,
   Sword,
   MapTrifold,
@@ -26,6 +27,7 @@ import { OUTPOST_BY_ID } from "@/adventure/data/v2/outposts";
 import { RARE_MAP_KINDS } from "@/adventure/data/v2/rareMaps";
 import { parseCoopBossKindId, COOP_BOSSES } from "@/adventure/data/v2/coopBosses";
 import { FISH, formatFishSize } from "@/adventure/data/v2/fish";
+import { skillSecretDisplayName } from "@/adventure/data/v2/skillSecrets";
 import { formatDateTime, formatRelative } from "@/lib/notifications";
 import {
   LIFE_CRAFTING_RECIPE_BY_ID,
@@ -133,6 +135,13 @@ const TYPE_ICON: Record<FeedType, React.ReactNode> = {
       className="shrink-0 text-cyan-500 dark:text-cyan-400"
     />
   ),
+  skill_secret_apex: (
+    <Scroll
+      size={14}
+      weight="fill"
+      className="shrink-0 text-violet-500 dark:text-violet-400"
+    />
+  ),
   cultivation_awakening: (
     <Sparkle
       size={14}
@@ -231,6 +240,18 @@ function entryText(e: FeedEntry): React.ReactNode {
           {fishName} {formatFishSize(Math.round(p.size))}
         </span>{" "}
         대물 낚시!
+      </>
+    );
+  }
+  if (e.type === "skill_secret_apex") {
+    const p = e.payload as { kindId: string };
+    return (
+      <>
+        {name} 님이{" "}
+        <span className="font-medium text-violet-600 dark:text-violet-400">
+          {skillSecretDisplayName(p.kindId, "apex")}
+        </span>
+        을 얻었습니다
       </>
     );
   }

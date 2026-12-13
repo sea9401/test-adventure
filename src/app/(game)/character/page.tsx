@@ -38,6 +38,9 @@ export default function CharacterPage() {
           case "open-skills":
             router.push("/character/skills");
             break;
+          case "open-skill-secrets":
+            router.push("/character/skill-secrets");
+            break;
           case "open-presets":
             router.push("/character/presets");
             break;

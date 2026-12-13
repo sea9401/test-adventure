@@ -34,6 +34,8 @@ export function applyLevelTargetGrant(
   proficiencyRaw: unknown,
   targetLevel: number,
   rand: () => number = Math.random,
+  /** 열린 HP 성장 단계 수(레벨업 HP 범위에 반영). */
+  hpGrowthStages: number = 0,
 ): LevelTargetGrantResult {
   const currentLevel = Math.max(
     1,
@@ -75,6 +77,7 @@ export function applyLevelTargetGrant(
       lifeResourceRangesForProficiency(
         proficiency,
         proficiency.lifeResourceGrowth.version,
+        hpGrowthStages,
       ),
       rand,
     );

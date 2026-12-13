@@ -7,7 +7,14 @@ export const MONTHLY_STAMINA_BUNDLE_PRICE = 300;
 export const MONTHLY_STAMINA_BUNDLE_POTIONS = 20;
 export const MONTHLY_STAMINA_BUNDLE_LIMIT = 3;
 export const GROWTH_LEAP_PACKAGE_PRICE = 800;
-export const GROWTH_LEAP_PACKAGE_POTIONS = 30;
+/** 성장 도약 패키지 판매·선물 종료 시각(2027-01-04 0시 KST). 시즌 패스 신규 줄이 따라잡기 보상을 잇는다.
+ *  첫 시즌은 2026-12-14에 시작하지만 판매는 미리 알린 날까지 둔다(운영자 결정 2026-12-14). */
+export const GROWTH_LEAP_SALE_END_KST = "2027-01-04";
+const GROWTH_LEAP_SALE_END_MS = Date.parse(`${GROWTH_LEAP_SALE_END_KST}T00:00:00+09:00`);
+export function growthLeapSaleClosed(now: number): boolean {
+  return now >= GROWTH_LEAP_SALE_END_MS;
+}
+export const GROWTH_LEAP_PACKAGE_POTIONS = 60;
 export const GROWTH_LEAP_PROGRESS_MS = 30 * 24 * 60 * 60 * 1_000;
 export const GROWTH_LEAP_CLAIM_GRACE_MS = 7 * 24 * 60 * 60 * 1_000;
 export const GROWTH_LEAP_MAX_STAMINA = 50_000;
@@ -18,7 +25,7 @@ export const GROWTH_LEAP_MILESTONES = [
     name: "첫걸음",
     stamina: 3_000,
     masteryCertificates: 300,
-    staminaPotions: 5,
+    staminaPotions: 10,
     cosmeticExtensions: 0,
   },
   {
@@ -34,7 +41,7 @@ export const GROWTH_LEAP_MILESTONES = [
     name: "숙련 축적",
     stamina: 20_000,
     masteryCertificates: 600,
-    staminaPotions: 5,
+    staminaPotions: 10,
     cosmeticExtensions: 0,
   },
   {
@@ -64,6 +71,11 @@ export type GrowthLeapMissionState = {
   claimUntil: number;
   staminaSpent: number;
   claimedMilestoneIds: GrowthLeapMilestoneId[];
+  /**
+   * 이 의뢰로 지금까지 받은 회복약 수(구매 즉시 지급분 + 받은 단계 보상).
+   * 2026-12-13 수량 인상 전에 산 의뢰에는 없다 — grantedGrowthLeapPotions 참고.
+   */
+  potionsGranted?: number;
 };
 
 export type GrowthLeapSave = {
@@ -92,6 +104,22 @@ export type GrowthLeapMissionView =
         claimable: boolean;
       }>;
     };
+
+// 2026-12-13 인상 전 수량(즉시 30개, 1·3단계 5개씩). potionsGranted가 없는 예전 의뢰가
+// 그동안 받은 양을 셈할 때만 쓴다.
+const LEGACY_PACKAGE_POTIONS = 30;
+const LEGACY_MILESTONE_POTIONS: Partial<Record<GrowthLeapMilestoneId, number>> = {
+  growth_1: 5,
+  growth_3: 5,
+};
+
+function grantedGrowthLeapPotions(mission: GrowthLeapMissionState): number {
+  if (mission.potionsGranted !== undefined) return mission.potionsGranted;
+  return mission.claimedMilestoneIds.reduce(
+    (sum, id) => sum + (LEGACY_MILESTONE_POTIONS[id] ?? 0),
+    LEGACY_PACKAGE_POTIONS,
+  );
+}
 
 const MILESTONE_IDS = new Set<GrowthLeapMilestoneId>(
   GROWTH_LEAP_MILESTONES.map((milestone) => milestone.id),
@@ -167,6 +195,13 @@ export function parseGrowthLeapSave(raw: unknown): GrowthLeapSave {
     ),
     claimedMilestoneIds: [...new Set(claimed)],
   };
+  if (
+    typeof missionRaw.potionsGranted === "number" &&
+    Number.isSafeInteger(missionRaw.potionsGranted) &&
+    missionRaw.potionsGranted >= 0
+  ) {
+    parsed.mission.potionsGranted = missionRaw.potionsGranted;
+  }
   return parsed;
 }
 
@@ -209,6 +244,7 @@ export function activateGrowthLeap(raw: unknown, now: number) {
           purchasedAt + GROWTH_LEAP_PROGRESS_MS + GROWTH_LEAP_CLAIM_GRACE_MS,
         staminaSpent: 0,
         claimedMilestoneIds: [],
+        potionsGranted: GROWTH_LEAP_PACKAGE_POTIONS,
       },
     },
   };
@@ -312,8 +348,35 @@ export function claimGrowthLeapMilestone(
           ...mission.claimedMilestoneIds,
           milestoneId,
         ],
+        potionsGranted:
+          grantedGrowthLeapPotions(mission) + milestone.staminaPotions,
       },
     },
+  };
+}
+
+/**
+ * 지금 수량 기준으로 받았어야 할 회복약에서 실제로 받은 양을 뺀 차이와, 그 차이를 지급한 뒤의
+ * 상태. 수량 인상 전에 산 의뢰의 소급 지급에 쓴다. 한 번 반영한 상태로 다시 부르면 0이다.
+ */
+export function growthLeapPotionTopUp(raw: unknown): {
+  potions: number;
+  state: GrowthLeapSave;
+} {
+  const current = parseGrowthLeapSave(raw);
+  const mission = current.mission;
+  if (!mission) return { potions: 0, state: current };
+  const claimed = new Set(mission.claimedMilestoneIds);
+  const entitled = GROWTH_LEAP_MILESTONES.reduce(
+    (sum, milestone) =>
+      sum + (claimed.has(milestone.id) ? milestone.staminaPotions : 0),
+    GROWTH_LEAP_PACKAGE_POTIONS,
+  );
+  const potions = entitled - grantedGrowthLeapPotions(mission);
+  if (potions <= 0) return { potions: 0, state: current };
+  return {
+    potions,
+    state: { ...current, mission: { ...mission, potionsGranted: entitled } },
   };
 }
 

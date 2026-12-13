@@ -89,12 +89,17 @@ import { filterMarketplaceRecentTrades } from "@/adventure/v2/marketplace/recent
 import { useSystemMessageState } from "./RewardToastProvider";
 import { V2ItemCard, V2ItemCompareCard, anchorOf, type ItemCardAnchor } from "./V2ItemCard";
 import {
-  V2_ITEM_TABS,
-  itemTabForMarketplaceListing,
+  MARKETPLACE_ITEM_TABS,
+  isStackMarketTab,
+  marketplaceListingTab,
+  type MarketplaceItemTabKey,
+} from "./marketplace/marketplaceItemTabs";
+import { MarketplaceSkillSecretBrowse } from "./marketplace/MarketplaceSkillSecretBrowse";
+import { MarketplaceSkillSecretSell, useOwnedSkillSecrets } from "./marketplace/MarketplaceSkillSecretSell";
+import {
   itemTabForMaterial,
   sortEquipInstances,
   type SortMode,
-  type V2ItemTabKey,
 } from "./v2ItemListShared";
 import { Card } from "@/components/ui/Card";
 import { parseAmount } from "@/components/ui/NumberInput";
@@ -189,8 +194,9 @@ const STACK_BROWSE_SORT_BUTTONS: readonly BrowseSortButton[] = [
 export function actionErrorLabel(
   payload: Parameters<typeof marketplaceActionErrorLabel>[0],
   status: number,
+  request?: Readonly<Record<string, unknown>>,
 ) {
-  return marketplaceActionErrorLabel(payload, status);
+  return marketplaceActionErrorLabel(payload, status, request);
 }
 
 export function V2MarketplaceView({
@@ -211,10 +217,10 @@ export function V2MarketplaceView({
   const watchlist = useMarketplaceWatchlist();
   const browseRequestIds = useRef([0, 0]);
   // 둘러보기 — 인벤토리/판매 탭과 같은 6부위 + 재료 + 소모품 하위 탭.
-  const [browseTab, setBrowseTab] = useState<V2ItemTabKey>("weapon");
+  const [browseTab, setBrowseTab] = useState<MarketplaceItemTabKey>("weapon");
   // 판매 탭 — 인벤토리와 동일하게 슬롯 서브탭 + 정렬 + 페이지네이션.
   const [sellSearch, setSellSearch] = useState("");
-  const [sellTab, setSellTab] = useState<V2ItemTabKey>("weapon");
+  const [sellTab, setSellTab] = useState<MarketplaceItemTabKey>("weapon");
   const [sellSort, setSellSort] = useState<SortMode>("default");
   const [sellCraftFilter, setSellCraftFilter] =
     useState<SellCraftFilter>("all");
@@ -521,9 +527,9 @@ export function V2MarketplaceView({
     });
   };
 
-  const handleBrowseTabChange = useCallback((nextTab: V2ItemTabKey) => {
+  const handleBrowseTabChange = useCallback((nextTab: MarketplaceItemTabKey) => {
     setBrowseTab(nextTab);
-    if (nextTab === "material" || nextTab === "consumable") {
+    if (isStackMarketTab(nextTab) || nextTab === "skill_secret") {
       setSort((current) =>
         current.startsWith("power_") ||
         current.startsWith("roll_") ||
@@ -567,7 +573,7 @@ export function V2MarketplaceView({
           | null;
         if (!res.ok || !j?.ok) {
           setError(
-            actionErrorLabel(j, res.status),
+            actionErrorLabel(j, res.status, body),
           );
           return false;
         }
@@ -705,7 +711,8 @@ export function V2MarketplaceView({
     }
   };
 
-  const { listEquip, listMaterial, listConsumable, listCashItem, listCookingFood, listFishSpecimen } =
+  const ownedSkillSecrets = useOwnedSkillSecrets(tab === "sell" && sellTab === "skill_secret" && !preview);
+  const { listEquip, listMaterial, listConsumable, listSkillSecret, listCashItem, listCookingFood, listFishSpecimen } =
     createMarketplaceSellActions({
       prices, qtys, setPrices, setQtys, setError, act, loadInventory, cookingFoodDefinitions,
       auction: { durationHours, autoRelist, autoRelistCutPct },
@@ -778,8 +785,8 @@ export function V2MarketplaceView({
   );
 
   // 둘러보기 표시 매물 — 하위 탭(6부위/재료/소모품) + 검색/정렬. 반환된 활성 매물 위에서만.
-  const matchesBrowseTab = (l: Listing, activeTab: V2ItemTabKey): boolean =>
-    itemTabForMarketplaceListing(l.kind, l.itemId) === activeTab;
+  const matchesBrowseTab = (l: Listing, activeTab: MarketplaceItemTabKey): boolean =>
+    marketplaceListingTab(l.kind, l.itemId) === activeTab;
   const isCraftedListing = (l: Listing): boolean =>
     l.kind === "equip" && listingCraftedBy(l.instancePayload) != null;
   const isPlusOneCraftedListing = (l: Listing): boolean =>
@@ -798,8 +805,7 @@ export function V2MarketplaceView({
   const favoriteKeyForListing = (l: Listing) =>
     marketplaceFavoriteKey(l.kind, l.itemId);
   const q = search.trim().toLowerCase();
-  const browseEquipmentTab =
-    browseTab !== "material" && browseTab !== "consumable";
+  const browseEquipmentTab = !isStackMarketTab(browseTab) && browseTab !== "skill_secret";
   const browseSortOptions: [MarketplaceBrowseSort, string][] = browseEquipmentTab
     ? [
         ["price_asc", "가격 낮은순"],
@@ -1055,7 +1061,7 @@ export function V2MarketplaceView({
               <Card padding="none" className="overflow-hidden">
                 <div className="border-b border-zinc-200 px-2 pt-1 dark:border-zinc-700">
                   <TabBar
-                    tabs={V2_ITEM_TABS}
+                    tabs={MARKETPLACE_ITEM_TABS}
                     active={browseTab}
                     onChange={handleBrowseTabChange}
                     ariaLabel="거래소 목록 분류"
@@ -1354,7 +1360,15 @@ export function V2MarketplaceView({
               </Card>
           }
         >
-          {!browseEquipmentTab ? (
+          {browseTab === "skill_secret" ? (
+            <MarketplaceSkillSecretBrowse
+              listings={displayedListings}
+              clockMs={clockMs}
+              busy={busy}
+              onBid={(listing) => void openBid(listing)}
+            />
+          ) : null}
+          {isStackMarketTab(browseTab) ? (
             <MarketplaceStackBrowse
               listings={browsePager.pageItems}
               clockMs={clockMs}
@@ -1424,7 +1438,7 @@ export function V2MarketplaceView({
               onToggleFavorite={toggleFavorite}
             />
           ) : null}
-          {listings !== null && displayedListings.length > MARKETPLACE_PAGE_SIZE && (
+          {listings !== null && browseTab !== "skill_secret" && displayedListings.length > MARKETPLACE_PAGE_SIZE && (
             <Pagination
               page={browsePager.page}
               pageCount={browsePager.pageCount}
@@ -1628,7 +1642,7 @@ export function V2MarketplaceView({
           <Card padding="none" className="overflow-hidden">
             <div className="px-2 pt-1">
               <TabBar
-                tabs={V2_ITEM_TABS}
+                tabs={MARKETPLACE_ITEM_TABS}
                 active={sellTab}
                 onChange={setSellTab}
                 ariaLabel="판매 슬롯"
@@ -1641,7 +1655,15 @@ export function V2MarketplaceView({
 
           <ItemSearchInput value={sellSearch} onChange={setSellSearch} label="판매 아이템 검색" />
 
-          {sellTab === "consumable" ? (
+          {sellTab === "skill_secret" ? (
+            <MarketplaceSkillSecretSell
+              save={ownedSkillSecrets.save}
+              prices={prices}
+              setPrices={setPrices}
+              busy={busy}
+              onList={(item) => void listSkillSecret(item, ownedSkillSecrets.reload)}
+            />
+          ) : sellTab === "consumable" ? (
             <div className="space-y-2">
               <MarketplaceMaterialTab
                 searchActive={Boolean(sellSearch.trim())}

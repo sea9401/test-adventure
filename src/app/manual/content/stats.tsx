@@ -9,7 +9,9 @@ import {
   HP_PER_VIT,
   MAGIC_ATK_PER_INT,
 } from "@/lib/server/v2CombatCoefficients";
-import { H2, P, UL, Em, Table, Note } from "./primitives";
+import { HP_GROWTH_GOALS, HP_GROWTH_STAGE_MASTERY_SCALE } from "@/adventure/data/v2/hpGrowthStages";
+import { UNEXPLORED_FINAL_BOSS } from "@/adventure/data/v2/unexploredFinalBoss";
+import { H2, H3, P, UL, Em, Table, Note } from "./primitives";
 
 export function StatsContent() {
   return (
@@ -111,6 +113,32 @@ export function StatsContent() {
         다음 재전직에서는 그때까지 쌓은 관련 숙련도로 시작 스탯을 새로 계산합니다.
         지금의 높은 스탯을 그대로 복사하거나 과거 시작값을 영구 보장하지는 않습니다.
       </P>
+      <H3>HP 성장 단계</H3>
+      <P>
+        콘텐츠 다섯 곳의 목표를 하나 이룰 때마다 <Em>HP 성장 단계</Em>가 하나 열립니다. 순서는 없고, 이룬 곳
+        수만큼 열립니다. 열린 단계마다 레벨업 HP 범위의 아래 끝과 위 끝이 함께{" "}
+        <Em>여섯 스탯 숙련도 평균 ÷ {HP_GROWTH_STAGE_MASTERY_SCALE.toLocaleString()}</Em>만큼 올라갑니다.
+        예를 들어 여섯 스탯 숙련도 평균이 120만이고 세 단계가 열려 있으면 레벨업마다 HP가 72 더 오릅니다.
+      </P>
+      <Table
+        head={["콘텐츠", "목표"]}
+        rows={[
+          ["숙련의 탑", `최고 ${HP_GROWTH_GOALS.towerFloor}층 도달`],
+          ["태초의 성소", `누적 완주 ${HP_GROWTH_GOALS.sanctuaryClears}회`],
+          ["폭풍 원정", `누적 완주 ${HP_GROWTH_GOALS.stormClears}회`],
+          ["미개척지 개인 보스", "여섯 보스 가운데 아무나 한 번 처치"],
+          [UNEXPLORED_FINAL_BOSS.name, "한 번 처치"],
+        ]}
+        caption="이미 이룬 기록도 인정합니다. 한 번 열린 단계는 닫히지 않습니다."
+      />
+      <UL>
+        <li>
+          단계를 연 뒤에 오르는 레벨부터 반영됩니다. 이미 올린 레벨의 HP는 바뀌지 않고, 재전직해 다시 올리면
+          모든 레벨에 반영됩니다.
+        </li>
+        <li>MP 성장에는 적용되지 않습니다.</li>
+        <li>진행도는 캐릭터 화면의 성장 범위 아래에서 확인할 수 있습니다.</li>
+      </UL>
       <Note>
         캐릭터 화면에서 성장 범위·확률·평균과 다음 재전직 자원 범위를 확인하세요.
         시작 HP·MP의 기본 범위는 최종 자원 전체가 아니며 시작 스탯과 수행 보정이 더해집니다.

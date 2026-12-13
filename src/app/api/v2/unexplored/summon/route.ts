@@ -7,6 +7,12 @@ import {
   maxSelectableBossRisk,
   parseBossRiskTier,
 } from "@/adventure/data/v2/unexploredBossRisk";
+import {
+  UNEXPLORED_FINAL_BOSS,
+  UNEXPLORED_FINAL_BOSS_ID,
+  canSummonFinalBoss,
+  maxSelectableFinalBossRisk,
+} from "@/adventure/data/v2/unexploredFinalBoss";
 import { parseUnexploredSave } from "@/adventure/data/v2/unexploredState";
 import { db } from "@/db";
 import { ensureUser } from "@/lib/server/ensureUser";
@@ -43,7 +49,10 @@ export async function POST(req: Request) {
     string,
     unknown
   > | null;
-  const bossId = parseUnexploredBossId(body?.bossId);
+  const bossId =
+    body?.bossId === UNEXPLORED_FINAL_BOSS_ID
+      ? UNEXPLORED_FINAL_BOSS_ID
+      : parseUnexploredBossId(body?.bossId);
   if (!bossId) {
     return Response.json({ ok: false, error: "bad_boss" }, { status: 400 });
   }
@@ -59,13 +68,26 @@ export async function POST(req: Request) {
       "character.v2",
       {},
     );
-    const boss = UNEXPLORED_BOSSES[bossId];
-    // 위험도는 그 보스를 처치한 위험도 다음 단계까지만 고를 수 있다.
     const unexplored = parseUnexploredSave(character.unexplored);
-    const maxRiskTier = maxSelectableBossRisk({
-      defeated: unexplored.achievementIds.includes(`defeat_${bossId}`),
-      best: unexplored.bossRisk[bossId] ?? 0,
-    });
+    const isFinalBoss = bossId === UNEXPLORED_FINAL_BOSS_ID;
+    // 미답의 왕은 여섯 우두머리를 모두 처치한 계정만 소환한다. 산 소환석에도 같은 조건이 걸린다.
+    if (isFinalBoss) {
+      const gate = canSummonFinalBoss(unexplored.achievementIds);
+      if (!gate.ok) {
+        return {
+          status: 403,
+          body: { ok: false as const, error: "final_boss_locked" as const, defeated: gate.defeated },
+        };
+      }
+    }
+    const boss = isFinalBoss ? UNEXPLORED_FINAL_BOSS : UNEXPLORED_BOSSES[bossId];
+    // 위험도는 그 보스를 처치한 위험도 다음 단계까지만 고를 수 있다.
+    const maxRiskTier = isFinalBoss
+      ? maxSelectableFinalBossRisk(unexplored.finalBoss)
+      : maxSelectableBossRisk({
+          defeated: unexplored.achievementIds.includes(`defeat_${bossId}`),
+          best: unexplored.bossRisk[bossId] ?? 0,
+        });
     if (riskTier > maxRiskTier) {
       return {
         status: 409,

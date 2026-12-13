@@ -100,7 +100,7 @@ describe("아레나 ATB 행동 지연", () => {
     }
   });
 
-  it("사망 극복한 느린 패황이 행동해 보호가 풀리고 3000틱 판정까지 가지 않는다", () => {
+  it("사망 극복한 느린 패황이 행동해 보호가 풀리고 시간 초과 판정까지 가지 않는다", () => {
     const slowHegemon: PlayerCombat = {
       hp: 18_427, maxHp: 18_427, atk: 2_510, strStat: 500, def: 300, spd: SLOW_SPD,
       evasionPct: 0, attackCount: 1, accuracyPct: 100, maxMp: 1_852, mp: 1_852,

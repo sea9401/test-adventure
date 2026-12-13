@@ -39,6 +39,26 @@ afterEach(() => vi.restoreAllMocks());
 describe.each(["p1", "p2"] as const)("%s boss unique PvP", side => {
   const target = other(side);
 
+  // 건의 #953 — 영겁과 추적을 전투 패턴의 내 전투 자원 조건으로 쓸 수 있다.
+  it("pattern self_resource reads this side's eternal and pursuit state", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const skills = { learned: ["v2c_martial_combo" as V2SkillId], equipped: ["v2c_martial_combo" as V2SkillId] };
+    const owner = boss(["eternal_life", "infinite_orbit"]);
+    const base = initialBattleStatePvP(
+      side === "p1" ? owner : fighter(), side === "p2" ? owner : fighter(), "P1", "P2",
+      side === "p1" ? skills : undefined, side === "p2" ? skills : undefined, undefined, undefined, side,
+    );
+    const gated = (resource: "bossEternal" | "bossPursuit", value: number, fields: Partial<BossUniqueRuntime>): PvPBattleState => withBoss(prepare({
+      ...base,
+      [side]: { ...base[side], v2Skills: { ...base[side].v2Skills, pattern: { blocks: [{ condition: { kind: "self_resource", resource, op: "atLeast", value }, action: { kind: "skill", skillId: "v2c_martial_combo" } }] } } },
+    }, side), side, fields);
+    const hit = (state: PvPBattleState) => base[target].hp - castV2SkillOnAttackerTurnPvP(state, side).state[target].hp;
+    expect(hit(gated("bossEternal", 1, { eternalFrenzy: false }))).toBe(0);
+    expect(hit(gated("bossEternal", 1, { eternalFrenzy: true }))).toBeGreaterThan(0);
+    expect(hit(gated("bossPursuit", 10, { pursuit: 9 }))).toBe(0);
+    expect(hit(gated("bossPursuit", 10, { pursuit: 10 }))).toBeGreaterThan(0);
+  });
+
   it("initializes only the owner and scales the starting bulwark by sustain", () => {
     const initial = battle(side, side, boss(["invincible_bulwark"]));
     expect(initial[side].stacks.unexploredBoss?.bulwarkShield).toBe(150);

@@ -14,6 +14,7 @@ import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { PeddlerCargoPicker } from "./PeddlerCargoPicker";
 import { PeddlerShopPanel } from "./PeddlerShopPanel";
 import {
+  PEDDLER_DISH_QUALITY_BONUS_TEXT,
   peddlerErrorLabel,
   peddlerRemainingLabel,
   peddlerRouteUnlockText,
@@ -162,6 +163,7 @@ export function PeddlerView({ onBack }: { onBack: () => void }) {
               교역로마다 매주 월요일 0시에 우대 품목 2종이 바뀌고, 우대 품목은 증표를{" "}
               {(100 + PEDDLER_PREFERRED_BONUS_PCT) / 100}배로 계산합니다.
             </li>
+            <li>{PEDDLER_DISH_QUALITY_BONUS_TEXT}</li>
             <li>보낸 적재 점수만큼 그 교역로의 교역 점수가 쌓이고, 교역 등급이 오르면 적재량이 늘어납니다.</li>
             <li>출발한 수레는 되돌릴 수 없습니다. 행상 증표는 주가 바뀌어도 남습니다.</li>
           </ul>

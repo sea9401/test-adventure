@@ -11,6 +11,8 @@ const coinMocks = vi.hoisted(() => ({
   getBalance: vi.fn(),
   spend: vi.fn(),
   pendingGifts: vi.fn(),
+  adventureBalance: vi.fn(),
+  adventureCredit: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({
@@ -33,6 +35,10 @@ vi.mock("@/lib/server/museunCoinAccount", () => ({
   getMuseunCoinBalance: coinMocks.getBalance,
   spendMuseunCoins: coinMocks.spend,
 }));
+vi.mock("@/lib/server/adventureCoinAccount", () => ({
+  getAdventureCoinBalance: coinMocks.adventureBalance,
+  creditAdventureCoins: coinMocks.adventureCredit,
+}));
 vi.mock("@/lib/server/museunShopGiftStore", () => ({
   findPendingShopGiftItemIds: coinMocks.pendingGifts,
 }));
@@ -51,6 +57,7 @@ import { canAccessMuseunCoinShop } from "@/lib/server/museunCoinShopAccess";
 import { GET, POST } from "./route";
 
 const saves = new Map<string, unknown>();
+let adventureCoins = 0;
 
 function request(body: Record<string, unknown>) {
   return new Request("http://localhost/api/v2/museun-coin-shop", {
@@ -71,6 +78,14 @@ beforeEach(() => {
   saves.set(GROWTH_LEAP_SAVE_KEY, {});
   saves.set(STAMINA_POTIONS_KEY, { count: 0, boundCount: 0 });
   coinMocks.pendingGifts.mockResolvedValue([]);
+  adventureCoins = 120;
+  coinMocks.adventureBalance.mockImplementation(async () => adventureCoins);
+  coinMocks.adventureCredit.mockImplementation(
+    async (_tx, input: { coins: number }) => {
+      adventureCoins += input.coins;
+      return { balance: adventureCoins, duplicate: false };
+    },
+  );
   coinMocks.getBalance.mockImplementation(async () => {
     const raw = saves.get(MUSEUN_COIN_WALLET_KEY) as { coins?: number };
     const coins = raw?.coins ?? 0;
@@ -303,7 +318,7 @@ describe("무슨 코인 상점 일괄 구매", () => {
     });
   });
 
-  it("성장 도약 패키지는 회복약 30개와 꾸미기 상자 두 종류를 지급하고 평생 재구매를 막는다", async () => {
+  it("성장 도약 패키지는 회복약 60개와 꾸미기 상자 두 종류를 지급하고 평생 재구매를 막는다", async () => {
     const first = await POST(request({ itemId: "growth_leap_package" }));
 
     expect(first.status).toBe(200);
@@ -314,11 +329,14 @@ describe("무슨 코인 상점 일괄 구매", () => {
       delivery: "bundle",
       growthLeapPackage: { owned: true },
       cashItems: { chroma_name_box: 3, profile_border_box: 1 },
-      staminaPotions: 30,
+      staminaPotions: 60,
     });
     expect(saves.get(STAMINA_POTIONS_KEY)).toEqual({
-      count: 30,
-      boundCount: 30,
+      count: 60,
+      boundCount: 60,
+    });
+    expect(saves.get(GROWTH_LEAP_SAVE_KEY)).toMatchObject({
+      mission: { potionsGranted: 60 },
     });
 
     const second = await POST(request({ itemId: "growth_leap_package" }));
@@ -403,5 +421,247 @@ describe("미수령 선물이 있는 한 번짜리 상품", () => {
       expect.anything(),
       "u-buyer",
     );
+  });
+});
+
+describe("모험 주화 상품", () => {
+  it("코인을 쓰고 같은 수의 모험 주화를 바로 넣는다", async () => {
+    const response = await POST(
+      request({ itemId: "adventure_coin_1000", purchaseId: "purchase-0001" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      itemId: "adventure_coin_1000",
+      totalPrice: 1_000,
+      coins: 2_000,
+      adventureCoins: 1_120,
+      delivery: "adventure_coin",
+    });
+    expect(coinMocks.spend).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ coins: 1_000, eventKey: "shop:purchase-0001" }),
+    );
+    expect(coinMocks.adventureCredit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        userId: "u-buyer",
+        coins: 1_000,
+        eventKey: "coin-purchase:purchase-0001",
+        kind: "coin_purchase",
+        sourceId: "adventure_coin_1000",
+      }),
+    );
+    // 가방에는 아무것도 들어가지 않는다.
+    expect(saves.get("character.v2")).toEqual({ cashItems: { chroma_name_box: 2 } });
+  });
+
+  it("네 가지 모두 1코인에 1주화다", async () => {
+    saves.set(MUSEUN_COIN_WALLET_KEY, { coins: 20_000 });
+    for (const [itemId, amount] of [
+      ["adventure_coin_500", 500],
+      ["adventure_coin_1000", 1_000],
+      ["adventure_coin_3000", 3_000],
+      ["adventure_coin_5000", 5_000],
+    ] as const) {
+      const before = adventureCoins;
+      const json = await (await POST(request({ itemId }))).json();
+      expect(json.totalPrice).toBe(amount);
+      expect(adventureCoins - before).toBe(amount);
+    }
+  });
+
+  it("한 번에 하나만 살 수 있다", async () => {
+    const response = await POST(
+      request({ itemId: "adventure_coin_500", quantity: 3 }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "invalid_quantity" });
+    expect(coinMocks.spend).not.toHaveBeenCalled();
+  });
+
+  it("코인이 모자라면 주화를 넣지 않는다", async () => {
+    saves.set(MUSEUN_COIN_WALLET_KEY, { coins: 400 });
+
+    const response = await POST(request({ itemId: "adventure_coin_500" }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "insufficient_coins" });
+    expect(coinMocks.adventureCredit).not.toHaveBeenCalled();
+  });
+
+  it("같은 구매 요청이 다시 오면 주화를 다시 넣지 않는다", async () => {
+    coinMocks.spend.mockResolvedValueOnce({
+      ok: true as const,
+      coins: 2_000,
+      freeCoins: 2_000,
+      paidCoins: 0,
+      ledgerId: 1,
+      duplicate: true as const,
+    });
+
+    const response = await POST(
+      request({ itemId: "adventure_coin_1000", purchaseId: "purchase-0001" }),
+    );
+
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      duplicate: true,
+      adventureCoins: 120,
+    });
+    expect(coinMocks.adventureCredit).not.toHaveBeenCalled();
+  });
+
+  it("상점 조회가 보유 모험 주화를 알려 준다", async () => {
+    expect(await (await GET()).json()).toMatchObject({ adventureCoins: 120 });
+  });
+});
+
+describe("시즌 패스 프리미엄", () => {
+  const SEASON_DAY = new Date("2027-01-10T12:00:00+09:00");
+  const passSave = () =>
+    saves.get("season-pass.v1") as {
+      seasons: { seasonId: string; premium: boolean; newbie: boolean; xp: number }[];
+    };
+
+  it("시즌 중에 사면 이번 시즌의 프리미엄 줄이 열린다", async () => {
+    vi.setSystemTime(SEASON_DAY);
+    saves.set("season-pass.v1", {
+      seasons: [
+        {
+          seasonId: "s1",
+          xp: 700,
+          premium: false,
+          newbie: false,
+          claimed: { basic: 7, premium: 0, newbie: 0 },
+          credited: { daily: null, weekly: null },
+        },
+      ],
+    });
+
+    const response = await POST(request({ itemId: "season_pass_premium" }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      itemId: "season_pass_premium",
+      totalPrice: 2_500,
+      coins: 500,
+      delivery: "season_pass",
+      seasonPass: { active: true, premium: true },
+    });
+    expect(passSave().seasons[0]).toMatchObject({ premium: true, xp: 700 });
+  });
+
+  it("패스를 아직 열어 보지 않은 계정은 시즌을 시작시키고 켠다", async () => {
+    vi.setSystemTime(SEASON_DAY);
+    saves.set("proficiency.v2", { jobHistory: ["warrior"] });
+
+    const response = await POST(request({ itemId: "season_pass_premium" }));
+
+    expect(response.status).toBe(200);
+    expect(passSave().seasons).toEqual([
+      expect.objectContaining({ seasonId: "s1", premium: true, newbie: true, xp: 0 }),
+    ]);
+  });
+
+  it("이미 켠 시즌에는 다시 살 수 없고 코인을 쓰지 않는다", async () => {
+    vi.setSystemTime(SEASON_DAY);
+    await POST(request({ itemId: "season_pass_premium" }));
+    saves.set(MUSEUN_COIN_WALLET_KEY, { coins: 3_000 });
+
+    const response = await POST(request({ itemId: "season_pass_premium" }));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "already_owned" });
+    expect(saves.get(MUSEUN_COIN_WALLET_KEY)).toEqual({ coins: 3_000 });
+  });
+
+  it("첫 시즌 전에는 살 수 없다", async () => {
+    const response = await POST(request({ itemId: "season_pass_premium" }));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "no_season" });
+    expect(coinMocks.spend).not.toHaveBeenCalled();
+    expect(saves.has("season-pass.v1")).toBe(false);
+  });
+
+  it("코인이 모자라면 프리미엄을 켜지 않는다", async () => {
+    vi.setSystemTime(SEASON_DAY);
+    saves.set(MUSEUN_COIN_WALLET_KEY, { coins: 2_499 });
+
+    const response = await POST(request({ itemId: "season_pass_premium" }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: "insufficient_coins",
+      requiredCoins: 2_500,
+    });
+    expect(saves.has("season-pass.v1")).toBe(false);
+  });
+
+  it("한 번에 하나만 살 수 있다", async () => {
+    vi.setSystemTime(SEASON_DAY);
+    const response = await POST(
+      request({ itemId: "season_pass_premium", quantity: 2 }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "invalid_quantity" });
+  });
+
+  it("상점 조회가 시즌이 열렸는지와 프리미엄 보유를 알려 준다", async () => {
+    expect(await (await GET()).json()).toMatchObject({
+      seasonPass: { active: false, premium: false },
+      growthLeapClosed: false,
+    });
+
+    vi.setSystemTime(SEASON_DAY);
+    await POST(request({ itemId: "season_pass_premium" }));
+
+    expect(await (await GET()).json()).toMatchObject({
+      seasonPass: { active: true, premium: true },
+      growthLeapClosed: true,
+    });
+  });
+});
+
+describe("성장 도약 패키지 판매 종료", () => {
+  it("2027년 1월 4일부터는 살 수 없고 코인을 쓰지 않는다", async () => {
+    vi.setSystemTime(new Date("2027-01-04T00:00:00+09:00"));
+
+    const response = await POST(request({ itemId: "growth_leap_package" }));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: "closed" });
+    expect(coinMocks.spend).not.toHaveBeenCalled();
+    expect(saves.get(GROWTH_LEAP_SAVE_KEY)).toEqual({});
+  });
+
+  it("2027년 1월 4일 직전까지는 지금처럼 산다", async () => {
+    vi.setSystemTime(new Date("2027-01-03T23:59:00+09:00"));
+
+    const response = await POST(request({ itemId: "growth_leap_package" }));
+
+    expect(response.status).toBe(200);
+  });
+
+  it("첫 시즌이 열려 있어도 1월 4일 전에는 판매 중으로 알린다", async () => {
+    vi.setSystemTime(new Date("2026-12-20T12:00:00+09:00"));
+
+    expect(await (await GET()).json()).toMatchObject({
+      seasonPass: { active: true },
+      growthLeapClosed: false,
+    });
+    expect((await POST(request({ itemId: "growth_leap_package" }))).status).toBe(200);
+  });
+
+  it("월간 회복약 세트는 시즌이 시작한 뒤에도 그대로 판다", async () => {
+    vi.setSystemTime(new Date("2027-01-10T12:00:00+09:00"));
+
+    const response = await POST(request({ itemId: "monthly_stamina_potion_bundle" }));
+
+    expect(response.status).toBe(200);
   });
 });

@@ -37,7 +37,19 @@ export type V2PatternSelfStatus =
   | "duelistDeclaration"
   | "berserkerFinisher"
   | "berserkerDeathOvercome";
+/** 미개척지 우두머리 고유 장비가 쌓는 내 쪽 자원. 영겁은 발동한 뒤 1이다. */
+export const BOSS_UNIQUE_PATTERN_RESOURCES = [
+  "bossOrbit",
+  "bossPursuit",
+  "bossCoagulation",
+  "bossToxicBlood",
+  "bossFocus",
+  "bossEternal",
+] as const;
+export type BossUniquePatternResource = (typeof BOSS_UNIQUE_PATTERN_RESOURCES)[number];
+
 export type V2PatternSelfResource =
+  | BossUniquePatternResource
   | "windCurrent"
   | "pain" | "darkSanctuary" | "painAbsolution" | "painCondemnation" | "darkSanctuaryUsed"
   | "holyPower"
@@ -632,8 +644,9 @@ function parseCondition(raw: unknown, depth = 0): V2CombatCondition | null {
         c.resource === "magicWard" ||
         c.resource === "purificationWard" ||
         c.resource === "bloodlineBurstReady" ||
-        c.resource === "crystalFocus"
-          ? c.resource
+        c.resource === "crystalFocus" ||
+        (BOSS_UNIQUE_PATTERN_RESOURCES as readonly unknown[]).includes(c.resource)
+          ? (c.resource as V2PatternSelfResource)
           : null;
       const op =
         c.op === "atLeast" || c.op === "atMost" || c.op === "none"

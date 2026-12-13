@@ -17,9 +17,16 @@ import { type RareMapInstance } from "@/adventure/data/v2/rareMaps";
 import {
   EMBLEM_BOX_ITEM_ID,
   LEVEL_100_ELIXIR_ITEM_ID,
+  QUALITY_REROLL_TICKET_ITEM_ID,
   type MuseunCashItemCounts,
   type MuseunCashItemId,
 } from "@/adventure/data/v2/museunCashItems";
+import { qualityRerollTarget } from "@/adventure/data/v2/qualityReroll";
+import {
+  qualityRerollConfirmMessage,
+  qualityRerollErrorMessage,
+  qualityRerollResultMessage,
+} from "./qualityRerollText";
 import { type AdventureSupportTier } from "@/adventure/data/v2/adventureSupport";
 import { EMBLEM_LABELS, type EmblemKind } from "@/adventure/data/v2/emblems";
 import { COOP_MASTERY_TOME_GAIN } from "@/adventure/data/v2/coopRewards";
@@ -582,6 +589,12 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
 
   const useCashItem = useCallback(
     async (itemId: MuseunCashItemId) => {
+      if (itemId === QUALITY_REROLL_TICKET_ITEM_ID) {
+        // 재굴림권은 장비를 골라야 쓸 수 있다. 장비 탭으로 옮기고 쓰는 곳을 알려 준다.
+        setTab("weapon");
+        notifySystem("품질을 다시 굴릴 장비를 눌러 상세 창에서 사용해 주세요");
+        return;
+      }
       setBusy(`cash_${itemId}`);
       try {
         const res = await fetch("/api/v2/me/use-cash-item", {
@@ -805,6 +818,79 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
       return data;
     },
     [equipmentCodex],
+  );
+
+  // 품질 재굴림권 — 장비 상세 창에서 쓴다. 지금 품질 이상에서만 다시 굴린다.
+  const applyQualityReroll = useCallback(
+    async (inst: V2EquipInstance) => {
+      if (busy !== null) return;
+      const liveInst = owned.find((entry) => entry.iid === inst.iid);
+      const item = liveInst ? V2_EQUIPMENT[liveInst.id] : undefined;
+      if (!liveInst || !item) {
+        notifySystem("✗ 보유 장비를 찾을 수 없습니다");
+        return;
+      }
+      const target = qualityRerollTarget(item, liveInst.roll);
+      if (!target.usable) {
+        notifySystem(`✗ ${qualityRerollErrorMessage(target.reason)}`);
+        return;
+      }
+      const tickets = cashItems[QUALITY_REROLL_TICKET_ITEM_ID] ?? 0;
+      if (
+        !(await confirmGameAction({
+          title: "품질 재굴림권 사용",
+          message: qualityRerollConfirmMessage(item.name, target.quality, tickets),
+          confirmLabel: "사용",
+          tone: "default",
+        }))
+      ) {
+        return;
+      }
+
+      setBusy(liveInst.iid);
+      try {
+        const res = await fetch("/api/v2/me/quality-reroll", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ iid: liveInst.iid }),
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          error?: string;
+          before?: number;
+          after?: number;
+          roll?: V2EquipInstance["roll"];
+          cashItems?: MuseunCashItemCounts;
+        } | null;
+        if (!res.ok || !data?.ok || !data.roll) {
+          notifySystem(
+            `✗ ${qualityRerollErrorMessage(data?.error ?? `http ${res.status}`)}`,
+          );
+          return;
+        }
+        const roll = data.roll;
+        setOwned((current) =>
+          current.map((entry) =>
+            entry.iid === liveInst.iid ? { ...entry, roll } : entry,
+          ),
+        );
+        setCard((current) =>
+          current?.inst.iid === liveInst.iid
+            ? { ...current, inst: { ...current.inst, roll } }
+            : current,
+        );
+        setCashItems(data.cashItems ?? {});
+        void refreshGameState();
+        notifySystem(
+          `✓ ${qualityRerollResultMessage(item.name, data.before ?? 0, data.after ?? 0)}`,
+        );
+      } catch (err) {
+        notifySystem(`✗ ${(err as Error).message}`);
+      } finally {
+        setBusy(null);
+      }
+    },
+    [busy, cashItems, notifySystem, owned, refreshGameState],
   );
 
   // 인벤토리의 "도감 미등록" 배지에서 바로 등록한다. 서버 규칙과 동일하게 장착·잠금
@@ -1670,6 +1756,16 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
                 busy: busy === card.inst.iid,
                 onRegister: () => registerEquipmentCodex(card.inst),
               }}
+              qualityReroll={
+                (cashItems[QUALITY_REROLL_TICKET_ITEM_ID] ?? 0) > 0 &&
+                qualityRerollTarget(candItem, card.inst.roll).usable
+                  ? {
+                      tickets: cashItems[QUALITY_REROLL_TICKET_ITEM_ID] ?? 0,
+                      busy: busy === card.inst.iid,
+                      onUse: () => applyQualityReroll(card.inst),
+                    }
+                  : undefined
+              }
             />
           );
         })()}

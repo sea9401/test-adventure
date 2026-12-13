@@ -1,6 +1,6 @@
 import { TITLES, PEDDLER_MASTER_TITLE_ID, PEDDLER_REGULAR_TITLE_ID } from "@/adventure/data/titles";
 import { peddlerCargoItemName, peddlerShopItemName } from "@/adventure/v2/peddlerCargoNames";
-import { peddlerRouteUnlockText } from "@/adventure/v2/peddlerClient";
+import { PEDDLER_DISH_QUALITY_BONUS_TEXT, peddlerRouteUnlockText } from "@/adventure/v2/peddlerClient";
 import {
   PEDDLER_CARGO_GROUP_NAMES,
   PEDDLER_CARGO_ITEMS,
@@ -44,7 +44,7 @@ const CARGO_ROWS = [
   ]),
   [
     PEDDLER_CARGO_GROUP_NAMES.dish,
-    `티어 1~5: ${Object.values(PEDDLER_DISH_POINTS_BY_TIER).map(number).join(", ")} (품질과 무관)`,
+    `티어 1~5: ${Object.values(PEDDLER_DISH_POINTS_BY_TIER).map(number).join(", ")} (적재 점수는 품질과 무관)`,
   ],
 ];
 
@@ -95,6 +95,7 @@ export function PeddlerManualSection() {
           품목의 적재 점수는 증표를 {(100 + PEDDLER_PREFERRED_BONUS_PCT) / 100}배로 계산합니다. 교역 점수는
           그대로입니다.
         </li>
+        <li>{PEDDLER_DISH_QUALITY_BONUS_TEXT} 요리는 우대 품목이 되지 않습니다.</li>
         <li>
           받는 증표는 적재 점수에 비례합니다. 계산하고 남은 나머지는 버리지 않고 다음 파견에 더합니다.
         </li>

@@ -47,6 +47,12 @@ import {
   parseFishSpecimenInventory,
   removeFishSpecimen,
 } from "@/adventure/v2/fishSpecimens";
+import {
+  escrowSkillSecretForListing,
+  skillSecretListingItemId,
+  skillSecretListingName,
+  skillSecretListingPayload,
+} from "@/lib/server/marketplaceSkillSecrets";
 import { triggerMarketplacePriceAlertsForListing } from "@/lib/server/marketplaceBuyOrdersV2";
 import {
   MARKETPLACE_AUTO_RELIST_DEFAULT_CUT_PCT,
@@ -59,6 +65,7 @@ import {
 //   body(재료):   { kind:"material", itemId:string, quantity:int, price:int }
 //   body(소모품): { kind:"consumable", iid:string, price:int } — 레어맵 개체
 //                 { kind:"consumable", itemId:string, quantity:int, price:int } — 캐시/음식 스택
+//                 { kind:"consumable", skillSecretIid:string, price:int } — 룬 개체(묶이지 않은 것만)
 // 활성 매물 슬롯 상한 체크. 장비=미장착·미잠금·미귀속 개체만. 가격은 정수 [1, MARKETPLACE_V2_PRICE_MAX].
 
 type CharSave = {
@@ -92,6 +99,7 @@ export async function POST(req: Request) {
   let body: {
     kind?: unknown;
     iid?: unknown;
+    skillSecretIid?: unknown;
     itemId?: unknown;
     quantity?: unknown;
     price?: unknown;
@@ -402,6 +410,37 @@ export async function POST(req: Request) {
             quantity,
             price,
           },
+          body: { ok: true as const, listingId: row.id },
+        };
+      }
+
+      if (typeof body.skillSecretIid === "string") {
+        const escrowed = await escrowSkillSecretForListing(tx, userId, body.skillSecretIid);
+        if (!escrowed.ok) {
+          const error = escrowed.error === "not_found" ? "not_owned" : escrowed.error;
+          return { status: 400, body: { ok: false as const, error } };
+        }
+        const { item } = escrowed;
+        const itemId = skillSecretListingItemId(item.kindId, item.grade);
+        const [row] = await tx
+          .insert(marketplaceListingsV2)
+          .values({
+            ...listingWindow,
+            sellerId: userId,
+            sellerName,
+            kind: "consumable",
+            itemId,
+            itemName: skillSecretListingName(item.kindId, item.grade),
+            quantity: 1,
+            price,
+            auctionModeVersion: MARKETPLACE_V2_AUCTION_MODE_VERSION,
+            instancePayload: skillSecretListingPayload(item),
+          })
+          .returning({ id: marketplaceListingsV2.id });
+        await triggerMarketplacePriceAlertsForListing(tx, row.id, createdAt);
+        return {
+          status: 200,
+          log: { listingId: row.id, itemKind: "consumable", itemId, quantity: 1, price },
           body: { ok: true as const, listingId: row.id },
         };
       }

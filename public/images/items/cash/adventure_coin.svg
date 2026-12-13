@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="advcoin-title advcoin-desc">
+  <title id="advcoin-title">모험 주화</title>
+  <desc id="advcoin-desc">따뜻한 호박색 타일 위 두툼한 금화 두 닢이 겹쳐 있고 앞면에 네 갈래 나침반 별이 새겨져 있습니다.</desc>
+
+  <defs>
+    <linearGradient id="advcoin-bg" x1="25" y1="18" x2="230" y2="238" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff1a8"/>
+      <stop offset=".48" stop-color="#f5b51b"/>
+      <stop offset="1" stop-color="#9a5b05"/>
+    </linearGradient>
+    <linearGradient id="advcoin-gold" x1="64" y1="40" x2="192" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff7bd"/>
+      <stop offset=".55" stop-color="#ffca28"/>
+      <stop offset="1" stop-color="#b66b0b"/>
+    </linearGradient>
+    <linearGradient id="advcoin-face" x1="59" y1="77" x2="179" y2="210" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff4b8"/>
+      <stop offset=".55" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#c56a08"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="54" fill="#3b2408"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#advcoin-bg)" stroke="#fff1a8" stroke-width="4"/>
+  <path d="M25 69C40 31 73 17 120 14H55c-23 0-41 18-41 41v78c2-26 5-47 11-64Z" fill="#fff" opacity=".23"/>
+
+  <ellipse cx="128" cy="220" rx="82" ry="16" fill="#3b2408" opacity=".4"/>
+<circle cx="148" cy="111" r="72" fill="#b66b0b" stroke="#2a0a5e" stroke-width="8"/>
+  <circle cx="148" cy="103" r="72" fill="url(#advcoin-gold)" stroke="#2a0a5e" stroke-width="8"/>
+  <circle cx="148" cy="103" r="56" fill="#f5b51b" stroke="#fff1a8" stroke-width="6"/>
+  <path d="m176 49 13 8M199 72l6 13M206 100v14" fill="none" stroke="#9a5b05" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="113" cy="143" r="74" fill="#b66b0b" stroke="#2a0a5e" stroke-width="8"/>
+  <path d="M51 173v10M74 195v11M101 205v11M130 204v10M157 193v10" stroke="#2a0a5e" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="113" cy="133" r="74" fill="url(#advcoin-gold)" stroke="#2a0a5e" stroke-width="8"/>
+  <circle cx="113" cy="133" r="58" fill="url(#advcoin-face)" stroke="#9a5b05" stroke-width="6"/>
+  <path d="M61 126c3-24 19-42 43-46" fill="none" stroke="#fff8c9" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+  <path d="m113 88 13 32 31 13-31 13-13 32-13-32-31-13 31-13Z" fill="#fff8e8" stroke="#2a0a5e" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m113 92 1 41 39 1-27 12-13 28v-41l-39-1 26-12Z" fill="#d58a13"/>
+  <circle cx="113" cy="133" r="7" fill="#2a0a5e"/>
+</svg>

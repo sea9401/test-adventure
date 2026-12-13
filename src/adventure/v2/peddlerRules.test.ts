@@ -16,6 +16,8 @@ import {
   peddlerNextRankAt,
   peddlerPreferredItemIds,
   peddlerRankForPoints,
+  PEDDLER_PREFERRED_BONUS_PCT,
+  peddlerCargoBonusPct,
   peddlerTokenReward,
 } from "./peddlerRules";
 
@@ -101,23 +103,45 @@ describe("행상 교역 등급", () => {
 
 describe("행상 증표 계산", () => {
   it("적재 2,000점에 4·8·12시간은 10·14·17개다", () => {
-    expect(peddlerTokenReward({ points: 2_000, preferredPoints: 0, hours: 4, carry: 0 })).toEqual({ tokens: 10, carry: 0 });
-    expect(peddlerTokenReward({ points: 2_000, preferredPoints: 0, hours: 8, carry: 0 })).toEqual({ tokens: 14, carry: 0 });
-    expect(peddlerTokenReward({ points: 2_000, preferredPoints: 0, hours: 12, carry: 0 })).toEqual({ tokens: 17, carry: 0 });
+    expect(peddlerTokenReward({ points: 2_000, bonusWeight: 0, hours: 4, carry: 0 })).toEqual({ tokens: 10, carry: 0 });
+    expect(peddlerTokenReward({ points: 2_000, bonusWeight: 0, hours: 8, carry: 0 })).toEqual({ tokens: 14, carry: 0 });
+    expect(peddlerTokenReward({ points: 2_000, bonusWeight: 0, hours: 12, carry: 0 })).toEqual({ tokens: 17, carry: 0 });
   });
 
   it("우대 품목 점수는 1.5배로 친다", () => {
     // (2,000 + 1,000 × 50%) × 14 ÷ 2,000 = 17.5
-    const first = peddlerTokenReward({ points: 2_000, preferredPoints: 1_000, hours: 8, carry: 0 });
+    const first = peddlerTokenReward({ points: 2_000, bonusWeight: 1_000 * 50, hours: 8, carry: 0 });
     expect(first.tokens).toBe(17);
     expect(first.carry).toBeGreaterThan(0);
   });
 
+  it("품질이 높은 요리는 증표를 더 친다: 정성작 1.1배, 걸작 1.2배, 명장 1.35배", () => {
+    const dish = (quality: string) => `dish:food2:rustic_bread:${quality}:o0:s0`;
+    expect(peddlerCargoBonusPct(dish("normal"), [])).toBe(0);
+    expect(peddlerCargoBonusPct(dish("careful"), [])).toBe(10);
+    expect(peddlerCargoBonusPct(dish("masterpiece"), [])).toBe(20);
+    expect(peddlerCargoBonusPct(dish("signature"), [])).toBe(35);
+    // 원조·전문 보너스는 증표에 영향을 주지 않는다.
+    expect(peddlerCargoBonusPct("dish:food2:rustic_bread:masterpiece:o1:s5", [])).toBe(20);
+    expect(peddlerCargoBonusPct("dish:broken", [])).toBe(0);
+    // 걸작만 2,000점 실으면 12시간 17개가 20.4개가 된다.
+    const reward = peddlerTokenReward({ points: 2_000, bonusWeight: 2_000 * 20, hours: 12, carry: 0 });
+    expect(reward.tokens).toBe(20);
+    expect(reward.carry).toBeGreaterThan(0);
+  });
+
+  it("우대 품목은 50%, 그 밖의 품목은 0%를 더 친다", () => {
+    expect(peddlerCargoBonusPct("farm:milk", ["farm:milk"])).toBe(PEDDLER_PREFERRED_BONUS_PCT);
+    expect(peddlerCargoBonusPct("farm:milk", [])).toBe(0);
+    // 요리는 우대 품목이 되지 않으므로 품질 비율만 본다.
+    expect(peddlerCargoBonusPct("dish:food2:rustic_bread:normal:o0:s0", ["dish:food2:rustic_bread:normal:o0:s0"])).toBe(0);
+  });
+
   it("나머지를 이월해 여러 번 나눠 보내도 합계가 같다", () => {
     // 300점 × 10 ÷ 2,000 = 1.5개씩, 두 번이면 3개
-    const first = peddlerTokenReward({ points: 300, preferredPoints: 0, hours: 4, carry: 0 });
+    const first = peddlerTokenReward({ points: 300, bonusWeight: 0, hours: 4, carry: 0 });
     expect(first.tokens).toBe(1);
-    const second = peddlerTokenReward({ points: 300, preferredPoints: 0, hours: 4, carry: first.carry });
+    const second = peddlerTokenReward({ points: 300, bonusWeight: 0, hours: 4, carry: first.carry });
     expect(second).toEqual({ tokens: 2, carry: 0 });
   });
 });

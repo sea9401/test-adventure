@@ -18,6 +18,7 @@ import { applyRegen, type StaminaState } from "@/adventure/v2/stamina";
 import {
   COOP_ATTACK_STAMINA_COST,
   COOP_BOSSES,
+  coopBossPortrait,
   COOP_TIER_LABEL,
   coopTierLabel,
   COOP_VISIBILITY_LABEL,
@@ -35,6 +36,8 @@ import {
   CoopContributionCriteria,
   CoopRewardTable,
 } from "@/adventure/v2/coop/CoopRewardTable";
+import { CoopPersonalRewardLines } from "@/adventure/v2/coop/CoopPersonalRewardLines";
+import { finalBossSegmentLabel } from "@/adventure/data/v2/unexploredFinalBoss";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { GameIcon } from "@/adventure/v2/GameIcon";
 import { CombatMatchupSummary } from "@/adventure/battle/CombatMatchupSummary";
@@ -198,13 +201,18 @@ export function V2CoopBossDetailView({
       {/* 보스 헤더 — 일러스트·이름·HP·플레이버 */}
       <Card padding="md" className="ui-coop-card is-active space-y-3 text-center">
         <img
-          src={def.base.image}
+          src={coopBossPortrait(def, session.hp, session.maxHp)}
           alt={def.name}
           className={`ui-boss-portrait mx-auto h-24 w-24 rounded-lg border border-zinc-200 object-cover sm:h-28 sm:w-28 dark:border-zinc-700 ${
             active ? "" : "opacity-50 grayscale"
           }`}
         />
         <div>
+          {def.segments && !session.defeated && (
+            <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+              {finalBossSegmentLabel(session.hp, session.maxHp)}
+            </p>
+          )}
           {session.riskTier ? (
             <p className="mt-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
               위험도 {session.riskTier}
@@ -583,16 +591,7 @@ export function V2CoopBossDetailView({
           </p>
           <ul className="mt-1 space-y-0.5 text-xs text-emerald-700 dark:text-emerald-400">
             {lastReward.rewardMode === "unexplored_personal" ? (
-              <>
-                {lastReward.riskTier ? <li>위험도 {lastReward.riskTier} 처치</li> : null}
-                <li>우두머리 핵 ×{lastReward.bossCore}</li>
-                <li>연결 특화 재료 ×{lastReward.poolMaterialCount}</li>
-                {lastReward.uniqueNames.map((name, index) => (
-                  <li key={`${lastReward.uniqueIds[index]}-${index}`}>
-                    고유 장비 <span className="font-semibold">{name}</span>
-                  </li>
-                ))}
-              </>
+              <CoopPersonalRewardLines reward={lastReward} />
             ) : (
               <>
                 {lastReward.coopCoin != null && lastReward.coopCoin > 0 && (

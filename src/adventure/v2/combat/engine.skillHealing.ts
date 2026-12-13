@@ -7,6 +7,7 @@ import { appendLog } from "./engineSupport";
 import { startBossUniquePlayerActionPve } from "./unexploredBossUniquePveAdapter";
 import { healingAfterReceivedMultiplier, type V2SkillCastResult } from "./combatShared";
 import { healToShield } from "./signatureEffects";
+import { healSecretShield } from "./skillSecretCustom/regenerating_swarm";
 
 /** 스킬 자체 회복과 패시브 흡혈의 상한·로그·회복 보호막 처리를 PvE/PvP에서 공유한다. */
 export function applySkillHealing({
@@ -29,6 +30,18 @@ export function applySkillHealing({
     const amount = kind === "skill" ? skillHeal : passiveHeal;
     if (amount <= 0 || (kind === "skill" ? !skillName : hp <= 0)) continue;
     const actual = Math.min(maxHp - hp, amount);
+    // 룬(성막·자광·호신): 회복 스킬의 넘친 회복량·회복량이 보호막이 된다. 체력이 가득이어도 얻는다.
+    const secretShield = kind === "skill"
+      ? healSecretShield(player.skillSecrets, { skillId, calculated: amount, actual: Math.max(0, actual) })
+      : 0;
+    if (secretShield > 0) {
+      shield += secretShield;
+      log = appendLog(log, {
+        kind: "info",
+        text: `[룬] ${side ? `${playerName} ` : ""}보호막 +${secretShield}`,
+        ...(side ? { side } : { turn: "player" as const }),
+      });
+    }
     if (actual <= 0) continue;
     hp += actual;
     recordCombatMetric("healing", kind === "skill" ? (skillId ?? "skill") : "passive_lifesteal", side ?? "player", actual);

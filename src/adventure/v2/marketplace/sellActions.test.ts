@@ -170,3 +170,26 @@ describe("묶음 등록 뒤의 칸 정리", () => {
     expect(loadInventory).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("룬 등록", () => {
+  const item = { iid: "s1", kindId: "sayeon" as const, grade: "low" as const, value: 24, bound: false, locked: false, obtainedAt: "", seen: true };
+
+  it("룬 개체 하나를 가격과 함께 소모품 등록으로 보낸다", async () => {
+    const { actions, act } = setup({ prices: { s1: "300,000" } });
+    const after = vi.fn(async () => {});
+    await actions.listSkillSecret(item, after);
+    expect(act).toHaveBeenCalledWith(
+      "/api/v2/marketplace/list",
+      { ...AUCTION, kind: "consumable", skillSecretIid: "s1", price: 300_000 },
+      "✓ 사연 룬(하급) 등록",
+      after,
+    );
+  });
+
+  it("가격이 비었으면 알리고 보내지 않는다", () => {
+    const { actions, act, setError } = setup();
+    actions.listSkillSecret(item, vi.fn(async () => {}));
+    expect(act).not.toHaveBeenCalled();
+    expect(setError).toHaveBeenCalledWith("가격은 1 이상 정수로 입력하세요.");
+  });
+});

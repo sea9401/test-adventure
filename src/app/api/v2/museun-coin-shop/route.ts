@@ -28,6 +28,7 @@ import {
 } from "@/adventure/profile/profileShowcase";
 import {
   GROWTH_LEAP_PACKAGE_ITEM_ID,
+  growthLeapSaleClosed,
   GROWTH_LEAP_PACKAGE_POTIONS,
   GROWTH_LEAP_SAVE_KEY,
   MONTHLY_STAMINA_BUNDLE_ITEM_ID,
@@ -41,6 +42,19 @@ import {
   grantStaminaPotions,
   staminaPotionCount,
 } from "@/adventure/v2/staminaPotions";
+import {
+  SEASON_PASS_SAVE_KEY,
+  activateSeasonPassPremium,
+  parseSeasonPassSave,
+  seasonPassSeasonAt,
+  startSeasonPass,
+  type SeasonPassSave,
+} from "@/adventure/data/v2/seasonPass";
+import { seasonPassNewbie } from "@/adventure/data/v2/seasonPassNewbie";
+import {
+  creditAdventureCoins,
+  getAdventureCoinBalance,
+} from "@/lib/server/adventureCoinAccount";
 
 type CharacterSave = {
   cashItems?: unknown;
@@ -56,6 +70,23 @@ function unavailable() {
   return new Response(null, { status: 404 });
 }
 
+/** 상점 화면이 프리미엄 칸을 그릴 때 쓰는 상태. 시즌이 없으면 칸을 숨긴다. */
+function seasonPassShopView(save: SeasonPassSave, now: number) {
+  const season = seasonPassSeasonAt(now);
+  return {
+    seasonPass: {
+      active: season !== null,
+      premium:
+        season !== null &&
+        save.seasons.some(
+          (progress) => progress.seasonId === season.id && progress.premium,
+        ),
+    },
+    // 성장 도약 패키지는 첫 시즌이 시작하면 팔지 않는다(시즌 패스 신규 줄이 대신한다).
+    growthLeapClosed: growthLeapSaleClosed(now),
+  };
+}
+
 export async function GET() {
   const userId = await ensureUser();
   if (!userId) {
@@ -65,22 +96,33 @@ export async function GET() {
   }
   if (!(await canAccessMuseunCoinShop(userId))) return unavailable();
 
-  const [balance, character, growthLeap, pendingGiftItemIds] =
-    await Promise.all([
-      getMuseunCoinBalance(db, userId),
-      readSave<CharacterSave>(db, userId, "character.v2", {}),
-      readSave(db, userId, GROWTH_LEAP_SAVE_KEY, {}),
-      findPendingShopGiftItemIds(db, userId),
-    ]);
+  const [
+    balance,
+    character,
+    growthLeap,
+    pendingGiftItemIds,
+    adventureCoins,
+    seasonPassRaw,
+  ] = await Promise.all([
+    getMuseunCoinBalance(db, userId),
+    readSave<CharacterSave>(db, userId, "character.v2", {}),
+    readSave(db, userId, GROWTH_LEAP_SAVE_KEY, {}),
+    findPendingShopGiftItemIds(db, userId),
+    getAdventureCoinBalance(db, userId),
+    readSave<unknown>(db, userId, SEASON_PASS_SAVE_KEY, null),
+  ]);
+  const now = Date.now();
   return Response.json({
     ok: true,
     coins: balance.coins,
+    adventureCoins,
+    ...seasonPassShopView(parseSeasonPassSave(seasonPassRaw), now),
     cashItems: parseMuseunCashItems(character.cashItems),
     cosmetics: parseMuseunCosmetics(character.museunCosmetics),
     profileBadgeStandOwned: ownsProfileBadgeStand(character),
     // 우편함에 미수령 선물로 와 있는 한 번짜리 상품 — 수령 전까지 본인 구매가 잠긴다.
     pendingGiftItemIds,
-    ...growthLeapShopView(growthLeap, Date.now()),
+    ...growthLeapShopView(growthLeap, now),
   });
 }
 
@@ -119,15 +161,18 @@ export async function POST(req: Request) {
   }
   const itemId = body.itemId;
   const item = MUSEUN_CASH_ITEMS[itemId];
-  if (
-    (item.delivery === "permanent" || item.delivery === "bundle") &&
-    quantity !== 1
-  ) {
+  if (item.delivery !== "inventory" && quantity !== 1) {
     return bad("invalid_quantity");
   }
   const totalPrice = item.coinPrice * quantity;
   const now = Date.now();
   const purchaseId = body.purchaseId ?? randomUUID();
+  if (itemId === GROWTH_LEAP_PACKAGE_ITEM_ID && growthLeapSaleClosed(now)) {
+    return bad("closed", 409);
+  }
+  if (item.delivery === "season_pass" && !seasonPassSeasonAt(now)) {
+    return bad("no_season", 409);
+  }
 
   const result = await db.transaction(async (tx) => {
     // 게임 내 공통 잠금 순서에 맞춰 캐릭터를 먼저 잠근다.
@@ -158,6 +203,116 @@ export async function POST(req: Request) {
         body: { ok: false as const, error: "gift_pending" },
       };
     }
+    const shared = () => ({
+      ok: true as const,
+      itemId,
+      itemName: item.name,
+      quantity: 1,
+      totalPrice,
+      cashItems: currentCashItems,
+      cosmetics: parseMuseunCosmetics(character.museunCosmetics),
+      profileBadgeStandOwned: ownsProfileBadgeStand(character),
+      delivery: item.delivery,
+    });
+    const shortOfCoins = (coins: number) => ({
+      status: 400,
+      body: {
+        ok: false as const,
+        error: "insufficient_coins",
+        coins,
+        requiredCoins: totalPrice,
+      },
+    });
+
+    // 시즌 패스 프리미엄 — 이번 시즌의 프리미엄 줄을 연다. 잠금 순서: 캐릭터 → 패스 → 코인.
+    if (item.delivery === "season_pass") {
+      let pass = parseSeasonPassSave(
+        await lockSaveForUpdate<unknown>(
+          tx,
+          userId,
+          SEASON_PASS_SAVE_KEY,
+          null,
+        ),
+      );
+      // 패스 화면을 아직 열지 않은 계정이면 여기서 시즌을 시작시킨다.
+      pass = startSeasonPass(
+        pass,
+        now,
+        seasonPassNewbie(
+          character,
+          await readSave<unknown>(tx, userId, "proficiency.v2", {}),
+        ),
+      );
+      const activated = activateSeasonPassPremium(pass, now);
+      if (!activated.ok) {
+        return {
+          status: 409,
+          body: {
+            ok: false as const,
+            error:
+              activated.error === "already_premium"
+                ? "already_owned"
+                : "no_season",
+          },
+        };
+      }
+      const spend = await spendMuseunCoins(tx, {
+        userId,
+        coins: totalPrice,
+        eventKey: `shop:${purchaseId}`,
+        kind: "shop_purchase",
+        sourceId: itemId,
+        detail: { quantity, seasonId: seasonPassSeasonAt(now)?.id },
+      });
+      if (!spend.ok) return shortOfCoins(spend.coins);
+      if (!spend.duplicate) {
+        await upsertSave(tx, userId, SEASON_PASS_SAVE_KEY, activated.save);
+      }
+      return {
+        status: 200,
+        body: {
+          ...shared(),
+          coins: spend.coins,
+          ...(spend.duplicate ? { duplicate: true as const } : {}),
+          ...seasonPassShopView(spend.duplicate ? pass : activated.save, now),
+        },
+      };
+    }
+
+    // 모험 주화 — 코인을 쓰고 같은 트랜잭션에서 주화 장부에 넣는다.
+    if (item.delivery === "adventure_coin") {
+      const spend = await spendMuseunCoins(tx, {
+        userId,
+        coins: totalPrice,
+        eventKey: `shop:${purchaseId}`,
+        kind: "shop_purchase",
+        sourceId: itemId,
+        detail: { quantity },
+      });
+      if (!spend.ok) return shortOfCoins(spend.coins);
+      const adventureCoins = spend.duplicate
+        ? await getAdventureCoinBalance(tx, userId)
+        : (
+            await creditAdventureCoins(tx, {
+              userId,
+              coins: item.effect.coins,
+              eventKey: `coin-purchase:${purchaseId}`,
+              kind: "coin_purchase",
+              sourceId: itemId,
+              detail: { museunCoins: totalPrice },
+            })
+          ).balance;
+      return {
+        status: 200,
+        body: {
+          ...shared(),
+          coins: spend.coins,
+          adventureCoins,
+          ...(spend.duplicate ? { duplicate: true as const } : {}),
+        },
+      };
+    }
+
     if (item.delivery === "bundle") {
       const growthLeap = await lockSaveForUpdate(
         tx,

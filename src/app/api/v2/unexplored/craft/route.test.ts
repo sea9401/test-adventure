@@ -213,3 +213,32 @@ describe("POST /api/v2/unexplored/craft", () => {
     ).toBe(1);
   });
 });
+
+describe("POST /api/v2/unexplored/craft: 미답의 왕 소환석", () => {
+  const CORE = "v2_unexplored_boss_core";
+  const STONE = "v2_unexplored_unreached_king_summon_stone";
+
+  it("핵 30개와 골드 1,000만으로 만들고 응답에 비용을 돌려준다", async () => {
+    mocks.character = { level: 100, gold: 12_000_000, materials: { [CORE]: 30 }, unexplored: {} };
+    const response = await POST(request({ bossId: "unreached_king", requestId: "king-1" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      ok: true, idempotent: false, bossId: "unreached_king",
+      baseGoldCost: 10_000_000, goldCost: 10_000_000, gold: 2_000_000, materials: { [STONE]: 1 },
+    });
+    expect(mocks.writes).toBe(1);
+
+    const retry = await POST(request({ bossId: "unreached_king", requestId: "king-1" }));
+    expect(await retry.json()).toMatchObject({ ok: true, idempotent: true });
+    expect(mocks.writes).toBe(1);
+  });
+
+  it("핵이 모자라면 409이고 저장하지 않는다", async () => {
+    mocks.character = { level: 100, gold: 12_000_000, materials: { [CORE]: 29 }, unexplored: {} };
+    const response = await POST(request({ bossId: "unreached_king", requestId: "king-2" }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ ok: false, error: "insufficient_material" });
+    expect(mocks.writes).toBe(0);
+  });
+});
+

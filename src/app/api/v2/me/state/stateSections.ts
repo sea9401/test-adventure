@@ -605,6 +605,8 @@ export function tilePosOf(tilePos: StateCharSave["tilePos"]) {
 export function proficiencySection(
   proficiencyRaw: unknown,
   charSave: StateCharSave,
+  /** 저장된 HP 성장 단계 수. 레벨업 HP 범위 표시에 반영한다(재계산은 /api/v2/me/hp-growth). */
+  hpGrowthStages: number = 0,
 ) {
   const prof = parseProficiencyForChar(proficiencyRaw, charSave);
   const curClass = parseV2Class(charSave.class);
@@ -623,11 +625,13 @@ export function proficiencySection(
   const currentResourceRanges = lifeResourceRangesForProficiency(
     prof,
     resourceGrowthVersion ?? LIFE_RESOURCE_GROWTH_VERSION,
+    hpGrowthStages,
   );
   const nextStartStats = masteryStartingStats(prof);
   const nextRejobResourceRanges = lifeResourceRangesForProficiency(
     { ...prof, lifeStartStats: nextStartStats },
     LIFE_RESOURCE_GROWTH_VERSION,
+    hpGrowthStages,
   );
   return {
     groups: prof.groups,

@@ -187,6 +187,7 @@ export function V2ItemCard({
   codexRegister,
   liberation,
   liberationHref,
+  qualityReroll,
 }: {
   item: V2Equipment;
   anchor: ItemCardAnchor;
@@ -216,6 +217,8 @@ export function V2ItemCard({
   liberation?: V2LiberationState;
   /** 인벤토리에서만 주입하는 대장간 마법부여 작업대 바로가기. */
   liberationHref?: string;
+  /** 품질 재굴림권을 가졌고 이 장비에 쓸 수 있을 때만 주입한다. */
+  qualityReroll?: { tickets: number; busy: boolean; onUse: () => void };
 }) {
   useEscapeKey(onClose);
 
@@ -523,6 +526,21 @@ export function V2ItemCard({
           >
             {liberation ? "재마법부여 작업대로 이동" : "마법부여 작업대로 이동"}
           </a>
+        ) : null}
+
+        {qualityReroll ? (
+          <Button
+            onClick={qualityReroll.onUse}
+            disabled={qualityReroll.busy}
+            variant="secondary"
+            size="md"
+            fullWidth
+            className="mt-3"
+          >
+            {qualityReroll.busy
+              ? "처리 중…"
+              : `품질 재굴림권 사용 (보유 ${qualityReroll.tickets.toLocaleString()}장)`}
+          </Button>
         ) : null}
 
         {(compare || equip) && (

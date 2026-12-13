@@ -79,6 +79,7 @@ describe("재료 카탈로그 + 드랍 풀 (강화석 2종 입주)", () => {
     expect(V2_MATERIALS.sp_fruit_4).toBeDefined();
     expect(V2_MATERIALS.sp_fruit_5).toBeDefined();
     expect(V2_MATERIALS.sp_fruit_6).toBeDefined();
+    expect(V2_MATERIALS.sp_fruit_7).toBeDefined();
     expect(materialSellPriceOf("sp_fruit_6")).toBeUndefined();
     expect(V2_MATERIALS.v2_coop_coin).toBeDefined();
     expect(V2_MATERIALS.v2_coop_mountain_claw).toBeDefined();

@@ -60,6 +60,12 @@ export const UNEXPLORED_SUMMON_STONE_MATERIALS = {
     name: "불멸의 광전왕 소환석",
     description: "재생 군체와 붉은 광전대의 흔적을 결속한 거래 가능한 개인 보스 소환석.",
   },
+  // 최종 우두머리(unexploredFinalBoss.ts). 여섯 보스 표에는 없고 소환석만 여기 등록한다.
+  v2_unexplored_unreached_king_summon_stone: {
+    id: "v2_unexplored_unreached_king_summon_stone",
+    name: "미답의 왕 소환석",
+    description: "여섯 우두머리의 핵을 결속한 거래 가능한 개인 보스 소환석. 여섯 우두머리를 모두 처치한 모험가만 쓸 수 있다.",
+  },
 } as const;
 
 export type UnexploredSummonStoneMaterialId =

@@ -28,13 +28,11 @@ export function isOneTimeGiftItemId(itemId: MuseunShopItemId): boolean {
 }
 
 /** 선물할 수 없는 상품: 모험 주화와 시즌 패스 프리미엄은 산 계정에만 들어간다. */
-export const NON_GIFT_ITEM_IDS: readonly MuseunShopItemId[] = [
-  SEASON_PASS_PREMIUM_ITEM_ID,
-  ...ADVENTURE_COIN_PRODUCT_IDS,
-];
-
 export function isGiftableMuseunShopItemId(itemId: MuseunShopItemId): boolean {
-  return !NON_GIFT_ITEM_IDS.includes(itemId);
+  return (
+    itemId !== SEASON_PASS_PREMIUM_ITEM_ID &&
+    !(ADVENTURE_COIN_PRODUCT_IDS as readonly MuseunShopItemId[]).includes(itemId)
+  );
 }
 
 export function maxMuseunShopGiftQuantity(itemId: MuseunShopItemId): number {

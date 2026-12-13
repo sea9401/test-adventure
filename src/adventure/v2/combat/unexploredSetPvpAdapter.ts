@@ -9,6 +9,7 @@ import { type PvPBattleState } from "./engine.pvpState";
 import { appendLog } from "./engineSupport";
 import { mergeFrostChillSnapshot } from "./frostChill";
 import { playerResourceSnapshot } from "./playerResourceSnapshot";
+import { canBlockStatusPvp, consumeStatusBlockPvp, statusBlockedSincePvp } from "./pvpStatusBlock";
 import { afterimageShield, colonyRegeneration, CRYSTAL_FOCUS_LOG_TEXT, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, revengeDamageMultiplier, revengePendingAfterAttack, shouldQueueRevenge, unexploredResourceSnapshot, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
 
 export function pvpSideResourceSnapshot(side: PvPSide): Record<string, number | string> | undefined {
@@ -52,12 +53,15 @@ export function beginUnexploredAttackPvP(
   };
 }
 
+/** statusBlocked는 이 행동에서 대상이 이미 상태이상을 막았다는 뜻이다. 그때는 방어 수단을 더 쓰지 않고 막는다. */
 export function applyUnexploredFrostMarkPvP(
-  state: PvPBattleState, attacker: "p1" | "p2", defender: "p1" | "p2",
+  state: PvPBattleState, attacker: "p1" | "p2", defender: "p1" | "p2", statusBlocked = false,
 ): PvPBattleState {
   const player = state[attacker].player;
   const mark = frostMark({ eligibleCrit: hasUnexploredEffect(player, "frost_mark"), freezingLock: hasUnexploredEffect(player, "freezing_lock") });
   if (!mark) return state;
+  if (statusBlocked) return state;
+  if (canBlockStatusPvp(state[defender])) return consumeStatusBlockPvp(state, defender);
   return setSide({ ...state, log: appendLog(state.log, {
     kind: "info", side: attacker,
     text: `[서리 표식] ${state[defender].name} 속도 −${mark.speedReductionPct}%${mark.accuracyPenalty ? ` · 적중도 −${mark.accuracyPenalty}` : ""} (대상 행동 2회)`,
@@ -78,6 +82,7 @@ export function tickUnexploredDebuffs(state: PvPBattleState, actor: "p1" | "p2")
 export function finishUnexploredAttackPvP(
   state: PvPBattleState, actor: "p1" | "p2", target: "p1" | "p2", context: UnexploredAttackContext, hpDamage: number,
 ): PvPBattleState {
+  const targetBefore = state[target];
   state = finishBossUniqueAttackPvp(state, actor, context);
   const side = state[actor];
   const runtime = side.stacks.unexplored;
@@ -86,7 +91,9 @@ export function finishUnexploredAttackPvP(
     ...runtime, revengePending: revengePendingAfterAttack({ pending: runtime.revengePending, context, hpDamage }),
   } } });
   return context.hit && context.anyCrit && (context.kind === "manual_basic" || context.kind === "direct_skill")
-    ? applyUnexploredFrostMarkPvP(state, actor, target) : state;
+    ? applyUnexploredFrostMarkPvP(state, actor, target,
+      context.statusBlocked === true || statusBlockedSincePvp(targetBefore, state[target]))
+    : state;
 }
 
 export function unyieldingDamagePvP(side: PvPSide, damage: number, hpBefore = side.hp): number {

@@ -11,6 +11,7 @@ import { appendLog } from "./engineSupport";
 import { applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
 import { appendPvPSurvivalLogs, resolvePvPHostileDamageSurvival } from "./pvpHostileDamage";
 import { canApplyShock } from "./shockAction";
+import { canBlockStatusPvp, consumeStatusBlockPvp } from "./pvpStatusBlock";
 import {
   beginBossUniqueAttack,
   bossUniqueBeginLogText,
@@ -86,14 +87,19 @@ export function finishBossUniqueAttackPvp(
   const side = state[actor];
   const runtime = side.stacks.unexploredBoss;
   if (!runtime) return state;
+  const target = otherKey(actor);
+  const alreadyBlocked = context.statusBlocked === true;
   const done = finishBossUniqueAttack(runtime, side.player.unexploredBossEffects, {
     direct: isDirect(context.kind),
     hit: context.hit,
     crit: context.anyCrit,
     atk: side.player.atk,
     magicAtk: side.player.magicAtk ?? side.player.atk,
+    blockTargetStatus: alreadyBlocked || canBlockStatusPvp(state[target]),
   });
-  return applyBossUniqueCommandsPvp(setSide(state, actor, withRuntime(side, done.runtime)), actor, done.commands);
+  state = setSide(state, actor, withRuntime(side, done.runtime));
+  if (done.statusBlocked && !alreadyBlocked) state = consumeStatusBlockPvp(state, target);
+  return applyBossUniqueCommandsPvp(state, actor, done.commands);
 }
 
 export function recordBossUniqueHitPvp(side: PvPSide, hit: EnemyHitResolution): PvPSide {
@@ -132,8 +138,11 @@ export function finishBossUniqueActionPvp(
       maxHp: defender.maxHp,
       hasDots: defender.v2Dots.some(dot => dot.turns > 0 && dot.stacks > 0),
       scaleShield: amount => scalePvPShield(state, amount),
+      blockAttackerStatus: canBlockStatusPvp(state[actor]),
     });
-    state = applyBossUniqueCommandsPvp(setSide(state, target, withRuntime(defender, done.runtime)), target, done.commands);
+    state = setSide(state, target, withRuntime(defender, done.runtime));
+    if (done.statusBlocked) state = consumeStatusBlockPvp(state, actor);
+    state = applyBossUniqueCommandsPvp(state, target, done.commands);
   }
   const acting = state[actor];
   if (successful && acting.stacks.unexploredBoss) {

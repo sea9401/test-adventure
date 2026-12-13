@@ -2031,6 +2031,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   next = { ...next, log: appendIronWallGainLogPvP(next.log, ironBefore, next[otherKey], otherKey) };
   next = finishUnexploredAttackPvP(next, who, otherKey, {
     ...unexploredAttack.context, hit: landedSkillHits > 0, anyCrit: skillCritFired,
+    statusBlocked: blockHostileStatus,
   }, actualDirectHp);
   let tier6ExtraActions = 0;
   if (result.castSkillId && next[who].stacks.tier6Uniques) {
@@ -2068,7 +2069,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         magicAtk: tier6UnityMagicAtk,
         maxHp: side.maxHp,
         origin: { actionId, eventId: next.log.length + index + 1 },
-      });
+      }, opp);
       tier6ExtraActions += Math.max(
         0,
         next[who].attacksLeft - attacksBefore,

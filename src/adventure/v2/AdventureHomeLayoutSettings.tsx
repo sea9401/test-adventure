@@ -20,6 +20,7 @@ const WIDGET_LABELS: Record<AdventureHomeWidgetId, string> = {
   activity_checklist: "오늘의 모험 체크",
   life_collect: "생활 한 번에 정산",
   quest_rewards: "퀘스트",
+  season_pass: "시즌 패스",
   hot_time: "핫타임",
   announcements: "공지",
   bulletin_preview: "최근 게시글",

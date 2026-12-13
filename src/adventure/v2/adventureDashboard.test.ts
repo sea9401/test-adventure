@@ -32,6 +32,57 @@ describe("모험 홈 기본 배치", () => {
   });
 });
 
+describe("모험 홈 시즌 패스 위젯", () => {
+  it("기본 배치에서 퀘스트 카드 바로 다음, 오늘의 모험 체크보다 앞에 둔다", () => {
+    const order: readonly string[] = DEFAULT_ADVENTURE_HOME_WIDGET_ORDER;
+    expect(order.indexOf("season_pass")).toBe(order.indexOf("quest_rewards") + 1);
+    expect(order.indexOf("season_pass")).toBeLessThan(order.indexOf("activity_checklist"));
+    expect(DEFAULT_ADVENTURE_HOME_PREFERENCES.hiddenWidgetIds).not.toContain("season_pass");
+  });
+
+  it("시즌 패스가 없던 때 저장한 순서에는 퀘스트 카드 바로 뒤에 넣는다", () => {
+    // 위젯을 추가하기 전에 저장된 순서. 퀘스트 카드를 공지 아래로 내려 둔 계정이다.
+    const saved = [
+      "character_summary",
+      "stamina",
+      "activity_checklist",
+      "life_collect",
+      "hot_time",
+      "announcements",
+      "quest_rewards",
+      "bulletin_preview",
+      "ranking_preview",
+    ];
+    const parsed = normalizeAdventureHomePreferences(
+      { version: 1, widgetOrder: saved, hiddenWidgetIds: ["stamina"] },
+      [],
+    );
+    expect(parsed.widgetOrder).toEqual([
+      "character_summary",
+      "stamina",
+      "activity_checklist",
+      "life_collect",
+      "hot_time",
+      "announcements",
+      "quest_rewards",
+      "season_pass",
+      "bulletin_preview",
+      "ranking_preview",
+    ]);
+    expect(parsed.hiddenWidgetIds).toEqual(["stamina"]);
+  });
+
+  it("이미 순서에 있는 시즌 패스는 옮기지 않는다", () => {
+    const saved = ["season_pass", ...DEFAULT_ADVENTURE_HOME_WIDGET_ORDER.filter((id) => id !== "season_pass")];
+    const parsed = normalizeAdventureHomePreferences(
+      { version: 1, widgetOrder: saved, hiddenWidgetIds: ["season_pass"] },
+      [],
+    );
+    expect(parsed.widgetOrder).toEqual(saved);
+    expect(parsed.hiddenWidgetIds).toContain("season_pass");
+  });
+});
+
 describe("모험 홈 환경설정 정규화", () => {
   it("알 수 없는 값과 중복을 버리고 새 기본 위젯을 뒤에 보충한다", () => {
     const parsed = normalizeAdventureHomePreferences(

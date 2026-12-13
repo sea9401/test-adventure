@@ -36,6 +36,7 @@ import { AdventureHomeWidgetGrid } from "./AdventureHomeWidgetGrid";
 import { AdventureActivityChecklist } from "./AdventureActivityChecklist";
 import { CompactCharacterSummary } from "./CompactCharacterSummary";
 import { RecentBulletinPreview } from "./RecentBulletinPreview";
+import { SeasonPassHomeWidget } from "./SeasonPassHomeWidget";
 import { StaminaBar } from "./StaminaBar";
 import { useGameState } from "./GameStateProvider";
 import { Inset } from "@/components/ui/Inset";
@@ -239,6 +240,7 @@ export function V2AdventureHome() {
       />
     ) : null,
     quest_rewards: <GuideQuestBanner />,
+    season_pass: <SeasonPassHomeWidget />,
     hot_time: state?.hotTime ? <HotTimeBanner hotTime={state.hotTime} /> : null,
     announcements: <V2AnnouncementsPanel />,
     bulletin_preview: <RecentBulletinPreview />,

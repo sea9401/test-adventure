@@ -25,7 +25,7 @@ export type SkillSecretOwnedActions = {
   dismantle: (item: SkillSecretItem) => void;
 };
 
-/** 가진 비결: 왼쪽(휴대폰은 위) 거르기와 목록, 오른쪽(아래) 고른 비결 상세. */
+/** 가진 룬: 왼쪽(휴대폰은 위) 거르기와 목록, 오른쪽(아래) 고른 룬 상세. */
 export function SkillSecretOwnedPanel({
   view,
   filter,
@@ -54,15 +54,15 @@ export function SkillSecretOwnedPanel({
       sticky={false}
       stickyMain
       aside={
-        <Card as="section" aria-label="가진 비결" padding="md" className="space-y-2.5">
+        <Card as="section" aria-label="가진 룬" padding="md" className="space-y-2.5">
           <SkillSecretFilterBar filter={filter} onFilter={onFilter} />
           {noneForEquipped && (
             <div className="space-y-2 py-3">
-              <p className="text-sm text-zinc-600 dark:text-zinc-300">장착한 스킬에 걸리는 비결이 없습니다.</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">장착한 스킬에 걸리는 룬이 없습니다.</p>
               <Button size="sm" onClick={() => onFilter({ ...filter, view: "all" })}>전체 보기</Button>
             </div>
           )}
-          {groups.length === 0 && !noneForEquipped && <p className="py-3 text-sm text-zinc-600 dark:text-zinc-300">조건에 맞는 비결이 없습니다.</p>}
+          {groups.length === 0 && !noneForEquipped && <p className="py-3 text-sm text-zinc-600 dark:text-zinc-300">조건에 맞는 룬이 없습니다.</p>}
           {groups.map((group) => (
             <div key={group.key} className="space-y-1">
               <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
@@ -111,7 +111,7 @@ export function SkillSecretOwnedPanel({
       <div className={selected ? "hidden lg:block" : undefined}>
         {selected
           ? <SkillSecretDetail item={selected} view={view} busy={busy} actions={actions} notice={notice} />
-          : <Card padding="md"><p className="text-sm text-zinc-600 dark:text-zinc-300">목록에서 비결을 고르면 효과와 끼기·분해를 여기서 합니다.</p>{notice}</Card>}
+          : <Card padding="md"><p className="text-sm text-zinc-600 dark:text-zinc-300">목록에서 룬을 고르면 효과와 끼기·분해를 여기서 합니다.</p>{notice}</Card>}
       </div>
     </TwoPane>
   );
@@ -143,7 +143,7 @@ function SkillSecretDetail({
   const kind = skillSecretKind(item.kindId)!;
   const slot = slotIndexOf(view.save, item.iid);
   const skillEquipped = activeSkillSecretTargetSkill(kind, view.equippedSkillIds) !== undefined;
-  // 같은 대상의 비결이 다른 칸에 있으면 그 칸에만 바꿔 낄 수 있다.
+  // 같은 대상의 룬이 다른 칸에 있으면 그 칸에만 바꿔 낄 수 있다.
   const sameSkillSlot = view.save.slots.findIndex((iid, index) => {
     if (!iid || index === slot) return false;
     const other = view.save.items.find((entry) => entry.iid === iid);
@@ -183,7 +183,7 @@ function SkillSecretDetail({
                     size="sm"
                     disabled={busy || blocked}
                     onClick={() => actions.equip(item, index)}
-                    aria-label={`칸 ${index + 1}${iid ? "의 비결과 바꾸기" : "에 끼기"}`}
+                    aria-label={`칸 ${index + 1}${iid ? "의 룬과 바꾸기" : "에 끼기"}`}
                   >
                     칸 {index + 1}{iid ? "" : " · 빈 칸"}
                   </Button>
@@ -192,17 +192,17 @@ function SkillSecretDetail({
             </div>
           )}
         {slot < 0 && sameSkillSlot < 0 && view.save.slots.some(Boolean) && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">비결이 끼어 있는 칸을 고르면 그 비결을 빼고 바꿔 낍니다.</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-300">룬이 끼어 있는 칸을 고르면 그 룬을 빼고 바꿔 낍니다.</p>
         )}
         {slot < 0 && sameSkillSlot >= 0 && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">같은 스킬의 비결이 칸 {sameSkillSlot + 1}에 있어 그 칸에서만 바꿔 낄 수 있습니다.</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-300">같은 스킬의 룬이 칸 {sameSkillSlot + 1}에 있어 그 칸에서만 바꿔 낄 수 있습니다.</p>
         )}
       </div>
       <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-700">
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => actions.lock(item, !item.locked)}>{item.locked ? "잠금 풀기" : "잠그기"}</Button>
         <Button size="sm" variant="danger" disabled={busy || item.locked || slot >= 0} onClick={() => actions.dismantle(item)}>분해 · 조각 {text.dismantleFragments}</Button>
       </div>
-      {(item.locked || slot >= 0) && <p className="text-xs text-zinc-600 dark:text-zinc-300">잠갔거나 끼어 있는 비결은 분해·합성에 쓰지 않습니다.</p>}
+      {(item.locked || slot >= 0) && <p className="text-xs text-zinc-600 dark:text-zinc-300">잠갔거나 끼어 있는 룬은 분해·합성에 쓰지 않습니다.</p>}
       {notice}
     </DetailFrame>
   );

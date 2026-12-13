@@ -414,7 +414,7 @@ describe("경매 등록 기간 검증", () => {
   });
 });
 
-describe("거래소 비결 등록", () => {
+describe("거래소 룬 등록", () => {
   beforeEach(() => {
     insertValues.length = 0;
     store.clear();
@@ -438,7 +438,7 @@ describe("거래소 비결 등록", () => {
     });
   }
 
-  it("묶이지 않은 비결을 등록하면 저장에서 빼고 개체를 매물에 보관한다", async () => {
+  it("묶이지 않은 룬을 등록하면 저장에서 빼고 개체를 매물에 보관한다", async () => {
     store.set("skill-secrets.v1", { items: [secret("a"), secret("b")], fragments: 2, slots: [null, null, null] });
 
     const response = await POST(listSecret("a"));
@@ -448,7 +448,7 @@ describe("거래소 비결 등록", () => {
     expect(insertValues[0]).toMatchObject({
       kind: "consumable",
       itemId: "skill_secret:samchim:high",
-      itemName: "삼침 비결(상급)",
+      itemName: "삼침 룬(상급)",
       quantity: 1,
       price: 5_000,
       instancePayload: { kind: "skill_secret", iid: "a", grade: "high", value: 66 },
@@ -457,7 +457,7 @@ describe("거래소 비결 등록", () => {
     expect(store.get("character.v2")).toEqual({ rareMaps: [] });
   });
 
-  it("묶인·잠긴·장착한 비결은 등록을 거부하고 아무것도 바꾸지 않는다", async () => {
+  it("묶인·잠긴·장착한 룬은 등록을 거부하고 아무것도 바꾸지 않는다", async () => {
     store.set("skill-secrets.v1", {
       items: [secret("bound", { bound: true }), secret("locked", { locked: true }), secret("worn")],
       fragments: 0,

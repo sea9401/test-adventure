@@ -191,7 +191,7 @@ export function V2UnexploredTreeView({
   onOpenCoopBosses,
 }: {
   initialSnapshot?: UnexploredClientSnapshot | null;
-  /** 미리 읽은 비결 저장(시험·미리보기). 스냅샷을 직접 읽을 때는 비결 가지도 함께 읽는다. */
+  /** 미리 읽은 룬 저장(시험·미리보기). 스냅샷을 직접 읽을 때는 룬 가지도 함께 읽는다. */
   initialSecretView?: SkillSecretsView | null;
   onBack: () => void;
   onOpenCoopBosses?: () => void;
@@ -207,7 +207,7 @@ export function V2UnexploredTreeView({
   const mutationPending = useRef(false);
   const [activeTab, setActiveTab] = useState<UnexploredTab>("tree");
   const [nodeSearch, setNodeSearch] = useState("");
-  // 비결 가지는 비결 저장에 있어 탐사망 스냅샷과 따로 읽고, 고른 칸도 따로 둔다.
+  // 룬 가지는 룬 저장에 있어 탐사망 스냅샷과 따로 읽고, 고른 칸도 따로 둔다.
   const secretBranch = useSecretBranch({ initial: initialSecretView, fetchOnMount: initialSnapshot === null });
   const [secretNodeId, setSecretNodeId] = useState<string | null>(null);
   const secretModel = useMemo(

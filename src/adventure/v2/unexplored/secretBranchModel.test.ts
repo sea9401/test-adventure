@@ -11,7 +11,7 @@ const stateOf = (model: ReturnType<typeof buildSecretBranchModel>, id: string) =
   return [found.state, found.lockReason];
 };
 
-describe("비결 가지 지도 모델", () => {
+describe("룬 가지 지도 모델", () => {
   it("처음에는 탐색 열두 칸만 찍을 수 있고 나머지는 탐색이 없어 잠겨 있다", () => {
     const model = buildSecretBranchModel(emptySkillSecretSave());
     expect(model.nodes).toHaveLength(48);
@@ -46,7 +46,7 @@ describe("비결 가지 지도 모델", () => {
   it("노드 찾기는 가지 이름과 설명에도 걸린다", () => {
     const model = buildSecretBranchModel(emptySkillSecretSave());
     const search = model.nodes.find((entry) => entry.id === node("search"))!;
-    expect(secretBranchMatchesSearch(search, "비결")).toBe(true);
+    expect(secretBranchMatchesSearch(search, "룬")).toBe(true);
     expect(secretBranchMatchesSearch(search, " 1/1,500 ")).toBe(true);
     expect(secretBranchMatchesSearch(search, "골드")).toBe(false);
     expect(secretBranchMatchesSearch(search, "")).toBe(false);

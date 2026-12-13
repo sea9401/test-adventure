@@ -21,7 +21,7 @@ const withSecret = (kindId: string, value: number): PlayerCombat => ({
   skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 
-describe("붕락 비결(비전 붕괴)", () => {
+describe("붕락 룬(비전 붕괴)", () => {
   const skills: V2SkillsState = { learned: ["v2c_archmage_collapse"], equipped: ["v2c_archmage_collapse"] };
 
   it("PvE: 행동 지연을 걸지 않고 관통이 늘어 피해가 커진다", () => {
@@ -54,12 +54,12 @@ describe("붕락 비결(비전 붕괴)", () => {
   });
 });
 
-describe("재림 비결(만법불침)", () => {
+describe("재림 룬(만법불침)", () => {
   const hurt = (player: PlayerCombat): PlayerCombat => ({ ...player, hp: 300_000 });
   const skills: V2SkillsState = { learned: ["v2c_lawguardian_inviolable"], equipped: ["v2c_lawguardian_inviolable"] };
   const casts = (log: readonly { text: string }[]) => log.filter((entry) => entry.text.includes("만법불침")).length;
 
-  it("PvE: 두 번째로 쓰고 두 번째 보호막은 비결 수치만큼", () => {
+  it("PvE: 두 번째로 쓰고 두 번째 보호막은 룬 수치만큼", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const run = (player: PlayerCombat) => {
       let state = initialBattleState(player, dummy, "재림", skills);
@@ -102,13 +102,13 @@ describe("재림 비결(만법불침)", () => {
   });
 });
 
-describe("흉음 비결(흉조)", () => {
+describe("흉음 룬(흉조)", () => {
   const poison: V2Dot = {
     tag: "poison", label: "중독", stacks: 1, maxStacks: 10, turns: 5,
     flatPerStack: 10_000, atkCoefPerStack: 0, pctMaxHpPerStack: 0, sourceAtk: 0,
   };
 
-  it("PvE: 마법 취약 중첩마다 지속 피해가 비결 수치만큼 커진다", () => {
+  it("PvE: 마법 취약 중첩마다 지속 피해가 룬 수치만큼 커진다", () => {
     const tick = (player: PlayerCombat) => {
       const state = initialBattleState(player, dummy, "흉음", { learned: [], equipped: [] });
       const prepared = {
@@ -123,7 +123,7 @@ describe("흉음 비결(흉조)", () => {
     expect(tick(withSecret("heungeum", 5))).toBe(Math.floor(plain * 1.2));
   });
 
-  it("PvP: 마법 취약 중첩마다 지속 피해가 비결 수치만큼 커진다", () => {
+  it("PvP: 마법 취약 중첩마다 지속 피해가 룬 수치만큼 커진다", () => {
     const tick = (player: PlayerCombat) => {
       const state = initialBattleStatePvP(player, base, "가", "나");
       const prepared = {

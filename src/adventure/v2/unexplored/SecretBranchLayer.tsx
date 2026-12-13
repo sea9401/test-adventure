@@ -18,7 +18,7 @@ function colors(node: SecretBranchNodeModel, selected: boolean) {
   return { fill: "#e4e4e7", stroke: "#a1a1aa", text: "#71717a" };
 }
 
-/** 탐사망 지도 위의 비결 가지 48칸. UnexploredTreeViewport의 svg 안에 그린다. */
+/** 탐사망 지도 위의 룬 가지 48칸. UnexploredTreeViewport의 svg 안에 그린다. */
 export function SecretBranchLayer({
   model,
   selectedId,
@@ -58,7 +58,7 @@ export function SecretBranchLayer({
             opacity={searching && !match ? 0.3 : undefined}
             role="button"
             tabIndex={0}
-            aria-label={`비결 가지 선택: ${node.name} · ${SECRET_BRANCH_STATE_LABEL[node.state]}`}
+            aria-label={`룬 가지 선택: ${node.name} · ${SECRET_BRANCH_STATE_LABEL[node.state]}`}
             onClick={() => onSelect(node.id)}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") onSelect(node.id);

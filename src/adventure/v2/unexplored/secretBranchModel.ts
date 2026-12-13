@@ -1,4 +1,4 @@
-// 탐사망 지도에 그리는 비결 가지의 순수 계산(칸 상태, 가지 선, 찾기).
+// 탐사망 지도에 그리는 룬 가지의 순수 계산(칸 상태, 가지 선, 찾기).
 import {
   SECRET_BRANCH_NODE_RADIUS,
   SECRET_BRANCH_NODES,
@@ -42,8 +42,8 @@ export const SECRET_BRANCH_STATE_LABEL: Record<SecretBranchNodeState, string> = 
 };
 
 export const SECRET_BRANCH_LOCK_TEXT: Record<SecretBranchLockReason, string> = {
-  needs_search: "비결 탐색을 먼저 찍어야 합니다.",
-  no_points: "탐색 포인트가 없습니다. 사냥에서 비결을 얻으면 탐색 숙련이 올라 포인트가 늘어납니다.",
+  needs_search: "룬 탐색을 먼저 찍어야 합니다.",
+  no_points: "탐색 포인트가 없습니다. 사냥에서 룬을 얻으면 탐색 숙련이 올라 포인트가 늘어납니다.",
 };
 
 export function buildSecretBranchModel(save: Pick<SkillSecretSave, "mastery" | "branch">): SecretBranchModel {

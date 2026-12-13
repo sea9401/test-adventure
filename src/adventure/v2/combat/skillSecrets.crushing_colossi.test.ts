@@ -40,10 +40,10 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("암벽 비결(지각진)", () => {
+describe("암벽 룬(지각진)", () => {
   const skills = only("v2c_earthmage_tectonic");
 
-  it("PvE: 적 행동 지연을 걸지 않고 보호막이 비결 수치가 된다", () => {
+  it("PvE: 적 행동 지연을 걸지 않고 보호막이 룬 수치가 된다", () => {
     const plain = castPve(base, skills);
     const secret = castPve(withSecret(base, "ambyeok", 16), skills);
     expect(plain.out.enemyDelayPct).toBe(35);
@@ -51,7 +51,7 @@ describe("암벽 비결(지각진)", () => {
     expect(secret.out.state.stacks.playerShield / plain.out.state.stacks.playerShield).toBeCloseTo(16 / 6, 2);
   });
 
-  it("PvP: 상대 행동 지연을 걸지 않고 보호막이 비결 수치가 된다", () => {
+  it("PvP: 상대 행동 지연을 걸지 않고 보호막이 룬 수치가 된다", () => {
     const plain = castPvp(base, skills);
     const secret = castPvp(withSecret(base, "ambyeok", 16), skills);
     expect(plain.out.enemyDelayPct).toBe(35);
@@ -60,7 +60,7 @@ describe("암벽 비결(지각진)", () => {
   });
 });
 
-describe("부동 비결(불동의 터)", () => {
+describe("부동 룬(불동의 터)", () => {
   const skills = only("v2c_frostmage_glacier");
   const grounded: PlayerCombat = { ...base, shieldedMagicSkillDamagePct: 20 };
   const secret = withSecret(grounded, "budong", 22);
@@ -71,7 +71,7 @@ describe("부동 비결(불동의 터)", () => {
     ...s, p1: { ...s.p1, stacks: { ...s.p1.stacks, playerShield: shield, ...(runtime ? { skillSecretRuntime: runtime } : {}) } },
   });
 
-  it("PvE: 보호막 조건 피해가 비결 수치가 되고 깨진 뒤 다음 시전 1번까지 남는다", () => {
+  it("PvE: 보호막 조건 피해가 룬 수치가 되고 깨진 뒤 다음 시전 1번까지 남는다", () => {
     const bare = castPve(grounded, skills, pveWith(0)).dealt;
     expect(castPve(grounded, skills, pveWith(1_000)).dealt / bare).toBeCloseTo(1.2, 2);
     expect(castPve(secret, skills, pveWith(1_000)).dealt / bare).toBeCloseTo(1.22, 2);
@@ -83,7 +83,7 @@ describe("부동 비결(불동의 터)", () => {
     expect(castPve(grounded, skills, pveWith(0, { budongShielded: true })).dealt / bare).toBeCloseTo(1, 2);
   });
 
-  it("PvP: 보호막 조건 피해가 비결 수치가 되고 깨진 뒤 다음 시전 1번까지 남는다", () => {
+  it("PvP: 보호막 조건 피해가 룬 수치가 되고 깨진 뒤 다음 시전 1번까지 남는다", () => {
     const bare = castPvp(grounded, skills, pvpWith(0)).dealt;
     expect(castPvp(secret, skills, pvpWith(1_000)).dealt / bare).toBeCloseTo(1.22, 2);
     const grace = castPvp(secret, skills, pvpWith(0, { budongShielded: true }));
@@ -92,18 +92,18 @@ describe("부동 비결(불동의 터)", () => {
   });
 });
 
-describe("일섬 비결(일검필살)", () => {
+describe("일섬 룬(일검필살)", () => {
   const skills = only("v2c_marksman_shot");
   const saint: PlayerCombat = { ...base, singleHitPhysicalSkillDamagePct: 30 };
 
-  it("PvE: 두 번 때리는 물리 스킬에도 비결 수치만큼 피해가 붙는다", () => {
+  it("PvE: 두 번 때리는 물리 스킬에도 룬 수치만큼 피해가 붙는다", () => {
     const plain = castPve(saint, skills).dealt;
     expect(castPve(base, skills).dealt).toBe(plain);
     expect(castPve(withSecret(saint, "ilseom", 28), skills).dealt / plain).toBeCloseTo(1.28, 2);
     expect(castPve(withSecret(base, "ilseom", 28), skills).dealt).toBe(plain);
   });
 
-  it("PvP: 두 번 때리는 물리 스킬에도 비결 수치만큼 피해가 붙는다", () => {
+  it("PvP: 두 번 때리는 물리 스킬에도 룬 수치만큼 피해가 붙는다", () => {
     const plain = castPvp(saint, skills).dealt;
     expect(castPvp(withSecret(saint, "ilseom", 28), skills).dealt / plain).toBeCloseTo(1.28, 2);
   });

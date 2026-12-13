@@ -19,10 +19,10 @@ describe("최근 거래 품목 검색", () => {
     expect(filterMarketplaceRecentTrades(rows, "밀빵")).toEqual([rows[2]]);
   });
 
-  it("비결은 대상 스킬 이름으로도 찾는다", () => {
+  it("룬은 대상 스킬 이름으로도 찾는다", () => {
     const secrets = [
-      { id: 4, itemName: "삼침 비결(하급)", itemId: "skill_secret:samchim:low" },
-      { id: 5, itemName: "사연 비결(중급)", itemId: "skill_secret:sayeon:mid" },
+      { id: 4, itemName: "삼침 룬(하급)", itemId: "skill_secret:samchim:low" },
+      { id: 5, itemName: "사연 룬(중급)", itemId: "skill_secret:sayeon:mid" },
       { id: 6, itemName: "철광석", itemId: "iron_ore" },
     ];
     expect(filterMarketplaceRecentTrades(secrets, "독침")).toEqual([secrets[0]]);

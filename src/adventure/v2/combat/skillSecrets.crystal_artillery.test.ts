@@ -41,7 +41,7 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("오행 비결(오원소 폭주)", () => {
+describe("오행 룬(오원소 폭주)", () => {
   const FIVE = [
     "v2c_firemage_inferno",
     "v2c_frostmage_glacier",
@@ -58,7 +58,7 @@ describe("오행 비결(오원소 폭주)", () => {
   const three = kit(FIVE.slice(0, 3));
   const all = kit(FIVE);
 
-  it("PvE: 다섯 중 하나가 빠져도 개벽이 나가고 피해가 비결 수치가 된다", () => {
+  it("PvE: 다섯 중 하나가 빠져도 개벽이 나가고 피해가 룬 수치가 된다", () => {
     expect(castPve(base, four).out.enemyDelayPct).toBe(0);
     expect(castPve(withSecret("ohaeng", 90), three).out.enemyDelayPct).toBe(0);
     const secret = castPve(withSecret("ohaeng", 90), four);
@@ -68,7 +68,7 @@ describe("오행 비결(오원소 폭주)", () => {
     expect(castPve(withSecret("ohaeng", 90), all).dealt).toBe(full.dealt);
   });
 
-  it("PvP: 다섯 중 하나가 빠져도 개벽이 나가고 피해가 비결 수치가 된다", () => {
+  it("PvP: 다섯 중 하나가 빠져도 개벽이 나가고 피해가 룬 수치가 된다", () => {
     expect(castPvp(base, four).out.enemyDelayPct).toBe(0);
     const secret = castPvp(withSecret("ohaeng", 90), four);
     const full = castPvp(base, all);
@@ -78,31 +78,31 @@ describe("오행 비결(오원소 폭주)", () => {
   });
 });
 
-describe("쌍탄 비결(마력탄)", () => {
+describe("쌍탄 룬(마력탄)", () => {
   const skills = only("v2c_mage_boltcast");
 
-  it("PvE: 두 번 쏘고 타마다 피해가 비결 수치가 된다", () => {
+  it("PvE: 두 번 쏘고 타마다 피해가 룬 수치가 된다", () => {
     const plain = castPve(base, skills);
     const secret = castPve(withSecret("ssangtan", 60), skills);
     expect(secret.dealt / plain.dealt).toBeCloseTo(1.2, 2);
     expect(secret.out.state.log.filter((e) => e.text.startsWith("마력탄!")).length).toBe(2);
   });
 
-  it("PvP: 두 번 쏘고 타마다 피해가 비결 수치가 된다", () => {
+  it("PvP: 두 번 쏘고 타마다 피해가 룬 수치가 된다", () => {
     const plain = castPvp(base, skills);
     const secret = castPvp(withSecret("ssangtan", 60), skills);
     expect(secret.dealt / plain.dealt).toBeCloseTo(1.2, 2);
   });
 });
 
-describe("응축 비결(템페스트 버스트)", () => {
+describe("응축 룬(템페스트 버스트)", () => {
   const skills = only("v2c_stormbringer_burst");
   // 기류는 바람 패시브(중첩당 피해 +10%)가 있어야 켜진다.
   const windy: PlayerCombat = { ...base, windCurrentDamagePctPerStack: 10 };
   const pveWind = (s: PveState) => ({ ...s, stacks: { ...s.stacks, windCurrent: 3 } });
   const pvpWind = (s: PvpState) => ({ ...s, p1: { ...s.p1, stacks: { ...s.p1.stacks, windCurrent: 3 } } });
 
-  it("PvE: 기류를 터뜨려도 가속이 없고 중첩당 피해가 비결 수치다", () => {
+  it("PvE: 기류를 터뜨려도 가속이 없고 중첩당 피해가 룬 수치다", () => {
     const plain = castPve(windy, skills, pveWind);
     const secret = castPve({ ...withSecret("eungchuk", 36), windCurrentDamagePctPerStack: 10 }, skills, pveWind);
     expect(plain.out.selfHastePct).toBe(45);
@@ -110,7 +110,7 @@ describe("응축 비결(템페스트 버스트)", () => {
     expect(secret.dealt / plain.dealt).toBeCloseTo((1 + 3 * 0.46) / (1 + 3 * 0.3), 2);
   });
 
-  it("PvP: 기류를 터뜨려도 가속이 없고 중첩당 피해가 비결 수치다", () => {
+  it("PvP: 기류를 터뜨려도 가속이 없고 중첩당 피해가 룬 수치다", () => {
     const plain = castPvp(windy, skills, pvpWind);
     const secret = castPvp({ ...withSecret("eungchuk", 36), windCurrentDamagePctPerStack: 10 }, skills, pvpWind);
     expect(plain.out.selfHastePct).toBe(45);

@@ -43,15 +43,15 @@ const controllerOf = (view: SkillSecretsView, extra: Partial<SecretBranchControl
 
 afterEach(() => { cleanup(); mocks.confirmGameAction.mockReset(); });
 
-describe("지도 위 비결 가지", () => {
+describe("지도 위 룬 가지", () => {
   it("무리마다 네 칸을 그리고 상태를 이름에 싣는다", () => {
     const onSelect = vi.fn();
     const model = buildSecretBranchModel({ ...emptySkillSecretSave(), branch: [node("search")] });
     const { container } = render(<svg><SecretBranchLayer model={model} selectedId={null} onSelect={onSelect} search="" /></svg>);
     expect(container.querySelectorAll("[data-secret-branch-node]")).toHaveLength(48);
-    expect(screen.getByRole("button", { name: "비결 가지 선택: 맹독 군락 · 비결 탐색 · 찍음" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "비결 가지 선택: 맹독 군락 · 표적 지정 · 찍을 수 있음" })).toBeTruthy();
-    const locked = screen.getByRole("button", { name: "비결 가지 선택: 철갑 군단 · 정련 · 잠김" });
+    expect(screen.getByRole("button", { name: "룬 가지 선택: 맹독 군락 · 룬 탐색 · 찍음" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "룬 가지 선택: 맹독 군락 · 표적 지정 · 찍을 수 있음" })).toBeTruthy();
+    const locked = screen.getByRole("button", { name: "룬 가지 선택: 철갑 군단 · 정련 · 잠김" });
     // 잠긴 칸은 색으로 알리고 전체를 흐리게 하지 않는다.
     expect(locked.getAttribute("opacity")).toBeNull();
     expect(locked.getAttribute("data-secret-branch-state")).toBe("locked");
@@ -86,7 +86,7 @@ describe("가지 노드 상세", () => {
   it("찍을 수 있는 칸: 효과와 필요한 포인트, 그 무리의 대상 스킬을 보이고 찍는다", () => {
     const controller = controllerOf(viewOf({}, ["v2c_rogue_poison"]));
     render(<SecretBranchDetail controller={controller} nodeId={node("search")} />);
-    const detail = screen.getByRole("region", { name: "비결 가지 상세" });
+    const detail = screen.getByRole("region", { name: "룬 가지 상세" });
     expect(detail.textContent).toContain("1/1,500");
     expect(detail.textContent).toContain("남은 탐색 포인트 2");
     const targets = within(detail).getByRole("list", { name: "맹독 군락 대상 스킬" });
@@ -99,8 +99,8 @@ describe("가지 노드 상세", () => {
 
   it("잠긴 칸은 이유를 적고 찍기를 막는다", () => {
     render(<SecretBranchDetail controller={controllerOf(viewOf())} nodeId={node("refine")} />);
-    const detail = screen.getByRole("region", { name: "비결 가지 상세" });
-    expect(detail.textContent).toContain("비결 탐색을 먼저 찍어야 합니다.");
+    const detail = screen.getByRole("region", { name: "룬 가지 상세" });
+    expect(detail.textContent).toContain("룬 탐색을 먼저 찍어야 합니다.");
     expect((within(detail).getByRole("button", { name: "찍기 · 탐색 포인트 1" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -113,19 +113,19 @@ describe("가지 노드 상세", () => {
     expect(mocks.confirmGameAction.mock.calls[0][0].message).toContain("탐색 포인트 1을 돌려받습니다");
     rerender(<SecretBranchDetail controller={controller} nodeId={node("search")} />);
     expect((screen.getByRole("button", { name: "되돌리기 · 골드 500,000" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("region", { name: "비결 가지 상세" }).textContent).toContain("이 무리의 나머지 칸을 먼저 되돌려야 합니다.");
+    expect(screen.getByRole("region", { name: "룬 가지 상세" }).textContent).toContain("이 무리의 나머지 칸을 먼저 되돌려야 합니다.");
   });
 
   it("골드가 모자라면 되돌리기를 막고 알린다", () => {
     render(<SecretBranchDetail controller={controllerOf(viewOf({ branch: [node("search")] }, [], 499_999))} nodeId={node("search")} />);
     expect((screen.getByRole("button", { name: "되돌리기 · 골드 500,000" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("region", { name: "비결 가지 상세" }).textContent).toContain("골드가 모자랍니다");
+    expect(screen.getByRole("region", { name: "룬 가지 상세" }).textContent).toContain("골드가 모자랍니다");
   });
 
   it("표적 지정을 찍었으면 표적을 보이고 표적 창을 연다", async () => {
     const controller = controllerOf(viewOf({ branch: [node("search"), node("target")], targets: { [VENOM]: "v2c_rogue_poison" } }));
     render(<SecretBranchDetail controller={controller} nodeId={node("target")} />);
-    expect(screen.getByRole("region", { name: "비결 가지 상세" }).textContent).toContain("표적: 독침");
+    expect(screen.getByRole("region", { name: "룬 가지 상세" }).textContent).toContain("표적: 독침");
     fireEvent.click(screen.getByRole("button", { name: "표적 고르기" }));
     const dialog = screen.getByRole("dialog", { name: "맹독 군락 표적 고르기" });
     fireEvent.click(within(dialog).getByRole("button", { name: /만독개화/ }));

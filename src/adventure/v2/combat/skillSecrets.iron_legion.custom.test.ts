@@ -90,7 +90,7 @@ describe("반극(철벽 태세): 받는 피해를 줄이지 않고 되돌려주�
     expect(pvpSideDamageTakenReductionPct(changed.p1, changed.p2)).toBe(0);
   });
 
-  it("PvE: 철벽을 세운 채 맞으면 비결이 없을 때보다 많이 맞고 더 많이 되돌려준다", () => {
+  it("PvE: 철벽을 세운 채 맞으면 룬이 없을 때보다 많이 맞고 더 많이 되돌려준다", () => {
     const skills: V2SkillsState = { learned: ["v2c_ironknight_guard"], equipped: ["v2c_ironknight_guard"] };
     const hit = (who: PlayerCombat) => {
       const start = initialBattleState(who, brute, "가", skills);

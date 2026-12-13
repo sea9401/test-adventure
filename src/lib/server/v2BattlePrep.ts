@@ -91,8 +91,8 @@ export async function prepareV2BattleActor({
           "proficiency.v2",
           emptyProficiency(),
         );
-  // 비결 저장은 잠그지 않고 읽는다. 사냥 드롭이 같은 트랜잭션 끝에서 잠그므로(character.v2 다음)
-  // 여기서 먼저 잠그면 비결 API와 잠금 순서가 어긋난다. 칸은 전투 중에 바뀌지 않는다.
+  // 룬 저장은 잠그지 않고 읽는다. 사냥 드롭이 같은 트랜잭션 끝에서 잠그므로(character.v2 다음)
+  // 여기서 먼저 잠그면 룬 API와 잠금 순서가 어긋난다. 칸은 전투 중에 바뀌지 않는다.
   const skillSecretsRaw =
     cache?.skillSecretsRaw !== undefined
       ? cache.skillSecretsRaw

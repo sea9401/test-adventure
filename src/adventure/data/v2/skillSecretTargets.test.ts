@@ -39,7 +39,7 @@ function saveWith(...items: SkillSecretItem[]): SkillSecretSave {
   return { ...emptySkillSecretSave(), items };
 }
 
-describe("비결 대상", () => {
+describe("룬 대상", () => {
   it("130개이고 무리마다 8~12개다", () => {
     expect(SKILL_SECRET_TARGETS).toHaveLength(130);
     for (const pool of UNEXPLORED_MONSTER_POOLS) {
@@ -140,7 +140,7 @@ describe("계열을 두 단계 장착했을 때", () => {
   });
 });
 
-describe("같은 대상의 비결", () => {
+describe("같은 대상의 룬", () => {
   it("한 칸에만 낄 수 있다", () => {
     const first = equipSkillSecret(saveWith(item("a", "samchim"), item("b", "samchim")), 0, "a");
     if (!first.ok) throw new Error("equip");

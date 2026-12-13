@@ -22,13 +22,13 @@ const withSecret = (kindId: string, value: number): PlayerCombat => ({
   skillSecrets: [skillSecretCombatEffect(kindId, value)],
 });
 
-describe("결사 비결(극한일격)", () => {
+describe("결사 룬(극한일격)", () => {
   const skills: V2SkillsState = {
     learned: ["v2c_ruinblade_limitstrike", "v2c_ruinblade_oneintent"],
     equipped: ["v2c_ruinblade_limitstrike", "v2c_ruinblade_oneintent"],
   };
 
-  it("PvE: 체력 60%에서 비결 66이면 검의 두 개, 없으면 한 개", () => {
+  it("PvE: 체력 60%에서 룬 66이면 검의 두 개, 없으면 한 개", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const run = (player: PlayerCombat) =>
       applyPlayerV2SkillCast(initialBattleState(player, dummy, "결사", skills), player, buffs)
@@ -37,7 +37,7 @@ describe("결사 비결(극한일격)", () => {
     expect(run(withSecret("gyeolsa", 66))).toBe(2);
   });
 
-  it("PvP: 체력 60%에서 비결 66이면 검의 두 개, 없으면 한 개", () => {
+  it("PvP: 체력 60%에서 룬 66이면 검의 두 개, 없으면 한 개", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const run = (player: PlayerCombat) =>
       castV2SkillOnAttackerTurnPvP(
@@ -49,10 +49,10 @@ describe("결사 비결(극한일격)", () => {
   });
 });
 
-describe("철옹 비결(철벽 태세)", () => {
+describe("철옹 룬(철벽 태세)", () => {
   const skills: V2SkillsState = { learned: ["v2c_ironknight_guard"], equipped: ["v2c_ironknight_guard"] };
 
-  it("PvE: 세 번 막기와 감소 30%는 그대로, 걸 때 비결 확률로 한 번 더 막는다", () => {
+  it("PvE: 세 번 막기와 감소 30%는 그대로, 걸 때 룬 확률로 한 번 더 막는다", () => {
     const cast = (player: PlayerCombat, roll: number) => {
       vi.spyOn(Math, "random").mockReturnValue(roll);
       const state = applyPlayerV2SkillCast(initialBattleState(player, dummy, "철옹", skills), player, buffs).state;
@@ -67,7 +67,7 @@ describe("철옹 비결(철벽 태세)", () => {
     expect(ironWallDamageReductionPct(4)).toBe(30);
   });
 
-  it("PvP: 걸 때 비결 확률로 한 번 더 막고 받는 피해 감소는 30%다", () => {
+  it("PvP: 걸 때 룬 확률로 한 번 더 막고 받는 피해 감소는 30%다", () => {
     const cast = (roll: number) => {
       vi.spyOn(Math, "random").mockReturnValue(roll);
       const player = withSecret("cheolong", 22);
@@ -84,7 +84,7 @@ describe("철옹 비결(철벽 태세)", () => {
   });
 });
 
-describe("간파 비결(갑주 간파 I)", () => {
+describe("간파 룬(갑주 간파 I)", () => {
   const derive = (skillSecretsRaw?: unknown) =>
     derivePlayerCombatV2FromSaves({
       character: { class: "warrior", level: 100 },
@@ -98,13 +98,13 @@ describe("간파 비결(갑주 간파 I)", () => {
     slots: ["g", null, null],
   };
 
-  it("PvE: 마법 공격에도 적 마법 방어를 비결 수치만큼 낮춘다", () => {
+  it("PvE: 마법 공격에도 적 마법 방어를 룬 수치만큼 낮춘다", () => {
     expect(derive().enemyMagicDefReductionPct ?? 0).toBe(0);
     expect(derive(secrets).enemyMagicDefReductionPct).toBe(8);
     expect(derive(secrets).enemyPhysicalDefReductionPct).toBe(derive().enemyPhysicalDefReductionPct);
   });
 
-  it("PvP: 상대 마법 방어 계산에 비결 수치가 들어간다", () => {
+  it("PvP: 상대 마법 방어 계산에 룬 수치가 들어간다", () => {
     const defender = { ...base, magicDef: 10_000 };
     const state = initialBattleStatePvP(derive(secrets), defender, "가", "나");
     const plain = initialBattleStatePvP(derive(), defender, "가", "나");

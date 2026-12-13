@@ -1,4 +1,4 @@
-// 비결: 스킬 하나의 규칙을 바꾸는 파밍 아이템. 상수와 종류 찾기만 둔다.
+// 룬: 스킬 하나의 규칙을 바꾸는 파밍 아이템. 상수와 종류 찾기만 둔다.
 //   종류표는 skillSecretKinds/, 대상은 skillSecretTargets.ts, 종류의 모양은 skillSecretFrames.ts.
 //   설계 docs/superpowers/specs/2026-12-10-skill-secrets-design.md 3~5절, 2026-12-12-skill-secrets-complete-design.md.
 //   수치는 시작값이며 측정 단계에서 확정한다. 종류 ID는 저장에 남으므로 바꾸지 않는다.
@@ -21,7 +21,7 @@ export const SKILL_SECRET_GRADE_LABEL: Record<SkillSecretGrade, string> = {
 };
 
 export const SKILL_SECRET_SLOT_COUNT = 3;
-/** 비결 탐색 노드를 찍은 무리의 특화 몬스터를 이길 때마다 굴리는 확률. */
+/** 룬 탐색 노드를 찍은 무리의 특화 몬스터를 이길 때마다 굴리는 확률. */
 export const SKILL_SECRET_DROP_CHANCE = 1 / 1500;
 export const SKILL_SECRET_GRADE_WEIGHTS: Record<SkillSecretGrade, number> = {
   low: 7600,
@@ -101,8 +101,8 @@ export function isSkillSecretGrade(value: unknown): value is SkillSecretGrade {
   return typeof value === "string" && (SKILL_SECRET_GRADES as readonly string[]).includes(value);
 }
 
-/** `삼침 비결`, 등급을 주면 `삼침 비결(극의)`. 모르는 종류는 ID를 그대로 쓴다. */
+/** `삼침 룬`, 등급을 주면 `삼침 룬(극의)`. 모르는 종류는 ID를 그대로 쓴다. */
 export function skillSecretDisplayName(kindId: string, grade?: SkillSecretGrade): string {
-  const base = `${skillSecretKind(kindId)?.name ?? kindId} 비결`;
+  const base = `${skillSecretKind(kindId)?.name ?? kindId} 룬`;
   return grade ? `${base}(${SKILL_SECRET_GRADE_LABEL[grade]})` : base;
 }

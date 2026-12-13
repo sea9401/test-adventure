@@ -1,4 +1,4 @@
-// 피에 물든 망자 — 출혈 사냥 효과를 바꾸는 비결과 전용 처리(파상·열조·난조·혈취·포만).
+// 피에 물든 망자 — 출혈 사냥 효과를 바꾸는 룬과 전용 처리(파상·열조·난조·혈취·포만).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { V2_SKILLS, type V2SkillsState } from "@/adventure/data/v2/v2Skills";
@@ -20,10 +20,10 @@ const base: PlayerCombat = {
 };
 const bleed = (stacks: number) => ({ tag: "bleed", label: "출혈", stacks, maxStacks: 10, turns: 3, flatPerStack: 10, atkCoefPerStack: 0, pctMaxHpPerStack: 0, sourceAtk: 0 }) as never;
 
-describe("출혈 사냥 효과를 바꾸는 비결", () => {
+describe("출혈 사냥 효과를 바꾸는 룬", () => {
   const hunt = (skillId: keyof typeof V2_SKILLS, ...worn: [string, number][]) => equippedBleedHunt(skillId, secrets(...worn));
 
-  it("비결이 없으면 카탈로그 값 그대로이고, 패시브가 아니면 없다", () => {
+  it("룬이 없으면 카탈로그 값 그대로이고, 패시브가 아니면 없다", () => {
     expect(equippedBleedHunt("v2c_bloodtracker_reading", undefined)).toBe(V2_SKILLS.v2c_bloodtracker_reading.bleedHunt);
     expect(equippedBleedHunt("v2c_beastwarrior_reopen", undefined)).toBeUndefined();
     expect(equippedBleedHunt("v2c_warrior_strike", undefined)).toBeUndefined();
@@ -107,7 +107,7 @@ describe("연속 할퀴기(열조·난조)", () => {
 });
 
 describe("혈취: 피 냄새가 출혈을 5중첩까지만 세고 중첩당 피해 증가가 n%가 된다", () => {
-  it("비결이 없으면 20%에서 멈춘다", () => {
+  it("룬이 없으면 20%에서 멈춘다", () => {
     expect(bloodScentBonusPct(10, 2, undefined)).toBe(20);
     expect(bloodScentBonusPct(10, 3, undefined)).toBe(20);
     expect(bloodScentBonusPct(undefined, 2, undefined)).toBe(0);

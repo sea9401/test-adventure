@@ -202,13 +202,13 @@ describe("전 품목 입찰", () => {
   });
 });
 
-describe("비결 입찰", () => {
+describe("룬 입찰", () => {
   function secretListing() {
     return {
       ...listing(),
       kind: "consumable",
       itemId: "skill_secret:samchim:high",
-      itemName: "삼침 비결(상급)",
+      itemName: "삼침 룬(상급)",
       quantity: 1,
       instancePayload: { kind: "skill_secret", iid: "x", grade: "high", value: 66, obtainedAt: "" },
     };
@@ -225,7 +225,7 @@ describe("비결 입찰", () => {
     };
   }
 
-  it("비결 500개를 가진 사람은 입찰할 수 없고 골드가 빠지지 않는다", async () => {
+  it("룬 500개를 가진 사람은 입찰할 수 없고 골드가 빠지지 않는다", async () => {
     mocks.listing = secretListing();
     mocks.secrets = owned(500);
 

@@ -104,7 +104,7 @@ describe("패시브 집계에 끼워 넣기", () => {
 });
 
 describe("rewriteSecretPassive", () => {
-  it("비결이 없거나 그 스킬에 걸린 틀 종류가 없으면 받은 객체를 그대로 돌려준다", () => {
+  it("룬이 없거나 그 스킬에 걸린 틀 종류가 없으면 받은 객체를 그대로 돌려준다", () => {
     const passive = passiveOf(CHIVALRY);
     expect(rewriteSecretPassive(CHIVALRY as never, passive, undefined)).toBe(passive);
     expect(rewriteSecretPassive(CHIVALRY as never, passive, [])).toBe(passive);

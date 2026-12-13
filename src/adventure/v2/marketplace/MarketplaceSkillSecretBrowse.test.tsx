@@ -21,31 +21,31 @@ const LISTINGS = [
 ];
 const groups = () => screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
 
-describe("거래소 비결 분류", () => {
-  it("대상 스킬 이름이나 비결 이름으로 찾는다", () => {
+describe("거래소 룬 분류", () => {
+  it("대상 스킬 이름이나 룬 이름으로 찾는다", () => {
     render(<MarketplaceSkillSecretBrowse listings={LISTINGS} clockMs={Date.parse(NOW)} busy={false} onBid={vi.fn()} />);
     expect(groups()).toHaveLength(3);
-    const search = screen.getByRole("searchbox", { name: "스킬이나 비결 이름으로 찾기" });
+    const search = screen.getByRole("searchbox", { name: "스킬이나 룬 이름으로 찾기" });
     fireEvent.change(search, { target: { value: "독침" } });
-    expect(groups()).toEqual(["삼침 비결 하급 매물"]);
+    expect(groups()).toEqual(["삼침 룬 하급 매물"]);
     fireEvent.change(search, { target: { value: " 역린 " } });
-    expect(groups()).toEqual(["역린 비결 상급 매물"]);
+    expect(groups()).toEqual(["역린 룬 상급 매물"]);
     fireEvent.change(search, { target: { value: "없는 이름" } });
-    expect(screen.getByText("찾는 비결이 없습니다")).toBeTruthy();
-    expect(screen.queryByText("올라온 비결이 없습니다")).toBeNull();
+    expect(screen.getByText("찾는 룬이 없습니다")).toBeTruthy();
+    expect(screen.queryByText("올라온 룬이 없습니다")).toBeNull();
   });
 
   it("매물이 하나도 없으면 올리는 조건을 알린다", () => {
     render(<MarketplaceSkillSecretBrowse listings={[]} clockMs={Date.parse(NOW)} busy={false} onBid={vi.fn()} />);
-    expect(screen.getByText("올라온 비결이 없습니다")).toBeTruthy();
+    expect(screen.getByText("올라온 룬이 없습니다")).toBeTruthy();
   });
 });
 
-describe("공용 매물 목록의 비결(최근 거래, 내 매물, 거래 내역)", () => {
-  it("비결은 비결 아이콘과 등급, 대상 스킬과 효과를 보인다", () => {
+describe("공용 매물 목록의 룬(최근 거래, 내 매물, 거래 내역)", () => {
+  it("룬은 룬 아이콘과 등급, 대상 스킬과 효과를 보인다", () => {
     const { container } = render(
       <ListingList
-        rows={[{ ...LISTINGS[2], itemName: "역린 비결(상급)" }, { ...listing(9, "iron_ore", 0, 100), kind: "material", itemName: "철광석", instancePayload: null }]}
+        rows={[{ ...LISTINGS[2], itemName: "역린 룬(상급)" }, { ...listing(9, "iron_ore", 0, 100), kind: "material", itemName: "철광석", instancePayload: null }]}
         emptyText=""
         historical
         priceRef={{}}
@@ -55,10 +55,10 @@ describe("공용 매물 목록의 비결(최근 거래, 내 매물, 거래 내�
     );
     const rows = container.querySelectorAll("[data-marketplace-listing-kind]");
     expect([...rows].map((row) => row.getAttribute("data-marketplace-listing-kind"))).toEqual(["skill_secret", "material"]);
-    expect(rows[0].textContent).toContain("역린 비결");
+    expect(rows[0].textContent).toContain("역린 룬");
     expect(rows[0].textContent).toContain("상급");
     expect(rows[0].textContent).toContain("천룡난무");
     expect(rows[0].textContent).toContain("7");
-    expect(rows[1].textContent).not.toContain("비결");
+    expect(rows[1].textContent).not.toContain("룬");
   });
 });

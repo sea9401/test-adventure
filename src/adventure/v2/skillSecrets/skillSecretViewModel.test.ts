@@ -21,7 +21,7 @@ const POISON = "v2c_rogue_poison" as V2SkillId;
 const all: SecretOwnedFilter = { view: "all", query: "", groupBy: "pool" };
 const iids = (groups: ReturnType<typeof ownedSecretRows>) => groups.flatMap((group) => group.items.map((entry) => entry.iid));
 
-describe("가진 비결 보기", () => {
+describe("가진 룬 보기", () => {
   const save = saveOf(
     [
       item("breath", "sayeon"),
@@ -32,25 +32,25 @@ describe("가진 비결 보기", () => {
     ["iron", null, null],
   );
 
-  it("장착한 스킬 보기는 장착한 스킬에 걸리는 비결과 낀 비결만 보인다", () => {
+  it("장착한 스킬 보기는 장착한 스킬에 걸리는 룬과 낀 룬만 보인다", () => {
     const rows = ownedSecretRows(save, [DRAGON_BREATH], { ...all, view: "equipped" });
-    // 낀 비결(iron)은 대상 스킬을 장착하지 않았어도 남는다.
+    // 낀 룬(iron)은 대상 스킬을 장착하지 않았어도 남는다.
     expect(iids(rows).sort()).toEqual(["breath", "iron"]);
     expect(iids(ownedSecretRows(save, [DRAGON_BREATH], all))).toHaveLength(4);
   });
 
-  it("처음 보기: 장착한 스킬의 비결이 있으면 그것부터, 없으면 전체", () => {
+  it("처음 보기: 장착한 스킬의 룬이 있으면 그것부터, 없으면 전체", () => {
     expect(defaultSecretOwnedFilter(save, [POISON]).view).toBe("equipped");
     expect(defaultSecretOwnedFilter(saveOf([item("breath", "sayeon")]), []).view).toBe("all");
     expect(defaultSecretOwnedFilter(saveOf([]), [POISON])).toEqual({ view: "all", query: "", groupBy: "pool" });
   });
 
-  it("찾기는 스킬 이름과 비결 이름에 걸린다", () => {
+  it("찾기는 스킬 이름과 룬 이름에 걸린다", () => {
     const find = (query: string) => iids(ownedSecretRows(save, [], { ...all, query })).sort();
     expect(find("독침")).toEqual(["poison-high", "poison-low"]);
     expect(find("  천룡 ")).toEqual(["breath"]);
     expect(find("농침")).toEqual(["poison-high"]);
-    expect(find("사연 비결")).toEqual(["breath"]);
+    expect(find("사연 룬")).toEqual(["breath"]);
     expect(find("없는 이름")).toEqual([]);
   });
 
@@ -73,7 +73,7 @@ describe("가진 비결 보기", () => {
   });
 });
 
-describe("비결 목록", () => {
+describe("룬 목록", () => {
   it("무리별로 대상마다 전환형과 강화형을 보이고 얻은 종류를 표시한다", () => {
     const catalog = secretCatalog(["sayeon", "samchim"]);
     expect(catalog.total).toBe(SKILL_SECRET_KINDS.length);
@@ -93,7 +93,7 @@ describe("비결 목록", () => {
     const venom = secretCatalog([]).pools.find((pool) => pool.poolId === "venom_colony")!;
     const samchim = venom.targets.flatMap((target) => target.kinds).find((kind) => kind.id === "samchim")!;
     expect(samchim.text).toBe("독침이 맞으면 25~100% 확률로 중독을 1중첩 더 겁니다.");
-    expect(samchim.name).toBe("삼침 비결");
+    expect(samchim.name).toBe("삼침 룬");
   });
 });
 

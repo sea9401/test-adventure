@@ -1,5 +1,5 @@
-// 탐사망 비결 가지(설계 7절). 무리마다 네 칸이고 탐색 포인트로만 찍는다.
-//   탐사망 노드와 달리 연결 조건과 프리셋이 없고 비결 저장에 따로 남는다.
+// 탐사망 룬 가지(설계 7절). 무리마다 네 칸이고 탐색 포인트로만 찍는다.
+//   탐사망 노드와 달리 연결 조건과 프리셋이 없고 룬 저장에 따로 남는다.
 import { secretMasteryProgress, secretPointsForMastery } from "./skillSecretMastery";
 import type { SkillSecretSave } from "./skillSecretSave";
 import { SKILL_SECRET_DROP_CHANCE } from "./skillSecrets";
@@ -13,11 +13,11 @@ import {
 export const SECRET_BRANCH_NODE_KINDS = ["search", "target", "refine", "salvage"] as const;
 export type SecretBranchNodeKind = (typeof SECRET_BRANCH_NODE_KINDS)[number];
 
-/** 표적을 둔 무리에서 떨어지는 비결이 표적 스킬의 것이 될 몫. 측정 전 시작값이다. */
+/** 표적을 둔 무리에서 떨어지는 룬이 표적 스킬의 것이 될 몫. 측정 전 시작값이다. */
 export const SECRET_TARGET_SHARE = 0.6;
 /** 정련을 찍은 무리에서 중급·상급 가중치에 곱하는 값. */
 export const SECRET_REFINE_WEIGHT_MULT = 1.5;
-/** 회수를 찍은 무리의 비결을 분해할 때 더 얻는 조각 비율. */
+/** 회수를 찍은 무리의 룬을 분해할 때 더 얻는 조각 비율. */
 export const SECRET_SALVAGE_BONUS = 0.3;
 
 export type SecretBranchNode = {
@@ -66,22 +66,22 @@ function polar(radius: number, degree: number): { x: number; y: number } {
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 const LABEL: Record<SecretBranchNodeKind, { name: string; describe: (poolName: string) => string }> = {
   search: {
-    name: "비결 탐색",
+    name: "룬 탐색",
     describe: (poolName) =>
-      `${poolName} 특화 몬스터를 이기면 1/${Math.round(1 / SKILL_SECRET_DROP_CHANCE).toLocaleString("ko-KR")} 확률로 비결을 얻습니다.`,
+      `${poolName} 특화 몬스터를 이기면 1/${Math.round(1 / SKILL_SECRET_DROP_CHANCE).toLocaleString("ko-KR")} 확률로 룬을 얻습니다.`,
   },
   target: {
     name: "표적 지정",
     describe: (poolName) =>
-      `${poolName}에서 스킬 하나를 점찍습니다. 떨어지는 비결의 ${pct(SECRET_TARGET_SHARE)}가 그 스킬의 비결이 됩니다.`,
+      `${poolName}에서 스킬 하나를 점찍습니다. 떨어지는 룬의 ${pct(SECRET_TARGET_SHARE)}가 그 스킬의 룬이 됩니다.`,
   },
   refine: {
     name: "정련",
-    describe: (poolName) => `${poolName}에서 떨어지는 비결의 중급·상급 비중이 ${SECRET_REFINE_WEIGHT_MULT}배가 됩니다.`,
+    describe: (poolName) => `${poolName}에서 떨어지는 룬의 중급·상급 비중이 ${SECRET_REFINE_WEIGHT_MULT}배가 됩니다.`,
   },
   salvage: {
     name: "회수",
-    describe: (poolName) => `${poolName}의 비결을 분해하면 조각을 ${pct(SECRET_SALVAGE_BONUS)} 더 얻습니다.`,
+    describe: (poolName) => `${poolName}의 룬을 분해하면 조각을 ${pct(SECRET_SALVAGE_BONUS)} 더 얻습니다.`,
   },
 };
 
@@ -131,7 +131,7 @@ export function sanitizeSecretTargets(raw: unknown): Partial<Record<UnexploredPo
 }
 
 export type SecretBranchState = {
-  /** 탐색을 찍은 무리. 이 무리 특화 몬스터를 이기면 비결 드롭을 굴린다. */
+  /** 탐색을 찍은 무리. 이 무리 특화 몬스터를 이기면 룬 드롭을 굴린다. */
   searchPoolIds: UnexploredPoolId[];
   /** 표적 지정을 찍은 무리의 표적. 칸을 찍지 않았으면 저장에 남아 있어도 undefined다. */
   targetOf(poolId: UnexploredPoolId): string | undefined;

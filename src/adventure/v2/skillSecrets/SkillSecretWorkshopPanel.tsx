@@ -116,7 +116,7 @@ export function SkillSecretMergePanel({
           <Button size="xs" variant="ghost" disabled={busy} onClick={() => setPicked(pickMergeMaterials(view.save, poolId, grade))}>자동 채우기</Button>
         </div>
         {candidates.length === 0
-          ? <p className="text-sm text-zinc-600 dark:text-zinc-300">쓸 수 있는 비결이 없습니다. 잠갔거나 낀 비결은 재료로 쓰지 않습니다.</p>
+          ? <p className="text-sm text-zinc-600 dark:text-zinc-300">쓸 수 있는 룬이 없습니다. 잠갔거나 낀 룬은 재료로 쓰지 않습니다.</p>
           : (
             <ul className="divide-y divide-zinc-200 dark:divide-zinc-700">
               {candidates.map((item) => {
@@ -182,14 +182,14 @@ export function SkillSecretCraftPanel({
       />
       <SegmentedControl ariaLabel="등급" value={grade} onChange={setGrade} options={SKILL_SECRET_GRADES.map((key) => ({ key, label: SKILL_SECRET_GRADE_LABEL[key] }))} />
       <div className="space-y-1 text-sm">
-        <p className="font-semibold">{kind.name} 비결 · {choice.name}</p>
+        <p className="font-semibold">{kind.name} 룬 · {choice.name}</p>
         <p>{skillSecretEffectRangeText(kind.id, grade)}</p>
-        <p className="text-xs text-zinc-600 dark:text-zinc-300">수치는 범위 안에서 무작위입니다. 만든 비결은 묶이지 않은 새 비결입니다.</p>
+        <p className="text-xs text-zinc-600 dark:text-zinc-300">수치는 범위 안에서 무작위입니다. 만든 룬은 묶이지 않은 새 룬입니다.</p>
       </div>
       <CostLine
         view={view}
         poolId={poolId}
-        extra={<li className={view.save.fragments < cost ? "text-red-600 dark:text-red-400" : undefined}>비결 조각 {cost.toLocaleString("ko-KR")} <span className="text-zinc-600 dark:text-zinc-300">(보유 {view.save.fragments.toLocaleString("ko-KR")})</span></li>}
+        extra={<li className={view.save.fragments < cost ? "text-red-600 dark:text-red-400" : undefined}>룬 조각 {cost.toLocaleString("ko-KR")} <span className="text-zinc-600 dark:text-zinc-300">(보유 {view.save.fragments.toLocaleString("ko-KR")})</span></li>}
       />
       <Button variant="primary" disabled={busy || view.save.fragments < cost || !costReady(view, poolId)} onClick={() => onCraft(kind.id, grade)}>제작</Button>
       {notice}

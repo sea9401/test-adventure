@@ -42,10 +42,10 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState) {
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("결박 비결(속박 사격)", () => {
+describe("결박 룬(속박 사격)", () => {
   const skills = only("v2c_archer_volley");
 
-  it("PvE: 취약이 5행동이 되고 수치가 비결 값이 된다", () => {
+  it("PvE: 취약이 5행동이 되고 수치가 룬 값이 된다", () => {
     const plain = castPve(base, skills).out.state.stacks;
     const secret = castPve(withSecret("gyeolbak", 21), skills).out.state.stacks;
     expect(plain.enemyVulnPct).toBe(20);
@@ -53,7 +53,7 @@ describe("결박 비결(속박 사격)", () => {
     expect(secret.enemyVulnTurns - plain.enemyVulnTurns).toBe(2);
   });
 
-  it("PvP: 취약이 5행동이 되고 수치가 비결 값이 된다", () => {
+  it("PvP: 취약이 5행동이 되고 수치가 룬 값이 된다", () => {
     const plain = castPvp(base, skills).out.state.p1.stacks;
     const secret = castPvp(withSecret("gyeolbak", 21), skills).out.state.p1.stacks;
     expect(plain.enemyVulnPct).toBe(20);
@@ -62,8 +62,8 @@ describe("결박 비결(속박 사격)", () => {
   });
 });
 
-describe("천양 비결(명궁의 안목)", () => {
-  it("적중도 50 초과분을 공격력으로 바꾸는 비율이 45%에서 비결 수치가 된다(능력치 단계라 PvE·PvP 공통)", () => {
+describe("천양 룬(명궁의 안목)", () => {
+  it("적중도 50 초과분을 공격력으로 바꾸는 비율이 45%에서 룬 수치가 된다(능력치 단계라 PvE·PvP 공통)", () => {
     const derive = (skillIds: string[], skillSecretsRaw?: unknown) =>
       derivePlayerCombatV2FromSaves({
         character: { class: "archer", level: 100 },
@@ -82,7 +82,7 @@ describe("천양 비결(명궁의 안목)", () => {
   });
 });
 
-describe("성로 비결(성도 조준)", () => {
+describe("성로 룬(성도 조준)", () => {
   const skills = only("v2c_warrior_strike");
 
   it("스킬 치명타 피해 +30%는 그대로 둔다", () => {

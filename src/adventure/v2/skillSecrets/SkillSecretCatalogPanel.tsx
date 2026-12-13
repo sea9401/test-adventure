@@ -7,7 +7,7 @@ import { secretCatalog } from "./skillSecretViewModel";
 
 const SELECT = "min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-600 dark:bg-zinc-900";
 
-/** 비결 목록: 무리별 전체 종류의 이름과 규칙 문장, 한 번이라도 얻었는지. */
+/** 룬 목록: 무리별 전체 종류의 이름과 규칙 문장, 한 번이라도 얻었는지. */
 export function SkillSecretCatalogPanel({
   discovered,
   initialPoolId,
@@ -19,7 +19,7 @@ export function SkillSecretCatalogPanel({
   const [poolId, setPoolId] = useState<UnexploredPoolId>(initialPoolId ?? catalog.pools[0].poolId);
   const pool = catalog.pools.find((entry) => entry.poolId === poolId) ?? catalog.pools[0];
   return (
-    <Card as="section" aria-label="비결 목록" padding="md" className="space-y-3">
+    <Card as="section" aria-label="룬 목록" padding="md" className="space-y-3">
       <div className="space-y-1">
         <p className="text-sm font-semibold tabular-nums">얻은 종류 {catalog.found} / {catalog.total}</p>
         <p className="text-sm text-zinc-600 dark:text-zinc-300">스킬마다 전환형과 강화형이 하나씩 있습니다. 수치는 하급에서 극의까지의 범위입니다.</p>

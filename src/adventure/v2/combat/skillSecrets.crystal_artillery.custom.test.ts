@@ -36,7 +36,7 @@ const cast = (
   return { preview, final: settlePlayerWindCurrent(preview, landed, 10_000) };
 };
 
-describe("기류 비결(바람 주문 정산)", () => {
+describe("기류 룬(바람 주문 정산)", () => {
   it("농류: 기류가 2개까지만 쌓이고, 2개를 소비해도 폭풍의 의지가 발동한다", () => {
     expect(windCurrentCap(undefined)).toBe(3);
     expect(windCurrentCap(secrets(["nongnyu", 14]))).toBe(2);

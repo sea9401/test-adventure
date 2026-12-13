@@ -20,8 +20,8 @@ describe("huntEquipmentCodexEvents", () => {
   });
 });
 
-describe("broadcastHuntUniqueDrops 극의 비결", () => {
-  it("단판·일괄 결과에서 극의 비결만 소식으로 보낸다", async () => {
+describe("broadcastHuntUniqueDrops 극의 룬", () => {
+  it("단판·일괄 결과에서 극의 룬만 소식으로 보낸다", async () => {
     const { insertFeedEntry } = await import("@/lib/server/serverFeed");
     const { broadcastHuntUniqueDrops } = await import("./huntResultEffects");
     const mocked = vi.mocked(insertFeedEntry);

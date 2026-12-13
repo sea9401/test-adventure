@@ -35,10 +35,10 @@ function pvp(player: PlayerCombat, skills: V2SkillsState, casts: number) {
   return state;
 }
 
-describe("겁염 비결(홍련술)", () => {
+describe("겁염 룬(홍련술)", () => {
   const skills = only("v2c_firemage_inferno");
 
-  it("PvE: 연소가 2중첩까지 쌓이고 중첩당 피해가 비결 수치가 된다", () => {
+  it("PvE: 연소가 2중첩까지 쌓이고 중첩당 피해가 룬 수치가 된다", () => {
     const plain = burnOf(pve(base, skills, 2).enemyV2Dots)!;
     const secret = burnOf(pve(withSecret("geobyeom", 110), skills, 2).enemyV2Dots)!;
     expect(plain.stacks).toBe(1);
@@ -46,7 +46,7 @@ describe("겁염 비결(홍련술)", () => {
     expect(secret.flatPerStack).toBeCloseTo(plain.flatPerStack * 1.1, 6);
   });
 
-  it("PvP: 연소가 2중첩까지 쌓이고 중첩당 피해가 비결 수치가 된다", () => {
+  it("PvP: 연소가 2중첩까지 쌓이고 중첩당 피해가 룬 수치가 된다", () => {
     const plain = burnOf(pvp(base, skills, 2).p2.v2Dots)!;
     const secret = burnOf(pvp(withSecret("geobyeom", 110), skills, 2).p2.v2Dots)!;
     expect(plain.stacks).toBe(1);
@@ -55,10 +55,10 @@ describe("겁염 비결(홍련술)", () => {
   });
 });
 
-describe("화흔 비결(홍염의 낙인)", () => {
+describe("화흔 룬(홍염의 낙인)", () => {
   const skills = only("v2c_pyromancer_brand");
 
-  it("PvE: 지속 피해 취약이 5행동이 되고 수치가 비결 값이 된다", () => {
+  it("PvE: 지속 피해 취약이 5행동이 되고 수치가 룬 값이 된다", () => {
     const plain = pve(base, skills, 1).stacks;
     const secret = pve(withSecret("hwaheun", 26), skills, 1).stacks;
     expect(plain.enemyDotVulnPct).toBe(25);
@@ -66,7 +66,7 @@ describe("화흔 비결(홍염의 낙인)", () => {
     expect(secret.enemyDotVulnTurns - plain.enemyDotVulnTurns).toBe(2);
   });
 
-  it("PvP: 지속 피해 취약이 5행동이 되고 수치가 비결 값이 된다", () => {
+  it("PvP: 지속 피해 취약이 5행동이 되고 수치가 룬 값이 된다", () => {
     const plain = pvp(base, skills, 1).p2.stacks;
     const secret = pvp(withSecret("hwaheun", 26), skills, 1).p2.stacks;
     expect(plain.dotVulnPct).toBe(25);
@@ -75,17 +75,17 @@ describe("화흔 비결(홍염의 낙인)", () => {
   });
 });
 
-describe("잔불 비결(겁화 붕괴)", () => {
+describe("잔불 룬(겁화 붕괴)", () => {
   const skills = only("v2c_infernomancer_collapse");
 
-  it("PvE: 겁화의 심장 없이도 연소를 걸고 피해가 비결 수치를 따른다", () => {
+  it("PvE: 겁화의 심장 없이도 연소를 걸고 피해가 룬 수치를 따른다", () => {
     expect(burnOf(pve(base, skills, 1).enemyV2Dots)).toBeUndefined();
     const half = burnOf(pve(withSecret("janbul", 50), skills, 1).enemyV2Dots)!;
     const full = burnOf(pve(withSecret("janbul", 100), skills, 1).enemyV2Dots)!;
     expect(half.flatPerStack).toBeCloseTo(full.flatPerStack * 0.5, 6);
   });
 
-  it("PvP: 겁화의 심장 없이도 연소를 걸고 피해가 비결 수치를 따른다", () => {
+  it("PvP: 겁화의 심장 없이도 연소를 걸고 피해가 룬 수치를 따른다", () => {
     expect(burnOf(pvp(base, skills, 1).p2.v2Dots)).toBeUndefined();
     const half = burnOf(pvp(withSecret("janbul", 50), skills, 1).p2.v2Dots)!;
     const full = burnOf(pvp(withSecret("janbul", 100), skills, 1).p2.v2Dots)!;

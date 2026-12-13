@@ -1397,7 +1397,7 @@ function resolveEnemyPhaseHit(
     });
   }
   if (fortressReaction.secretShieldGain > 0) {
-    log = appendLog(log, { kind: "info", text: `[비결] 보호막 +${fortressReaction.secretShieldGain}` });
+    log = appendLog(log, { kind: "info", text: `[룬] 보호막 +${fortressReaction.secretShieldGain}` });
   }
   // 반사 갑주 (특기) + 가시 갑옷 (5티어) — 보호막을 뚫고 적이 넣은 피해가 있을 때,
   // 가드/굳건/철벽 감산 전 원량(heavyBlow 반영)의

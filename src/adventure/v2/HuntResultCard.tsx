@@ -334,7 +334,7 @@ export function HuntResultCard({
   mpCharges?: number;
   hasMp?: boolean;
   onEnterRareMap?: (map: RareMapInstance) => void;
-  /** 이번 판에 얻은 비결(미개척지). */
+  /** 이번 판에 얻은 룬(미개척지). */
   skillSecretDrops?: readonly SkillSecretHuntDrop[];
 }) {
   const won = result.won;

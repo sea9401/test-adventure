@@ -21,7 +21,7 @@ function item(iid: string, overrides: Partial<SkillSecretItem> = {}): SkillSecre
   };
 }
 
-describe("비결 저장 형식", () => {
+describe("룬 저장 형식", () => {
   it("비어 있으면 빈 저장을 만든다", () => {
     expect(parseSkillSecretSave(undefined)).toEqual({
       items: [],

@@ -28,7 +28,7 @@ const withMastery = (mastery: number): SkillSecretSave => ({ ...emptySkillSecret
 const ironTarget = skillSecretTargetsForPool(IRON)[0].id;
 const venomTarget = skillSecretTargetsForPool(VENOM)[0].id;
 
-describe("비결 가지 노드", () => {
+describe("룬 가지 노드", () => {
   it("무리마다 네 칸, 모두 48개다", () => {
     expect(SECRET_BRANCH_NODES).toHaveLength(48);
     for (const pool of UNEXPLORED_MONSTER_POOLS) {
@@ -41,7 +41,7 @@ describe("비결 가지 노드", () => {
     expect(new Set(SECRET_BRANCH_NODES.map((node) => `${node.x},${node.y}`)).size).toBe(48);
   });
 
-  it("탐색 노드는 12-10의 비결 탐색 노드 자리에 있다", () => {
+  it("탐색 노드는 12-10의 룬 탐색 노드 자리에 있다", () => {
     // 첫 무리는 지도 한가운데 위쪽(각도 -90°, 반지름 745)이다.
     const first = SECRET_BRANCH_NODES[0];
     expect(first).toMatchObject({ id: id(IRON, "search"), x: 900, y: 204 });
@@ -204,7 +204,7 @@ describe("저장 읽기", () => {
     expect(parsed.targets).toEqual({ [IRON]: ironTarget });
   });
 
-  it("가진 비결의 종류는 얻은 종류에 든다", () => {
+  it("가진 룬의 종류는 얻은 종류에 든다", () => {
     const parsed = parseSkillSecretSave({
       items: [{ iid: "a", kindId: "samchim", grade: "low", value: 10 }],
       discovered: ["gyeolsa", "nope", "gyeolsa"],

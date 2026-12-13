@@ -62,7 +62,7 @@ export const FEED_TYPES = [
   "life_discovery",
   "cooking_discovery",
   "codex_research_result",
-  // 미개척지 비결 극의 획득(드롭·합성). 서버 전체 월 1~2개를 목표로 한 희귀 사건이다.
+  // 미개척지 룬 극의 획득(드롭·합성). 서버 전체 월 1~2개를 목표로 한 희귀 사건이다.
   "skill_secret_apex",
 ] as const;
 export type FeedType = (typeof FEED_TYPES)[number];
@@ -182,7 +182,7 @@ export type FeedPayload =
   | { cultivationMult: number }
   // newcomer — 새 모험가 합류(첫 캐릭터 생성). 닉네임은 actorName 에 스냅샷되므로 payload 는 비움.
   | { newcomer: true }
-  // skill_secret_apex — 극의 비결 획득. 이름은 클라가 비결 종류표로 해석.
+  // skill_secret_apex — 극의 룬 획득. 이름은 클라가 룬 종류표로 해석.
   | { kindId: string }
   | { recipeId: string; recipeName?: string }
   | { discoveryId: string }

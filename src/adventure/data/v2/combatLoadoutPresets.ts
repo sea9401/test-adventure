@@ -55,7 +55,7 @@ export type CombatLoadoutPreset = {
   skills: V2SkillId[];
   pattern: V2CombatPattern | null;
   equipment: Partial<Record<V2EquipSlot, string>>;
-  /** 비결 칸 3개(iid). 비결 전에 저장한 프리셋에는 없고, 그때는 불러와도 칸을 건드리지 않는다. */
+  /** 룬 칸 3개(iid). 룬 전에 저장한 프리셋에는 없고, 그때는 불러와도 칸을 건드리지 않는다. */
   skillSecrets?: (string | null)[];
 };
 

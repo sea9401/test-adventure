@@ -1,5 +1,5 @@
-// 비결 합성·분해·제작의 순수 계산. 골드·특화 재료 차감은 서버(API)가 한다.
-//   거래소에 올린 비결은 저장 items에서 빠져 있으므로 여기서는 따로 보지 않는다.
+// 룬 합성·분해·제작의 순수 계산. 골드·특화 재료 차감은 서버(API)가 한다.
+//   거래소에 올린 룬은 저장 items에서 빠져 있으므로 여기서는 따로 보지 않는다.
 //   가지(skillSecretBranch.ts): 합성 결과는 표적 지정을, 분해는 회수를 읽는다. 숙련은 여기서 오르지 않는다.
 import { SECRET_SALVAGE_BONUS, secretBranchState } from "./skillSecretBranch";
 import { mintSkillSecretItem, rollSkillSecretKind, rollSkillSecretValue } from "./skillSecretRolls";
@@ -43,7 +43,7 @@ function poolOf(entry: SkillSecretItem): UnexploredPoolId {
   return skillSecretKind(entry.kindId)!.poolId;
 }
 
-/** 재료로 쓸 수 있는 비결을 iid 순서대로 고른다. 없거나 잠겼거나 장착 중이면 실패. */
+/** 재료로 쓸 수 있는 룬을 iid 순서대로 고른다. 없거나 잠겼거나 장착 중이면 실패. */
 function takeMaterials(
   save: SkillSecretSave,
   iids: readonly string[],
@@ -148,7 +148,7 @@ export function mergeSkillSecrets(
 }
 
 /**
- * 분해. 회수를 찍은 무리의 비결은 조각을 30% 더 주고, 한 번에 분해한 몫을 합친 뒤 소수를 확률로
+ * 분해. 회수를 찍은 무리의 룬은 조각을 30% 더 주고, 한 번에 분해한 몫을 합친 뒤 소수를 확률로
  * 올린다. 회수 몫에 소수가 없으면 굴리지 않는다.
  */
 export function dismantleSkillSecrets(

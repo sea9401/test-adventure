@@ -1,5 +1,5 @@
-// 정의를 바꾸는 비결. 공용 시전 판정(resolveV2SkillCast)이 고른 스킬 정의에 한 번 적용한다.
-//   해당 비결이 없으면 원래 정의 객체를 그대로 돌려줘 결과가 지금과 같다.
+// 정의를 바꾸는 룬. 공용 시전 판정(resolveV2SkillCast)이 고른 스킬 정의에 한 번 적용한다.
+//   해당 룬이 없으면 원래 정의 객체를 그대로 돌려줘 결과가 지금과 같다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { V2_DOT_PRESETS } from "@/adventure/data/v2/statusEffects";
 import type { V2SkillDefinition, V2SkillEffect } from "@/adventure/data/v2/v2Skills";
@@ -64,7 +64,7 @@ function ohaengDefinition(def: V2SkillDefinition, pct: number, equipped: Readonl
   };
 }
 
-/** 전용 변환을 먼저, 틀 연산을 그 뒤에 적용한다. 대상마다 비결은 하나만 끼므로 둘이 겹치지 않는다. */
+/** 전용 변환을 먼저, 틀 연산을 그 뒤에 적용한다. 대상마다 룬은 하나만 끼므로 둘이 겹치지 않는다. */
 export function skillSecretDefinition(
   def: V2SkillDefinition,
   secrets: readonly SkillSecretCombatEffect[] | undefined,

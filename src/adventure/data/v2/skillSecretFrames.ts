@@ -1,4 +1,4 @@
-// 비결 종류의 모양: 종류 한 줄은 "대상 + 자리(전환형·강화형) + 틀 + 등급 범위 + 문장"이다.
+// 룬 종류의 모양: 종류 한 줄은 "대상 + 자리(전환형·강화형) + 틀 + 등급 범위 + 문장"이다.
 //   틀은 전투가 그 종류를 처리하는 방식이다. custom은 종류마다 전용 함수가 있다는 뜻이다.
 //   설계 docs/superpowers/specs/2026-12-12-skill-secrets-complete-design.md 5절·10절.
 import type { SkillSecretGrade } from "./skillSecrets";
@@ -42,7 +42,7 @@ export const SKILL_SECRET_FRAME_LABEL: Record<SkillSecretFrameName, string> = {
 
 /**
  * 대상 스킬의 패시브 수치를 고치는 연산. key는 패시브 경로다("defPct", "statPct.str").
- * n은 비결의 수치다.
+ * n은 룬의 수치다.
  *   drop      그 수치를 버린다
  *   scale     그 수치를 pct%로 한다
  *   scaleToN  그 수치를 원래의 n%로 한다
@@ -111,7 +111,7 @@ export type SecretStatusTag = "poison" | "bleed" | "burn" | "chill" | "magicVuln
  *   afterOwnSkill       대상 스킬을 쓴 뒤
  */
 /**
- * 공격 스킬이 이어질 때 세는 횟수(전투 한정). 쓰는 비결이 있을 때만 센다.
+ * 공격 스킬이 이어질 때 세는 횟수(전투 한정). 쓰는 룬이 있을 때만 센다.
  *   hitStreak   잇달아 맞은 횟수. 빗나가면 0
  *   critStreak  잇달아 난 스킬 치명타. 치명타가 아닌 적중에서 0
  *   critDrought 치명타가 아닌 적중이 이어진 횟수. 치명타가 나면 0
@@ -237,7 +237,7 @@ export function kind<Id extends string>(
   options: { step?: 0.1 } = {},
 ): SkillSecretKindShape & { id: Id } {
   const target = skillSecretTarget(targetId);
-  if (!target) throw new Error(`비결 ${id}: 대상 ${targetId} 없음`);
+  if (!target) throw new Error(`룬 ${id}: 대상 ${targetId} 없음`);
   const step = options.step ?? 1;
   const render = typeof text === "string" ? (value: string) => text.replace(VALUE_SLOT, value) : text;
   return {

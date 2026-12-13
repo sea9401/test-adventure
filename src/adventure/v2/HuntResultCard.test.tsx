@@ -418,7 +418,7 @@ describe("HuntResultCard 방금 전투 머리가 있을 때", () => {
   });
 });
 
-describe("사냥 결과의 비결 줄", () => {
+describe("사냥 결과의 룬 줄", () => {
   const drops = [
     { kindId: "dokryu", grade: "apex" as const, value: 4 },
     { kindId: "sayeon", grade: "low" as const, value: 24 },
@@ -428,20 +428,20 @@ describe("사냥 결과의 비결 줄", () => {
     const html = renderToStaticMarkup(
       <HuntResultCard result={{ ...BASE_RESULT, won: true }} skillSecretDrops={drops} />,
     );
-    expect(html).toContain("극의 「독류 비결」 획득!");
-    expect(html).toContain("비결 획득 · 사연 비결(하급)");
+    expect(html).toContain("극의 「독류 룬」 획득!");
+    expect(html).toContain("룬 획득 · 사연 룬(하급)");
     // 극의 50 + 하급 1.
     expect(html).toContain("탐색 숙련 +51");
   });
 
-  it("여러 번 사냥 요약에도 판마다 얻은 비결을 모두 보여 준다", () => {
+  it("여러 번 사냥 요약에도 판마다 얻은 룬을 모두 보여 준다", () => {
     const summary: BatchSummary = {
       attempted: 2, completed: 2, wins: 2, losses: 0, totalExp: 0, totalProficiency: 0, totalGold: 0,
       levelsGained: 0, statGains: {}, drops: {}, droppedEquipments: [], droppedUniques: [],
       skillSecretDrops: drops,
     };
     const html = renderToStaticMarkup(<BatchSummaryCard summary={summary} />);
-    expect(html).toContain("극의 「독류 비결」 획득!");
-    expect(html).toContain("비결 획득 · 사연 비결(하급)");
+    expect(html).toContain("극의 「독류 룬」 획득!");
+    expect(html).toContain("룬 획득 · 사연 룬(하급)");
   });
 });

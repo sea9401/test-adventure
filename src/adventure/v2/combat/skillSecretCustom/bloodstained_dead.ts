@@ -8,15 +8,15 @@ import { secretBleedHunt } from "./precision_hunters";
 type Secrets = readonly SkillSecretCombatEffect[] | undefined;
 type BleedHunt = NonNullable<V2SkillDefinition["bleedHunt"]>;
 
-export const NANJO_LOG_TEXT = "[난조 비결] 네 번째 할퀴기가 이어졌다.";
+export const NANJO_LOG_TEXT = "[난조 룬] 네 번째 할퀴기가 이어졌다.";
 /** 혈취가 세는 출혈 중첩 수. */
 export const HYEOLCHWI_STACKS = 5;
 /** 추혈이 낮춘 혈흔 감식의 출혈 조건. */
 export const CHUHYEOL_MIN_STACKS = 8;
-/** 비결 없이 피 냄새가 올리는 피해의 상한(%). */
+/** 룬 없이 피 냄새가 올리는 피해의 상한(%). */
 const BLOOD_SCENT_CAP_PCT = 20;
 
-/** 이 패시브에 걸린 비결이 사냥 효과에서 바꾸는 값. 비결은 대상마다 하나만 낀다. */
+/** 이 패시브에 걸린 룬이 사냥 효과에서 바꾸는 값. 룬은 대상마다 하나만 낀다. */
 function bloodHuntSecret(skillId: string, hunt: BleedHunt, secrets: Secrets): BleedHunt {
   const worn = (kindId: Parameters<typeof skillSecretValue>[1]) => skillSecretValue(secrets, kindId);
   switch (skillId) {
@@ -50,7 +50,7 @@ function bloodHuntSecret(skillId: string, hunt: BleedHunt, secrets: Secrets): Bl
   }
 }
 
-/** 장착한 패시브의 출혈 사냥 효과(비결 반영). 패시브가 아니거나 사냥 효과가 없으면 undefined. */
+/** 장착한 패시브의 출혈 사냥 효과(룬 반영). 패시브가 아니거나 사냥 효과가 없으면 undefined. */
 export function equippedBleedHunt(skillId: string, secrets: Secrets): BleedHunt | undefined {
   const def = V2_SKILLS[skillId as keyof typeof V2_SKILLS];
   if (!def?.passive || !def.bleedHunt) return undefined;

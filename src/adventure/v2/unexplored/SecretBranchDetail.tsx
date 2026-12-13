@@ -40,11 +40,11 @@ export function SecretBranchDetail({ controller, nodeId }: { controller: SecretB
   }
 
   return (
-    <section aria-label="비결 가지 상세" className={`${SURFACE_CARD} space-y-3 p-4`}>
+    <section aria-label="룬 가지 상세" className={`${SURFACE_CARD} space-y-3 p-4`}>
       <div className="flex items-center gap-2">
         <Compass size={22} className="shrink-0 text-teal-600 dark:text-teal-400" aria-hidden />
         <div className="min-w-0">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">비결 가지</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">룬 가지</p>
           <h2 className="font-bold">{node.name}</h2>
         </div>
       </div>
@@ -76,7 +76,7 @@ export function SecretBranchDetail({ controller, nodeId }: { controller: SecretB
         <p role={notice.alert ? "alert" : "status"} className={`text-sm font-medium ${notice.alert ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-300"}`}>{notice.text}</p>
       )}
       <div className={`${SURFACE_INSET} space-y-1.5 p-3`}>
-        <h3 className="text-sm font-bold">{pool.name}에서 비결이 나오는 스킬</h3>
+        <h3 className="text-sm font-bold">{pool.name}에서 룬이 나오는 스킬</h3>
         <ul aria-label={`${pool.name} 대상 스킬`} className="space-y-1 text-sm">
           {targets.map((target) => (
             <li key={target.targetId} className="flex items-baseline justify-between gap-2">

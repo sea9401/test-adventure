@@ -682,7 +682,7 @@ export type V2SkillCastInput = {
   attacker: {
     mp: number;
     atk: number;
-    /** 대상 스킬을 장착한 비결. 정의를 바꾸는 종류는 skillSecretDefinition이 적용한다. */
+    /** 대상 스킬을 장착한 룬. 정의를 바꾸는 종류는 skillSecretDefinition이 적용한다. */
     skillSecrets?: readonly SkillSecretCombatEffect[];
     skillSecretRuntime?: SkillSecretRuntime;
     // 한 턴 평타 횟수(>=1). 패턴 경로 "평타 기준 보너스" 모델의 평타 바닥 = 단타 평타 × 이 값.

@@ -216,7 +216,7 @@ describe("applyHuntProficiency", () => {
     expect(result.nextProficiency?.groups.warrior?.cumLevel).toBe(30);
   });
 
-  it("수련 비결: 전념은 승리당 숙달 보너스를 거두고, 면려는 확률로 하나 더 준다", () => {
+  it("수련 룬: 전념은 승리당 숙달 보너스를 거두고, 면려는 확률로 하나 더 준다", () => {
     const gained = (skillSecrets: { kindId: string; value: number }[] | undefined, roll: number) =>
       applyHuntProficiency({
         won: true,

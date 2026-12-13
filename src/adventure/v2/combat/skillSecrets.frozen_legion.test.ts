@@ -39,10 +39,10 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("빙쇄 비결(빙하진)", () => {
+describe("빙쇄 룬(빙하진)", () => {
   const skills = only("v2c_frostmage_glacier");
 
-  it("PvE: 한기를 3중첩 쌓고 피해가 비결 수치가 된다", () => {
+  it("PvE: 한기를 3중첩 쌓고 피해가 룬 수치가 된다", () => {
     const plain = castPve(base, skills);
     const secret = castPve(withSecret("binswae", 98), skills);
     expect(plain.out.state.stacks.enemyFrostChillStacks).toBe(2);
@@ -50,7 +50,7 @@ describe("빙쇄 비결(빙하진)", () => {
     expect(secret.dealt / plain.dealt).toBeCloseTo(0.98, 2);
   });
 
-  it("PvP: 한기를 3중첩 쌓고 피해가 비결 수치가 된다", () => {
+  it("PvP: 한기를 3중첩 쌓고 피해가 룬 수치가 된다", () => {
     const plain = castPvp(base, skills);
     const secret = castPvp(withSecret("binswae", 98), skills);
     expect(plain.out.state.p2.stacks.frostChillStacks).toBe(2);
@@ -59,8 +59,8 @@ describe("빙쇄 비결(빙하진)", () => {
   });
 });
 
-describe("동결 비결(빙점 지배)", () => {
-  it("빙결 지연 40%를 버리고 빙결 피해가 비결 수치가 된다(능력치 단계라 PvE·PvP 공통)", () => {
+describe("동결 룬(빙점 지배)", () => {
+  it("빙결 지연 40%를 버리고 빙결 피해가 룬 수치가 된다(능력치 단계라 PvE·PvP 공통)", () => {
     const derive = (skillSecretsRaw?: unknown) =>
       derivePlayerCombatV2FromSaves({
         character: { class: "mage", level: 100 },
@@ -80,7 +80,7 @@ describe("동결 비결(빙점 지배)", () => {
   });
 });
 
-describe("영옥 비결(영겁빙옥)", () => {
+describe("영옥 룬(영겁빙옥)", () => {
   const skills = only("v2c_frostsovereign_eternalprison");
   const chilledPve = (stacks: number) => (s: PveState) => ({ ...s, stacks: { ...s.stacks, enemyFrostChillStacks: stacks } });
   const chilledPvp = (stacks: number) => (s: PvpState) => ({ ...s, p2: { ...s.p2, stacks: { ...s.p2.stacks, frostChillStacks: stacks } } });

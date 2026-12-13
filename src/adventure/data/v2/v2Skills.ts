@@ -134,7 +134,7 @@ export type V2PassiveSkillEffect = {
   // ── 다양성 2차(A 메타) — 둘 다 PvE/PvP 양쪽 적용(def=damageBetween 공용·명중=PvP도 소비).
   /** 물리·마법 방어력 +% 가산(철벽) — def 와 magicDef 에 곱연산. */
   defPct?: number;
-  /** 물리 방어력에만 걸리는 +%. defPct와 합쳐 같은 중첩 감쇠를 받는다. 지금은 비결(편수)만 만든다. */
+  /** 물리 방어력에만 걸리는 +%. defPct와 합쳐 같은 중첩 감쇠를 받는다. 지금은 룬(편수)만 만든다. */
   physicalDefPct?: number;
   /** 반사(가시) — 피격 시 내 방어력의 이 %만큼을 적에게 고정 데미지로 반사(수호자 패시브).
    *  derive 가 def × %/100 → PlayerCombat.thornsFlatFromDef, 엔진이 피격 시 가산(PvE enemyPhase +
@@ -401,7 +401,7 @@ export type V2SkillEffect =
       //   방어로 감산되지 않는 추가 데미지로 더한다(같은 타에 합산). 미지정=0(관통 없음).
       //   고방어 적일수록 본타는 줄지만 관통분은 그대로라 "꿰뚫는" 페이오프(관통사).
       pierceDamagePct?: number;
-      /** 이 효과 몫 대비 최종 피해 %(기본 100). 패턴 보정 뒤 시전 피해와 타별 분배에 반영한다(비결 정의 전용). */
+      /** 이 효과 몫 대비 최종 피해 %(기본 100). 패턴 보정 뒤 시전 피해와 타별 분배에 반영한다(룬 정의 전용). */
       damagePct?: number;
     }
   // pctLostHp: 잃은 체력 비례 회복. statCoef/baseFlatByTier/scaling: 스탯 계수 회복.
@@ -434,7 +434,7 @@ export type V2SkillEffect =
   | {
       kind: "guaranteedEvade";
       count: number;
-      /** 이 확률(%)로만 얻는다(분영 비결의 두 번째 그림자 도약). 없으면 항상. */
+      /** 이 확률(%)로만 얻는다(분영 룬의 두 번째 그림자 도약). 없으면 항상. */
       chancePct?: number;
     }
   | { kind: "enemyDebuff"; stat: StatKey; pct: number; turns: number }
@@ -1714,7 +1714,7 @@ export function resolveExclusiveSkills(
 // 장착(로드아웃)된 패시브 스킬들의 상시 효과 집계 — 코어루프 derive 가 호출.
 //   대부분은 합산한다. 반격 확률(counterChancePct)은 100%에 쉽게 닿지 않도록 실패 확률을 곱한다.
 //   배타 그룹은 최고 단계 하나만 적용하고, 패시브 아닌 스킬·미존재 id 는 무시.
-//   rewrite 는 스킬 하나의 패시브를 합산 전에 고친다(비결). 없으면 정의 그대로 합산한다.
+//   rewrite 는 스킬 하나의 패시브를 합산 전에 고친다(룬). 없으면 정의 그대로 합산한다.
 export function aggregateEquippedPassives(
   equipped: readonly V2SkillId[],
   jobId?: string,

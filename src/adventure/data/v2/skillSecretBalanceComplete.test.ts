@@ -1,4 +1,4 @@
-// 비결 완성판 측정 확정표를 회귀 시험으로 고정한다. 새 224종만 다룬다(첫 묶음 36종은 skillSecretBalance.test.ts).
+// 룬 완성판 측정 확정표를 회귀 시험으로 고정한다. 새 224종만 다룬다(첫 묶음 36종은 skillSecretBalance.test.ts).
 //   12-12에 사용자 상위 3명으로 잰 표를, 12-13에 사용자 상위 8명으로 넓혀 다시 잰 값으로 바꿨다(보고서 3.10절).
 //   측정: scripts/measure-skill-secrets.ts(SECRETS_TOP=8), 보고서 docs/superpowers/reports/2026-12-skill-secrets-complete-measure.md
 //   수치를 고치면 측정을 다시 하고 이 표와 보고서를 함께 고친다.
@@ -261,7 +261,7 @@ const OFFSET_EXCEPTIONS = ["bangeuk", "champung", "jeongpung", "maryu"];
  */
 const THREE_SLOTS: readonly (readonly number[])[] = [[5.4, 9.0, 1.7], [5.3, 9.0, -1.0], [4.1, 9.2, 2.4], [4.5, 8.4, -0.3], [4.5, 9.5, -1.0], [5.2, 7.0, 3.8], [6.9, -16.2, 2.8], [2.5, 4.5, -0.2], [4.3, 9.7, 3.1], [7.2, -8.6, -8.3], [4.7, 7.7, -0.7], [5.7, 9.1, 1.4], [2.3, 9.7, -0.3], [8.8, -1.9, -5.6], [7.9, 9.7, 1.4], [4.3, 8.9, 2.4], [4.6, 7.6, 0.3], [5.3, 0.5, 0], [6.4, 4.9, 0.3], [4.0, 8.2, 0.7], [-7.1, -10.0, 0], [4.7, 5.4, 3.1], [4.1, -30.5, 1.7], [1.9, 4.6, -0.3]];
 
-describe("비결 완성판 확정표", () => {
+describe("룬 완성판 확정표", () => {
   const legacy = new Set<string>(LEGACY_SKILL_SECRET_KINDS.map((kind) => kind.id));
   const added = SKILL_SECRET_KINDS.filter((kind) => !legacy.has(kind.id));
 

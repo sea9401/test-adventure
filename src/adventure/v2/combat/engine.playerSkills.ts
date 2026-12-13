@@ -558,7 +558,7 @@ export function applyPlayerV2SkillCast(
   ) {
     tier7FinalDamagePct += (state.stacks.tier7?.swordIntent ?? 0) * 8;
   }
-  // 비결 만전은 잃은 체력 보너스를 남은 체력 비례 보너스(수정자)로 바꾼다.
+  // 룬 만전은 잃은 체력 보너스를 남은 체력 비례 보너스(수정자)로 바꾼다.
   if (result.castSkillId === "v2c_ruinblade_limitstrike" && skillSecretValue(player.skillSecrets, "manjeon") === undefined) {
     tier7FinalDamagePct += ruinIntentStrikeBonus({
       hp: state.playerHp,

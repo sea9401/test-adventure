@@ -51,7 +51,7 @@ describe("표시 조건", () => {
 });
 
 describe("표시를 남기는 사건", () => {
-  it("회피: 그 표시를 쓰는 비결이 있을 때만 남긴다", () => {
+  it("회피: 그 표시를 쓰는 룬이 있을 때만 남긴다", () => {
     expect(skillSecretRuntimeAfterDodge(undefined, secret("test_dodge"))?.flags).toEqual(["afterDodge"]);
     expect(skillSecretRuntimeAfterDodge(undefined, secret("test_crit"))).toBeUndefined();
     expect(skillSecretRuntimeAfterDodge(undefined, undefined)).toBeUndefined();

@@ -219,7 +219,7 @@ export function ListingList({
               ? "material"
               : "consumable";
         const ListingKindIcon = LISTING_ICON[listingTabKey];
-        // 비결은 소모품 칸으로 거래되지만 비결로 보인다(아이콘, 등급 색, 대상 스킬과 효과).
+        // 룬은 소모품 칸으로 거래되지만 룬으로 보인다(아이콘, 등급 색, 대상 스킬과 효과).
         const secret = l.kind === "consumable" ? readSkillSecretListing(l) : null;
         const clickable = l.kind === "equip" && !!onOpenCard;
         const relation = historical
@@ -265,7 +265,7 @@ export function ListingList({
                     : ""
                 }`}
               >
-                {secret ? `${secret.kind.name} 비결` : l.itemName}
+                {secret ? `${secret.kind.name} 룬` : l.itemName}
               </span>
               {secret ? (
                 <span className={`text-xs font-bold ${SKILL_SECRET_GRADE_TONE[secret.grade]}`}>

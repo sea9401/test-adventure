@@ -30,7 +30,7 @@ export function applySkillHealing({
     const amount = kind === "skill" ? skillHeal : passiveHeal;
     if (amount <= 0 || (kind === "skill" ? !skillName : hp <= 0)) continue;
     const actual = Math.min(maxHp - hp, amount);
-    // 비결(성막·자광·호신): 회복 스킬의 넘친 회복량·회복량이 보호막이 된다. 체력이 가득이어도 얻는다.
+    // 룬(성막·자광·호신): 회복 스킬의 넘친 회복량·회복량이 보호막이 된다. 체력이 가득이어도 얻는다.
     const secretShield = kind === "skill"
       ? healSecretShield(player.skillSecrets, { skillId, calculated: amount, actual: Math.max(0, actual) })
       : 0;
@@ -38,7 +38,7 @@ export function applySkillHealing({
       shield += secretShield;
       log = appendLog(log, {
         kind: "info",
-        text: `[비결] ${side ? `${playerName} ` : ""}보호막 +${secretShield}`,
+        text: `[룬] ${side ? `${playerName} ` : ""}보호막 +${secretShield}`,
         ...(side ? { side } : { turn: "player" as const }),
       });
     }

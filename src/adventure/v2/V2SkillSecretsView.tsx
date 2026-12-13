@@ -37,8 +37,8 @@ import {
 
 type Tab = "owned" | "catalog" | "merge" | "craft";
 const TABS: ReadonlyArray<{ key: Tab; label: string }> = [
-  { key: "owned", label: "가진 비결" },
-  { key: "catalog", label: "비결 목록" },
+  { key: "owned", label: "가진 룬" },
+  { key: "catalog", label: "룬 목록" },
   { key: "merge", label: "합성" },
   { key: "craft", label: "제작" },
 ];
@@ -51,22 +51,22 @@ const pct = (value: number) => `${Math.round(value * 100)}%`;
 function HelpText() {
   return (
     <div className="space-y-1.5 text-sm">
-      <p>비결은 스킬 하나의 규칙을 바꿉니다. 칸은 3개이고, 같은 스킬의 비결은 한 칸에만 낄 수 있습니다. 대상 스킬을 장착해야 효과가 있습니다.</p>
-      <p>미개척지 탐사망에서 <strong>비결 탐색</strong>을 찍은 무리의 특화 몬스터를 이기면 1/{Math.round(1 / SKILL_SECRET_DROP_CHANCE).toLocaleString("ko-KR")} 확률로 떨어집니다. 탐색은 탐색 포인트로 찍고, 처음에 {SECRET_START_POINTS}포인트가 있습니다. 사냥에서 비결을 얻을수록 탐색 숙련이 올라 포인트가 늘어납니다.</p>
-      <p>같은 무리에서 <strong>표적 지정</strong>을 찍고 스킬을 고르면 떨어지는 비결의 {pct(SECRET_TARGET_SHARE)}가 그 스킬의 비결이 됩니다.</p>
+      <p>룬은 스킬 하나의 규칙을 바꿉니다. 칸은 3개이고, 같은 스킬의 룬은 한 칸에만 낄 수 있습니다. 대상 스킬을 장착해야 효과가 있습니다.</p>
+      <p>미개척지 탐사망에서 <strong>룬 탐색</strong>을 찍은 무리의 특화 몬스터를 이기면 1/{Math.round(1 / SKILL_SECRET_DROP_CHANCE).toLocaleString("ko-KR")} 확률로 떨어집니다. 탐색은 탐색 포인트로 찍고, 처음에 {SECRET_START_POINTS}포인트가 있습니다. 사냥에서 룬을 얻을수록 탐색 숙련이 올라 포인트가 늘어납니다.</p>
+      <p>같은 무리에서 <strong>표적 지정</strong>을 찍고 스킬을 고르면 떨어지는 룬의 {pct(SECRET_TARGET_SHARE)}가 그 스킬의 룬이 됩니다.</p>
       <p>합성은 같은 무리·같은 등급 3개로 한 등급 위에 도전합니다(하급→중급 {pct(SKILL_SECRET_MERGE_SUCCESS.low)}, 중급→상급 {pct(SKILL_SECRET_MERGE_SUCCESS.mid)}, 상급→극의 {pct(SKILL_SECRET_MERGE_SUCCESS.high)}). 합성과 제작은 1회에 골드 {SKILL_SECRET_ACTION_GOLD.toLocaleString("ko-KR")}과 그 무리 특화 재료 {SKILL_SECRET_ACTION_MATERIAL}개가 듭니다.</p>
       <p>한 번이라도 끼면 계정에 묶여 거래할 수 없습니다. {SKILL_SECRET_ITEM_CAP}개까지 가질 수 있습니다.</p>
     </div>
   );
 }
 
-/** 비결이 하나도 없을 때: 얻는 법. 무리별 종류는 비결 목록 탭에 있다. */
+/** 룬이 하나도 없을 때: 얻는 법. 무리별 종류는 룬 목록 탭에 있다. */
 export function SkillSecretsEmpty() {
   return (
     <EmptyState
       icon={<Scroll size={32} aria-hidden />}
-      title="아직 비결이 없습니다"
-      message="미개척지 탐사망에서 무리의 비결 탐색을 찍고 그 무리의 특화 몬스터를 이기면 얻습니다. 어떤 비결이 있는지는 비결 목록에서 볼 수 있습니다."
+      title="아직 룬이 없습니다"
+      message="미개척지 탐사망에서 무리의 룬 탐색을 찍고 그 무리의 특화 몬스터를 이기면 얻습니다. 어떤 룬이 있는지는 룬 목록에서 볼 수 있습니다."
       action={{ label: "탐사망 열기", href: "/character/unexplored" }}
     />
   );
@@ -77,7 +77,7 @@ export function V2SkillSecretsView() {
   const [view, setView] = useState<SkillSecretsView | null>(null);
   const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState<Tab>("owned");
-  // 고르기 전에는 처음 보기(장착한 스킬의 비결이 있으면 그것부터)를 쓴다.
+  // 고르기 전에는 처음 보기(장착한 스킬의 룬이 있으면 그것부터)를 쓴다.
   const [pickedFilter, setFilter] = useState<SecretOwnedFilter | null>(null);
   const filter = pickedFilter ?? (view ? defaultSecretOwnedFilter(view.save, view.equippedSkillIds) : null);
   const [selectedIid, setSelectedIid] = useState<string | null>(null);
@@ -89,10 +89,10 @@ export function V2SkillSecretsView() {
     try {
       const response = await fetch("/api/v2/skill-secrets", { signal, cache: "no-store" });
       const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(SKILL_SECRET_ERRORS[data.error] ?? "비결 정보를 불러오지 못했습니다.");
+      if (!response.ok || !data.ok) throw new Error(SKILL_SECRET_ERRORS[data.error] ?? "룬 정보를 불러오지 못했습니다.");
       if (!signal?.aborted) { setView(data as SkillSecretsView); setLoadError(""); }
     } catch (err) {
-      if (!signal?.aborted) setLoadError(err instanceof Error ? err.message : "비결 정보를 불러오지 못했습니다.");
+      if (!signal?.aborted) setLoadError(err instanceof Error ? err.message : "룬 정보를 불러오지 못했습니다.");
     }
   }, []);
   useEffect(() => {
@@ -142,22 +142,22 @@ export function V2SkillSecretsView() {
 
   const actions = {
     equip: async (item: SkillSecretItem, slot: number) => {
-      if (!item.bound && !(await confirmGameAction({ title: "비결 끼기", message: "끼면 계정에 묶여 거래할 수 없습니다.", confirmLabel: "끼기" }))) return;
+      if (!item.bound && !(await confirmGameAction({ title: "룬 끼기", message: "끼면 계정에 묶여 거래할 수 없습니다.", confirmLabel: "끼기" }))) return;
       await post({ action: "equip", slot, iid: item.iid }, "owned", () => `칸 ${slot + 1}에 끼었습니다.`);
     },
     unequip: (slot: number) => post({ action: "unequip", slot }, "owned", () => `칸 ${slot + 1}에서 뺐습니다.`),
     lock: (item: SkillSecretItem, locked: boolean) => post({ action: "lock", iid: item.iid, locked }, "owned", () => locked ? "잠갔습니다." : "잠금을 풀었습니다."),
     dismantle: async (item: SkillSecretItem) => {
-      if (!(await confirmGameAction({ title: "비결 분해", message: `${skillSecretDisplayName(item.kindId, item.grade)}을 분해합니다. 되돌릴 수 없습니다.`, confirmLabel: "분해", tone: "danger" }))) return;
+      if (!(await confirmGameAction({ title: "룬 분해", message: `${skillSecretDisplayName(item.kindId, item.grade)}을 분해합니다. 되돌릴 수 없습니다.`, confirmLabel: "분해", tone: "danger" }))) return;
       setSelectedIid(null);
-      await post({ action: "dismantle", iids: [item.iid] }, "owned", (result) => `비결 조각 ${Number(result?.fragmentsGained ?? 0)}개를 얻었습니다.`);
+      await post({ action: "dismantle", iids: [item.iid] }, "owned", (result) => `룬 조각 ${Number(result?.fragmentsGained ?? 0)}개를 얻었습니다.`);
     },
   };
 
   const merge = async (iids: string[], _poolId: UnexploredPoolId, grade: SkillSecretGrade) => {
     const next = grade === "low" ? "mid" : grade === "mid" ? "high" : "apex";
     const ok = await confirmGameAction({
-      title: "비결 합성",
+      title: "룬 합성",
       message: `${SKILL_SECRET_GRADE_LABEL[next]} 성공 확률은 ${pct(SKILL_SECRET_MERGE_SUCCESS[grade as "low" | "mid" | "high"])}입니다. 실패하면 재료 3개와 비용이 사라집니다.`,
       confirmLabel: "합성",
       tone: "warning",
@@ -177,7 +177,7 @@ export function V2SkillSecretsView() {
   return (
     <PageShell>
       <SubViewHeader
-        title="비결"
+        title="룬"
         onBack={() => router.push("/character")}
         right={view ? <span className="text-sm tabular-nums text-zinc-600 dark:text-zinc-300">조각 {view.save.fragments.toLocaleString("ko-KR")}</span> : undefined}
         help={<HelpText />}
@@ -186,7 +186,7 @@ export function V2SkillSecretsView() {
       {view && (
         <>
           <SkillSecretSlotsCard view={view} selectedIid={selectedIid} onSelect={(iid) => { setTab("owned"); setSelectedIid(iid); }} />
-          <TabBar tabs={TABS} active={tab} onChange={setTab} ariaLabel="비결 화면" />
+          <TabBar tabs={TABS} active={tab} onChange={setTab} ariaLabel="룬 화면" />
           {tab === "owned" && (view.save.items.length === 0
             ? <SkillSecretsEmpty />
             : filter && <SkillSecretOwnedPanel view={view} filter={filter} onFilter={setFilter} selectedIid={selectedIid} onSelect={setSelectedIid} busy={busy} actions={actions} notice={noticeFor("owned")} />)}

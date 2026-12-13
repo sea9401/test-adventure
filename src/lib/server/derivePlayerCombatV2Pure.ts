@@ -145,7 +145,7 @@ export function derivePlayerCombatV2Pure(
   const effectivePassiveDefPct = stackedDefenseIncreasePct(
     input.passiveDefPct ?? 0,
   );
-  // 물리 방어력에만 걸리는 몫(비결 편수)은 같은 감쇠 안에서 합치고 마법 방어력에는 싣지 않는다.
+  // 물리 방어력에만 걸리는 몫(룬 편수)은 같은 감쇠 안에서 합치고 마법 방어력에는 싣지 않는다.
   const effectivePhysicalDefPct = input.passivePhysicalDefPct
     ? stackedDefenseIncreasePct((input.passiveDefPct ?? 0) + input.passivePhysicalDefPct)
     : effectivePassiveDefPct;

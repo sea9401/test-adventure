@@ -1,5 +1,5 @@
-// 비결 정의 틀: 대상 스킬 정의의 사본을 고친다. 원래 정의는 건드리지 않는다.
-//   걸리는 비결이 없으면 받은 객체를 그대로 돌려준다(비결이 없으면 전투 결과가 지금과 같다).
+// 룬 정의 틀: 대상 스킬 정의의 사본을 고친다. 원래 정의는 건드리지 않는다.
+//   걸리는 룬이 없으면 받은 객체를 그대로 돌려준다(룬이 없으면 전투 결과가 지금과 같다).
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SecretEffectOp, SecretPassiveOp } from "@/adventure/data/v2/skillSecretFrames";
 import { skillSecretKind } from "@/adventure/data/v2/skillSecrets";
@@ -72,7 +72,7 @@ function focusStat(passive: Bag, mode: "boost" | "only", n: number, grown: Secre
   return { ...passive, statPct: focused };
 }
 
-/** 패시브 사본에 연산을 차례로 적용한다. n은 비결의 수치다. */
+/** 패시브 사본에 연산을 차례로 적용한다. n은 룬의 수치다. */
 export function applySecretPassiveOps(
   passive: V2PassiveSkillEffect,
   ops: readonly SecretPassiveOp[],
@@ -135,7 +135,7 @@ export function rewriteSecretPassive(
 const withField = (effect: V2SkillEffect, field: string, value: number): V2SkillEffect =>
   ({ ...effect, [field]: value }) as V2SkillEffect;
 
-/** 효과 목록의 사본에 연산을 차례로 적용한다. n은 비결의 수치다. */
+/** 효과 목록의 사본에 연산을 차례로 적용한다. n은 룬의 수치다. */
 export function applySecretEffectOps(
   effects: readonly V2SkillEffect[],
   ops: readonly SecretEffectOp[],

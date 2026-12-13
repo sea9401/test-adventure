@@ -36,10 +36,10 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
 import { TabBar } from "@/components/ui/TabBar";
 
-// 비결 화면 시안 — /api/v2/skill-secrets 요청을 이 페이지 안의 예시 저장으로 응답한다.
+// 룬 화면 시안 — /api/v2/skill-secrets 요청을 이 페이지 안의 예시 저장으로 응답한다.
 //   끼기·빼기·잠금·분해·합성·제작은 실제 규칙(순수 함수)으로 동작한다. ?view=empty 는 빈 화면,
 //   ?view=others 는 가지 노드 상세·사냥 결과 줄·프리셋·거래소 분류를 한 화면에 모아 보인다.
-//   ?view=tree 는 탐사망 지도 위의 비결 가지(찍기·되돌리기·표적)를 보인다.
+//   ?view=tree 는 탐사망 지도 위의 룬 가지(찍기·되돌리기·표적)를 보인다.
 const NOW = "2026-12-10T12:00:00.000Z";
 const item = (iid: string, kindId: string, grade: SkillSecretItem["grade"], value: number, extra: Partial<SkillSecretItem> = {}): SkillSecretItem =>
   ({ iid, kindId, grade, value, bound: false, locked: false, obtainedAt: NOW, seen: true, ...extra }) as SkillSecretItem;
@@ -191,7 +191,7 @@ function OtherSurfaces() {
         presets={[
           { name: "탑 등반", savedAt: NOW, skills: EQUIPPED, pattern: null, equipment: {}, skillSecrets: ["s1", "s2", null] } as never,
           { name: "아레나", savedAt: NOW, skills: EQUIPPED, pattern: null, equipment: {}, skillSecrets: ["s4", null, "gone"] } as never,
-          { name: "비결 전 저장", savedAt: NOW, skills: EQUIPPED, pattern: null, equipment: {} } as never,
+          { name: "룬 전 저장", savedAt: NOW, skills: EQUIPPED, pattern: null, equipment: {} } as never,
         ]}
         activeSlot={0}
         sp={null}
@@ -206,8 +206,8 @@ function OtherSurfaces() {
         skillSecretItems={SAMPLE.items}
       />
 
-      <SectionHeading title="거래소 · 비결 분류" />
-      <TabBar tabs={[...V2_ITEM_TABS.slice(0, 6), { key: "skill_secret", label: "비결" }, ...V2_ITEM_TABS.slice(6)]} active={tab} onChange={setTab} ariaLabel="거래소 목록 분류" scrollable />
+      <SectionHeading title="거래소 · 룬 분류" />
+      <TabBar tabs={[...V2_ITEM_TABS.slice(0, 6), { key: "skill_secret", label: "룬" }, ...V2_ITEM_TABS.slice(6)]} active={tab} onChange={setTab} ariaLabel="거래소 목록 분류" scrollable />
       <MarketplaceSkillSecretBrowse
         clockMs={Date.parse(NOW)}
         busy={false}
@@ -220,13 +220,13 @@ function OtherSurfaces() {
         ]}
       />
 
-      <SectionHeading title="거래소 · 비결 판매" />
+      <SectionHeading title="거래소 · 룬 판매" />
       <MarketplaceSkillSecretSell save={SAMPLE} prices={sellPrices} setPrices={setSellPrices} busy={false} onList={() => undefined} />
     </PageShell>
   );
 }
 
-/** 탐사망 지도 위의 비결 가지. 탐사망은 붉은 광전대 무리까지 찍은 예시다. */
+/** 탐사망 지도 위의 룬 가지. 탐사망은 붉은 광전대 무리까지 찍은 예시다. */
 function TreePreview() {
   const [snapshot] = useState(() => ({
     ...unexploredSnapshot({

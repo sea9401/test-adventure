@@ -49,7 +49,7 @@ beforeEach(() => {
   locks.length = 0;
 });
 
-describe("비결 합성 API", () => {
+describe("룬 합성 API", () => {
   it("성공해도 실패해도 골드 100만과 재료 10개가 빠지고 소모 기록을 남긴다", async () => {
     for (const rngValue of [0.1, 0.9]) {
       seed(
@@ -99,15 +99,15 @@ describe("비결 합성 API", () => {
     expect(result.ok && result.effects.apexKindId).toBe("samchim");
   });
 
-  it("골드 저장을 비결 저장보다 먼저 잠근다(사냥과 같은 순서)", async () => {
+  it("골드 저장을 룬 저장보다 먼저 잠근다(사냥과 같은 순서)", async () => {
     seed({ gold: 1_000_000, materials: { [VENOM_MATERIAL]: 10 } }, { items: [item("a"), item("b"), item("c")] });
     await runSkillSecretAction(tx, "u", { action: "merge", iids: ["a", "b", "c"] }, deps(0.9));
     expect(locks).toEqual(["character.v2", SKILL_SECRETS_SAVE_KEY]);
   });
 });
 
-describe("비결 분해·제작·칸 API", () => {
-  it("같은 비결을 두 번 분해하면 두 번째는 실패하고 조각은 한 번만 오른다", async () => {
+describe("룬 분해·제작·칸 API", () => {
+  it("같은 룬을 두 번 분해하면 두 번째는 실패하고 조각은 한 번만 오른다", async () => {
     seed({}, { items: [item("a")], fragments: 0 });
     const first = await runSkillSecretAction(tx, "u", { action: "dismantle", iids: ["a"] }, deps(0));
     const second = await runSkillSecretAction(tx, "u", { action: "dismantle", iids: ["a"] }, deps(0));
@@ -140,7 +140,7 @@ describe("비결 분해·제작·칸 API", () => {
   });
 });
 
-describe("비결 가지 API", () => {
+describe("룬 가지 API", () => {
   const IRON = "iron_legion";
   const node = (kind: Parameters<typeof secretBranchNodeId>[1], poolId: Parameters<typeof secretBranchNodeId>[0] = IRON) =>
     secretBranchNodeId(poolId, kind);

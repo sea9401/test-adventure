@@ -1,4 +1,4 @@
-// 비결 칸 규칙: 같은 대상은 한 칸, 처음 끼면 귀속, 대상 스킬을 장착해야 효과가 있다.
+// 룬 칸 규칙: 같은 대상은 한 칸, 처음 끼면 귀속, 대상 스킬을 장착해야 효과가 있다.
 import type { SkillSecretItem, SkillSecretSave, SkillSecretSlots } from "./skillSecretSave";
 import {
   SKILL_SECRET_SLOT_COUNT,
@@ -102,12 +102,12 @@ export function skillSecretCombatEffect(
   equippedSkillIds?: readonly string[],
 ): SkillSecretCombatEffect {
   const kind = skillSecretKind(kindId);
-  if (!kind) throw new Error(`비결 종류 없음: ${kindId}`);
+  if (!kind) throw new Error(`룬 종류 없음: ${kindId}`);
   const skillIds = skillSecretKindSkillIds(kind);
   const skillId = equippedSkillIds
     ? activeSkillSecretTargetSkill(kind, equippedSkillIds)
     : skillIds[skillIds.length - 1];
-  if (skillId === undefined) throw new Error(`비결 ${kindId}: 대상 스킬 미장착`);
+  if (skillId === undefined) throw new Error(`룬 ${kindId}: 대상 스킬 미장착`);
   return { kindId: kind.id, value, skillId };
 }
 
@@ -152,7 +152,7 @@ export function skillSecretSlotStatus(
   });
 }
 
-/** 프리셋의 비결 칸을 적용한다. 없는 비결과 앞 칸과 대상이 겹치는 칸은 비운다. */
+/** 프리셋의 룬 칸을 적용한다. 없는 룬과 앞 칸과 대상이 겹치는 칸은 비운다. */
 export function applyPresetSkillSecrets(
   save: SkillSecretSave,
   presetSlots: readonly (string | null)[],

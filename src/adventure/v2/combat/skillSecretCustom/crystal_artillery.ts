@@ -30,7 +30,7 @@ export function patternWindCurrent(value: number | undefined, secrets: Secrets):
   return value !== undefined && cap < WIND_CURRENT_MAX && value >= cap ? WIND_CURRENT_MAX : value;
 }
 
-/** 바람 주문 한 번의 정산에 쓰는 비결 값. 확률은 굴리지 않은 값이다. */
+/** 바람 주문 한 번의 정산에 쓰는 룬 값. 확률은 굴리지 않은 값이다. */
 export function windCurrentSecret(secrets: Secrets, skillId?: string) {
   return {
     cap: windCurrentCap(secrets),

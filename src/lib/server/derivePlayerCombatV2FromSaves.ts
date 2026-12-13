@@ -31,7 +31,7 @@ export function derivePlayerCombatV2FromSaves(saves: {
   equipmentSave: unknown;
   proficiencyRaw: unknown;
   skillsRaw: unknown;
-  /** `skill-secrets.v1`. 없으면 비결 효과 없음. 아레나 포함 모든 전투에 적용한다. */
+  /** `skill-secrets.v1`. 없으면 룬 효과 없음. 아레나 포함 모든 전투에 적용한다. */
   skillSecretsRaw?: unknown;
   /** 아레나·유저 친선전처럼 음식 효과와 전투 준비물을 함께 제외할 때 false. 기본은 PvE 적용(허수아비 대련 포함). */
   includeCookingBuff?: boolean;
@@ -81,7 +81,7 @@ function deriveWithoutSkillSecrets(
   //   FromSaves 가 아니라 Pure 를 직접 호출(골든)하므로 이 경로를 타지 않아 바이트 동일 유지.
   const v2JobId = jobIdFromLegacy(parsedClass, specId ?? null);
   const equippedSkillIds = parseV2SkillsState(skillsRaw).equipped;
-  // 비결 정의 틀은 대상 스킬의 패시브를 합산 전에 고친다. 비결이 없으면 정의 그대로다.
+  // 룬 정의 틀은 대상 스킬의 패시브를 합산 전에 고친다. 룬이 없으면 정의 그대로다.
   const passiveAgg = aggregateEquippedPassives(
     equippedSkillIds,
     v2JobId,

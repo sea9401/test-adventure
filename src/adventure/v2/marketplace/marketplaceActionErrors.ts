@@ -27,15 +27,15 @@ const ERROR_LABELS: Record<string, string> = {
   has_bids: "입찰이 시작된 매물은 취소할 수 없어요.",
   alert_limit: "활성 가격 알림은 최대 20개까지 등록할 수 있어요.",
   marketplace_feature_retired: "이 거래 기능은 종료됐어요. 경매를 이용해 주세요.",
-  skill_secret_cap: `비결은 ${SKILL_SECRET_ITEM_CAP}개까지 가질 수 있어요. 분해하거나 합성해 수를 줄인 뒤 입찰하세요.`,
+  skill_secret_cap: `룬은 ${SKILL_SECRET_ITEM_CAP}개까지 가질 수 있어요. 분해하거나 합성해 수를 줄인 뒤 입찰하세요.`,
 };
 
-/** 비결을 올리다 난 오류는 같은 코드라도 장비가 아니라 비결이라고 적는다. */
+/** 룬을 올리다 난 오류는 같은 코드라도 장비가 아니라 룬이라고 적는다. */
 const SKILL_SECRET_ERROR_LABELS: Record<string, string> = {
-  not_owned: "갖고 있지 않은 비결이에요.",
-  bound: "한 번 낀 비결은 거래할 수 없어요.",
-  locked: "잠근 비결은 등록할 수 없어요.",
-  equipped: "칸에 낀 비결은 등록할 수 없어요.",
+  not_owned: "갖고 있지 않은 룬이에요.",
+  bound: "한 번 낀 룬은 거래할 수 없어요.",
+  locked: "잠근 룬은 등록할 수 없어요.",
+  equipped: "칸에 낀 룬은 등록할 수 없어요.",
 };
 
 export type MarketplaceActionErrorPayload = {

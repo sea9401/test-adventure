@@ -31,7 +31,7 @@ describe("탐색 숙련", () => {
     expect(secretMasteryProgress(Number.NaN)).toEqual({ points: 2, intoNext: 0, needNext: 5 });
   });
 
-  it("얻은 비결의 등급마다 숙련 점수가 다르다", () => {
+  it("얻은 룬의 등급마다 숙련 점수가 다르다", () => {
     expect(SECRET_MASTERY_SCORE).toEqual({ low: 1, mid: 3, high: 10, apex: 50 });
   });
 

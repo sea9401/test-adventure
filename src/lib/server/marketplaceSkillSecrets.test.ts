@@ -27,7 +27,7 @@ function save(items: SkillSecretItem[], slots: SkillSecretSave["slots"] = [null,
   return { ...emptySkillSecretSave(), items, fragments: 7, slots };
 }
 
-describe("비결 거래소 품목", () => {
+describe("룬 거래소 품목", () => {
   it("품목 id는 종류와 등급으로 묶고 거꾸로 읽을 수 있다", () => {
     const itemId = skillSecretListingItemId("samchim", "apex");
     expect(itemId).toBe("skill_secret:samchim:apex");
@@ -35,17 +35,17 @@ describe("비결 거래소 품목", () => {
     expect(parseSkillSecretListingItemId("skill_secret:nope:apex")).toBeNull();
     expect(parseSkillSecretListingItemId("skill_secret:samchim:legend")).toBeNull();
     expect(parseSkillSecretListingItemId("v2_iron_ore")).toBeNull();
-    expect(skillSecretListingName("samchim", "mid")).toBe("삼침 비결(중급)");
+    expect(skillSecretListingName("samchim", "mid")).toBe("삼침 룬(중급)");
   });
 
-  it("묶인·잠긴·장착한 비결은 올릴 수 없다", () => {
+  it("묶인·잠긴·장착한 룬은 올릴 수 없다", () => {
     expect(takeSkillSecretForListing(save([item("a", { bound: true })]), "a")).toEqual({ ok: false, error: "bound" });
     expect(takeSkillSecretForListing(save([item("a", { locked: true })]), "a")).toEqual({ ok: false, error: "locked" });
     expect(takeSkillSecretForListing(save([item("a")], ["a", null, null]), "a")).toEqual({ ok: false, error: "equipped" });
     expect(takeSkillSecretForListing(save([item("a")]), "zzz")).toEqual({ ok: false, error: "not_found" });
   });
 
-  it("올리면 저장에서 빠지고 조각·다른 비결은 그대로다", () => {
+  it("올리면 저장에서 빠지고 조각·다른 룬은 그대로다", () => {
     const result = takeSkillSecretForListing(save([item("a"), item("b", { value: 30 })]), "a");
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -54,7 +54,7 @@ describe("비결 거래소 품목", () => {
     expect(result.save.fragments).toBe(7);
   });
 
-  it("낙찰되면 묶이지 않은 새 비결로 들어오고 새로 얻음 표시가 붙는다", () => {
+  it("낙찰되면 묶이지 않은 새 룬으로 들어오고 새로 얻음 표시가 붙는다", () => {
     const original = item("a", { value: 47, seen: true });
     const payload = skillSecretListingPayload(original);
     const restored = restoreMarketplaceSkillSecret(

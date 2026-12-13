@@ -53,12 +53,12 @@ const SECTION_TITLES: Record<SkillDetailSectionId, string> = {
   synergies: "연계",
   limitations: "제약",
   pvp: "PvP 차이",
-  secrets: "이 스킬의 비결",
+  secrets: "이 스킬의 룬",
 };
 
 let secretKindCatalog: SecretCatalog | undefined;
 
-/** 비결 대상 스킬이면 전환형·강화형 두 줄과 나오는 무리. 대상이 아니면 없다. */
+/** 룬 대상 스킬이면 전환형·강화형 두 줄과 나오는 무리. 대상이 아니면 없다. */
 function skillSecretLines(skillId: V2SkillId): string[] | undefined {
   const target = skillSecretTargetOfSkill(skillId);
   if (!target) return undefined;

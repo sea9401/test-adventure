@@ -56,7 +56,7 @@ export function applyBerserkerLethalDamage(args: {
   hp: number;
   maxHp: number;
   source: "hostile" | "voluntary";
-  /** 비결 패도: 사망 극복 뒤 체력 하한을 두지 않는다(회복·다음 공격 강화·재충전은 그대로). */
+  /** 룬 패도: 사망 극복 뒤 체력 하한을 두지 않는다(회복·다음 공격 강화·재충전은 그대로). */
   noGuard?: boolean;
 }): {
   state: BerserkerCombatState;

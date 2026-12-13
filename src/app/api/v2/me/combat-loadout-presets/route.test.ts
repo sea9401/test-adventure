@@ -598,25 +598,25 @@ describe("통합 전투 프리셋 API", () => {
     expect(mocks.saves.get("equipment.v2")).toEqual(currentEquipment);
   });
 
-  it("저장할 때 지금 낀 비결 칸을 함께 넣는다", async () => {
+  it("저장할 때 지금 낀 룬 칸을 함께 넣는다", async () => {
     mocks.saves.set("skill-secrets.v1", {
       items: [secretItem("s1")],
       slots: [null, "s1", null],
     });
-    const response = await POST(request({ action: "save", slot: 1, name: "비결" }));
+    const response = await POST(request({ action: "save", slot: 1, name: "룬" }));
     expect(response.status).toBe(200);
     const stored = mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY) as Array<Record<string, unknown> | null>;
     expect(stored[1]?.skillSecrets).toEqual([null, "s1", null]);
   });
 
-  it("불러올 때 없어진 비결 칸만 비우고 나머지는 끼운다", async () => {
+  it("불러올 때 없어진 룬 칸만 비우고 나머지는 끼운다", async () => {
     mocks.saves.set("skill-secrets.v1", {
       items: [secretItem("s1"), secretItem("s2", "gyeolsa")],
       slots: [null, null, null],
     });
     mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [
       {
-        name: "비결",
+        name: "룬",
         savedAt: "2026-12-10T00:00:00.000Z",
         skills: [STRIKE],
         pattern: null,

@@ -42,7 +42,7 @@ function sequence(values: number[]): () => number {
   return () => values[Math.min(index++, values.length - 1)];
 }
 
-describe("비결 드롭 굴림", () => {
+describe("룬 드롭 굴림", () => {
   it("노드를 안 찍었으면 나오지 않는다", () => {
     expect(
       rollSkillSecretDrop(
@@ -114,7 +114,7 @@ describe("비결 드롭 굴림", () => {
     expect(rollSkillSecretValue(gyeolsa, "apex", () => 0.999999)).toBe(66);
   });
 
-  it("새 비결은 묶이지 않고 새로 얻음으로 표시된다", () => {
+  it("새 룬은 묶이지 않고 새로 얻음으로 표시된다", () => {
     const item = mintSkillSecretItem(
       { kindId: "samchim", grade: "mid", value: 44 },
       "iid-1",

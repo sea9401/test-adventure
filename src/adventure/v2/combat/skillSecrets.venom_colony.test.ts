@@ -45,14 +45,14 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("삼침 비결(독침)", () => {
+describe("삼침 룬(독침)", () => {
   const skills = only("v2c_rogue_poison");
 
   it("PvE: 맞으면 확률로 중독을 1중첩 더 건다", () => {
     expect(poisonOf(castPve(base, skills).out.state.enemyV2Dots)?.stacks).toBe(2);
     const hit = castPve(withSecret("samchim", 90), skills);
     expect(poisonOf(hit.out.state.enemyV2Dots)?.stacks).toBe(3);
-    expect(hasLog(hit.out.state.log, "[삼침 비결]")).toBe(true);
+    expect(hasLog(hit.out.state.log, "[삼침 룬]")).toBe(true);
     expect(poisonOf(castPve(withSecret("samchim", 90), skills, (s) => s, 0.95).out.state.enemyV2Dots)?.stacks).toBe(2);
   });
 
@@ -60,29 +60,29 @@ describe("삼침 비결(독침)", () => {
     expect(poisonOf(castPvp(base, skills).out.state.p2.v2Dots)?.stacks).toBe(2);
     const hit = castPvp(withSecret("samchim", 90), skills);
     expect(poisonOf(hit.out.state.p2.v2Dots)?.stacks).toBe(3);
-    expect(hasLog(hit.out.state.log, "[삼침 비결]")).toBe(true);
+    expect(hasLog(hit.out.state.log, "[삼침 룬]")).toBe(true);
   });
 });
 
-describe("발독 비결(만독개화)", () => {
+describe("발독 룬(만독개화)", () => {
   const skills = only("v2c_myriadvenom_mutation");
 
   it("PvE: 맞으면 대상의 중독 피해 1회분을 바로 준다", () => {
     const plain = castPve(base, skills);
     const secret = castPve(withSecret("baldok", 135), skills);
     expect(secret.dealt).toBeGreaterThan(plain.dealt);
-    expect(hasLog(secret.out.state.log, "[발독 비결]")).toBe(true);
+    expect(hasLog(secret.out.state.log, "[발독 룬]")).toBe(true);
   });
 
   it("PvP: 맞으면 대상의 중독 피해 1회분을 바로 준다", () => {
     const plain = castPvp(base, skills);
     const secret = castPvp(withSecret("baldok", 135), skills);
     expect(secret.dealt).toBeGreaterThan(plain.dealt);
-    expect(hasLog(secret.out.state.log, "[발독 비결]")).toBe(true);
+    expect(hasLog(secret.out.state.log, "[발독 룬]")).toBe(true);
   });
 });
 
-describe("독류 비결(무저갱 개방)", () => {
+describe("독류 룬(무저갱 개방)", () => {
   const skills = only("v2c_abaddon_abyss");
   const poisonedPve = (s: PveState) => ({ ...s, enemyV2Dots: [poison(8)] });
   const poisonedPvp = (s: PvpState) => ({ ...s, p2: { ...s.p2, v2Dots: [poison(8)] } });
@@ -93,7 +93,7 @@ describe("독류 비결(무저갱 개방)", () => {
     expect(poisonOf(plain.out.state.enemyV2Dots)?.stacks).toBe(8);
     expect(poisonOf(secret.out.state.enemyV2Dots)?.stacks).toBe(9);
     expect(secret.dealt).toBe(plain.dealt);
-    expect(hasLog(secret.out.state.log, "[독류 비결]")).toBe(true);
+    expect(hasLog(secret.out.state.log, "[독류 룬]")).toBe(true);
   });
 
   it("PvP: 터뜨린 뒤 중독을 n중첩 더하고 터뜨린 피해는 그대로다", () => {

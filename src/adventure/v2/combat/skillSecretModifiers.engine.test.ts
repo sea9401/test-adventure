@@ -85,7 +85,7 @@ describe("조건부 수정자 — 받는 피해(견수: 체력 절반 이상일 
       initialBattleStatePvP(player(hp, ["gyeonsu", 10]), player(1_000_000), "가", "나", skills, skills);
     expect(pvpSideDamageTakenReductionPct(state(600_000).p1, state(600_000).p2)).toBe(10);
     expect(pvpSideDamageTakenReductionPct(state(400_000).p1, state(400_000).p2)).toBe(0);
-    // 때리는 쪽이 낀 비결은 받는 피해를 줄이지 않는다.
+    // 때리는 쪽이 낀 룬은 받는 피해를 줄이지 않는다.
     expect(pvpSideDamageTakenReductionPct(state(600_000).p2, state(600_000).p1)).toBe(0);
   });
 });

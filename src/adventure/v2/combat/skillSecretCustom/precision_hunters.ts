@@ -9,7 +9,7 @@ import { skillSecretValue } from "../skillSecretEffects";
 type Secrets = readonly SkillSecretCombatEffect[] | undefined;
 type BleedHunt = NonNullable<V2SkillDefinition["bleedHunt"]>;
 
-export const SASI_LOG_TEXT = "[사시 비결] 네 번째 화살을 쏘았다.";
+export const SASI_LOG_TEXT = "[사시 룬] 네 번째 화살을 쏘았다.";
 
 /** 심안: 적중도 초과분 100마다 스킬 치명타 피해 +n%. 공격력 전환은 패시브 연산이 뺀다. */
 export function accuracySecretStats(player: PlayerCombat): PlayerCombat {
@@ -34,7 +34,7 @@ export function ambushSecretDefinition(def: V2SkillDefinition, secrets: Secrets)
   return { ...def, effects: [merged, ...def.effects.filter((effect) => effect.kind !== "damage")] };
 }
 
-/** 사시: 연사가 맞으면 n% 확률로 화살 한 발 몫(시전 피해 ÷ 화살 수)의 피해. 실패·비결 없음이면 0. */
+/** 사시: 연사가 맞으면 n% 확률로 화살 한 발 몫(시전 피해 ÷ 화살 수)의 피해. 실패·룬 없음이면 0. */
 export function sasiArrowDamage(
   castSkillId: string | null | undefined,
   secrets: Secrets,

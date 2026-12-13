@@ -69,10 +69,10 @@ describe("급독: 중독을 걸 때 그 독의 1회분 피해 n%를 바로 준�
     expect(burst("v2c_rogue_poison", secrets())).toBe(0);
   });
 
-  it("전투 기록에 터진 비결의 이름이 붙는다", () => {
-    expect(baldokLogText(200, secrets(["geupdok", 50]), "v2c_rogue_poison")).toBe("[급독 비결] 중독 1회분이 바로 터져 200 피해를 입혔다.");
-    expect(baldokLogText(200, secrets(["baldok", 135]), "v2c_myriadvenom_mutation")).toContain("[발독 비결]");
-    expect(baldokLogText(200, secrets(["baldok", 135], ["geupdok", 50]), "v2c_myriadvenom_mutation")).toContain("[발독·급독 비결]");
+  it("전투 기록에 터진 룬의 이름이 붙는다", () => {
+    expect(baldokLogText(200, secrets(["geupdok", 50]), "v2c_rogue_poison")).toBe("[급독 룬] 중독 1회분이 바로 터져 200 피해를 입혔다.");
+    expect(baldokLogText(200, secrets(["baldok", 135]), "v2c_myriadvenom_mutation")).toContain("[발독 룬]");
+    expect(baldokLogText(200, secrets(["baldok", 135], ["geupdok", 50]), "v2c_myriadvenom_mutation")).toContain("[발독·급독 룬]");
   });
 });
 

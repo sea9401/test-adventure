@@ -12,7 +12,7 @@ import { effectiveMutationDef } from "./mutationCombat";
 import { jamyeongAccuracyPenalty } from "./skillSecretJudgements";
 import { pvpSecretModifier } from "./skillSecretContext";
 
-/** defender를 주면 그쪽 잠영 비결(회피 중첩만큼 적중도 −n)을 반영한다. */
+/** defender를 주면 그쪽 잠영 룬(회피 중첩만큼 적중도 −n)을 반영한다. */
 export function effectivePvPAccuracyRating(side: PvPSide, defender?: PvPSide): number {
   const baseAccuracy = side.player.accRating ?? side.player.accuracyPct ?? 0;
   const accuracyDownPct =
@@ -98,7 +98,7 @@ export function attackerFacingDef(
   // 발동턴 AP 시한부 버프(약점 노출 등) 적용을 위해 attacker buffs 를 별도 인자로 받을 수 있음.
   // 호출 측에서 시한부 버프가 반영된 buffs 를 전달(없으면 attacker.buffs).
   attackerBuffs: PvPSideBuffs = attacker.buffs,
-  // 비결의 방어 무시가 기본 공격과 스킬을 가릴 때 쓴다. 스킬 경로(skillTargetDef)만 "physicalSkill"을 넘긴다.
+  // 룬의 방어 무시가 기본 공격과 스킬을 가릴 때 쓴다. 스킬 경로(skillTargetDef)만 "physicalSkill"을 넘긴다.
   attack: "basic" | "physicalSkill" = "basic",
 ): number {
   const braceDefBonus = defender.stacks.braceDefBonus ?? 0;

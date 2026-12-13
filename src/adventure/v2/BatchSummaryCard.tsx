@@ -98,7 +98,7 @@ export type BatchSummary = {
     | Exclude<HuntEndReason, "rare_map_exhausted" | "request_failed">
     | null;
   replays?: BatchReplayEntry[];
-  /** 판마다 얻은 비결(미개척지)을 모두 모은 것. */
+  /** 판마다 얻은 룬(미개척지)을 모두 모은 것. */
   skillSecretDrops?: SkillSecretHuntDrop[];
 };
 

@@ -1,10 +1,10 @@
-// 분영 비결: 확정 회피를 쓰는 지점(PvE 적 공격·적 스킬, PvP 회피)에서 부른다.
-//   비결이 준비되지 않았으면 난수를 굴리지 않는다(기존 난수 흐름 보존).
+// 분영 룬: 확정 회피를 쓰는 지점(PvE 적 공격·적 스킬, PvP 회피)에서 부른다.
+//   룬이 준비되지 않았으면 난수를 굴리지 않는다(기존 난수 흐름 보존).
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { combatRandom } from "./combatRandom";
 import { skillSecretValue, type SkillSecretRuntime } from "./skillSecretEffects";
 
-export const BUNYEONG_REFILL_LOG_TEXT = "[분영 비결] 확정 회피를 한 번 더 얻었다.";
+export const BUNYEONG_REFILL_LOG_TEXT = "[분영 룬] 확정 회피를 한 번 더 얻었다.";
 
 type EvadeStacks = { evadesRemaining: number; skillSecretRuntime?: SkillSecretRuntime };
 

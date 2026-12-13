@@ -11,7 +11,7 @@ export const IRON_WALL_REFLECT_DEF_PCT = 180;
 /** 혈벽: 직접 공격을 받을 때 확률로 얻는 보호막(최대 체력 %). */
 export const HYEOLBYEOK_SHIELD_MAX_HP_PCT = 2;
 
-/** 철벽 반사가 남아 있으면 받는 피해 감소. 비결 반극은 이 감소를 없앤다. */
+/** 철벽 반사가 남아 있으면 받는 피해 감소. 룬 반극은 이 감소를 없앤다. */
 export function ironWallDamageReductionPct(
   charges: number,
   secrets?: readonly SkillSecretCombatEffect[],
@@ -22,7 +22,7 @@ export function ironWallDamageReductionPct(
 
 /**
  * 철옹: 철벽 태세를 걸 때 n% 확률로 한 번 더 막는다. 시전 해석에서 한 번만 부른다.
- *   비결이 없으면 난수를 굴리지 않고 같은 객체를 돌려준다.
+ *   룬이 없으면 난수를 굴리지 않고 같은 객체를 돌려준다.
  */
 export function cheolongIronWall(
   wall: V2SkillDefinition["ironWallReflect"],
@@ -39,9 +39,9 @@ export type FortressReactionInput = {
   impact: number;
   impactOnHit: boolean;
   ironWallReflectCharges: number;
-  /** 맞는 쪽이 낀 비결(반극·완충·축격·혈벽). */
+  /** 맞는 쪽이 낀 룬(반극·완충·축격·혈벽). */
   secrets?: readonly SkillSecretCombatEffect[];
-  /** 맞는 쪽의 최대 체력. 비결 보호막의 기준이다. */
+  /** 맞는 쪽의 최대 체력. 룬 보호막의 기준이다. */
   maxHp?: number;
 };
 
@@ -50,7 +50,7 @@ export type FortressReactionResult = {
   ironWallReflectCharges: number;
   ironWallReflected: boolean;
   rawReflectDamage: number;
-  /** 비결(완충·혈벽)이 이번 피격으로 준 보호막. */
+  /** 룬(완충·혈벽)이 이번 피격으로 준 보호막. */
   secretShieldGain: number;
 };
 

@@ -15,7 +15,7 @@ const ctx = (patch: Partial<SecretContext> = {}): SecretContext => ({
 
 const OWN = "v2c_warrior_might";
 
-describe("비결 수정자", () => {
+describe("룬 수정자", () => {
   it("조건이 없으면 늘 n을 준다", () => {
     const mod: SecretModifier = { channel: "damagePct" };
     expect(secretModifierValue(mod, 7, OWN, "damagePct", ctx())).toBe(7);

@@ -42,7 +42,7 @@ function castPvp(
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("역린 비결(천룡난무)", () => {
+describe("역린 룬(천룡난무)", () => {
   const skills = only("v2c_celestialdragon_combo");
 
   it("PvE: 행동 지연을 걸지 않고 다섯째 타 피해가 늘어난다", () => {
@@ -62,8 +62,8 @@ describe("역린 비결(천룡난무)", () => {
   });
 });
 
-describe("사연 비결(천룡의 호흡)", () => {
-  it("셋째 적중마다 폭발하고 폭발 피해가 비결 수치다", () => {
+describe("사연 룬(천룡의 호흡)", () => {
+  it("셋째 적중마다 폭발하고 폭발 피해가 룬 수치다", () => {
     expect(applyComboFinisherToHits([10, 10, 10, 10, 10, 10], 0, 29, 3).hitDamages).toEqual([10, 10, 12, 10, 10, 12]);
     const derive = (skillSecretsRaw?: unknown) =>
       derivePlayerCombatV2FromSaves({
@@ -100,7 +100,7 @@ describe("사연 비결(천룡의 호흡)", () => {
   });
 });
 
-describe("허보 비결(무극보법)", () => {
+describe("허보 룬(무극보법)", () => {
   const skills = only("v2c_warrior_strike", "v2c_dragonfist_footwork");
 
   it("PvE: 적 공격을 회피하면 다음 물리 스킬 피해가 한 번 늘어난다", () => {

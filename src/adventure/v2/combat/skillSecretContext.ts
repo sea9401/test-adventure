@@ -1,4 +1,4 @@
-// 비결 수정자가 보는 전투 상태를 PvE·PvP 상태에서 뽑는다.
+// 룬 수정자가 보는 전투 상태를 PvE·PvP 상태에서 뽑는다.
 //   두 엔진은 상태 모양이 달라 여기서만 맞춘다. 수정자 판정(skillSecretModifiers.ts)은 엔진을 모른다.
 import type { SecretChannel } from "@/adventure/data/v2/skillSecretFrames";
 import type { BerserkerCombatState } from "./berserkerCombat";
@@ -56,7 +56,7 @@ export function pveSecretContext(state: BattleState, patch: SecretContextPatch):
   };
 }
 
-/** side가 비결을 낀 쪽, opp가 상대다. */
+/** side가 룬을 낀 쪽, opp가 상대다. */
 export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretContextPatch): SecretContext {
   return {
     ...patch,
@@ -92,7 +92,7 @@ export function pvpSecretContext(side: PvPSide, opp: PvPSide, patch: SecretConte
   };
 }
 
-/** PvE에서 플레이어의 비결 수정자 합. 비결이 없으면 전투 상태를 읽지 않고 0이다. */
+/** PvE에서 플레이어의 룬 수정자 합. 룬이 없으면 전투 상태를 읽지 않고 0이다. */
 export function pveSecretModifier(
   state: BattleState,
   player: PlayerCombat,
@@ -102,7 +102,7 @@ export function pveSecretModifier(
   return secretModifierTotal(player.skillSecrets, channel, () => pveSecretContext(state, patch));
 }
 
-/** PvP에서 side의 비결 수정자 합. */
+/** PvP에서 side의 룬 수정자 합. */
 export function pvpSecretModifier(
   side: PvPSide,
   opp: PvPSide,

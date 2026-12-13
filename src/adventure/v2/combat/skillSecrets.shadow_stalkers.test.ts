@@ -49,7 +49,7 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("분영 비결(그림자 도약)", () => {
+describe("분영 룬(그림자 도약)", () => {
   const skills = only("v2c_shadow_shadowstep");
   const strike = { name: "허수아비", tags: [], hp: 10_000_000, atk: 100, def: 0, spd: 100, exp: 0, accuracy: 10_000 };
   // 그림자 도약을 쓴 뒤 적 공격을 두 번 받는다. 확정 회피는 1개.
@@ -62,19 +62,19 @@ describe("분영 비결(그림자 도약)", () => {
     return { cast, first, second };
   };
 
-  it("PvE: 확정 회피가 발동하면 비결 확률로 한 번 더 얻고 전투당 한 번이다", () => {
+  it("PvE: 확정 회피가 발동하면 룬 확률로 한 번 더 얻고 전투당 한 번이다", () => {
     const plain = pve(base, 0.99);
     expect(plain.cast.stacks.evadesRemaining).toBe(1);
     expect(plain.first.stacks.evadesRemaining).toBe(0);
     const hit = pve(withSecret("bunyeong", 25), 0.24);
     expect(hit.first.stacks.evadesRemaining).toBe(1);
-    expect(hasLog(hit.first.log, "[분영 비결]")).toBe(true);
+    expect(hasLog(hit.first.log, "[분영 룬]")).toBe(true);
     expect(hit.second.stacks.evadesRemaining).toBe(0);
     const miss = pve(withSecret("bunyeong", 25), 0.25);
     expect(miss.first.stacks.evadesRemaining).toBe(0);
   });
 
-  it("그림자 도약은 비결이 있어도 전투당 한 번만 쓴다", () => {
+  it("그림자 도약은 룬이 있어도 전투당 한 번만 쓴다", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const player = withSecret("bunyeong", 25);
     let state = initialBattleState(player, dummy, "그림자", skills);
@@ -87,7 +87,7 @@ describe("분영 비결(그림자 도약)", () => {
     expect(casts).toBe(1);
   });
 
-  it("PvP: 확정 회피가 발동하면 비결 확률로 한 번 더 얻는다", () => {
+  it("PvP: 확정 회피가 발동하면 룬 확률로 한 번 더 얻는다", () => {
     const run = (roll: number) => {
       vi.spyOn(Math, "random").mockReturnValue(roll);
       const cast = castV2SkillOnAttackerTurnPvP(
@@ -99,12 +99,12 @@ describe("분영 비결(그림자 도약)", () => {
       return dodged;
     };
     expect(run(0.24).p1.stacks.evadesRemaining).toBe(1);
-    expect(hasLog(run(0.24).log, "[분영 비결]")).toBe(true);
+    expect(hasLog(run(0.24).log, "[분영 룬]")).toBe(true);
     expect(run(0.25).p1.stacks.evadesRemaining).toBe(0);
   });
 });
 
-describe("월영 비결(흑월지배)", () => {
+describe("월영 룬(흑월지배)", () => {
   const skills = only("v2c_warrior_strike");
   const critSecret = withSecret("wolyeong", 24, { critChancePct: 100 });
 
@@ -127,7 +127,7 @@ describe("월영 비결(흑월지배)", () => {
   });
 });
 
-describe("잠영 비결(은신)", () => {
+describe("잠영 룬(은신)", () => {
   it("PvE: 회피할 때마다 적 적중도가 줄고(최대 3중첩) 회피 경감이 커진다", () => {
     const player = withSecret("jamyeong", 6);
     vi.spyOn(Math, "random").mockReturnValue(0);

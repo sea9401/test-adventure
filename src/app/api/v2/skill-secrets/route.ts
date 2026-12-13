@@ -21,7 +21,7 @@ import {
 import { UNEXPLORED_REFUND_GOLD_COST } from "@/lib/server/unexploredService";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 
-// GET  /api/v2/skill-secrets — 비결 저장, 칸 효과 여부, 합성·제작 비용을 낼 골드와 특화 재료.
+// GET  /api/v2/skill-secrets — 룬 저장, 칸 효과 여부, 합성·제작 비용을 낼 골드와 특화 재료.
 // POST /api/v2/skill-secrets — 끼기·빼기·잠금·읽음·분해·합성·제작, 가지 찍기·되돌리기·표적 지정.
 //   처리는 skillSecretActions.
 // 잠금 순서: character.v2 → skill-secrets.v1 (미개척지 사냥 드롭과 같은 순서).

@@ -291,7 +291,7 @@ describe("거래소 에스크로 취소", () => {
     );
   });
 
-  it("비결 매물은 판매자 비결 저장에 원래 iid·등급·수치로 돌려준다", async () => {
+  it("룬 매물은 판매자 룬 저장에 원래 iid·등급·수치로 돌려준다", async () => {
     const { tx } = transactionRecorder();
     mocks.lockSaveForUpdate.mockImplementation(async (_tx: unknown, _userId: string, key: string) =>
       key === "skill-secrets.v1"

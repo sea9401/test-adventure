@@ -68,7 +68,7 @@ export function applyHuntProficiency(params: {
   /** 압축 희귀 탐사에서 적립할 기존 승리 보상 횟수. 실제 전투 기록과는 분리한다. */
   rewardWins?: number;
   rng?: () => number;
-  /** 낀 비결(수련의 전념·면려가 승리당 숙달 보너스를 바꾼다). */
+  /** 낀 룬(수련의 전념·면려가 승리당 숙달 보너스를 바꾼다). */
   skillSecrets?: readonly SkillSecretCombatEffect[];
   liberationGrowth?: Pick<EquippedLiberationEffects, "growth">;
   /** 열린 HP 성장 단계 수(레벨업 HP 범위에 반영). 넘기지 않으면 0. */

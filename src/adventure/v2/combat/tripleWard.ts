@@ -12,7 +12,7 @@ export type TripleWardState = {
   magic: number;
   purification: number;
   stabilityStacks: number;
-  /** 비결(응역·불괴) 수치. 전투 시작 때 실리고 전투 동안 그대로다. */
+  /** 룬(응역·불괴) 수치. 전투 시작 때 실리고 전투 동안 그대로다. */
   secret?: TripleWardSecret;
 };
 
@@ -59,7 +59,7 @@ export function initialTripleWardState(
   };
 }
 
-/** 불괴: 결계가 소모될 때 확률로 소모되지 않는다. 비결이 없으면 난수를 굴리지 않는다. */
+/** 불괴: 결계가 소모될 때 확률로 소모되지 않는다. 룬이 없으면 난수를 굴리지 않는다. */
 function wardKept(state: TripleWardState): boolean {
   const chance = state.secret?.keepChancePct;
   return chance !== undefined && combatRandom() * 100 < chance;

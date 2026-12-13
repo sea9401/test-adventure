@@ -102,7 +102,7 @@ describe("응역·불괴(만법수호영역)", () => {
     expect(withCombatRandom(() => 0.2, () => consumePurificationWard(start)).state.purification).toBe(2);
   });
 
-  it("비결이 없으면 난수를 굴리지 않고, 결계를 다시 펼쳐도 비결이 남는다", () => {
+  it("룬이 없으면 난수를 굴리지 않고, 결계를 다시 펼쳐도 룬이 남는다", () => {
     const spy = vi.fn(() => 0);
     withCombatRandom(spy, () => resolveTripleWardDamage(initialTripleWardState(2), "physical", "pve", [1_000]));
     expect(spy).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe("응역·불괴(만법수호영역)", () => {
     expect(tripleWardStabilityReductionPct({ ...refreshed, stabilityStacks: 2 })).toBe(18);
   });
 
-  it("PvE·PvP 전투 시작 상태에 비결이 실린다", () => {
+  it("PvE·PvP 전투 시작 상태에 룬이 실린다", () => {
     const who = withSecret("eungyeok", 9);
     const skills = only("v2c_lawguardian_domain");
     const pve = initialBattleState(who, dummy, "가", skills).stacks.tripleWard;

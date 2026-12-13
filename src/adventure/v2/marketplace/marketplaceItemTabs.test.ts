@@ -8,13 +8,13 @@ vi.mock("@/adventure/data/v2/coreLoopConfig", async (importOriginal) => ({
 const { MARKETPLACE_ITEM_TABS, isStackMarketTab, marketplaceListingTab } = await import("./marketplaceItemTabs");
 
 describe("거래소 분류", () => {
-  it("비결 분류는 장비 여섯 부위 다음, 재료 앞에 있다", () => {
+  it("룬 분류는 장비 여섯 부위 다음, 재료 앞에 있다", () => {
     expect(MARKETPLACE_ITEM_TABS.map((tab) => tab.label)).toEqual([
-      "무기", "갑옷", "장갑", "신발", "반지", "목걸이", "비결", "재료", "소모품",
+      "무기", "갑옷", "장갑", "신발", "반지", "목걸이", "룬", "재료", "소모품",
     ]);
   });
 
-  it("비결 매물은 소모품이 아니라 비결 분류로 간다", () => {
+  it("룬 매물은 소모품이 아니라 룬 분류로 간다", () => {
     expect(marketplaceListingTab("consumable", "skill_secret:sayeon:low")).toBe("skill_secret");
     expect(marketplaceListingTab("consumable", "rare_map")).toBe("consumable");
     expect(marketplaceListingTab("material", "v2_timber")).toBe("material");

@@ -11,7 +11,7 @@ const VIEWS = [
 ] as const;
 const GROUPS = Object.keys(SECRET_GROUP_LABEL) as SecretOwnedFilter["groupBy"][];
 
-/** 가진 비결 거르기: 장착한 스킬만 또는 전체, 이름으로 찾기, 묶는 기준. */
+/** 가진 룬 거르기: 장착한 스킬만 또는 전체, 이름으로 찾기, 묶는 기준. */
 export function SkillSecretFilterBar({
   filter,
   onFilter,
@@ -23,8 +23,8 @@ export function SkillSecretFilterBar({
     <div className="space-y-2">
       <SegmentedControl ariaLabel="보기" value={filter.view} onChange={(view) => onFilter({ ...filter, view })} options={VIEWS} />
       <ItemSearchInput
-        label="비결 찾기"
-        placeholder="스킬 이름이나 비결 이름"
+        label="룬 찾기"
+        placeholder="스킬 이름이나 룬 이름"
         value={filter.query}
         onChange={(query) => onFilter({ ...filter, query })}
       />

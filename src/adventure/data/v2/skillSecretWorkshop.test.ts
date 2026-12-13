@@ -34,7 +34,7 @@ function sequence(values: number[]): () => number {
   return () => values[Math.min(index++, values.length - 1)];
 }
 
-describe("비결 합성", () => {
+describe("룬 합성", () => {
   const three = [item("a"), item("b", { kindId: "baldok", value: 55 }), item("c", { kindId: "dokryu", value: 1 })];
 
   it("재료 조건을 확인한다", () => {
@@ -84,7 +84,7 @@ describe("비결 합성", () => {
     expect(mergeSkillSecrets(save(highs), ["h1", "h2", "h3"], () => 0.01, "n", NOW)).toMatchObject({ success: false });
   });
 
-  it("묶인 비결도 재료로 쓸 수 있다", () => {
+  it("묶인 룬도 재료로 쓸 수 있다", () => {
     const bound = three.map((entry) => ({ ...entry, bound: true }));
     expect(mergeSkillSecrets(save(bound), ["a", "b", "c"], () => 0.5, "n", NOW)).toMatchObject({ ok: true });
   });
@@ -108,7 +108,7 @@ describe("비결 합성", () => {
 
 });
 
-describe("비결 분해와 제작", () => {
+describe("룬 분해와 제작", () => {
   it("분해하면 등급만큼 조각을 얻는다", () => {
     const result = dismantleSkillSecrets(
       save([item("a"), item("b", { bound: true }), item("c", { grade: "high", value: 65 })], { fragments: 3 }),
@@ -121,7 +121,7 @@ describe("비결 분해와 제작", () => {
     }
   });
 
-  it("잠금·장착·없는 비결은 분해하지 않는다", () => {
+  it("잠금·장착·없는 룬은 분해하지 않는다", () => {
     expect(dismantleSkillSecrets(save([item("a", { locked: true })]), ["a"])).toEqual({ ok: false, error: "locked" });
     expect(dismantleSkillSecrets(save([item("a")], { slots: [null, "a", null] }), ["a"])).toEqual({ ok: false, error: "equipped" });
     expect(dismantleSkillSecrets(save([item("a")]), ["a", "zz"])).toEqual({ ok: false, error: "not_found" });
@@ -155,7 +155,7 @@ describe("가지가 걸린 합성·분해", () => {
     throw new Error("굴리지 않아야 한다");
   };
 
-  it("회수를 찍은 무리의 비결을 분해하면 조각을 30% 더 얻는다", () => {
+  it("회수를 찍은 무리의 룬을 분해하면 조각을 30% 더 얻는다", () => {
     const salvaging = save(lows(10), { mastery: 100, branch: branch("search", "salvage") });
     const result = dismantleSkillSecrets(salvaging, salvaging.items.map((entry) => entry.iid), never);
     expect(result).toMatchObject({ ok: true, fragmentsGained: 13, salvageBonus: 3 });
@@ -169,7 +169,7 @@ describe("가지가 걸린 합성·분해", () => {
     expect(dismantleSkillSecrets(one, ["v0"], () => 0.3)).toMatchObject({ fragmentsGained: 1, salvageBonus: 0 });
   });
 
-  it("회수를 찍지 않은 무리의 비결은 그대로다", () => {
+  it("회수를 찍지 않은 무리의 룬은 그대로다", () => {
     const mixed = save([...lows(10), item("iron", { kindId: "gyeolsa", grade: "mid", value: 45 })], {
       mastery: 100,
       branch: branch("search", "salvage"),

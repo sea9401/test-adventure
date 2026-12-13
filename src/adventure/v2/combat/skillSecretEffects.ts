@@ -1,5 +1,5 @@
-// 비결 전투 효과의 공용 진입점. 엔진은 대상 스킬을 판정하는 지점에서 이 값으로 규칙을 바꾼다.
-//   값이 없으면(비결 없음·대상 스킬 미장착) 지금 동작 그대로다.
+// 룬 전투 효과의 공용 진입점. 엔진은 대상 스킬을 판정하는 지점에서 이 값으로 규칙을 바꾼다.
+//   값이 없으면(룬 없음·대상 스킬 미장착) 지금 동작 그대로다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import type { SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
 import { V2_SKILLS, type V2SkillDefinition, type V2SkillEffect, type V2SkillId } from "@/adventure/data/v2/v2Skills";
@@ -29,7 +29,7 @@ export function limitStrikeLowHpRatio(
 }
 
 /**
- * 능력치 단계에서 바로 거는 비결. 전투 시작 전에 한 번 적용한다.
+ * 능력치 단계에서 바로 거는 룬. 전투 시작 전에 한 번 적용한다.
  *   간파: 갑주 간파 I의 방어 감소가 마법 공격에도 걸린다(마법 방어 n% 감소).
  */
 export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
@@ -73,9 +73,9 @@ export const JAMYEONG_MAX_STACKS = 3;
 /** 사연: 절초 주기. */
 export const SAYEON_COMBO_PERIOD = 3;
 
-/** 전투 안에서만 쓰는 비결 상태. 전투가 끝나면 버린다. */
+/** 전투 안에서만 쓰는 룬 상태. 전투가 끝나면 버린다. */
 export type SkillSecretRuntime = {
-  /** 전투당 한 번 스킬을 이번 전투에 쓴 횟수(두 번 쓰게 하는 비결이 있을 때만 센다). */
+  /** 전투당 한 번 스킬을 이번 전투에 쓴 횟수(두 번 쓰게 하는 룬이 있을 때만 센다). */
   onceUses?: Partial<Record<V2SkillId, number>>;
   /** 허보: 회피한 뒤 다음 물리 스킬 피해 보너스 대기. */
   heoboReady?: boolean;
@@ -87,7 +87,7 @@ export type SkillSecretRuntime = {
   jamyeongStacks?: number;
   /** 영옥: 빙결을 일으켰을 때 적(상대)의 완료 행동 수. 같으면 아직 빙결 중이다. */
   frozenAtEnemyAction?: number;
-  /** 마지막으로 적을 빙결시킨 때의 내 행동 수("빙결시킨 뒤" 조건을 쓰는 비결을 낀 때만 적는다). */
+  /** 마지막으로 적을 빙결시킨 때의 내 행동 수("빙결시킨 뒤" 조건을 쓰는 룬을 낀 때만 적는다). */
   freezeAction?: number;
   /** 부동: 마지막 시전이 끝났을 때 보호막이 있었는지. 다음 시전 한 번은 보호막이 없어도 조건을 채운다. */
   budongShielded?: boolean;
@@ -95,11 +95,11 @@ export type SkillSecretRuntime = {
   bunyeongReady?: boolean;
   /** 틀 종류의 "다음 행동" 표시(skillSecretModifiers.ts). */
   flags?: readonly SecretFlag[];
-  /** 공격 스킬이 이어질 때 세는 횟수(SecretStreak). 쓰는 비결이 있을 때만 적는다. */
+  /** 공격 스킬이 이어질 때 세는 횟수(SecretStreak). 쓰는 룬이 있을 때만 적는다. */
   hitStreak?: number;
   critStreak?: number;
   critDrought?: number;
-  /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수("회복 스킬을 쓴 뒤 몇 행동 동안" 조건). 쓰는 비결이 있을 때만 적는다. */
+  /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수("회복 스킬을 쓴 뒤 몇 행동 동안" 조건). 쓰는 룬이 있을 때만 적는다. */
   healAction?: number;
 };
 
@@ -108,7 +108,7 @@ function isPhysicalDamageSkill(def: V2SkillDefinition): boolean {
   return damage.length > 0 && damage.every((effect) => effect.kind === "damage" && effect.scaling !== "magic");
 }
 
-/** 회피에 성공했을 때 켜지는 비결 상태. 해당 비결이 없으면 같은 객체를 돌려준다. */
+/** 회피에 성공했을 때 켜지는 룬 상태. 해당 룬이 없으면 같은 객체를 돌려준다. */
 export function skillSecretRuntimeAfterDodge(
   runtime: SkillSecretRuntime | undefined,
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -124,7 +124,7 @@ export function skillSecretRuntimeAfterDodge(
   return next;
 }
 
-/** 이번 스킬의 최종 피해 +%(판정형 비결). 엔진의 스킬 최종 피해 보정에 더한다. */
+/** 이번 스킬의 최종 피해 +%(판정형 룬). 엔진의 스킬 최종 피해 보정에 더한다. */
 export function skillSecretCastDamagePct(
   effects: readonly SkillSecretCombatEffect[] | undefined,
   runtime: SkillSecretRuntime | undefined,
@@ -159,7 +159,7 @@ const SECOND_USE_KINDS: Partial<Record<V2SkillId, SkillSecretKindId>> = {
   v2c_lawguardian_inviolable: "jaerim",
 };
 
-/** 두 번째 사용 비결 수치(대상 스킬에 그 비결이 있을 때만). */
+/** 두 번째 사용 룬 수치(대상 스킬에 그 룬이 있을 때만). */
 export function onceSkillSecondUseValue(
   skillId: V2SkillId,
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -191,7 +191,7 @@ export function skillSecretOnceCooldown(
   return Math.max(1, ...turns) + 1;
 }
 
-/** 두 번째 사용 비결이 있으면 이번 사용을 센 다음 상태를 돌려준다. */
+/** 두 번째 사용 룬이 있으면 이번 사용을 센 다음 상태를 돌려준다. */
 export function skillSecretCastRuntime(
   def: V2SkillDefinition,
   attacker: OnceCastAttacker,

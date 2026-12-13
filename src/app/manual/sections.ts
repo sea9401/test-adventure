@@ -81,8 +81,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
   },
   {
     slug: "skill-secrets",
-    title: "비결",
-    summary: "스킬 규칙을 바꾸는 비결을 얻고 끼우고 합성·제작하는 법과 종류표입니다.",
+    title: "룬",
+    summary: "스킬 규칙을 바꾸는 룬을 얻고 끼우고 합성·제작하는 법과 종류표입니다.",
     group: "growth",
   },
   {

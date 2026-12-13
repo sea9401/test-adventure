@@ -101,8 +101,8 @@ export function V2CharacterMenu({
         {unexploredEnabled && (
           <EntryTile
             icon={<Scroll size={24} weight="duotone" className="text-violet-500" />}
-            title="비결"
-            status={menuStatus?.("/character/skill-secrets", "비결")}
+            title="룬"
+            status={menuStatus?.("/character/skill-secrets", "룬")}
             onClick={() => onAction({ kind: "open-skill-secrets" })}
           />
         )}

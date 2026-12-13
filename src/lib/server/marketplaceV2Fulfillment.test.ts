@@ -136,13 +136,13 @@ describe("거래소 요리 배송", () => {
   });
 });
 
-describe("거래소 비결 배송", () => {
+describe("거래소 룬 배송", () => {
   beforeEach(() => {
     store.clear();
     store.set("character.v2", { rareMaps: [] });
   });
 
-  it("낙찰자 비결 저장에 묶이지 않은 새 개체로 더하고 희귀 지도는 건드리지 않는다", async () => {
+  it("낙찰자 룬 저장에 묶이지 않은 새 개체로 더하고 희귀 지도는 건드리지 않는다", async () => {
     const full = Array.from({ length: 500 }, (_, index) => ({
       iid: `s${index}`, kindId: "samchim", grade: "low", value: 27,
       bound: false, locked: false, obtainedAt: "", seen: true,

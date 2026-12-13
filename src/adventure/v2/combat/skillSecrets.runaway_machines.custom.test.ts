@@ -54,7 +54,7 @@ describe("용음: 스킬 치명타가 잇달아 날 때마다 스킬 치명타 �
     expect(runtime?.critStreak).toBe(3);
     expect(modifier(who, runtime, "critDmgPct", true)).toBeCloseTo(18, 6);
     expect(after(runtime, worn, true, false)?.critStreak).toBe(0);
-    // 아무것도 세지 않는 비결만 끼면 기록하지 않는다.
+    // 아무것도 세지 않는 룬만 끼면 기록하지 않는다.
     expect(after(undefined, secrets(["yongmaek", 5]), true, true)).toBeUndefined();
   });
 });

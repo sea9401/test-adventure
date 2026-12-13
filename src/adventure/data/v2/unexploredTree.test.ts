@@ -40,7 +40,7 @@ describe("unexplored tree catalogue", () => {
     expect(new Set(UNEXPLORED_NODES.map((node) => node.id)).size).toBe(160);
   });
 
-  it("비결 가지를 따로 둔 뒤에도 160노드의 자리는 그대로다", () => {
+  it("룬 가지를 따로 둔 뒤에도 160노드의 자리는 그대로다", () => {
     expect(Object.keys(LAYOUT_160)).toHaveLength(160);
     for (const [id, [x, y]] of Object.entries(LAYOUT_160)) {
       const node = UNEXPLORED_NODES.find((entry) => entry.id === id);

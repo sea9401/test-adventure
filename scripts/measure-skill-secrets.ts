@@ -1,4 +1,4 @@
-// 비결 측정: 종류마다 그 스킬을 쓰는 운영 상위 빌드로 효과 폭을 잰다(스펙 7절).
+// 룬 측정: 종류마다 그 스킬을 쓰는 운영 상위 빌드로 효과 폭을 잰다(스펙 7절).
 // 입력은 운영에서 읽기 전용으로 받은 익명 스냅숏(JSON 배열: { key: md5(user_id), saves })이다.
 // 이 스크립트는 DB·네트워크에 접근하지 않는다. 분석이 끝나면 스냅숏 파일은 지운다.
 //
@@ -13,9 +13,9 @@
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts sp <snapshot.json> <out.json>   (SP +3, SP 열매 VII)
 //   NODE_PATH=./scripts/server-only-stub npx tsx scripts/measure-skill-secrets.ts hp <snapshot.json> <out.json>   (HP 성장 단계의 사냥·탑 영향)
 //
-// power: 종류마다 상위 빌드 몇 명 × (비결 없음 / 하급 최솟값 / 등급별 최댓값)으로
+// power: 종류마다 상위 빌드 몇 명 × (룬 없음 / 하급 최솟값 / 등급별 최댓값)으로
 //   미개척지 120(한 판 처치 행동 수·승률·받은 피해), 토벌전 피해, 아레나 승률(HP 3배)을 잰다.
-//   같은 판 번호는 같은 난수 씨앗을 써서 비결 유무 차이만 남긴다.
+//   같은 판 번호는 같은 난수 씨앗을 써서 룬 유무 차이만 남긴다.
 // drops: 무리 비중(쓰는 프리셋)과 하루 승수 분포로 드롭·합성·제작 속도를 몬테카를로로 잰다.
 import { readFileSync, writeFileSync } from "node:fs";
 import { derivePlayerCombatV2FromSaves, type SavedCharacterV2 } from "../src/lib/server/derivePlayerCombatV2";
@@ -179,7 +179,7 @@ function presetDifficulty(player: Prepared): UnexploredSimulationDifficulty {
 const FARM_WIN_RATE = Number(process.env.SECRETS_FARM_WIN_RATE ?? 0.8);
 const farmCache = new Map<string, UnexploredSimulationDifficulty | null>();
 /**
- * 처치 속도는 이기는 사냥에서만 뜻이 있다. 프리셋 난이도(상한 120)에서 내려가며, 비결 없이 앞쪽 몬스터
+ * 처치 속도는 이기는 사냥에서만 뜻이 있다. 프리셋 난이도(상한 120)에서 내려가며, 룬 없이 앞쪽 몬스터
  * 10종 × 2판을 FARM_WIN_RATE 이상 이기는 가장 높은 난이도를 쓴다. 90에서도 못 이기면 측정에서 뺀다
  * (생활 직업으로 바꿔 둔 계정 등).
  */
@@ -231,7 +231,7 @@ function sampledMonsters(difficulty: UnexploredSimulationDifficulty) {
   return picked;
 }
 
-/** seedShift: 비결 없이 난수만 바꾼 대조. 이 폭이 잡음의 크기다. */
+/** seedShift: 룬 없이 난수만 바꾼 대조. 이 폭이 잡음의 크기다. */
 type Variant = { label: string; grade?: SkillSecretGrade; value?: number; seedShift?: number };
 
 function variantsOf(kind: SkillSecretKind): Variant[] {
@@ -289,7 +289,7 @@ type Metrics = {
 
 const SEED_SETS = Number(process.env.SECRETS_SEEDS ?? 1);
 
-/** 씨앗 SEED_SETS벌을 더한다. 같은 판 번호는 같은 씨앗이라 비결 유무 차이만 남고, 여러 벌을 더해 우연 폭을 줄인다. */
+/** 씨앗 SEED_SETS벌을 더한다. 같은 판 번호는 같은 씨앗이라 룬 유무 차이만 남고, 여러 벌을 더해 우연 폭을 줄인다. */
 function measure(
   player: Prepared,
   combat: Prepared["combat"],
@@ -405,7 +405,7 @@ function summarize(metrics: Metrics): Summary {
   };
 }
 
-/** 비결 없음 대비 폭. 처치 속도는 한 판 행동 수가 줄어든 만큼(+면 빨라짐). */
+/** 룬 없음 대비 폭. 처치 속도는 한 판 행동 수가 줄어든 만큼(+면 빨라짐). */
 function gainOf(base: Summary, next: Summary) {
   return {
     killSpeedPct: base.geoTurnsPerWin > 0 ? (base.geoTurnsPerWin / Math.max(1e-9, next.geoTurnsPerWin) - 1) * 100 : 0,
@@ -458,7 +458,7 @@ function probeCasts(player: Prepared, skills: V2SkillsState, skillId: string): n
 
 /**
  * 운영 패턴이 대상 스킬을 한 번도 쓰지 않으면(앞 블록이 늘 먼저 걸림) 그 블록을 맨 앞으로 올린 패턴으로 잰다.
- * 비결 없음과 비결 있음이 같은 패턴을 쓰므로 폭은 비결 효과만이다. 패시브는 운영 그대로.
+ * 룬 없음과 룬 있음이 같은 패턴을 쓰므로 폭은 룬 효과만이다. 패시브는 운영 그대로.
  */
 function patternFor(player: Prepared, skillId: string): { skills: V2SkillsState; mode: string } {
   if (V2_SKILLS[skillId as V2SkillId]?.category === "passive") return { skills: player.skills, mode: "운영 패턴" };
@@ -499,7 +499,7 @@ function runPower(rows: readonly SnapshotRow[], outPath: string, only?: Set<stri
         return { variant: variant.label, value: variant.value ?? null, summary: summarize(measure(subject, combat, opponents, index, variant.seedShift)) };
       });
       const base = rows[0].summary;
-      // 패턴을 바꿔 잰 캐릭터는 지금 쓰는 빌드(운영 패턴, 비결 없음)와도 견준다. 그보다 약하면 비결이 힘을 키우지 않는다.
+      // 패턴을 바꿔 잰 캐릭터는 지금 쓰는 빌드(운영 패턴, 룬 없음)와도 견준다. 그보다 약하면 룬이 힘을 키우지 않는다.
       const own = skills === player.skills ? null : summarize(measure(player, player.combat, opponents, index));
       return {
         player: `전투력 ${players.indexOf(player) + 1}위 · ${player.job} · 프리셋 난이도 ${player.difficulty}(측정 ${measureDifficulty(player)}) · ${mode}`,
@@ -875,7 +875,7 @@ type BranchRun = {
 
 /**
  * 한 사람을 days일 굴린다. 첫 무리의 표적 스킬에서 원하는 종류 하나를 노리고(표적이면 표적 몫의 절반 + 나머지의 1/종류 수),
- * 쓸 비결만 남기고 나머지는 분해해 조각으로 원하는 종류 상급을 만든다(12-10 측정과 같은 전략). useBranch가 false면
+ * 쓸 룬만 남기고 나머지는 분해해 조각으로 원하는 종류 상급을 만든다(12-10 측정과 같은 전략). useBranch가 false면
  * 탐색과 표적만 찍은 채로 둔다(7.3의 기준 상태).
  */
 function simulateBranch(args: { wins: number; shares: readonly number[]; plan: BranchPlan; useBranch: boolean; days: number; random: () => number }): BranchRun {
@@ -1018,7 +1018,7 @@ function runBranch(rows: readonly SnapshotRow[], outPath: string): void {
 }
 
 /**
- * 한 종류를 한 판씩 펼쳐 본다: 측정 1위 사용자가 첫 몬스터와 싸운 기록에서 대상 스킬 시전 수, 비결 기록 줄 수,
+ * 한 종류를 한 판씩 펼쳐 본다: 측정 1위 사용자가 첫 몬스터와 싸운 기록에서 대상 스킬 시전 수, 룬 기록 줄 수,
  * 행동 수를 "없음"과 "극의 최댓값"으로 비교한다. 효과가 0으로 나온 종류가 정말 안 걸리는지 확인용.
  */
 function runTrace(rows: readonly SnapshotRow[], kindId: string): void {
@@ -1031,7 +1031,7 @@ function runTrace(rows: readonly SnapshotRow[], kindId: string): void {
     const withSecret = deriveWith(player, secretsRawOf([{ kindId: kind.id, grade: "apex", value: apex.value! }]))!;
     const monsters = sampledMonsters(measureDifficulty(player)).slice(0, 4);
     if (process.env.SECRETS_TRACE_PATTERN) console.log(JSON.stringify(player.skills.pattern?.blocks ?? []));
-    // SECRETS_TRACE_UNEQUIP=스킬 id: 그 스킬을 장착에서 뺀 경우를 함께 본다(비결의 효과가 "스킬을 빼는 것"과 같은지 확인용).
+    // SECRETS_TRACE_UNEQUIP=스킬 id: 그 스킬을 장착에서 뺀 경우를 함께 본다(룬의 효과가 "스킬을 빼는 것"과 같은지 확인용).
     const unequipId = process.env.SECRETS_TRACE_UNEQUIP;
     const bareSkills = unequipId ? { ...player.skills, equipped: player.skills.equipped.filter((id) => id !== unequipId) } : null;
     const bare = bareSkills ? deriveWith({ ...player, skills: bareSkills }) : null;
@@ -1048,7 +1048,7 @@ function runTrace(rows: readonly SnapshotRow[], kindId: string): void {
         });
         const texts = result.finalState.log.map((line) => JSON.stringify(line));
         if (process.env.SECRETS_TRACE_DUMP && monsterIndex === Number(process.env.SECRETS_TRACE_DUMP)) console.log((process.env.SECRETS_TRACE_GREP ? texts.map((text, index) => `${index} ${text}`).filter((text) => text.includes(process.env.SECRETS_TRACE_GREP!)) : texts.slice(0, 40)).join("\n"));
-        return `${result.outcome}/${result.turns}행동/시전 ${texts.filter((text) => text.includes(skillName)).length}/비결 ${texts.filter((text) => text.includes("비결")).length}`;
+        return `${result.outcome}/${result.turns}행동/시전 ${texts.filter((text) => text.includes(skillName)).length}/룬 ${texts.filter((text) => text.includes("룬")).length}`;
       });
       console.log(`${player.job} 난이도 ${measureDifficulty(player)} ${label}: ${parts.join(" · ")}`);
     }
@@ -1056,7 +1056,7 @@ function runTrace(rows: readonly SnapshotRow[], kindId: string): void {
 }
 
 /**
- * 세 칸 합: 상위 캐릭터 COMBO_PLAYERS명에게 그 캐릭터가 쓰는 스킬의 비결 셋을 극의 최댓값으로 함께 끼워 잰다.
+ * 세 칸 합: 상위 캐릭터 COMBO_PLAYERS명에게 그 캐릭터가 쓰는 스킬의 룬 셋을 극의 최댓값으로 함께 끼워 잰다.
  * 고르는 순서는 우선순위 목록(단일 측정에서 폭이 컸던 순서, 목록에 없는 종류는 쓰지 않음) → 목록이 없으면 종류표 순서. 대상 스킬은 서로 달라야 한다.
  */
 function runCombo(rows: readonly SnapshotRow[], outPath: string, priority: readonly string[]): void {
@@ -1096,7 +1096,7 @@ function runCombo(rows: readonly SnapshotRow[], outPath: string, priority: reado
   writeFileSync(outPath, JSON.stringify(report, null, 1));
 }
 
-/** 토벌 한 판을 비결 없음·극의로 쳐서 대상 스킬 시전 수와 피해를 본다. */
+/** 토벌 한 판을 룬 없음·극의로 쳐서 대상 스킬 시전 수와 피해를 본다. */
 function runRaidTrace(rows: readonly SnapshotRow[], kindId: string): void {
   const players = preparePlayers(rows);
   const kind = SKILL_SECRET_KINDS.find((entry) => entry.id === kindId)!;
@@ -1119,7 +1119,7 @@ function runRaidTrace(rows: readonly SnapshotRow[], kindId: string): void {
         console.log([...names.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, count]) => `${name} ${count}`).join(" · "));
       }
       if (process.env.SECRETS_TRACE_DUMP && label === "없음") console.log(log.slice(0, 30).map((line) => JSON.stringify(line).slice(0, 200)).join("\n"));
-      console.log(`${player.job} ${mode} ${label}: 피해 ${raid.damageDealt} 행동 ${raid.turns} 시전 ${casts} 기록 ${log.length} 비결 ${JSON.stringify(combat.player.skillSecrets ?? null)}`);
+      console.log(`${player.job} ${mode} ${label}: 피해 ${raid.damageDealt} 행동 ${raid.turns} 시전 ${casts} 기록 ${log.length} 룬 ${JSON.stringify(combat.player.skillSecrets ?? null)}`);
     }
   }
 }

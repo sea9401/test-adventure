@@ -1,4 +1,4 @@
-// 비결 거래소 품목. 희귀 지도처럼 개체를 매물 보관 내용(instancePayload)에 통째로 넣고,
+// 룬 거래소 품목. 희귀 지도처럼 개체를 매물 보관 내용(instancePayload)에 통째로 넣고,
 //   등록 때 저장에서 빼고, 낙찰 때 새 iid로, 취소·유찰 때 원래 iid로 되돌린다.
 //   품목 id에 종류와 등급을 넣어 시세·둘러보기가 등급별로 묶인다. DB 마이그레이션 없음.
 import { randomUUID } from "node:crypto";
@@ -105,7 +105,7 @@ export function restoreMarketplaceSkillSecret(
   };
 }
 
-/** 등록: 판매자 비결 저장을 잠그고 그 개체를 뺀다. 잠금 순서는 character.v2 다음. */
+/** 등록: 판매자 룬 저장을 잠그고 그 개체를 뺀다. 잠금 순서는 character.v2 다음. */
 export async function escrowSkillSecretForListing(
   tx: DbExecutor,
   userId: string,
@@ -119,7 +119,7 @@ export async function escrowSkillSecretForListing(
 }
 
 /**
- * 낙찰 배달·판매자 반환. 비결 품목이 아니면 "not_skill_secret".
+ * 낙찰 배달·판매자 반환. 룬 품목이 아니면 "not_skill_secret".
  * 보유 한도는 여기서 보지 않는다(입찰 때 막고, 이미 낸 골드와 판매자 물건은 되돌려야 하므로).
  */
 export async function grantMarketplaceSkillSecret(
@@ -142,7 +142,7 @@ export async function grantMarketplaceSkillSecret(
   return "granted";
 }
 
-/** 입찰 전 확인. 500개를 가진 사람은 비결 매물에 입찰할 수 없다. */
+/** 입찰 전 확인. 500개를 가진 사람은 룬 매물에 입찰할 수 없다. */
 export async function skillSecretBidBlocked(
   tx: DbExecutor,
   userId: string,

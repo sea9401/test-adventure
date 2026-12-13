@@ -1,5 +1,5 @@
-// 판정형 비결(연뢰·방전·과전) — 엔진이 시전 피해를 정하는 지점에서 부른다.
-//   비결이 없으면 0·{}를 돌려주고 난수도 굴리지 않는다(기존 난수 흐름 보존).
+// 판정형 룬(연뢰·방전·과전) — 엔진이 시전 피해를 정하는 지점에서 부른다.
+//   룬이 없으면 0·{}를 돌려주고 난수도 굴리지 않는다(기존 난수 흐름 보존).
 import { SECRET_STREAK_MAX, type SecretStreak } from "@/adventure/data/v2/skillSecretFrames";
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { V2_SKILLS, type V2SkillDefinition, type V2SkillId } from "@/adventure/data/v2/v2Skills";
@@ -17,9 +17,9 @@ export const BANGJEON_MAX_CHARGE = 3;
 /** 과전: 보너스가 켜지는 MP 비율(%). */
 export const GWAJEON_MP_THRESHOLD_PCT = 50;
 
-export const YEONROE_LOG_TEXT = "[연뢰 비결] 낙뢰가 한 번 더 떨어졌다.";
+export const YEONROE_LOG_TEXT = "[연뢰 룬] 낙뢰가 한 번 더 떨어졌다.";
 
-/** 연뢰: 천뢰격이 맞으면 n% 확률로 한 번 시전 피해의 30% 낙뢰. 실패·비결 없음이면 0. */
+/** 연뢰: 천뢰격이 맞으면 n% 확률로 한 번 시전 피해의 30% 낙뢰. 실패·룬 없음이면 0. */
 export function yeonroeBoltDamage(
   castSkillId: V2SkillId | null | undefined,
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -31,7 +31,7 @@ export function yeonroeBoltDamage(
   return Math.max(1, Math.round((singleSkillDamage * YEONROE_BOLT_PCT) / 100));
 }
 
-/** 시전 피해에 한 번 더 붙는 비결 타격(연뢰의 낙뢰·사시의 네 번째 화살·난조의 네 번째 할퀴기). 없으면 damage 0. */
+/** 시전 피해에 한 번 더 붙는 룬 타격(연뢰의 낙뢰·사시의 네 번째 화살·난조의 네 번째 할퀴기). 없으면 damage 0. */
 export function secretExtraHit(
   castSkillId: V2SkillId | null | undefined,
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -66,7 +66,7 @@ export function jamyeongAccuracyPenalty(
   return value === undefined ? 0 : (runtime?.jamyeongStacks ?? 0) * value;
 }
 
-/** 시전 뒤 비결 상태. 시전 정의가 바꾼 상태(재림·분영·허보)에 방전 전류·월영 소비를 더한다. 그대로면 {}. */
+/** 시전 뒤 룬 상태. 시전 정의가 바꾼 상태(재림·분영·허보)에 방전 전류·월영 소비를 더한다. 그대로면 {}. */
 export function skillSecretRuntimeAfterCast(
   before: SkillSecretRuntime | undefined,
   castRuntime: SkillSecretRuntime | undefined,
@@ -149,7 +149,7 @@ export function gwajeonMagicDamagePct(
 /** 혈향: 기본 공격 출혈 보너스 상한(피 냄새 직접 물리 스킬 보너스와 같은 20%). */
 export const HYEOLHYANG_MAX_PCT = 20;
 
-/** 혈향: 대상 출혈 중첩당 기본 공격 피해 +n%(배율). 비결 없음·출혈 없음이면 1. */
+/** 혈향: 대상 출혈 중첩당 기본 공격 피해 +n%(배율). 룬 없음·출혈 없음이면 1. */
 export function hyeolhyangBasicAttackMult(
   effects: readonly SkillSecretCombatEffect[] | undefined,
   targetDots: readonly V2Dot[],
@@ -160,9 +160,9 @@ export function hyeolhyangBasicAttackMult(
   return 1 + Math.min(HYEOLHYANG_MAX_PCT, stacks * pct) / 100;
 }
 
-export const YEOLSANG_LOG_TEXT = "[열상 비결] 출혈을 1중첩 더 덧냈다.";
+export const YEOLSANG_LOG_TEXT = "[열상 룬] 출혈을 1중첩 더 덧냈다.";
 
-/** 열상: 상처 덧내기가 출혈을 덧낼 때 n% 확률로 1중첩 더. 실패·비결 없음이면 그대로. */
+/** 열상: 상처 덧내기가 출혈을 덧낼 때 n% 확률로 1중첩 더. 실패·룬 없음이면 그대로. */
 export function yeolsangBleedChange(
   change: BleedChangeIntent | undefined,
   castSkillId: V2SkillId | null | undefined,

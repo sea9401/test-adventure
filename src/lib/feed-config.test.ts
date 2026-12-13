@@ -69,7 +69,7 @@ describe("feed visibility config", () => {
     expect(nextFeedIdlePollCount(5, false)).toBe(6);
   });
 
-  it("극의 비결은 전광판과 획득 분류에 오른다", () => {
+  it("극의 룬은 전광판과 획득 분류에 오른다", () => {
     expect(FEED_TYPES).toContain("skill_secret_apex");
     expect(WAR_FEED_TYPES).toContain("skill_secret_apex");
     expect(FEED_CATEGORY_TYPES.acquisition).toContain("skill_secret_apex");

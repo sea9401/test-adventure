@@ -1,5 +1,5 @@
 /** 고통은 방어가 끝난 HP 피해의 부채다. 모든 전투 표면에서 같은 전이를 쓴다. */
-/** 비결(흑약·감내)이 바꾸는 값. 전투를 시작할 때 정해진다. */
+/** 룬(흑약·감내)이 바꾸는 값. 전투를 시작할 때 정해진다. */
 export type PainSecret = { deferScale?: number; capPct?: number };
 export type PainState = { maxHp: number; debt: number; sanctuary: number; used: boolean; next: "absolve" | "condemn" | null; secret?: PainSecret };
 const PAIN_CAP_PCT = 20;

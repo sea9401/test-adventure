@@ -65,7 +65,7 @@ import {
 //   body(재료):   { kind:"material", itemId:string, quantity:int, price:int }
 //   body(소모품): { kind:"consumable", iid:string, price:int } — 레어맵 개체
 //                 { kind:"consumable", itemId:string, quantity:int, price:int } — 캐시/음식 스택
-//                 { kind:"consumable", skillSecretIid:string, price:int } — 비결 개체(묶이지 않은 것만)
+//                 { kind:"consumable", skillSecretIid:string, price:int } — 룬 개체(묶이지 않은 것만)
 // 활성 매물 슬롯 상한 체크. 장비=미장착·미잠금·미귀속 개체만. 가격은 정수 [1, MARKETPLACE_V2_PRICE_MAX].
 
 type CharSave = {

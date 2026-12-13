@@ -39,7 +39,7 @@ export type UnexploredHuntSummary = {
     tag: string;
     source: string;
   }>;
-  /** 이번 사냥(일괄이면 모든 판)에서 얻은 비결. */
+  /** 이번 사냥(일괄이면 모든 판)에서 얻은 룬. */
   skillSecrets?: SkillSecretHuntDrop[];
 };
 

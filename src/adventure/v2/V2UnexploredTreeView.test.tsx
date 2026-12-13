@@ -509,7 +509,7 @@ describe("V2UnexploredTreeView", () => {
     expect(within(rewards).getByText("철갑 방패병 처치 시 · 기본 0.4% · 집중 0.6%")).toBeTruthy();
   });
 
-  it("비결 가지를 지도에 그리고, 칸을 고르면 가지 상세를 보인다", () => {
+  it("룬 가지를 지도에 그리고, 칸을 고르면 가지 상세를 보인다", () => {
     const save = { ...emptySkillSecretSave(), branch: ["secret-red_berserkers-search"] };
     const secretView: SkillSecretsView = {
       save,
@@ -528,20 +528,20 @@ describe("V2UnexploredTreeView", () => {
     expect(container.querySelectorAll("[data-unexplored-node]")).toHaveLength(160);
     expect(container.querySelectorAll("[data-secret-branch-node]")).toHaveLength(48);
     expect(screen.getByRole("region", { name: "탐색 숙련" }).textContent).toContain("남은 탐색 포인트 1 / 2");
-    expect(screen.queryByRole("region", { name: "비결 가지 상세" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "룬 가지 상세" })).toBeNull();
 
     fireEvent.click(container.querySelector('[data-secret-branch-node="secret-red_berserkers-target"]')!);
-    const detail = screen.getByRole("region", { name: "비결 가지 상세" });
+    const detail = screen.getByRole("region", { name: "룬 가지 상세" });
     expect(detail.textContent).toContain("붉은 광전대 · 표적 지정");
     expect(within(detail).getByRole("button", { name: "찍기 · 탐색 포인트 1" })).toBeTruthy();
 
     // 탐사망 노드를 고르면 가지 상세가 닫히고 노드 상세로 돌아온다.
     fireEvent.click(container.querySelector('[data-unexplored-node="pool-runaway_machines"]')!);
-    expect(screen.queryByRole("region", { name: "비결 가지 상세" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "룬 가지 상세" })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("비결 저장을 받지 못했으면 가지를 그리지 않는다", () => {
+  it("룬 저장을 받지 못했으면 가지를 그리지 않는다", () => {
     const { container } = render(<V2UnexploredTreeView initialSnapshot={SNAPSHOT} onBack={vi.fn()} />);
     expect(container.querySelectorAll("[data-secret-branch-node]")).toHaveLength(0);
     expect(screen.queryByRole("region", { name: "탐색 숙련" })).toBeNull();

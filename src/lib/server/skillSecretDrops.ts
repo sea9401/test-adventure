@@ -1,5 +1,5 @@
-// 미개척지 사냥의 비결 드롭. 확률에 든 판에서만 비결 저장을 잠그고 읽는다(1/1,500이라 드물다).
-//   탐색·표적 지정·정련 가지는 비결 저장에 있으므로, 확률을 먼저 굴리고 든 판에서만 가지를 읽는다.
+// 미개척지 사냥의 룬 드롭. 확률에 든 판에서만 룬 저장을 잠그고 읽는다(1/1,500이라 드물다).
+//   탐색·표적 지정·정련 가지는 룬 저장에 있으므로, 확률을 먼저 굴리고 든 판에서만 가지를 읽는다.
 //   huntExecution.ts·huntRequest.ts는 모듈 예산이 꽉 차 있어 판정·합치기·소식 고르기를 여기 둔다.
 import { randomUUID } from "node:crypto";
 import { secretBranchState } from "@/adventure/data/v2/skillSecretBranch";
@@ -29,7 +29,7 @@ export type SkillSecretDropSummary = {
   value: number;
 };
 
-/** 드롭한 비결을 저장에 넣고 탐색 숙련을 올린다. 숙련은 여기서만 오른다. */
+/** 드롭한 룬을 저장에 넣고 탐색 숙련을 올린다. 숙련은 여기서만 오른다. */
 function withDroppedSecret(
   save: SkillSecretSave,
   rolled: RolledSkillSecret,
@@ -59,7 +59,7 @@ export function grantUnexploredSkillSecret(params: {
   return withDroppedSecret(params.save, rolled, params.newIid(), params.now);
 }
 
-/** 이긴 미개척지 사냥 한 판의 비결 드롭. 확률에 들지 않으면 저장을 읽지도 않는다. */
+/** 이긴 미개척지 사냥 한 판의 룬 드롭. 확률에 들지 않으면 저장을 읽지도 않는다. */
 export async function grantHuntSkillSecrets(
   tx: DbExecutor,
   userId: string,
@@ -80,7 +80,7 @@ export async function grantHuntSkillSecrets(
   return [{ kindId, grade, value }];
 }
 
-/** 일괄 사냥: 요약은 마지막 판 것을 쓰되, 판마다 얻은 비결은 모두 모은다. */
+/** 일괄 사냥: 요약은 마지막 판 것을 쓰되, 판마다 얻은 룬은 모두 모은다. */
 export function mergeUnexploredSummaries(
   previous: Record<string, unknown> | null,
   next: object,

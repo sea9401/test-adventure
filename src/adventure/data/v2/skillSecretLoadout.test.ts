@@ -33,7 +33,7 @@ const base = parseSkillSecretSave({
   ],
 });
 
-describe("비결 칸", () => {
+describe("룬 칸", () => {
   it("처음 끼면 묶이고, 다시 끼면 새로 묶이지 않는다", () => {
     const first = equipSkillSecret(base, 0, "poison1");
     expect(first).toMatchObject({ ok: true, newlyBound: true });
@@ -44,21 +44,21 @@ describe("비결 칸", () => {
     expect(again).toMatchObject({ ok: true, newlyBound: false });
   });
 
-  it("같은 스킬 비결은 다른 칸에 낄 수 없고 같은 칸에서는 바꿀 수 있다", () => {
+  it("같은 스킬 룬은 다른 칸에 낄 수 없고 같은 칸에서는 바꿀 수 있다", () => {
     const first = equipSkillSecret(base, 0, "poison1");
     if (!first.ok) throw new Error("equip failed");
     expect(equipSkillSecret(first.save, 1, "poison2")).toEqual({ ok: false, error: "same_target" });
     expect(equipSkillSecret(first.save, 0, "poison2")).toMatchObject({ ok: true });
   });
 
-  it("이미 낀 비결을 다른 칸으로 옮긴다", () => {
+  it("이미 낀 룬을 다른 칸으로 옮긴다", () => {
     const first = equipSkillSecret(base, 0, "poison1");
     if (!first.ok) throw new Error("equip failed");
     const moved = equipSkillSecret(first.save, 2, "poison1");
     expect(moved.ok && moved.save.slots).toEqual([null, null, "poison1"]);
   });
 
-  it("없는 비결과 잘못된 칸은 거부한다", () => {
+  it("없는 룬과 잘못된 칸은 거부한다", () => {
     expect(equipSkillSecret(base, 0, "zz")).toEqual({ ok: false, error: "not_found" });
     expect(equipSkillSecret(base, 3 as never, "poison1")).toEqual({ ok: false, error: "slot" });
   });
@@ -97,7 +97,7 @@ describe("비결 칸", () => {
     expect(status[1].inactiveReason).toBe("흉조 계열을 장착해야 효과가 있습니다");
   });
 
-  it("프리셋은 없는 비결과 스킬이 겹치는 칸만 비운다", () => {
+  it("프리셋은 없는 룬과 스킬이 겹치는 칸만 비운다", () => {
     const applied = applyPresetSkillSecrets(base, ["gone", "poison1", "poison2"]);
     expect(applied.slots).toEqual([null, "poison1", null]);
     expect(applied.items.find((entry) => entry.iid === "poison1")?.bound).toBe(true);

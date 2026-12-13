@@ -42,26 +42,26 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
 
 const hasLog = (log: readonly { text: string }[], text: string) => log.some((entry) => entry.text.includes(text));
 
-describe("연뢰 비결(천뢰격)", () => {
+describe("연뢰 룬(천뢰격)", () => {
   const skills = only("v2c_lightningmage_thunderbolt");
 
   it("PvE: 맞으면 확률로 30% 낙뢰가 한 번 더 떨어진다", () => {
     const plain = castPve(base, skills);
     const secret = castPve(withSecret("yeonroe", 60), skills);
-    expect(hasLog(plain.out.state.log, "[연뢰 비결]")).toBe(false);
-    expect(hasLog(secret.out.state.log, "[연뢰 비결]")).toBe(true);
+    expect(hasLog(plain.out.state.log, "[연뢰 룬]")).toBe(false);
+    expect(hasLog(secret.out.state.log, "[연뢰 룬]")).toBe(true);
     expect(secret.dealt / plain.dealt).toBeCloseTo(1.3, 2);
   });
 
   it("PvP: 맞으면 확률로 30% 낙뢰가 한 번 더 떨어진다", () => {
     const plain = castPvp(base, skills);
     const secret = castPvp(withSecret("yeonroe", 60), skills);
-    expect(hasLog(secret.out.state.log, "[연뢰 비결]")).toBe(true);
+    expect(hasLog(secret.out.state.log, "[연뢰 룬]")).toBe(true);
     expect(secret.dealt / plain.dealt).toBeCloseTo(1.3, 2);
   });
 });
 
-describe("방전 비결(축전)", () => {
+describe("방전 룬(축전)", () => {
   const skills = only("v2c_warrior_strike");
   const crit = { critChancePct: 100 };
   const pveCharge = (charge: number) => (s: PveState) => ({ ...s, stacks: { ...s.stacks, skillSecretRuntime: { bangjeonCharge: charge } } });
@@ -90,7 +90,7 @@ describe("방전 비결(축전)", () => {
   });
 });
 
-describe("과전 비결(과충전)", () => {
+describe("과전 룬(과충전)", () => {
   const skills = only("v2c_mage_boltcast");
   const plainPlayer = { ...base, magicSkillDamagePct: 5 };
   const lowMp = (s: PveState) => ({ ...s, playerMp: 400_000 });

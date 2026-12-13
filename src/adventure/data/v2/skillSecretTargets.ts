@@ -1,4 +1,4 @@
-// 비결 대상: 비결이 걸리는 스킬 또는 스킬 계열. 무리마다 8~12개, 모두 130개다.
+// 룬 대상: 룬이 걸리는 스킬 또는 스킬 계열. 무리마다 8~12개, 모두 130개다.
 //   설계 docs/superpowers/specs/2026-12-12-skill-secrets-complete-design.md 3절·6절.
 //   계열은 낮은 단계부터 적는다. 대상 ID는 첫 스킬 ID이며 저장(표적)에 남으므로 바꾸지 않는다.
 import type { UnexploredPoolId } from "./unexploredMonsterPools";

@@ -49,14 +49,14 @@ function castPvp(player: PlayerCombat, skills: V2SkillsState, prepare = (s: PvpS
   return { out, dealt: before.p2.hp - out.state.p2.hp };
 }
 
-describe("열상 비결(상처 덧내기)", () => {
+describe("열상 룬(상처 덧내기)", () => {
   const skills = only("v2c_beastwarrior_reopen");
 
   it("PvE: 맞으면 출혈 1중첩 대신 확률로 2중첩을 덧낸다", () => {
     expect(bleedOf(castPve(base, skills, bleedingPve(5)).out.state.enemyV2Dots)?.stacks).toBe(6);
     const hit = castPve(withSecret("yeolsang", 100), skills, bleedingPve(5));
     expect(bleedOf(hit.out.state.enemyV2Dots)?.stacks).toBe(7);
-    expect(hasLog(hit.out.state.log, "[열상 비결]")).toBe(true);
+    expect(hasLog(hit.out.state.log, "[열상 룬]")).toBe(true);
     expect(bleedOf(castPve(withSecret("yeolsang", 25), skills, bleedingPve(5), 0.9).out.state.enemyV2Dots)?.stacks).toBe(6);
   });
 
@@ -64,20 +64,20 @@ describe("열상 비결(상처 덧내기)", () => {
     expect(bleedOf(castPvp(base, skills, bleedingPvp(5)).out.state.p2.v2Dots)?.stacks).toBe(6);
     const hit = castPvp(withSecret("yeolsang", 100), skills, bleedingPvp(5));
     expect(bleedOf(hit.out.state.p2.v2Dots)?.stacks).toBe(7);
-    expect(hasLog(hit.out.state.log, "[열상 비결]")).toBe(true);
+    expect(hasLog(hit.out.state.log, "[열상 룬]")).toBe(true);
   });
 });
 
-describe("탐식 비결(원시 포식)", () => {
+describe("탐식 룬(원시 포식)", () => {
   const skills = only("v2c_primalpredator_primalfeast");
 
-  it("PvE: 출혈 8중첩부터 사냥 효과가 켜지고 효과는 비결 수치만큼", () => {
+  it("PvE: 출혈 8중첩부터 사냥 효과가 켜지고 효과는 룬 수치만큼", () => {
     expect(castPve(base, skills, bleedingPve(8)).out.selfHastePct).toBe(0);
     expect(castPve(withSecret("tamsik", 90), skills, bleedingPve(8)).out.selfHastePct).toBeCloseTo(13.5, 6);
     expect(castPve(base, skills, bleedingPve(10)).out.selfHastePct).toBe(15);
   });
 
-  it("PvP: 출혈 8중첩부터 사냥 효과가 켜지고 효과는 비결 수치만큼", () => {
+  it("PvP: 출혈 8중첩부터 사냥 효과가 켜지고 효과는 룬 수치만큼", () => {
     expect(castPvp(base, skills, bleedingPvp(8)).out.selfHastePct).toBe(0);
     expect(castPvp(withSecret("tamsik", 90), skills, bleedingPvp(8)).out.selfHastePct).toBeCloseTo(13.5, 6);
   });
@@ -88,8 +88,8 @@ describe("탐식 비결(원시 포식)", () => {
   });
 });
 
-describe("혈향 비결(피 냄새)", () => {
-  it("PvE: 출혈 중첩당 기본 공격 피해가 비결 수치만큼 늘어난다", () => {
+describe("혈향 룬(피 냄새)", () => {
+  it("PvE: 출혈 중첩당 기본 공격 피해가 룬 수치만큼 늘어난다", () => {
     const attack = (player: PlayerCombat) => {
       vi.spyOn(Math, "random").mockReturnValue(0.99);
       const state = bleedingPve(10)(initialBattleState(player, dummy, "야수", only()));
@@ -102,7 +102,7 @@ describe("혈향 비결(피 냄새)", () => {
     expect(attack(withSecret("hyeolhyang", 1.5)) / plain).toBeCloseTo(1.15, 2);
   });
 
-  it("PvP: 출혈 중첩당 기본 공격 피해가 비결 수치만큼 늘어난다", () => {
+  it("PvP: 출혈 중첩당 기본 공격 피해가 룬 수치만큼 늘어난다", () => {
     const attack = (player: PlayerCombat) => {
       vi.spyOn(Math, "random").mockReturnValue(0.99);
       const state = bleedingPvp(10)(initialBattleStatePvP(player, foe, "가", "나", only(), only()));

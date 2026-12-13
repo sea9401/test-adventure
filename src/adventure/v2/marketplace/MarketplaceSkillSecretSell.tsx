@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 import { PriceInput } from "./marketplaceShared";
 
-/** 거래소에 올릴 수 있는 비결: 묶이지 않고, 잠기지 않고, 칸에 끼지 않은 것. 높은 등급, 높은 수치 순. */
+/** 거래소에 올릴 수 있는 룬: 묶이지 않고, 잠기지 않고, 칸에 끼지 않은 것. 높은 등급, 높은 수치 순. */
 export function sellableSkillSecrets(save: SkillSecretSave): SkillSecretItem[] {
   const slotted = new Set(save.slots.filter((iid): iid is string => iid !== null));
   return save.items
@@ -29,7 +29,7 @@ export function sellableSkillSecrets(save: SkillSecretSave): SkillSecretItem[] {
     );
 }
 
-/** 거래소 판매 분류에서 쓸 내 비결. 켜질 때 한 번 읽고, 등록한 뒤 다시 읽는다. */
+/** 거래소 판매 분류에서 쓸 내 룬. 켜질 때 한 번 읽고, 등록한 뒤 다시 읽는다. */
 export function useOwnedSkillSecrets(enabled: boolean): { save: SkillSecretSave | null; reload: () => Promise<void> } {
   const [save, setSave] = useState<SkillSecretSave | null>(null);
   const reload = useCallback(async () => {
@@ -42,7 +42,7 @@ export function useOwnedSkillSecrets(enabled: boolean): { save: SkillSecretSave 
     }
   }, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 판매 분류를 열 때 서버의 비결 저장을 읽는다
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 판매 분류를 열 때 서버의 룬 저장을 읽는다
     if (enabled) void reload();
   }, [enabled, reload]);
   return { save, reload };
@@ -66,8 +66,8 @@ export function MarketplaceSkillSecretSell({
     return (
       <EmptyState
         icon={<Scroll size={32} aria-hidden />}
-        title="거래소에 올릴 수 있는 비결이 없습니다"
-        message="한 번도 끼지 않았고 잠그지 않은 비결만 올릴 수 있습니다."
+        title="거래소에 올릴 수 있는 룬이 없습니다"
+        message="한 번도 끼지 않았고 잠그지 않은 룬만 올릴 수 있습니다."
       />
     );
   }

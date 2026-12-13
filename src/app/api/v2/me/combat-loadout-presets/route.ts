@@ -387,7 +387,7 @@ export async function POST(req: Request) {
       await upsertSave(tx, userId, "character.v2", nextCharacter);
     }
 
-    // 비결 칸은 프리셋에 저장돼 있을 때만 바꾼다. 잠금 순서는 character.v2 다음(비결 API·사냥과 같음).
+    // 룬 칸은 프리셋에 저장돼 있을 때만 바꾼다. 잠금 순서는 character.v2 다음(룬 API·사냥과 같음).
     let excludedSkillSecretIids: string[] | null = null;
     if (preset.skillSecrets) {
       const secrets = parseSkillSecretSave(

@@ -16,7 +16,7 @@ import {
 } from "./skillSecrets";
 import { LEGACY_SKILL_SECRET_KINDS } from "./skillSecretKinds/legacy";
 
-describe("비결 종류표", () => {
+describe("룬 종류표", () => {
   it("12-10 첫 묶음 36종은 무리마다 3종이고 종류표의 맨 앞에 있다", () => {
     expect(LEGACY_SKILL_SECRET_KINDS).toHaveLength(36);
     expect(SKILL_SECRET_KINDS.slice(0, 36).map((kind) => kind.id)).toEqual(
@@ -98,7 +98,7 @@ describe("비결 종류표", () => {
   });
 });
 
-describe("비결 종류표 전체(완성판)", () => {
+describe("룬 종류표 전체(완성판)", () => {
   it("종류 260, 대상 130이고 대상마다 전환형 하나와 강화형 하나가 있다", () => {
     expect(SKILL_SECRET_KINDS).toHaveLength(260);
     expect(SKILL_SECRET_TARGETS).toHaveLength(130);
@@ -135,7 +135,7 @@ describe("비결 종류표 전체(완성판)", () => {
     }
   });
 
-  // 행동 속도·회복량·행동 지연은 비결로 키우지 않는다(설계 3.1·4.2). 버리거나 줄이는 것은 된다.
+  // 행동 속도·회복량·행동 지연은 룬으로 키우지 않는다(설계 3.1·4.2). 버리거나 줄이는 것은 된다.
   it("틀의 부품이 행동 속도·회복량·행동 지연을 키우지 않는다", () => {
     const bannedKey = /spd|haste|healPowerPct|lifestealPct|statPct\.dex$|stat\.dex$/i;
     const bannedAdded = new Set(["selfHaste", "heal", "healFromDamage", "selfRegen", "enemyDelay"]);

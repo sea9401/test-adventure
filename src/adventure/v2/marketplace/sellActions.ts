@@ -53,7 +53,7 @@ const LIST_URL = "/api/v2/marketplace/list";
 export function createMarketplaceSellActions(ctx: MarketplaceSellContext) {
   const { prices, qtys, auction, have, setError, act, loadInventory } = ctx;
 
-  // 개체 하나를 파는 것(장비, 레어맵, 비결): 가격만 본다. 틀리면 알리고 null.
+  // 개체 하나를 파는 것(장비, 레어맵, 룬): 가격만 본다. 틀리면 알리고 null.
   const singlePrice = (key: string): number | null => {
     const price = parseAmount(prices[key]);
     if (!Number.isInteger(price) || price < 1) {
@@ -102,7 +102,7 @@ export function createMarketplaceSellActions(ctx: MarketplaceSellContext) {
       listSingle(inst.iid, "equip", `✓ ${V2_EQUIPMENT[inst.id]?.name ?? inst.id} 등록`),
     // 레어맵 등록 — 개체 단위(가격만 입력).
     listConsumable: (iid: string) => listSingle(iid, "consumable", "✓ 레어맵 등록"),
-    // 비결은 비결 저장에서 빠지므로 등록 뒤 비결 목록을 다시 읽는다(after).
+    // 룬은 룬 저장에서 빠지므로 등록 뒤 룬 목록을 다시 읽는다(after).
     listSkillSecret: (item: SkillSecretItem, after: () => Promise<unknown>) => {
       const price = singlePrice(item.iid);
       if (price === null) return;

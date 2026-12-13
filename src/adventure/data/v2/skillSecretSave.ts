@@ -1,4 +1,4 @@
-// 비결 저장(saves_kv `skill-secrets.v1`). 읽을 때 잘못된 값은 버리거나 범위 안으로 자른다.
+// 룬 저장(saves_kv `skill-secrets.v1`). 읽을 때 잘못된 값은 버리거나 범위 안으로 자른다.
 import { sanitizeSecretBranch, sanitizeSecretTargets } from "./skillSecretBranch";
 import type { UnexploredPoolId } from "./unexploredMonsterPools";
 import {
@@ -19,11 +19,11 @@ export type SkillSecretItem = {
   kindId: SkillSecretKindId;
   grade: SkillSecretGrade;
   value: number;
-  /** 한 번이라도 끼면 true. 묶인 비결은 거래할 수 없다. */
+  /** 한 번이라도 끼면 true. 묶인 룬은 거래할 수 없다. */
   bound: boolean;
   locked: boolean;
   obtainedAt: string;
-  /** false면 비결 화면에 "새로 얻음"으로 보인다. */
+  /** false면 룬 화면에 "새로 얻음"으로 보인다. */
   seen: boolean;
 };
 
@@ -33,13 +33,13 @@ export type SkillSecretSave = {
   items: SkillSecretItem[];
   fragments: number;
   slots: SkillSecretSlots;
-  /** 탐색 숙련. 사냥에서 떨어진 비결로만 오른다(skillSecretMastery.ts). */
+  /** 탐색 숙련. 사냥에서 떨어진 룬으로만 오른다(skillSecretMastery.ts). */
   mastery: number;
-  /** 찍은 비결 가지 노드(skillSecretBranch.ts). 찍은 순서다. */
+  /** 찍은 룬 가지 노드(skillSecretBranch.ts). 찍은 순서다. */
   branch: string[];
   /** 표적 지정: 무리 → 대상 ID. 표적 지정 칸을 찍은 무리에서만 쓰인다. */
   targets: Partial<Record<UnexploredPoolId, string>>;
-  /** 한 번이라도 얻은 종류(비결 목록 표시용). 종류표 순서다. */
+  /** 한 번이라도 얻은 종류(룬 목록 표시용). 종류표 순서다. */
   discovered: SkillSecretKindId[];
 };
 
@@ -47,7 +47,7 @@ export function emptySkillSecretSave(): SkillSecretSave {
   return { items: [], fragments: 0, slots: [null, null, null], mastery: 0, branch: [], targets: {}, discovered: [] };
 }
 
-/** 얻은 종류를 종류표 순서로 모은다. 지금 가진 비결의 종류도 넣는다. */
+/** 얻은 종류를 종류표 순서로 모은다. 지금 가진 룬의 종류도 넣는다. */
 export function discoveredSkillSecretKinds(
   known: readonly unknown[],
   items: readonly Pick<SkillSecretItem, "kindId">[],

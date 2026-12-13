@@ -19,7 +19,7 @@ export function magicVulnStackCap(secrets: Secrets): number {
   return skillSecretValue(secrets, "simhyung") !== undefined ? SIMHYUNG_STACK_CAP : MAGIC_VULN_STACK_CAP;
 }
 
-/** 삼중 결계가 전투 동안 들고 다니는 비결 수치(응역·불괴). 없으면 undefined. */
+/** 삼중 결계가 전투 동안 들고 다니는 룬 수치(응역·불괴). 없으면 undefined. */
 export type TripleWardSecret = { stabilityCap?: number; stabilityPct?: number; keepChancePct?: number };
 
 export function tripleWardSecret(secrets: Secrets): TripleWardSecret | undefined {

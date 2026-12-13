@@ -108,7 +108,7 @@ export function previewFormulaCast(input: {
   state: FormulaState;
   skillId: V2SkillId;
   stages: 0 | 1 | 2;
-  /** 시전자가 낀 비결(약식은 합계 2단계로 완성한다). */
+  /** 시전자가 낀 룬(약식은 합계 2단계로 완성한다). */
   secrets?: readonly SkillSecretCombatEffect[];
 }): { next: FormulaState; completes: boolean } {
   if (

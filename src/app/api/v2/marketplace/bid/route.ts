@@ -151,7 +151,7 @@ export async function POST(req: Request) {
       };
     }
 
-    // 비결 보유 한도 500. 골드를 잡기 전에 막는다(낙찰 배달은 한도와 상관없이 들어간다).
+    // 룬 보유 한도 500. 골드를 잡기 전에 막는다(낙찰 배달은 한도와 상관없이 들어간다).
     if (await skillSecretBidBlocked(tx, userId, listing.itemId)) {
       return {
         status: 409,

@@ -1,4 +1,4 @@
-// 비결 판정 틀: 조건이 맞을 때 판정 하나(피해·치명타·적중도·받는 피해)에 수치를 더한다.
+// 룬 판정 틀: 조건이 맞을 때 판정 하나(피해·치명타·적중도·받는 피해)에 수치를 더한다.
 //   조건은 판정하는 순간의 전투 상태로 본다. 전투 시작 값으로 굳히지 않는다.
 //   걸리는 수정자가 없으면 0이고, 전투 상태(ctx)도 읽지 않는다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
@@ -50,7 +50,7 @@ export type SecretContext = {
   hitStreak?: number;
   critStreak?: number;
   critDrought?: number;
-  /** 지금 기류와, 가득 찼는지(합을 낼 때 낀 비결의 기류 최대 개수로 채운다). */
+  /** 지금 기류와, 가득 찼는지(합을 낼 때 낀 룬의 기류 최대 개수로 채운다). */
   windCurrent?: number;
   windFull?: boolean;
   /** 마지막으로 회복 스킬을 쓴 때의 내 행동 수. */
@@ -146,7 +146,7 @@ function scaleRatio(mod: SecretModifier, ctx: SecretContext): number {
   return Math.min(1, Math.max(0, amount / mod.scale.full));
 }
 
-/** 수정자 하나가 이 판정에 주는 값. ownSkillId는 비결이 걸린 스킬이다. */
+/** 수정자 하나가 이 판정에 주는 값. ownSkillId는 룬이 걸린 스킬이다. */
 export function secretModifierValue(
   mod: SecretModifier,
   n: number,
@@ -164,7 +164,7 @@ const withWindFull = (ctx: SecretContext, secrets: readonly SkillSecretCombatEff
   ctx.windCurrent === undefined ? ctx : { ...ctx, windFull: ctx.windCurrent >= windCurrentCap(secrets) };
 
 /**
- * 낀 비결의 수정자가 이 판정에 주는 값의 합. ctx는 걸리는 수정자가 있을 때만 만든다.
+ * 낀 룬의 수정자가 이 판정에 주는 값의 합. ctx는 걸리는 수정자가 있을 때만 만든다.
  */
 export function secretModifierTotal(
   secrets: readonly SkillSecretCombatEffect[] | undefined,
@@ -212,7 +212,7 @@ function flagsOfEffect(effect: SkillSecretCombatEffect): Set<SecretFlag> {
 const sameFlags = (a: readonly SecretFlag[] | undefined, b: readonly SecretFlag[]) =>
   (a?.length ?? 0) === b.length && b.every((flag) => a?.includes(flag));
 
-/** 회피한 뒤의 표시. 그 표시를 쓰는 비결이 없으면 받은 값을 그대로 돌려준다. */
+/** 회피한 뒤의 표시. 그 표시를 쓰는 룬이 없으면 받은 값을 그대로 돌려준다. */
 export function secretFlagsAfterDodge(
   flags: readonly SecretFlag[] | undefined,
   secrets: readonly SkillSecretCombatEffect[] | undefined,
@@ -260,13 +260,13 @@ function watchesMark(when: SecretCondition | undefined, mark: SinceMark): boolea
   return when.kind === "since" ? when.mark === mark : when.kind === "all" && when.of.some((part) => watchesMark(part, mark));
 }
 
-/** 낀 비결 가운데 "회복 스킬을 쓴 뒤"(heal)·"빙결시킨 뒤"(freeze) 조건을 쓰는 것이 있는지. */
+/** 낀 룬 가운데 "회복 스킬을 쓴 뒤"(heal)·"빙결시킨 뒤"(freeze) 조건을 쓰는 것이 있는지. */
 export function secretsWatchHeal(secrets: readonly SkillSecretCombatEffect[] | undefined, mark: SinceMark = "heal"): boolean {
   return (secrets ?? []).some((effect) =>
     (skillSecretKind(effect.kindId)?.frame.modifiers ?? []).some((mod) => watchesMark(mod.when, mark)));
 }
 
-/** 낀 비결의 수정자가 비례 기준으로 쓰는 횟수들. */
+/** 낀 룬의 수정자가 비례 기준으로 쓰는 횟수들. */
 export function secretStreaksWatched(secrets: readonly SkillSecretCombatEffect[] | undefined): ReadonlySet<SecretStreak> {
   const watched = new Set<SecretStreak>();
   for (const effect of secrets ?? []) {

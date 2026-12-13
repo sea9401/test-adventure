@@ -53,7 +53,7 @@ export function SecretTargetDialog({
           </button>
         </div>
         <div className={`${SKILL_DETAIL_BODY_CLASS} space-y-2`}>
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">고른 스킬의 비결(전환형과 강화형)이 더 자주 나옵니다. 언제든 바꿀 수 있습니다.</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">고른 스킬의 룬(전환형과 강화형)이 더 자주 나옵니다. 언제든 바꿀 수 있습니다.</p>
           <ul className="space-y-1.5">
             {choices.map((choice) => (
               <li key={choice.targetId}>

@@ -92,7 +92,7 @@ export function playerFacingEnemyDef(
   // 발동턴 AP 시한부 버프(약점 노출 등) 적용을 위해 buffs 를 별도 인자로 받을 수 있음.
   // 호출 측에서 시한부 버프가 반영된 buffs 를 전달(없으면 state.buffs).
   buffs: BattleBuffs = state.buffs,
-  // 비결의 방어 무시가 기본 공격과 스킬을 가릴 때 쓴다. 스킬 경로(playerSkillTargetDef)만 "physicalSkill"을 넘긴다.
+  // 룬의 방어 무시가 기본 공격과 스킬을 가릴 때 쓴다. 스킬 경로(playerSkillTargetDef)만 "physicalSkill"을 넘긴다.
   attack: "basic" | "physicalSkill" = "basic",
 ): number {
   // 약점 분석(5티어)의 누적 페널티는 raw def 에 직접 적용 → 음수 클램프.

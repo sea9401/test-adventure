@@ -4,7 +4,7 @@ import { lowHpDamageReductionPct } from "./signatureEffects";
 import { weightFullDamageTakenReductionPct } from "./mutationCombat";
 import { pvpSecretModifier } from "./skillSecretContext";
 
-/** side가 받는 쪽, attacker가 때리는 쪽이다. attacker가 없으면 비결의 조건부 감소는 빠진다(전투 밖 계산용). */
+/** side가 받는 쪽, attacker가 때리는 쪽이다. attacker가 없으면 룬의 조건부 감소는 빠진다(전투 밖 계산용). */
 export function pvpSideDamageTakenReductionPct(side: PvPSide, attacker?: PvPSide): number {
   const activePct =
     side.stacks.skillDmgReduceTurns > 0

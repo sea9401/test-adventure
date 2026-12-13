@@ -41,50 +41,50 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-describe("비결 화면", () => {
-  it("비결이 없으면 얻는 법을 알리고, 비결 목록에서 무리별 종류를 볼 수 있다", async () => {
+describe("룬 화면", () => {
+  it("룬이 없으면 얻는 법을 알리고, 룬 목록에서 무리별 종류를 볼 수 있다", async () => {
     respondWith(viewOf({ items: [], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] }));
     render(<V2SkillSecretsView />);
-    expect(await screen.findByText("아직 비결이 없습니다")).toBeTruthy();
-    expect(screen.getByText(/비결 탐색을 찍고 그 무리의 특화 몬스터를 이기면 얻습니다/)).toBeTruthy();
+    expect(await screen.findByText("아직 룬이 없습니다")).toBeTruthy();
+    expect(screen.getByText(/룬 탐색을 찍고 그 무리의 특화 몬스터를 이기면 얻습니다/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "탐사망 열기" }).getAttribute("href")).toBe("/character/unexplored");
-    fireEvent.click(screen.getByRole("tab", { name: "비결 목록" }));
-    const catalog = screen.getByRole("region", { name: "비결 목록" });
+    fireEvent.click(screen.getByRole("tab", { name: "룬 목록" }));
+    const catalog = screen.getByRole("region", { name: "룬 목록" });
     expect(catalog.textContent).toContain("얻은 종류 0 / 260");
   });
 
-  it("처음에는 장착한 스킬의 비결만 보이고, 전체로 바꾸면 모두 보인다", async () => {
+  it("처음에는 장착한 스킬의 룬만 보이고, 전체로 바꾸면 모두 보인다", async () => {
     const save = { items: [item("a"), item("p", { kindId: "samchim", value: 27 })], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] };
     respondWith(viewOf(save, ["v2c_celestialdragon_breath"]));
     render(<V2SkillSecretsView />);
-    const list = await screen.findByRole("region", { name: "가진 비결" });
-    expect(within(list).getByRole("button", { name: /사연 비결/ })).toBeTruthy();
-    expect(within(list).queryByRole("button", { name: /삼침 비결/ })).toBeNull();
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    expect(within(list).getByRole("button", { name: /사연 룬/ })).toBeTruthy();
+    expect(within(list).queryByRole("button", { name: /삼침 룬/ })).toBeNull();
     fireEvent.click(within(list).getByRole("button", { name: "전체" }));
-    expect(within(list).getByRole("button", { name: /삼침 비결/ })).toBeTruthy();
+    expect(within(list).getByRole("button", { name: /삼침 룬/ })).toBeTruthy();
     // 무리 이름으로 묶여 있다.
     expect(within(list).getByRole("heading", { name: /맹독 군락/ })).toBeTruthy();
   });
 
-  it("찾기는 스킬 이름과 비결 이름에 걸리고, 없으면 알린다", async () => {
+  it("찾기는 스킬 이름과 룬 이름에 걸리고, 없으면 알린다", async () => {
     const save = { items: [item("a"), item("p", { kindId: "samchim", value: 27 })], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] };
     respondWith(viewOf(save));
     render(<V2SkillSecretsView />);
-    const list = await screen.findByRole("region", { name: "가진 비결" });
-    const search = within(list).getByRole("searchbox", { name: "비결 찾기" });
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    const search = within(list).getByRole("searchbox", { name: "룬 찾기" });
     fireEvent.change(search, { target: { value: "독침" } });
-    expect(within(list).queryByRole("button", { name: /사연 비결/ })).toBeNull();
-    expect(within(list).getByRole("button", { name: /삼침 비결/ })).toBeTruthy();
+    expect(within(list).queryByRole("button", { name: /사연 룬/ })).toBeNull();
+    expect(within(list).getByRole("button", { name: /삼침 룬/ })).toBeTruthy();
     fireEvent.change(search, { target: { value: "없는 이름" } });
-    expect(within(list).getByText("조건에 맞는 비결이 없습니다.")).toBeTruthy();
+    expect(within(list).getByText("조건에 맞는 룬이 없습니다.")).toBeTruthy();
   });
 
-  it("비결 목록은 무리의 종류와 규칙 문장을 보이고 얻은 종류를 표시한다", async () => {
+  it("룬 목록은 무리의 종류와 규칙 문장을 보이고 얻은 종류를 표시한다", async () => {
     const save = { ...emptySkillSecretSave(), items: [item("a")], discovered: ["sayeon" as const, "samchim" as const] };
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true, ...viewOf(save), save }) });
     render(<V2SkillSecretsView />);
-    fireEvent.click(await screen.findByRole("tab", { name: "비결 목록" }));
-    const catalog = screen.getByRole("region", { name: "비결 목록" });
+    fireEvent.click(await screen.findByRole("tab", { name: "룬 목록" }));
+    const catalog = screen.getByRole("region", { name: "룬 목록" });
     expect(catalog.textContent).toContain("얻은 종류 2 / 260");
     fireEvent.change(within(catalog).getByRole("combobox", { name: "무리" }), { target: { value: "venom_colony" } });
     const poison = within(catalog).getByRole("listitem", { name: "독침" });
@@ -106,28 +106,28 @@ describe("비결 화면", () => {
     expect(panel.textContent).toContain("독침이 맞으면 25~30% 확률로 중독을 1중첩 더 겁니다.");
     respondWith(viewOf({ items: [item("made", { kindId: "samchim", value: 27 })], fragments: 9959, slots: [null, null, null] as SkillSecretSave["slots"] }), { item: item("made", { kindId: "samchim", value: 27 }) });
     fireEvent.click(within(panel).getByRole("button", { name: "제작" }));
-    await screen.findByText("삼침 비결(하급)을 만들었습니다.");
+    await screen.findByText("삼침 룬(하급)을 만들었습니다.");
     expect(postBodies().find((body) => body.action === "craft")).toEqual({ action: "craft", kindId: "samchim", grade: "low" });
   });
 
-  it("칸에 낀 비결의 대상 스킬을 장착하지 않았으면 효과 없음 이유를 칸에 적는다", async () => {
+  it("칸에 낀 룬의 대상 스킬을 장착하지 않았으면 효과 없음 이유를 칸에 적는다", async () => {
     const save = { items: [item("a", { bound: true })], fragments: 0, slots: ["a", null, null] as SkillSecretSave["slots"] };
     respondWith(viewOf(save));
     render(<V2SkillSecretsView />);
-    const slots = await screen.findByRole("region", { name: "비결 칸" });
+    const slots = await screen.findByRole("region", { name: "룬 칸" });
     expect(slots.textContent).toContain("천룡의 호흡을 장착해야 효과가 있습니다");
     cleanup();
     respondWith(viewOf(save, ["v2c_celestialdragon_breath"]));
     render(<V2SkillSecretsView />);
-    expect((await screen.findByRole("region", { name: "비결 칸" })).textContent).not.toContain("장착해야 효과가 있습니다");
+    expect((await screen.findByRole("region", { name: "룬 칸" })).textContent).not.toContain("장착해야 효과가 있습니다");
   });
 
-  it("묶이지 않은 비결을 처음 낄 때 묶인다는 확인을 받고, 거절하면 끼지 않는다", async () => {
+  it("묶이지 않은 룬을 처음 낄 때 묶인다는 확인을 받고, 거절하면 끼지 않는다", async () => {
     const save = { items: [item("a")], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] };
     respondWith(viewOf(save));
     render(<V2SkillSecretsView />);
-    const list = await screen.findByRole("region", { name: "가진 비결" });
-    fireEvent.click(within(list).getByRole("button", { name: /사연 비결/ }));
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
     mocks.confirmGameAction.mockResolvedValueOnce(false);
     fireEvent.click(screen.getAllByRole("button", { name: "칸 1에 끼기" })[0]);
     await waitFor(() => expect(mocks.confirmGameAction).toHaveBeenCalledTimes(1));
@@ -140,11 +140,11 @@ describe("비결 화면", () => {
     expect(postBodies().filter((body) => body.action === "equip")).toEqual([{ action: "equip", slot: 0, iid: "a" }]);
   });
 
-  it("이미 묶인 비결은 확인 없이 낀다", async () => {
+  it("이미 묶인 룬은 확인 없이 낀다", async () => {
     respondWith(viewOf({ items: [item("a", { bound: true })], fragments: 0, slots: [null, null, null] as SkillSecretSave["slots"] }));
     render(<V2SkillSecretsView />);
-    const list = await screen.findByRole("region", { name: "가진 비결" });
-    fireEvent.click(within(list).getByRole("button", { name: /사연 비결/ }));
+    const list = await screen.findByRole("region", { name: "가진 룬" });
+    fireEvent.click(within(list).getByRole("button", { name: /사연 룬/ }));
     respondWith(viewOf({ items: [item("a", { bound: true })], fragments: 0, slots: ["a", null, null] as SkillSecretSave["slots"] }));
     fireEvent.click(screen.getAllByRole("button", { name: "칸 1에 끼기" })[0]);
     await screen.findAllByText("칸 1에 끼었습니다.");
@@ -168,11 +168,11 @@ describe("비결 화면", () => {
   });
 });
 
-describe("캐릭터 메뉴의 비결", () => {
-  it("비결 타일을 누르면 비결 화면으로 간다", () => {
+describe("캐릭터 메뉴의 룬", () => {
+  it("룬 타일을 누르면 룬 화면으로 간다", () => {
     const onAction = vi.fn();
     render(<V2CharacterMenu onAction={onAction} unexploredEnabled />);
-    fireEvent.click(screen.getByRole("button", { name: /비결/ }));
+    fireEvent.click(screen.getByRole("button", { name: /룬/ }));
     expect(onAction).toHaveBeenCalledWith({ kind: "open-skill-secrets" });
   });
 });

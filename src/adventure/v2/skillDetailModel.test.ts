@@ -116,13 +116,13 @@ describe("buildSkillDetailModel", () => {
   });
 });
 
-describe("스킬 상세의 비결", () => {
-  it("비결 대상 스킬이면 전환형과 강화형 두 줄과 나오는 무리를 보인다", () => {
+describe("스킬 상세의 룬", () => {
+  it("룬 대상 스킬이면 전환형과 강화형 두 줄과 나오는 무리를 보인다", () => {
     const section = buildSkillDetailModel("v2c_rogue_poison" as never)!.sections.find((entry) => entry.id === "secrets")!;
-    expect(section.title).toBe("이 스킬의 비결");
+    expect(section.title).toBe("이 스킬의 룬");
     expect(section.items).toEqual([
-      "전환형 · 농침 비결: 독침이 중독을 1중첩만 걸고 중첩당 피해가 125~185%가 됩니다.",
-      "강화형 · 삼침 비결: 독침이 맞으면 25~100% 확률로 중독을 1중첩 더 겁니다.",
+      "전환형 · 농침 룬: 독침이 중독을 1중첩만 걸고 중첩당 피해가 125~185%가 됩니다.",
+      "강화형 · 삼침 룬: 독침이 맞으면 25~100% 확률로 중독을 1중첩 더 겁니다.",
       "미개척지 맹독 군락에서 나옵니다.",
     ]);
   });

@@ -1,5 +1,7 @@
 # 비결 완성판 측정 확정표 (2026-12-12)
 
+> **이름 변경(오너 결정 2026-12-13):** 플레이어에게 보이는 이름을 "비결"에서 **"룬"**으로 바꿨다. 화면 글자, 매뉴얼, 전투 기록, 패치노트 초안은 "룬"이다. 이 문서와 측정 보고서, 계획 문서의 본문은 예전 이름 "비결"로 적혀 있으며 같은 것을 가리킨다. 코드 식별자(`skillSecret…`)와 저장 ID는 그대로다. 스킬 설명의 "치유의 비결"은 이 콘텐츠와 무관한 낱말이라 그대로 두었다.
+
 설계: `docs/superpowers/specs/2026-12-12-skill-secrets-complete-design.md` 4.2절(힘의 상한), 4.4절(등급 범위), 7.2·7.3절(얻는 속도), 11절(측정).
 측정 스크립트: `scripts/measure-skill-secrets.ts`(`power`·`combo`·`branch` 모드). 확정값은 `src/adventure/data/v2/skillSecretBalanceComplete.test.ts`(새 224종)와 `skillSecretMastery.test.ts`(숙련)가 고정한다.
 첫 묶음 36종의 12-10 측정은 `2026-12-skill-secrets-measure.md`에 있다. 그 범위는 2026-12-13 오너 결정으로 새 종류와 같은 기준에 맞춰 다시 잡았고(3.9절), `skillSecretBalance.test.ts`가 고정한다.

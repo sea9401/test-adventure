@@ -5,7 +5,7 @@ import { settleWindCurrentSecret, windCurrentSecret } from "./skillSecretCustom/
 type WindStacks = Pick<BattleStacks, "windCurrent" | "windCurrentReboundReady">;
 type WindPassives = Pick<PlayerCombat, "windCurrentDamagePctPerStack" | "windCurrentMpRestorePctPerStack" | "windCurrentRebound" | "windCurrentShieldPctPerStack" | "windCurrentReleaseEvades" | "skillSecrets">;
 
-/** PvE/PvP 모두 시전 전 기류로 피해를 계산한다. 준비 보너스는 생성량만 바꾼다(비결 폭의는 피해도 올린다). */
+/** PvE/PvP 모두 시전 전 기류로 피해를 계산한다. 준비 보너스는 생성량만 바꾼다(룬 폭의는 피해도 올린다). */
 export function previewPlayerWindCurrent(stacks: WindStacks, player: WindPassives, skill?: WindCurrentSkill, skillId?: string) {
   const reboundEnabled = player.windCurrentRebound === true;
   const reboundReady = reboundEnabled && stacks.windCurrentReboundReady === true;
@@ -29,7 +29,7 @@ export function previewPlayerWindCurrent(stacks: WindStacks, player: WindPassive
 export function settlePlayerWindCurrent(preview: ReturnType<typeof previewPlayerWindCurrent>, landed: boolean, maxMp: number) {
   const final = finishWindCurrent(preview, landed);
   const active = landed && preview.current !== undefined && final.current !== undefined && preview.skill !== undefined;
-  // 비결(연풍·잔풍·풍안)의 확률은 맞은 바람 주문에서만 굴린다. 가득 찬 기류를 소비하면 폭풍의 의지가 발동한다.
+  // 룬(연풍·잔풍·풍안)의 확률은 맞은 바람 주문에서만 굴린다. 가득 찬 기류를 소비하면 폭풍의 의지가 발동한다.
   const settled = active
     ? settleWindCurrentSecret(preview.secret, { before: preview.current!, after: final.current!, kind: preview.skill!.kind })
     : { current: final.current, consumed: 0, released: false };

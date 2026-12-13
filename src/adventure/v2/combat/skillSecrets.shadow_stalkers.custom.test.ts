@@ -102,7 +102,7 @@ describe("검은 축복(흑약·감내)", () => {
     expect(mergePainSnapshot(undefined, worn)).toMatchObject({ pain: "0/300000" });
   });
 
-  it("전투를 시작할 때 낀 비결이 고통에 실린다(PvE·PvP)", () => {
+  it("전투를 시작할 때 낀 룬이 고통에 실린다(PvE·PvP)", () => {
     const BLESSING = "v2c_darkpriest_blessing";
     const skills = { learned: [BLESSING], equipped: [BLESSING] } as V2SkillsState;
     const who = { ...base, skillSecrets: secrets(["gamnae", 30]) };

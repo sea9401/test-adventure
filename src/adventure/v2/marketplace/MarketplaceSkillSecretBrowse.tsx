@@ -28,7 +28,7 @@ const SELECT = "min-h-10 min-w-[8rem] flex-1 rounded-lg border border-zinc-300 b
 
 type SecretListing = { listing: Listing; kind: SkillSecretKind; grade: SkillSecretGrade; value: number | null };
 
-/** 매물 품목 ID(`skill_secret:<종류>:<등급>`)와 물품 수치를 읽는다. 비결 매물이 아니면 null. */
+/** 매물 품목 ID(`skill_secret:<종류>:<등급>`)와 물품 수치를 읽는다. 룬 매물이 아니면 null. */
 export function readSkillSecretListing(listing: Listing): SecretListing | null {
   if (!listing.itemId.startsWith(PREFIX)) return null;
   const [kindId, grade] = listing.itemId.slice(PREFIX.length).split(":");
@@ -40,7 +40,7 @@ export function readSkillSecretListing(listing: Listing): SecretListing | null {
 
 type Filter = { poolId: UnexploredPoolId | "all"; grade: SkillSecretGrade | "all"; query: string };
 
-/** 거래소 비결 분류: 무리·등급으로 거르고 스킬·비결 이름으로 찾는다. 종류·등급으로 묶어 물품마다 수치를 보인다. */
+/** 거래소 룬 분류: 무리·등급으로 거르고 스킬·룬 이름으로 찾는다. 종류·등급으로 묶어 물품마다 수치를 보인다. */
 export function MarketplaceSkillSecretBrowse({
   listings,
   clockMs,
@@ -69,8 +69,8 @@ export function MarketplaceSkillSecretBrowse({
       <ItemSearchInput
         value={filter.query}
         onChange={(query) => setFilter({ ...filter, query })}
-        label="스킬이나 비결 이름으로 찾기"
-        placeholder="스킬이나 비결 이름으로 찾기"
+        label="스킬이나 룬 이름으로 찾기"
+        placeholder="스킬이나 룬 이름으로 찾기"
       />
       <div className="flex flex-wrap gap-2">
         <select aria-label="무리" className={SELECT} value={filter.poolId} onChange={(event) => setFilter({ ...filter, poolId: event.target.value as Filter["poolId"] })}>
@@ -84,21 +84,21 @@ export function MarketplaceSkillSecretBrowse({
       </div>
       {groups.size === 0 ? (
         all.length === 0
-          ? <EmptyState icon={<Scroll size={32} aria-hidden />} title="올라온 비결이 없습니다" message="한 번도 끼지 않은 비결만 거래소에 올릴 수 있습니다." />
-          : <EmptyState icon={<Scroll size={32} aria-hidden />} title="찾는 비결이 없습니다" message="무리와 등급을 전체로 바꾸거나 다른 이름으로 찾아 보세요." />
+          ? <EmptyState icon={<Scroll size={32} aria-hidden />} title="올라온 룬이 없습니다" message="한 번도 끼지 않은 룬만 거래소에 올릴 수 있습니다." />
+          : <EmptyState icon={<Scroll size={32} aria-hidden />} title="찾는 룬이 없습니다" message="무리와 등급을 전체로 바꾸거나 다른 이름으로 찾아 보세요." />
       ) : (
         [...groups.values()].map((entries) => {
           const { kind, grade } = entries[0];
           const sorted = [...entries].sort((a, b) => a.listing.price - b.listing.price);
           return (
-            <Card key={`${kind.id}:${grade}`} as="section" padding="none" aria-label={`${kind.name} 비결 ${SKILL_SECRET_GRADE_LABEL[grade]} 매물`}>
+            <Card key={`${kind.id}:${grade}`} as="section" padding="none" aria-label={`${kind.name} 룬 ${SKILL_SECRET_GRADE_LABEL[grade]} 매물`}>
               <div className="flex items-center gap-3 p-3 sm:p-4">
                 <div className={`${SURFACE_INSET} flex size-11 shrink-0 items-center justify-center text-violet-700 dark:text-violet-300`}>
                   <Scroll size={23} weight="duotone" aria-hidden />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-baseline gap-x-2">
-                    <strong className="truncate">{kind.name} 비결</strong>
+                    <strong className="truncate">{kind.name} 룬</strong>
                     <span className={`text-xs font-bold ${SKILL_SECRET_GRADE_TONE[grade]}`}>{SKILL_SECRET_GRADE_LABEL[grade]}</span>
                   </p>
                   <p className="truncate text-xs text-zinc-600 dark:text-zinc-300">

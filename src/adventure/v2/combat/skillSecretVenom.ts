@@ -1,5 +1,5 @@
-// 독 군락 비결(삼침·발독·독류)과 열조 — 엔진이 시전 지속 피해를 대상에게 붙이는 지점에서 부른다.
-//   비결이 없으면 입력을 그대로 돌려주고 난수도 굴리지 않는다.
+// 독 군락 룬(삼침·발독·독류)과 열조 — 엔진이 시전 지속 피해를 대상에게 붙이는 지점에서 부른다.
+//   룬이 없으면 입력을 그대로 돌려주고 난수도 굴리지 않는다.
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { V2_DOT_PRESETS } from "@/adventure/data/v2/statusEffects";
 import { V2_SKILLS, type V2SkillId } from "@/adventure/data/v2/v2Skills";
@@ -8,9 +8,9 @@ import { combatRandom } from "./combatRandom";
 import { statusDamageAfterReduction } from "./combatShared";
 import { omenDotDamage, skillSecretValue } from "./skillSecretEffects";
 
-export const SAMCHIM_LOG_TEXT = "[삼침 비결] 중독을 1중첩 더 걸었다.";
-export const YEOLJO_LOG_TEXT = "[열조 비결] 출혈을 1중첩 더 걸었다.";
-export const dokryuLogText = (stacks: number) => `[독류 비결] 터뜨린 뒤 중독을 ${stacks}중첩 더했다.`;
+export const SAMCHIM_LOG_TEXT = "[삼침 룬] 중독을 1중첩 더 걸었다.";
+export const YEOLJO_LOG_TEXT = "[열조 룬] 출혈을 1중첩 더 걸었다.";
+export const dokryuLogText = (stacks: number) => `[독류 룬] 터뜨린 뒤 중독을 ${stacks}중첩 더했다.`;
 /** 발독(만독개화)과 급독(중독을 거는 스킬) 가운데 이번에 터진 쪽의 이름을 붙인다. */
 export function baldokLogText(
   damage: number,
@@ -21,7 +21,7 @@ export function baldokLogText(
     castSkillId !== "v2c_myriadvenom_mutation" || skillSecretValue(effects, "baldok") === undefined ? null : "발독",
     skillSecretValue(effects, "geupdok") === undefined ? null : "급독",
   ].filter((name) => name !== null);
-  return `[${names.length > 0 ? names.join("·") : "발독"} 비결] 중독 1회분이 바로 터져 ${damage} 피해를 입혔다.`;
+  return `[${names.length > 0 ? names.join("·") : "발독"} 룬] 중독 1회분이 바로 터져 ${damage} 피해를 입혔다.`;
 }
 
 /** 삼침(독침 중독 +1중첩 확률)·열조(연속 할퀴기 출혈 +1중첩 확률)·독류(무저갱 개방 뒤 중독 n중첩)를 시전 지속 피해 목록에 반영한다. */

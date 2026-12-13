@@ -1,4 +1,4 @@
-// 비결 측정 확정표를 회귀 시험으로 고정한다. 첫 묶음 36종만 다룬다(새 224종은 skillSecretBalanceComplete.test.ts).
+// 룬 측정 확정표를 회귀 시험으로 고정한다. 첫 묶음 36종만 다룬다(새 224종은 skillSecretBalanceComplete.test.ts).
 //   12-10에 확정한 범위를 12-13에 새 종류와 같은 기준(극의 최댓값 +3%, 세 칸 합 +10% 안)으로 다시 잡았다(오너 결정).
 //   측정: scripts/measure-skill-secrets.ts(SECRETS_TOP=8), 보고서 docs/superpowers/reports/2026-12-skill-secrets-complete-measure.md 3.9절
 //   (12-10의 첫 확정표는 2026-12-skill-secrets-measure.md). 수치를 고치면 측정을 다시 하고 이 표와 보고서를 함께 고친다.
@@ -23,7 +23,7 @@ import { LEGACY_SKILL_SECRET_KINDS } from "./skillSecretKinds/legacy";
  * status:
  *   measured: 상한 안이어야 한다. 토벌·아레나는 잰 네 지점에 직선을 맞춘 값이다.
  *   noEffect: 지금 사용자에게는 세 지표가 모두 대조 폭 안이다. unmeasurable: 사용자가 없거나 시전하지 않는다.
- *   tradeoff: 맞바꿈이라 지금 사용자에게는 손해다. artifact: 스킬을 장착에서 빼도 같은 결과라 비결이 준 힘으로 보지 않는다.
+ *   tradeoff: 맞바꿈이라 지금 사용자에게는 손해다. artifact: 스킬을 장착에서 빼도 같은 결과라 룬이 준 힘으로 보지 않는다.
  */
 type Gains = readonly [number | null, number | null, number | null];
 type Confirmed = {
@@ -67,7 +67,7 @@ const CONFIRMED: Record<LegacyKindId, Confirmed> = {
   binswae: { status: "unmeasurable", ranges: [[82, 84], [86, 88], [90, 92], [96, 98]], gains: null, basis: "시전 없음" },
   donggyeol: { status: "measured", ranges: [[51, 55], [60, 65], [71, 76], [90, 96]], gains: [[null, null, null], [null, null, null], [1.6, null, null], [2.9, null, null]], basis: "속죄주교(64위) 처치 속도" },
   yeongok: { status: "measured", ranges: [[1, 1], [2, 4], [5, 7], [10, 12]], gains: [[null, null, null], [null, null, null], [null, null, null], [null, 3.0, null]], basis: "성휘기사 토벌(수치 1당 +0.29%, 극의 최댓값은 우연 폭 ±3.1 바로 아래) · 빙결에 기대는 속죄주교는 손해" },
-  ambyeok: { status: "artifact", ranges: [[9, 9], [10, 11], [12, 13], [15, 16]], gains: null, basis: "문장술사(28위)가 지각진을 장착에서 빼기만 해도 같은 속도가 나온다(15 → 11행동, 체력이 낮아야 발악이 나가는 구성이라 적 행동 지연이 손해). 비결이 준 힘이 아니라 이미 고를 수 있던 선택" },
+  ambyeok: { status: "artifact", ranges: [[9, 9], [10, 11], [12, 13], [15, 16]], gains: null, basis: "문장술사(28위)가 지각진을 장착에서 빼기만 해도 같은 속도가 나온다(15 → 11행동, 체력이 낮아야 발악이 나가는 구성이라 적 행동 지연이 손해). 룬이 준 힘이 아니라 이미 고를 수 있던 선택" },
   budong: { status: "measured", ranges: [[20, 20.5], [21, 21.4], [22.2, 22.6], [24.1, 24.7]], gains: [[null, null, null], [null, null, null], [1.6, null, null], [2.8, 3.4, null]], basis: "태초술사(14위) 토벌" },
   ilseom: { status: "noEffect", ranges: [[10, 12], [14, 16], [19, 21], [25, 28]], gains: null, basis: "대조 폭 안" },
 };
@@ -82,7 +82,7 @@ const CAP_TOLERANCE = 1.04;
  */
 const THREE_SLOTS: readonly (readonly number[])[] = [[4.2, 7.2, 3.1], [2.9, 4.9, -0.7], [3.0, 7.0, 2.1], [3.1, -3.5, -1.7], [4.3, 4.9, 0], [4.8, 6.2, 1.9], [4.5, 7.1, 2.4], [0.4, 1.8, 0.9], [5.0, 7.4, 3.1], [2.3, -4.9, -2.8], [4.7, 7.7, -0.7], [3.4, 5.8, 1.0], [1.1, 5.2, -8.0], [6.6, -5.5, -5.6], [5.5, 6.5, 0], [3.4, 6.9, 1.0], [0.6, -9.5, -1.4], [4.7, -0.3, -0.3], [6.4, 4.9, 0.3], [1.7, 6.5, 0.7], [-7.1, -10.0, 0], [4.6, 5.5, 1.7], [2.2, 5.4, 0]];
 
-describe("비결 확정표: 종류별 범위", () => {
+describe("룬 확정표: 종류별 범위", () => {
   it("확정표의 범위가 종류표와 같다(범위를 고치면 다시 재고 이 표를 고친다)", () => {
     const measured = SKILL_SECRET_KINDS.slice(0, 36);
     expect(Object.keys(CONFIRMED).sort()).toEqual(measured.map((kind) => kind.id).sort());
@@ -120,7 +120,7 @@ describe("비결 확정표: 종류별 범위", () => {
   });
 });
 
-describe("비결 확정표: 얻는 속도", () => {
+describe("룬 확정표: 얻는 속도", () => {
   it("드롭 확률과 등급 가중치는 측정으로 정한 값이다", () => {
     // 극의 5 → 3(12-10): 서버 극의가 드롭 월 2.1개에서 1.25개로.
     // 극의 3 → 2(12-13): 가지를 다 찍으면 가중치 3은 월 3.6개라 목표(월 1~2개)를 넘는다. 2면 처음 월 0.7개, 다 찍은 뒤 월 2.4개.

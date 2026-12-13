@@ -42,7 +42,7 @@ const REVIEWED_SEMANTIC_FILL_EXEMPTIONS: ReadonlyArray<{
   {
     path: "src/adventure/v2/skillSecrets/SkillSecretHuntRewards.tsx",
     fragment: "ui-reward-flash",
-    reason: "사냥 결과 카드 안의 극의 비결 획득 플래시다(유니크 획득 줄과 같은 모양).",
+    reason: "사냥 결과 카드 안의 극의 룬 획득 플래시다(유니크 획득 줄과 같은 모양).",
   },
   {
     path: "src/adventure/v2/HpBar.tsx",

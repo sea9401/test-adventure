@@ -42,12 +42,12 @@ type ExcludedPresetItems = {
   skillSecretIids?: string[];
 };
 
-/** 제외한 것들: "스킬 1개", "스킬 1개와 장비 1개", "스킬 1개, 장비 1개와 비결 1개". 없으면 "". */
+/** 제외한 것들: "스킬 1개", "스킬 1개와 장비 1개", "스킬 1개, 장비 1개와 룬 1개". 없으면 "". */
 function excludedItemsText(excluded: ExcludedPresetItems): string {
   const parts = [
     excluded.skillIds.length > 0 ? `스킬 ${excluded.skillIds.length}개` : "",
     excluded.equipmentIids.length > 0 ? `장비 ${excluded.equipmentIids.length}개` : "",
-    (excluded.skillSecretIids?.length ?? 0) > 0 ? `비결 ${excluded.skillSecretIids!.length}개` : "",
+    (excluded.skillSecretIids?.length ?? 0) > 0 ? `룬 ${excluded.skillSecretIids!.length}개` : "",
   ].filter(Boolean);
   if (parts.length <= 1) return parts.join("");
   return `${parts.slice(0, -1).join(", ")}와 ${parts.at(-1)}`;
@@ -92,7 +92,7 @@ export function applyResultMessage(
   excluded: ExcludedPresetItems,
 ): string {
   const excludedText = excludedItemsText(excluded);
-  if (!excludedText) return `'${name}' 프리셋의 스킬·전투패턴·장비·비결을 적용했어요.`;
+  if (!excludedText) return `'${name}' 프리셋의 스킬·전투패턴·장비·룬을 적용했어요.`;
   return `'${name}' 프리셋을 적용했어요. 사용할 수 없는 ${excludedText}는 제외했어요.`;
 }
 
@@ -109,7 +109,7 @@ export function firstEmptyPresetSlot(
 // 저장 카드 하나 + 저장된 프리셋 행. 빈 칸은 카드로 늘어놓지 않고 개수로만 알린다.
 // 이름 변경은 한 번에 한 행만 입력칸으로 연다.
 // slotLimit 번째부터는 지원권이 끝나 잠긴 칸이라, 저장해 둔 프리셋을 보여 주되 삭제만 받는다.
-/** 프리셋에 저장한 비결 칸 3개를 한 줄로. 없어진 비결은 "없어짐"으로 보인다. */
+/** 프리셋에 저장한 룬 칸 3개를 한 줄로. 없어진 룬은 "없어짐"으로 보인다. */
 export function skillSecretPresetText(
   slots: readonly (string | null)[],
   items: readonly SkillSecretItem[],
@@ -152,7 +152,7 @@ export function CombatLoadoutPresetList({
   onDelete: (slot: number) => void;
   onOverwrite: (slot: number) => void;
   onRename: (slot: number, name: string) => void;
-  /** 가진 비결. 주면 프리셋마다 저장한 비결 칸을 이름으로 보인다. */
+  /** 가진 룬. 주면 프리셋마다 저장한 룬 칸을 이름으로 보인다. */
   skillSecretItems?: readonly SkillSecretItem[];
 }) {
   const [renamingSlot, setRenamingSlot] = useState<number | null>(null);
@@ -175,7 +175,7 @@ export function CombatLoadoutPresetList({
       <section className={`${SURFACE_CARD} space-y-3 p-4`} aria-label="현재 세팅 저장">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <label className="text-sm font-semibold" htmlFor="preset-name">
-            지금 장착한 스킬·전투패턴·장비·비결 저장
+            지금 장착한 스킬·전투패턴·장비·룬 저장
           </label>
           {sp ? (
             <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
@@ -301,7 +301,7 @@ export function CombatLoadoutPresetList({
                     </p>
                     {skillSecretItems && preset.skillSecrets ? (
                       <p className="mt-0.5 truncate text-xs text-zinc-600 dark:text-zinc-300">
-                        비결 {skillSecretPresetText(preset.skillSecrets, skillSecretItems)}
+                        룬 {skillSecretPresetText(preset.skillSecrets, skillSecretItems)}
                       </p>
                     ) : null}
                   </div>
@@ -431,7 +431,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
     void load();
   }, [load]);
 
-  // 프리셋 행에 저장한 비결 칸을 이름으로 보이려고 가진 비결을 한 번 읽는다. 못 읽으면 그 줄만 생략한다.
+  // 프리셋 행에 저장한 룬 칸을 이름으로 보이려고 가진 룬을 한 번 읽는다. 못 읽으면 그 줄만 생략한다.
   useEffect(() => {
     if (!V2_UNEXPLORED) return;
     const controller = new AbortController();

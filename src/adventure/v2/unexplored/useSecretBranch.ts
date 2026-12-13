@@ -7,7 +7,7 @@ import { SKILL_SECRET_ERRORS, type SkillSecretsView } from "../skillSecrets/skil
 export type SecretBranchNotice = { text: string; alert?: boolean };
 
 export type SecretBranchController = {
-  /** 비결 저장과 탐색 포인트. 아직 못 읽었으면 null이다. */
+  /** 룬 저장과 탐색 포인트. 아직 못 읽었으면 null이다. */
   view: SkillSecretsView | null;
   loadError: string;
   reload: () => void;
@@ -21,7 +21,7 @@ export type SecretBranchController = {
 const API = "/api/v2/skill-secrets";
 
 /**
- * 탐사망 화면이 쓰는 비결 가지 상태. 가지는 비결 저장에 있어 탐사망 스냅샷과 따로 읽는다.
+ * 탐사망 화면이 쓰는 룬 가지 상태. 가지는 룬 저장에 있어 탐사망 스냅샷과 따로 읽는다.
  * initial을 주면(미리 읽은 화면·시험) 처음에 서버를 부르지 않는다.
  */
 export function useSecretBranch({
@@ -41,10 +41,10 @@ export function useSecretBranch({
     try {
       const response = await fetch(API, { signal, cache: "no-store" });
       const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(SKILL_SECRET_ERRORS[data.error] ?? "비결 가지를 불러오지 못했습니다.");
+      if (!response.ok || !data.ok) throw new Error(SKILL_SECRET_ERRORS[data.error] ?? "룬 가지를 불러오지 못했습니다.");
       if (!signal?.aborted) { setView(data as SkillSecretsView); setLoadError(""); }
     } catch (err) {
-      if (!signal?.aborted) setLoadError(err instanceof Error ? err.message : "비결 가지를 불러오지 못했습니다.");
+      if (!signal?.aborted) setLoadError(err instanceof Error ? err.message : "룬 가지를 불러오지 못했습니다.");
     }
   }, []);
   useEffect(() => {

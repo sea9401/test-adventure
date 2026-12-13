@@ -8,8 +8,8 @@ import { skillSecretDisplayName, type SkillSecretGrade } from "@/adventure/data/
 export type SkillSecretHuntDrop = { kindId: string; grade: SkillSecretGrade; value: number };
 
 /**
- * 사냥 결과의 비결 줄. 극의는 유니크 획득과 같은 카드, 나머지는 보상 알림 한 줄에 모은다.
- * 자세한 수치는 비결 화면에서 본다(결과 줄은 무엇을 얻었는지만).
+ * 사냥 결과의 룬 줄. 극의는 유니크 획득과 같은 카드, 나머지는 보상 알림 한 줄에 모은다.
+ * 자세한 수치는 룬 화면에서 본다(결과 줄은 무엇을 얻었는지만).
  */
 export function SkillSecretHuntRewards({ drops }: { drops: readonly SkillSecretHuntDrop[] }) {
   if (drops.length === 0) return null;
@@ -29,7 +29,7 @@ export function SkillSecretHuntRewards({ drops }: { drops: readonly SkillSecretH
       ))}
       {others.length > 0 && (
         <RewardNotice className="mb-2">
-          비결 획득 · {others.map((drop) => skillSecretDisplayName(drop.kindId, drop.grade)).join(", ")} · 탐색 숙련 +{mastery}
+          룬 획득 · {others.map((drop) => skillSecretDisplayName(drop.kindId, drop.grade)).join(", ")} · 탐색 숙련 +{mastery}
         </RewardNotice>
       )}
       {others.length === 0 && <RewardNotice className="mb-2">탐색 숙련 +{mastery}</RewardNotice>}

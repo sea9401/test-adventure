@@ -40,7 +40,7 @@ function filled(count: number, kinds: SecretBranchNodeKind[] = ["search"]) {
   });
 }
 
-describe("미개척지 비결 드롭", () => {
+describe("미개척지 룬 드롭", () => {
   it("탐색을 찍은 무리 특화 몬스터를 이기면 새로 얻음으로 들어간다", () => {
     const result = grantUnexploredSkillSecret({
       save: filled(0),
@@ -67,7 +67,7 @@ describe("미개척지 비결 드롭", () => {
     expect(result.save).toBe(save);
   });
 
-  it("드롭한 비결의 등급만큼 탐색 숙련이 오른다", () => {
+  it("드롭한 룬의 등급만큼 탐색 숙련이 오른다", () => {
     const grant = (kinds: SecretBranchNodeKind[], draws: number[]) =>
       grantUnexploredSkillSecret({
         save: filled(0, kinds),
@@ -115,7 +115,7 @@ describe("미개척지 비결 드롭", () => {
   });
 });
 
-describe("사냥 한 판의 비결 드롭(저장)", () => {
+describe("사냥 한 판의 룬 드롭(저장)", () => {
   const tx = {} as never;
   const hunt = { runtime: { kind: "special" as const, poolId: "venom_colony" as const } };
   const stored = (kinds: SecretBranchNodeKind[]) => ({ mastery: 4, branch: venomBranch(...kinds), items: [], fragments: 2 });
@@ -124,7 +124,7 @@ describe("사냥 한 판의 비결 드롭(저장)", () => {
     mocks.upsertSave.mockClear();
   });
 
-  it("확률에 들지 않으면 비결 저장을 읽지 않는다", async () => {
+  it("확률에 들지 않으면 룬 저장을 읽지 않는다", async () => {
     expect(await grantHuntSkillSecrets(tx, "u1", hunt as never, () => SKILL_SECRET_DROP_CHANCE)).toEqual([]);
     expect(await grantHuntSkillSecrets(tx, "u1", null, () => 0)).toEqual([]);
     expect(await grantHuntSkillSecrets(tx, "u1", { runtime: { kind: "base", poolId: null } } as never, () => 0)).toEqual([]);
@@ -138,7 +138,7 @@ describe("사냥 한 판의 비결 드롭(저장)", () => {
     expect(mocks.upsertSave).not.toHaveBeenCalled();
   });
 
-  it("탐색을 찍은 무리면 비결과 숙련을 함께 적는다", async () => {
+  it("탐색을 찍은 무리면 룬과 숙련을 함께 적는다", async () => {
     mocks.lockSaveForUpdate.mockResolvedValue(stored(["search", "refine"]));
     const drops = await grantHuntSkillSecrets(tx, "u1", hunt as never, sequence([0, 0.7, 0, 0]));
     expect(drops).toEqual([{ kindId: "samchim", grade: "mid", value: 40 }]);
@@ -151,7 +151,7 @@ describe("사냥 한 판의 비결 드롭(저장)", () => {
 });
 
 describe("일괄 사냥 결과 합치기", () => {
-  it("앞 판에서 얻은 비결을 잃지 않는다", () => {
+  it("앞 판에서 얻은 룬을 잃지 않는다", () => {
     const first = mergeUnexploredSummaries(null, {
       difficulty: 120,
       skillSecrets: [{ kindId: "samchim", grade: "low", value: 27 }],

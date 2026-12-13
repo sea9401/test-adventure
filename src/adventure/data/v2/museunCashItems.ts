@@ -23,6 +23,7 @@ export const CULTIVATION_RESET_POTION_ITEM_ID =
 export const LEVEL_100_ELIXIR_ITEM_ID = "level_100_elixir" as const;
 export const ENCHANT_SCROLL_ITEM_ID = "enchant_scroll" as const;
 export const EMBLEM_BOX_ITEM_ID = "emblem_box" as const;
+export const QUALITY_REROLL_TICKET_ITEM_ID = "quality_reroll_ticket" as const;
 
 export const MUSEUN_CASH_ITEMS = {
   [PROFILE_BADGE_STAND_ITEM_ID]: {
@@ -95,6 +96,16 @@ export const MUSEUN_CASH_ITEMS = {
     delivery: "inventory",
     tradeable: false,
     effect: { kind: "emblem_box" },
+  },
+  [QUALITY_REROLL_TICKET_ITEM_ID]: {
+    id: QUALITY_REROLL_TICKET_ITEM_ID,
+    name: "품질 재굴림권",
+    description:
+      "장비 하나의 품질을 지금 품질 이상에서 다시 굴립니다. 결과가 지금보다 낮으면 지금 품질을 그대로 둡니다. 품질 100% 장비에는 쓸 수 없습니다. 계정에 귀속되며 거래할 수 없습니다.",
+    coinPrice: 0,
+    delivery: "inventory",
+    tradeable: false,
+    effect: { kind: "quality_reroll" },
   },
   adventure_support_premium_30d: {
     id: "adventure_support_premium_30d",
@@ -698,6 +709,7 @@ const MUSEUN_NON_SHOP_INVENTORY_ITEM_IDS = [
   LEVEL_100_ELIXIR_ITEM_ID,
   ENCHANT_SCROLL_ITEM_ID,
   EMBLEM_BOX_ITEM_ID,
+  QUALITY_REROLL_TICKET_ITEM_ID,
 ] as const;
 
 type MuseunShopInventoryItemId = Exclude<

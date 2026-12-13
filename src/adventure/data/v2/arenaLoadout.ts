@@ -104,6 +104,12 @@ const SELF_RESOURCE_LABEL = {
   purificationWard: "정화결계",
   bloodlineBurstReady: "혈맥 폭발 상태",
   crystalFocus: "수정 집속",
+  bossOrbit: "궤도",
+  bossPursuit: "추적",
+  bossCoagulation: "응고",
+  bossToxicBlood: "독혈",
+  bossFocus: "조준",
+  bossEternal: "영겁 발동 여부",
 } as const;
 
 const ENEMY_DEBUFF_LABEL: Record<V2PatternEnemyDebuff, string> = {

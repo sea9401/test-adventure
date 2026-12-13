@@ -29,7 +29,14 @@ import {
   isDuelistDeclarationId,
 } from "./combat/duelistCombat";
 import { STAT_LABELS, type StatKey } from "@/adventure/data/stats";
-import { WEAPON_TYPE_LABELS, type V2WeaponType } from "@/adventure/data/v2/v2Equipment";
+import { V2_EQUIPMENT, WEAPON_TYPE_LABELS, type V2WeaponType } from "@/adventure/data/v2/v2Equipment";
+import {
+  COAGULATION_MAX,
+  FOCUS_MAX,
+  ORBIT_PURSUIT_MAX,
+  TOXIC_BLOOD_MAX,
+  TRACKING_EDGE_MAX,
+} from "./combat/unexploredBossUniqueEffects";
 import {
   V2_COMBAT_PATTERN_MAX_PRESETS,
   V2_COMBAT_PATTERN_MAX_SUBCONDITIONS,
@@ -143,6 +150,17 @@ const SELF_STATUS_OPTIONS: PatternChoiceOption<V2PatternSelfStatus>[] = [
   { value: "berserkerFinisher", label: "혈전 준비" },
   { value: "berserkerDeathOvercome", label: "사망 극복 공격 준비" },
 ];
+// 미개척지 우두머리 고유 장비의 자원. 어느 장비의 자원인지 장비 이름을 함께 적는다.
+const BOSS_UNIQUE_RESOURCE_OPTIONS: PatternChoiceOption<V2PatternSelfResource>[] = (
+  [
+    ["bossOrbit", "궤도", "v2_unexplored_tracking_blade_dagger"],
+    ["bossPursuit", "추적", "v2_unexplored_infinite_orbit_heart"],
+    ["bossCoagulation", "응고", "v2_unexplored_coagulated_venom_ring"],
+    ["bossToxicBlood", "독혈", "v2_unexplored_uncorrupted_heart"],
+    ["bossFocus", "조준", "v2_unexplored_infinite_focus_crystal_eye"],
+    ["bossEternal", "영겁 발동 여부", "v2_unexplored_eternal_life_core"],
+  ] as const
+).map(([value, label, equipmentId]) => ({ value, label, detail: V2_EQUIPMENT[equipmentId].name }));
 const SELF_RESOURCE_OPTIONS: PatternChoiceOption<V2PatternSelfResource>[] = [
   { value: "pain", label: "고통 (최대 HP %)" },
   { value: "darkSanctuary", label: "검은 성역 남은 행동" },
@@ -161,7 +179,26 @@ const SELF_RESOURCE_OPTIONS: PatternChoiceOption<V2PatternSelfResource>[] = [
   { value: "purificationWard", label: "정화결계" },
   { value: "bloodlineBurstReady", label: "혈맥 폭발 상태" },
   { value: "crystalFocus", label: "수정 집속" },
+  ...BOSS_UNIQUE_RESOURCE_OPTIONS,
 ];
+/** 전투 자원별 입력 상한. 표에 없는 자원은 3이다. */
+const SELF_RESOURCE_MAX: Partial<Record<V2PatternSelfResource, number>> = {
+  pain: 20,
+  darkSanctuary: 4,
+  painAbsolution: 1,
+  painCondemnation: 1,
+  darkSanctuaryUsed: 1,
+  holyPower: 100,
+  sanctuary: 4,
+  inscription: 8,
+  crystalFocus: 2,
+  bossOrbit: TRACKING_EDGE_MAX,
+  bossPursuit: ORBIT_PURSUIT_MAX,
+  bossCoagulation: COAGULATION_MAX,
+  bossToxicBlood: TOXIC_BLOOD_MAX,
+  bossFocus: FOCUS_MAX,
+  bossEternal: 1,
+};
 const SELF_RESOURCE_OP_OPTIONS = [
   { value: "none", label: "없을 때" },
   { value: "atLeast", label: "이상" },
@@ -1887,7 +1924,7 @@ export function ConditionParams({
                 <PatternNumberInput
                   key="self-resource-value"
                   min={0}
-                  max={c.resource === "pain" ? 20 : c.resource === "darkSanctuary" ? 4 : ["painAbsolution", "painCondemnation", "darkSanctuaryUsed"].includes(c.resource) ? 1 : c.resource === "holyPower" ? 100 : c.resource === "sanctuary" ? 4 : c.resource === "inscription" ? 8 : c.resource === "crystalFocus" ? 2 : 3}
+                  max={SELF_RESOURCE_MAX[c.resource] ?? 3}
                   value={c.value}
                   onValueChange={(value) => onChange({ ...c, value })}
                 />
@@ -1895,6 +1932,11 @@ export function ConditionParams({
               {c.resource === "crystalFocus" && (
                 <span className="basis-full text-xs text-zinc-500 dark:text-zinc-400">
                   2이면 다음 MP 소모 피해 스킬이 강화됩니다.
+                </span>
+              )}
+              {c.resource === "bossEternal" && (
+                <span className="basis-full text-xs text-zinc-500 dark:text-zinc-400">
+                  영겁으로 버틴 뒤에는 전투가 끝날 때까지 1입니다.
                 </span>
               )}
             </>

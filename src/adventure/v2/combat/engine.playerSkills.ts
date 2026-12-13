@@ -31,6 +31,7 @@ import { skillSecretDefinition } from "./skillSecretDefinitions";
 import { distributeBoostedHits } from "./hitDistribution";
 import { duelistDeclarationSummary } from "./duelistCombat";
 import { beginUnexploredPlayerAttack, finishUnexploredPlayerAttack, hasUnexploredEffect, unexploredDefensePve } from "./unexploredSetPveAdapter";
+import { bossUniquePatternResources } from "./unexploredBossUniqueEffects";
 import { peekBossUniqueDefenseMultPve } from "./unexploredBossUniquePveAdapter";
 import { BOSS_MAX_HP_DAMAGE_MULT } from "./engineState";
 import { playerFacingEnemyDef } from "./engine.pveOperations";
@@ -200,6 +201,7 @@ export function applyPlayerV2SkillCast(
       tripleWard: state.stacks.tripleWard,
       bloodlineBurstReady: tier6Cast.bloodlineBurstReady,
       crystalFocus: state.unexploredSetRuntime?.paidDirectSkillCount ?? 0,
+      bossUniqueResources: bossUniquePatternResources(state.unexploredBossRuntime),
       bleedPhysicalSkillDamagePctPerStack:
         player.bleedPhysicalSkillDamagePctPerStack,
       // 활성 상태 효과 — self_buff_pct 조건 평가용(만료 시 재시전 선풍각·철포·운기 등).

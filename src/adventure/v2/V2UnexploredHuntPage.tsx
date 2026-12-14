@@ -8,6 +8,7 @@ import { V2DungeonFloorView } from "./V2DungeonFloorView";
 import { useGameState } from "./GameStateProvider";
 import type { UnexploredClientSnapshot } from "./unexploredTreeModel";
 import { unexploredSnapshotToHuntSummary } from "./unexploredHuntPageModel";
+import { rareMapEntryHref } from "./dungeonNavigation";
 import { Card } from "@/components/ui/Card";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
@@ -141,6 +142,7 @@ export function V2UnexploredHuntPage() {
       playerPrimaryAttack={viewerClass === "mage" ? "magic" : "physical"}
       onSeekHealing={() => router.push("/town/healing")}
       onBack={() => router.push("/battle/dungeon")}
+      onEnterRareMap={(map) => router.push(rareMapEntryHref(map))}
       frontierDepth={frontierDepth}
       onFrontierUnlocked={(depth) =>
         setFrontierDepth(Math.max(frontierDepth, depth))

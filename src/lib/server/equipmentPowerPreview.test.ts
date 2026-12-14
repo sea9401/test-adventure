@@ -25,6 +25,7 @@ describe("previewEquipmentPowerFromSaves", () => {
       equipmentSave,
       proficiencyRaw: {},
       skillsRaw: { learned: [], equipped: [] },
+      skillSecretsRaw: undefined,
       candidate: { iid: "great" },
     });
 
@@ -44,6 +45,7 @@ describe("previewEquipmentPowerFromSaves", () => {
         equipmentSave,
         proficiencyRaw: {},
         skillsRaw: {},
+        skillSecretsRaw: undefined,
         candidate: { iid: "missing" },
       }),
     ).toEqual({ ok: false, error: "not_owned" });
@@ -53,6 +55,7 @@ describe("previewEquipmentPowerFromSaves", () => {
         equipmentSave,
         proficiencyRaw: {},
         skillsRaw: {},
+        skillSecretsRaw: undefined,
         candidate: { iid: "great" },
       }),
     ).toEqual({ ok: false, error: "no_character" });
@@ -64,6 +67,7 @@ describe("previewEquipmentPowerFromSaves", () => {
       equipmentSave,
       proficiencyRaw: {},
       skillsRaw: {},
+      skillSecretsRaw: undefined,
       candidate: {
         itemId: "v2_greatsword",
         roll: { power: 30, weight: 0 },

@@ -27,11 +27,13 @@ export async function fetchCombatPowerRows(): Promise<RankRow[]> {
       e.value AS equipment_save,
       pr.value AS proficiency_save,
       sk.value AS skills_save,
+      ss.value AS skill_secrets_save,
       GREATEST(
         COALESCE(c.updated_at, u.created_at),
         COALESCE(e.updated_at, u.created_at),
         COALESCE(pr.updated_at, u.created_at),
-        COALESCE(sk.updated_at, u.created_at)
+        COALESCE(sk.updated_at, u.created_at),
+        COALESCE(ss.updated_at, u.created_at)
       ) AS updated_at
     FROM users u
     LEFT JOIN saves_kv p ON p.user_id = u.id AND p.key = 'character-profile.v2'
@@ -39,6 +41,7 @@ export async function fetchCombatPowerRows(): Promise<RankRow[]> {
     LEFT JOIN saves_kv e ON e.user_id = u.id AND e.key = 'equipment.v2'
     LEFT JOIN saves_kv pr ON pr.user_id = u.id AND pr.key = 'proficiency.v2'
     LEFT JOIN saves_kv sk ON sk.user_id = u.id AND sk.key = 'skills.v2'
+    LEFT JOIN saves_kv ss ON ss.user_id = u.id AND ss.key = 'skill-secrets.v1'
     WHERE COALESCE(u.game_name, p.value->>'name') IS NOT NULL
       ${excludeAdminEmails()}
   `));
@@ -51,6 +54,7 @@ export async function fetchCombatPowerRows(): Promise<RankRow[]> {
     equipment_save: unknown;
     proficiency_save: unknown;
     skills_save: unknown;
+    skill_secrets_save: unknown;
     updated_at: Date | string;
   };
   return profileAsyncStage("ranking.combatPower.compute", async () => {
@@ -60,6 +64,7 @@ export async function fetchCombatPowerRows(): Promise<RankRow[]> {
         equipmentSave: r.equipment_save,
         proficiencyRaw: r.proficiency_save,
         skillsRaw: r.skills_save,
+        skillSecretsRaw: r.skill_secrets_save,
         includeCookingBuff: false,
       });
       if (!combat) return [];

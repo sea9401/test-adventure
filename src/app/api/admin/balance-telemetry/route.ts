@@ -101,6 +101,7 @@ export async function GET(req: Request) {
       e.value AS equipment,
       pr.value AS proficiency,
       s.value AS skills,
+      ss.value AS skill_secrets,
       fc.value AS fishing_codex,
       ec.value AS equipment_codex,
       cr.value AS crafting
@@ -110,6 +111,7 @@ export async function GET(req: Request) {
     LEFT JOIN saves_kv e ON e.user_id = u.id AND e.key = 'equipment.v2'
     LEFT JOIN saves_kv pr ON pr.user_id = u.id AND pr.key = 'proficiency.v2'
     LEFT JOIN saves_kv s ON s.user_id = u.id AND s.key = 'skills.v2'
+    LEFT JOIN saves_kv ss ON ss.user_id = u.id AND ss.key = 'skill-secrets.v1'
     LEFT JOIN saves_kv fc ON fc.user_id = u.id AND fc.key = 'fishing-codex.v1'
     LEFT JOIN saves_kv ec ON ec.user_id = u.id AND ec.key = 'equipment-codex.v1'
     LEFT JOIN saves_kv cr ON cr.user_id = u.id AND cr.key = 'crafting.v2'
@@ -124,6 +126,7 @@ export async function GET(req: Request) {
     equipment: unknown;
     proficiency: unknown;
     skills: unknown;
+    skill_secrets: unknown;
     fishing_codex: unknown;
     equipment_codex: unknown;
     crafting: unknown;
@@ -162,6 +165,7 @@ export async function GET(req: Request) {
         equipmentSave: r.equipment,
         proficiencyRaw: r.proficiency,
         skillsRaw: r.skills,
+        skillSecretsRaw: r.skill_secrets,
       });
     } catch {
       deriveFailed++;

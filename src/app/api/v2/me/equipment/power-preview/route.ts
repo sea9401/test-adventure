@@ -5,12 +5,14 @@ import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 import { previewEquipmentPowerFromSaves } from "@/lib/server/equipmentPowerPreview";
 import type { SavedCharacterV2 } from "@/lib/server/derivePlayerCombatV2";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 
 const POWER_PREVIEW_SAVE_KEYS = [
   "character.v2",
   "equipment.v2",
   "proficiency.v2",
   "skills.v2",
+  SKILL_SECRETS_SAVE_KEY,
 ] as const;
 
 // POST /api/v2/me/equipment/power-preview — 저장 변경 없이 후보 장착 후 전투력을 미리 계산한다.
@@ -70,6 +72,7 @@ export async function POST(req: Request) {
     equipmentSave: saves.get("equipment.v2"),
     proficiencyRaw: saves.get("proficiency.v2"),
     skillsRaw: saves.get("skills.v2"),
+    skillSecretsRaw: saves.get(SKILL_SECRETS_SAVE_KEY),
     candidate,
   });
   if (!preview.ok) {

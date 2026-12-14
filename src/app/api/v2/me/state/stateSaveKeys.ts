@@ -1,4 +1,5 @@
 import { HP_GROWTH_SAVE_KEY } from "@/adventure/data/v2/hpGrowthStages";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 import { EQUIPMENT_CODEX_KEY } from "@/adventure/data/v2/equipmentCodex";
 import { GUILD_DINING_USER_SAVE_KEY } from "@/adventure/data/v2/guildDining";
 import { PROFILE_SHOWCASE_SAVE_KEY } from "@/adventure/profile/profileShowcase";
@@ -20,6 +21,8 @@ export const STATE_SAVE_KEYS = [
   "character-profile.v2",
   "equipment.v2",
   "skills.v2",
+  // 끼운 룬. 능력치·HP·MP를 전투와 같게 계산하려고 읽는다.
+  SKILL_SECRETS_SAVE_KEY,
   // 지금 쓰는 프리셋 이름(메인 화면·전투 화면)을 정하려고 읽는다.
   COMBAT_LOADOUT_PRESETS_KEY,
   "proficiency.v2",
@@ -48,6 +51,8 @@ export const CORE_STATE_SAVE_KEYS = [
   "character-profile.v2",
   "equipment.v2",
   "skills.v2",
+  // 끼운 룬. 능력치·HP·MP를 전투와 같게 계산하려고 읽는다.
+  SKILL_SECRETS_SAVE_KEY,
   // 지금 쓰는 프리셋 이름(메인 화면·전투 화면)을 정하려고 읽는다.
   COMBAT_LOADOUT_PRESETS_KEY,
   "proficiency.v2",

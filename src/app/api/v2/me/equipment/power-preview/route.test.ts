@@ -17,6 +17,7 @@ vi.mock("@/db", () => ({
         where: async () => [
           { key: "character.v2", value: { level: 50 } },
           { key: "equipment.v2", value: { owned: [], equipped: {} } },
+          { key: "skill-secrets.v1", value: { items: [], slots: ["rune", null, null] } },
         ],
       }),
     })),
@@ -69,6 +70,10 @@ describe("POST /api/v2/me/equipment/power-preview", () => {
     });
     expect(mocks.preview).toHaveBeenCalledWith(
       expect.objectContaining({ candidate: { iid: "eq-candidate" } }),
+    );
+    // 끼운 룬도 넘겨 전투와 같은 전투력으로 비교한다.
+    expect(mocks.preview).toHaveBeenCalledWith(
+      expect.objectContaining({ skillSecretsRaw: { items: [], slots: ["rune", null, null] } }),
     );
   });
 

@@ -107,7 +107,7 @@ describe("미개척지 사냥 화면", () => {
     expect(html).toContain("우두머리의 흔적 노드를 활성화해야 획득할 수 있습니다.");
   });
 
-  it("hides rare-map and offline controls in unexplored mode", () => {
+  it("미개척지에서는 진행 중인 희귀 탐사와 오프라인 사냥을 보이지 않는다", () => {
     const html = renderToStaticMarkup(
       <V2DungeonFloorView
         floorId={105}

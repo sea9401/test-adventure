@@ -487,8 +487,10 @@ export function V2DungeonFloorView({
     onRareMapCompleteRef.current = onRareMapComplete;
   }, [onReturnToNormalHunt, onRareMapComplete]);
   const rareMapEntryEnabled = onEnterRareMap != null;
+  // 미개척지에서는 지도를 진행하지 않는다. 대신 미개척지에서 얻은 지도도 보이고, 누르면 일반 사냥터로 들어간다.
+  const activeRareMapIid = isUnexplored ? null : rareMapIid;
   useEffect(() => {
-    if (isUnexplored) return;
+    const rareMapIid = activeRareMapIid;
     if (!rareMapIid && !rareMapEntryEnabled) return;
     let alive = true;
     fetch("/api/v2/me/rare-maps")
@@ -530,7 +532,7 @@ export function V2DungeonFloorView({
     return () => {
       alive = false;
     };
-  }, [isUnexplored, rareMapEntryEnabled, rareMapIid]);
+  }, [activeRareMapIid, rareMapEntryEnabled]);
   // 일괄 사냥 상태.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [batchRunning, setBatchRunning] = useState(false);
@@ -787,7 +789,7 @@ export function V2DungeonFloorView({
 
   const { state: storyFlags, set: setStoryFlag } = useStoryFlags();
   // 희귀 지도 바로가기가 붙어 버튼 줄이 높아지면 떠 있는 채팅 버튼도 그만큼 올린다. 설정을 펼친 동안에는 줄이 채팅 버튼을 덮는다.
-  const rareMapEntryShown = !isUnexplored && !rareMapIid && onEnterRareMap != null;
+  const rareMapEntryShown = !activeRareMapIid && onEnterRareMap != null;
   const rareMapListShown =
     rareMapEntryShown &&
     rareMapEntryMode === "list" &&
@@ -1621,7 +1623,7 @@ export function V2DungeonFloorView({
                 </div>
               </div>
             )}
-            {rareMapEntryEnabled && !isUnexplored && (
+            {rareMapEntryEnabled && (
               <RareMapEntryModeSetting
                 mode={rareMapEntryMode}
                 onChange={(mode) => {

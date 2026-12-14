@@ -139,6 +139,47 @@ describe("희귀 탐사 지도 전환", () => {
     expect(screen.queryByRole("button", { name: "낡은 탐사로 입장" })).toBeNull();
   });
 
+  it("미개척지 사냥 화면에도 가진 희귀 탐사 지도 단추가 보이고, 누르면 그 지도로 입장한다", async () => {
+    // Break caught: 미개척지에서 얻은 지도를 미개척지 화면에서는 볼 수도 들어갈 수도 없다(건의 #956).
+    const now = Date.now();
+    fetchMock.mockResolvedValueOnce(
+      response({
+        ok: true,
+        rareMaps: [
+          { iid: "found-in-unexplored", kind: "worn_map", depth: 10, runsLeft: 30, foundAt: now },
+        ],
+        serverNow: now,
+      }),
+    );
+
+    const onEnterRareMap = vi.fn();
+    render(
+      <V2DungeonFloorView
+        floorId={105}
+        huntMode="unexplored"
+        outpostId="unexplored"
+        playerName="모험가"
+        playerGender="male"
+        stamina={{ current: 100, lastUpdatedAt: 0 }}
+        setStamina={vi.fn()}
+        onBack={vi.fn()}
+        onEnterRareMap={onEnterRareMap}
+      />,
+    );
+
+    const rareMapButton = await screen.findByRole("button", {
+      name: /^희귀 탐사 입장: 낡은 탐사로, 지도 1개, 남은 시간 (30|29)분$/,
+    });
+    expect(fetchMock).toHaveBeenCalledWith("/api/v2/me/rare-maps");
+    fireEvent.click(rareMapButton);
+    expect(onEnterRareMap).toHaveBeenCalledWith(
+      expect.objectContaining({ iid: "found-in-unexplored" }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "전투 설정" }));
+    expect(screen.getByRole("button", { name: "목록에서 고르기" })).toBeDefined();
+  });
+
   it("전투 설정에서 목록에서 고르기로 바꾸면 저장되고, 단추가 지도 목록을 펼친다", async () => {
     // Break caught: 설정을 바꿔도 단추 동작이 그대로이거나, 다음에 들어오면 설정이 사라진다.
     const now = Date.now();

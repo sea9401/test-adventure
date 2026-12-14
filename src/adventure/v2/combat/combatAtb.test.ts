@@ -313,4 +313,12 @@ describe("resolveBattle ATB invariants", () => {
     expect(result.finalState.outcome).toBe(result.outcome);
   });
 
+  // 건의 #961: 주간 숙련의 탑 순위는 같은 층이면 전투 시간이 짧은 쪽이 앞선다.
+  it("이긴 전투는 끝난 틱을 전투 시간으로 돌려준다", () => {
+    const result = run(basePlayer, baseEnemy, 123);
+    expect(result.outcome).toBe("win");
+    const lastStamp = [...result.finalState.log].reverse().find((e) => typeof e.t === "number");
+    expect(result.elapsedTicks).toBeGreaterThan(0);
+    expect(result.elapsedTicks).toBe(lastStamp?.t);
+  });
 });

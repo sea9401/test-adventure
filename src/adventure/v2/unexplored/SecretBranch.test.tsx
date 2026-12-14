@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { secretBranchNodeId, secretBranchProgress } from "@/adventure/data/v2/skillSecretBranch";
 import { skillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
 import { emptySkillSecretSave, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
@@ -11,18 +11,23 @@ import { SecretBranchLayer } from "./SecretBranchLayer";
 import { SecretMasteryBar } from "./SecretMasteryBar";
 import { SecretTargetDialog } from "./SecretTargetDialog";
 import { buildSecretBranchModel } from "./secretBranchModel";
-import type { SecretBranchController } from "./useSecretBranch";
+import { useSecretBranch, type SecretBranchController } from "./useSecretBranch";
 
 const mocks = vi.hoisted(() => ({ confirmGameAction: vi.fn() }));
 vi.mock("@/components/ui/gameDialog", () => ({ confirmGameAction: mocks.confirmGameAction }));
 
 const VENOM = "venom_colony";
 const node = (kind: Parameters<typeof secretBranchNodeId>[1]) => secretBranchNodeId(VENOM, kind);
-const viewOf = (patch: Partial<SkillSecretSave> = {}, equippedSkillIds: string[] = [], gold = 5_000_000): SkillSecretsView => {
-  const save = { ...emptySkillSecretSave(), ...patch };
+/** patch.branch는 프리셋 1의 가지다. */
+const viewOf = (
+  { branch, ...patch }: Partial<SkillSecretSave> & { branch?: string[] } = {},
+  equippedSkillIds: string[] = [],
+  gold = 5_000_000,
+): SkillSecretsView => {
+  const save = { ...emptySkillSecretSave(), ...patch, ...(branch ? { branchPresets: [branch, [], [], [], []] } : {}) };
   return {
     save,
-    branch: { ...secretBranchProgress(save), refundGoldCost: 500_000 },
+    branch: { ...secretBranchProgress(save, 0), refundGoldCost: 500_000 },
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds as never),
     equippedSkillIds: equippedSkillIds as never,
     wallet: { gold, bankedGold: 0 },
@@ -31,6 +36,7 @@ const viewOf = (patch: Partial<SkillSecretSave> = {}, equippedSkillIds: string[]
 };
 const controllerOf = (view: SkillSecretsView, extra: Partial<SecretBranchController> = {}): SecretBranchController => ({
   view,
+  presetIndex: 0,
   loadError: "",
   reload: vi.fn(),
   busy: false,
@@ -46,7 +52,7 @@ afterEach(() => { cleanup(); mocks.confirmGameAction.mockReset(); });
 describe("지도 위 룬 가지", () => {
   it("무리마다 네 칸을 그리고 상태를 이름에 싣는다", () => {
     const onSelect = vi.fn();
-    const model = buildSecretBranchModel({ ...emptySkillSecretSave(), branch: [node("search")] });
+    const model = buildSecretBranchModel({ ...emptySkillSecretSave(), branchPresets: [[node("search")]] }, 0);
     const { container } = render(<svg><SecretBranchLayer model={model} selectedId={null} onSelect={onSelect} search="" /></svg>);
     expect(container.querySelectorAll("[data-secret-branch-node]")).toHaveLength(48);
     expect(screen.getByRole("button", { name: "룬 가지 선택: 맹독 군락 · 룬 탐색 · 찍음" })).toBeTruthy();
@@ -60,7 +66,7 @@ describe("지도 위 룬 가지", () => {
   });
 
   it("노드를 찾는 중에는 맞지 않는 칸을 흐리게 한다", () => {
-    const model = buildSecretBranchModel(emptySkillSecretSave());
+    const model = buildSecretBranchModel(emptySkillSecretSave(), 0);
     const { container } = render(<svg><SecretBranchLayer model={model} selectedId={null} onSelect={vi.fn()} search="정련" /></svg>);
     expect(container.querySelector(`[data-secret-branch-node="${node("refine")}"]`)?.getAttribute("opacity")).toBeNull();
     expect(container.querySelector(`[data-secret-branch-node="${node("search")}"]`)?.getAttribute("opacity")).toBe("0.3");
@@ -69,7 +75,7 @@ describe("지도 위 룬 가지", () => {
 
 describe("탐색 숙련 막대", () => {
   it("다음 포인트까지의 숙련과 남은 탐색 포인트를 보인다", () => {
-    render(<SecretMasteryBar progress={secretBranchProgress({ mastery: 7, branch: [node("search")] })} />);
+    render(<SecretMasteryBar progress={secretBranchProgress({ mastery: 7, branchPresets: [[node("search")]] }, 0)} />);
     const bar = screen.getByRole("region", { name: "탐색 숙련" });
     expect(bar.textContent).toContain("다음 포인트까지 2 / 8");
     expect(bar.textContent).toContain("남은 탐색 포인트 2 / 3");
@@ -77,7 +83,7 @@ describe("탐색 숙련 막대", () => {
   });
 
   it("포인트를 모두 얻으면 그렇게 적는다", () => {
-    render(<SecretMasteryBar progress={secretBranchProgress({ mastery: 99_999, branch: [] })} />);
+    render(<SecretMasteryBar progress={secretBranchProgress({ mastery: 99_999, branchPresets: [[]] }, 0)} />);
     expect(screen.getByRole("region", { name: "탐색 숙련" }).textContent).toContain("탐색 포인트를 모두 얻었습니다");
   });
 });
@@ -152,5 +158,25 @@ describe("표적 창", () => {
     expect(within(dialog).getByRole("button", { pressed: true }).textContent).toContain(targets[0].name);
     fireEvent.click(within(dialog).getByRole("button", { name: "표적 없음" }));
     expect(onPick).toHaveBeenCalledWith(null);
+  });
+});
+
+describe("가지 요청", () => {
+  it("찍기·되돌리기·표적 요청에 켜진 탐사망 프리셋 번호를 싣는다", async () => {
+    const view = viewOf();
+    const fetchMock = vi.fn(async () => Response.json({ ok: true, ...view }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useSecretBranch({ initial: view, fetchOnMount: false, presetIndex: 3 }));
+    expect(result.current.presetIndex).toBe(3);
+    await act(() => result.current.allocate(node("search")));
+    await act(() => result.current.refund(node("search")));
+    await act(() => result.current.setTarget(VENOM, null));
+    const bodies = fetchMock.mock.calls.map((call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string));
+    expect(bodies).toEqual([
+      { action: "branch_allocate", nodeId: node("search"), presetIndex: 3 },
+      { action: "branch_refund", nodeId: node("search"), presetIndex: 3 },
+      { action: "set_target", poolId: VENOM, targetId: null, presetIndex: 3 },
+    ]);
+    vi.unstubAllGlobals();
   });
 });

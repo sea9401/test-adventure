@@ -12,7 +12,7 @@ import { V2_UNEXPLORED } from "@/adventure/data/v2/coreLoopConfig";
 import { LIMITED_RECOVERY_SKILL_IDS, type LimitedRecoverySkillId } from "@/adventure/data/v2/v2Skills";
 import { parseEmblemState, rollEmblemDrops, type Emblem } from "@/adventure/data/v2/emblems";
 import {
-  SANCTUARY_SAVE_KEY, SANCTUARY_DAILY_ATTEMPTS, SANCTUARY_NAME,
+  SANCTUARY_SAVE_KEY, SANCTUARY_DAILY_ATTEMPTS, SANCTUARY_MAX_TURNS, SANCTUARY_NAME,
   canEnterSanctuary, parseSanctuaryState, createSanctuaryActive,
   advanceSanctuary, sanctuaryNode, sanctuaryChoices, sanctuaryEnemy, type SanctuaryState,
   parseSanctuaryAutoPreferences, pickSanctuaryAutoChoice, type SanctuaryAutoRun,
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       const enemy = sanctuaryEnemy(active, difficulty);
       const battle = resolveBattle(player, enemy, playerName, {
         pickAction: (battleState) => pickAutoAction(battleState, { rules: [], potions: {} }),
-        potions: {}, v2Skills: skills, maxTurns: 100,
+        potions: {}, v2Skills: skills, maxTurns: SANCTUARY_MAX_TURNS,
         isBoss: encounterKind === "guardian" || encounterKind === "final_boss",
         openingNote: `${SANCTUARY_NAME} · ${node.name}`,
       });

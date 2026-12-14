@@ -10,7 +10,7 @@ export const FROZEN_LEGION_SKILL_SECRET_KINDS = [
   kind("gyeonin", "v2c_none_toughness", "견인", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "maxHpPct" }, { op: "add", key: "damageTakenReductionPct" }] },
     [[3, 3], [5, 5], [7, 9], [11, 13]],
-    "강인함이 최대 체력을 올리지 않고 받는 피해를 n% 줄입니다."),
+    "강인함이 최대 체력을 올리지 않고 받는 피해가 n% 줄어듭니다."),
   kind("hwalgi", "v2c_none_toughness", "활기", "boost",
     { frame: "conditional", modifiers: [{ channel: "damagePct", when: { kind: "selfHp", op: "gte", pct: 90 } }] },
     [[0.2, 0.6], [1.2, 1.6], [2.6, 3], [4.8, 5.6]],
@@ -20,7 +20,7 @@ export const FROZEN_LEGION_SKILL_SECRET_KINDS = [
   kind("hanpa", "v2c_frostmage_glacier", "한파", "boost",
     { frame: "conditional", modifiers: [{ channel: "damagePct", ownSkillOnly: true, when: CHILLED }] },
     [[6, 10], [14, 18], [24, 30], [38, 48]],
-    "빙하진이 이미 한기가 있는 적에게 피해를 n% 더 줍니다."),
+    "빙하진이 이미 한기가 있는 적에게 주는 피해가 n% 늘어납니다."),
   // 빙점 지배
   kind("yeohan", "v2c_cryomancer_freezingpoint", "여한", "boost",
     {
@@ -33,7 +33,7 @@ export const FROZEN_LEGION_SKILL_SECRET_KINDS = [
   kind("bingwan", "v2c_frostsovereign_eternalprison", "빙관", "convert",
     { frame: "stacks", effects: [{ op: "damagePct" }] },
     [[102, 102], [104, 106], [108, 110], [116, 118]],
-    "영겁빙옥이 한기를 2중첩만 쌓고 피해가 n%가 됩니다."),
+    "영겁빙옥이 한기를 2중첩만 쌓고 피해가 원래의 n%가 됩니다."),
   // 얼어붙은 심장
   kind("bingsim", "v2c_frostmage_frozenheart", "빙심", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "maxMpPct" }, { op: "set", key: "magicDefPct" }] },
@@ -49,7 +49,7 @@ export const FROZEN_LEGION_SKILL_SECRET_KINDS = [
     "태초회귀가 주문식 변형을 쓰지 않고 기본 효과의 피해가 n% 늘어납니다."),
   kind("gwiwon", "v2c_primordialmage_return", "귀원", "boost", { frame: "widen" },
     [[80, 84], [88, 92], [96, 100], [106, 110]],
-    "태초회귀가 원소 주문 하나가 빠져도 개벽을 쓰고, 그때 개벽 피해는 n%입니다."),
+    "근원공명과 원소 주문 다섯을 함께 끼면 장착 순서가 가장 앞선 원소 주문 하나가 공명 재료로 흡수되지 않고 따로 발동합니다(SP는 그대로). 그때 태초회귀의 개벽 피해가 원래의 n%가 됩니다."),
   // 근원공명
   kind("geullyu", "v2c_primordialmage_resonance", "근류", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "maxMpPct" }, { op: "set", key: "magicSkillDamagePct" }] },
@@ -70,7 +70,7 @@ export const FROZEN_LEGION_SKILL_SECRET_KINDS = [
     "원초 증폭이 장비의 치명타 피해 대신 내 치명타 확률을 마법 스킬 치명타 피해로 바꿉니다(확률 1%마다 0.5%, 최대 n%)."),
   kind("chogeuk", "v2c_primordialmage_amplification", "초극", "boost", { frame: "widen" },
     [[2, 2], [4, 6], [10, 12], [18, 20]],
-    "원초 증폭의 변환 상한이 n%p 늘어납니다."),
+    "원초 증폭의 변환 상한이 n%p 오릅니다."),
   // 완전식
   kind("yaksik", "v2c_primordialsage_completeformula", "약식", "convert", { frame: "stacks" },
     [[0.2, 0.8], [1.4, 2], [3, 3.6], [5.2, 6]],

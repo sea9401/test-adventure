@@ -5,10 +5,12 @@ import type { V2SkillId } from "./v2Skills";
 export const MASTERY_TOWER_SAVE_KEY = "mastery-tower.v1";
 export const MASTERY_CERTIFICATE_KEY = "masteryCertificates";
 
-export const MASTERY_TOWER_MAX_FLOOR = 100;
+export const MASTERY_TOWER_MAX_FLOOR = 150;
 export const MASTERY_TOWER_REWARD_MAX_FLOOR = 50;
 export const MASTERY_TOWER_REENTRY_COOLDOWN_MS = 30_000;
 export const MASTERY_TOWER_DAILY_ENTRY_STAMINA_COST = 200;
+/** 한 층 전투의 턴 제한. 턴은 플레이어 행동 횟수라 속도가 빠를수록 더 이른 틱에 닿는다. */
+export const MASTERY_TOWER_MAX_TURNS = 80;
 
 export const MASTERY_TOWER_MILESTONES = [
   { floor: 10, bonus: 100 },
@@ -68,12 +70,42 @@ export function masteryTowerRequiredPower(floor: number): number {
   if (f <= 10) return 90 + f * 30;
   if (f <= 20) return 390 + (f - 10) * 81;
   if (f <= 50) return 1200 + (f - 20) * 130;
+  if (f <= 100) {
+    return (
+      Math.round(
+        (5_100 * Math.pow(105_000 / 5_100, (f - 50) / 50)) / 10,
+      ) * 10
+    );
+  }
+  // 101~150층은 순위용 도전 구간(2026-12-14 확장). 운영 상위 빌드가 100~120층에 퍼지도록 측정해
+  // 150층 950,000을 끝점으로 잡았다(scripts/sim-mastery-tower-ceiling.ts).
   return (
     Math.round(
-      (5_100 * Math.pow(105_000 / 5_100, (f - 50) / 50)) / 10,
+      (105_000 * Math.pow(950_000 / 105_000, (f - 100) / 50)) / 10,
     ) * 10
   );
 }
+
+/**
+ * 110~150층 보스는 50층 아래 보스(60~100층)의 기믹·배율·스킬·기본 공격 속성을 그대로 이어 받고 이름만 새로 갖는다.
+ * 그 밖의 층은 자기 층 그대로다.
+ */
+function towerTemplateFloor(floor: number): number {
+  return floor > 100 && floor % 10 === 0 ? floor - 50 : floor;
+}
+
+const TOWER_UPPER_BOSS_NAMES: Record<number, { name: string; gimmickName: string; gimmickDescription?: string }> = {
+  110: { name: "핏빛 집행관", gimmickName: "집행 연격" },
+  120: { name: "비전 대심판관", gimmickName: "비전 대판결" },
+  130: { name: "추격의 그림자", gimmickName: "그림자 추격" },
+  140: { name: "영원의 수문장", gimmickName: "영원의 성벽" },
+  150: {
+    name: "탑의 주인",
+    gimmickName: "정점의 시험",
+    gimmickDescription:
+      "물리와 마법, 상태 이상과 연속 공격을 모두 견뎌야 하는 탑의 최종 시험입니다.",
+  },
+};
 
 export type MasteryTowerGuardianPreview = {
   name: string;
@@ -97,7 +129,9 @@ export function masteryTowerGuardianForFloor(floor: number): Monster {
   const phase =
     f >= 40 ? "최심층" : f >= 25 ? "심층" : f >= 17 ? "상층" : f >= 9 ? "중층" : "하층";
   const boss = towerGuardianBossGimmick(f);
-  const magicFloor = f >= 10 && (f % 3 === 1 || f === 40 || f === 50);
+  const template = towerTemplateFloor(f);
+  const magicFloor =
+    template >= 10 && (template % 3 === 1 || template === 40 || template === 50);
   const skills = towerGuardianSkills(f);
   return {
     name: boss?.name ?? `${phase} 수호자`,
@@ -163,7 +197,7 @@ export function masteryTowerGuardianPreview(
 }
 
 function towerGuardianSkills(floor: number): V2SkillId[] {
-  const f = clampFloor(floor);
+  const f = towerTemplateFloor(clampFloor(floor));
   if (f < 8) return [];
   if (f === 50 || f === 100) {
     return [
@@ -232,12 +266,17 @@ function towerGuardianBossGimmick(floor: number):
     }
   | null {
   const f = clampFloor(floor);
+  const upper = TOWER_UPPER_BOSS_NAMES[f];
+  if (upper) {
+    const base = towerGuardianBossGimmick(towerTemplateFloor(f));
+    return base ? { ...base, ...upper } : null;
+  }
   if (f === 100) {
     return {
       name: "탑의 초월자",
       gimmickName: "초월의 시험",
       gimmickDescription:
-        "물리와 마법, 상태 이상과 연속 공격을 모두 견뎌야 하는 탑의 최종 시험입니다.",
+        "물리와 마법, 상태 이상과 연속 공격을 모두 견뎌야 하는 시험입니다.",
       hpMult: 1.8,
       atkMult: 1.55,
       defMult: 1.35,
@@ -253,7 +292,7 @@ function towerGuardianBossGimmick(floor: number):
       name: "불멸의 문지기",
       gimmickName: "불멸의 성벽",
       gimmickDescription:
-        "압도적인 체력과 방어를 80턴 안에 돌파해야 하는 지속 화력 시험입니다.",
+        `압도적인 체력과 방어를 ${MASTERY_TOWER_MAX_TURNS}턴 안에 돌파해야 하는 지속 화력 시험입니다.`,
       hpMult: 1.75,
       atkMult: 1.15,
       defMult: 1.65,

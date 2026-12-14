@@ -13,7 +13,7 @@ const stateOf = (model: ReturnType<typeof buildSecretBranchModel>, id: string) =
 
 describe("룬 가지 지도 모델", () => {
   it("처음에는 탐색 열두 칸만 찍을 수 있고 나머지는 탐색이 없어 잠겨 있다", () => {
-    const model = buildSecretBranchModel(emptySkillSecretSave());
+    const model = buildSecretBranchModel(emptySkillSecretSave(), 0);
     expect(model.nodes).toHaveLength(48);
     expect(model.nodes.filter((entry) => entry.state === "available").map((entry) => entry.kind)).toEqual(Array(12).fill("search"));
     expect(stateOf(model, node("target"))).toEqual(["locked", "needs_search"]);
@@ -21,11 +21,11 @@ describe("룬 가지 지도 모델", () => {
   });
 
   it("탐색을 찍으면 그 무리의 나머지 칸이 열리고, 포인트가 없으면 잠긴다", () => {
-    const one = buildSecretBranchModel({ ...emptySkillSecretSave(), branch: [node("search")] });
+    const one = buildSecretBranchModel({ ...emptySkillSecretSave(), branchPresets: [[node("search")]] }, 0);
     expect(stateOf(one, node("search"))).toEqual(["active", null]);
     expect(stateOf(one, node("target"))).toEqual(["available", null]);
     expect(stateOf(one, node("target", "venom_colony"))).toEqual(["locked", "needs_search"]);
-    const spent = buildSecretBranchModel({ ...emptySkillSecretSave(), branch: [node("search"), node("target")] });
+    const spent = buildSecretBranchModel({ ...emptySkillSecretSave(), branchPresets: [[node("search"), node("target")]] }, 0);
     expect(stateOf(spent, node("refine"))).toEqual(["locked", "no_points"]);
     expect(stateOf(spent, node("search", "venom_colony"))).toEqual(["locked", "no_points"]);
     // 탐색이 없는 칸은 포인트가 없어도 탐색이 먼저다.
@@ -33,7 +33,7 @@ describe("룬 가지 지도 모델", () => {
   });
 
   it("가지 선은 탐색에서 세 칸으로 뻗고, 찍은 칸으로 가는 선만 켜진다", () => {
-    const model = buildSecretBranchModel({ ...emptySkillSecretSave(), branch: [node("search"), node("target")] });
+    const model = buildSecretBranchModel({ ...emptySkillSecretSave(), branchPresets: [[node("search"), node("target")]] }, 0);
     expect(model.edges).toHaveLength(36);
     const iron = model.edges.filter((edge) => edge.from === node("search"));
     expect(iron.map((edge) => [edge.to, edge.active])).toEqual([
@@ -43,8 +43,16 @@ describe("룬 가지 지도 모델", () => {
     ]);
   });
 
+  it("켜진 탐사망 프리셋의 가지로 칸 상태와 남은 포인트를 정한다", () => {
+    const save = { ...emptySkillSecretSave(), branchPresets: [[], [node("search"), node("target")], [], [], []] };
+    expect(stateOf(buildSecretBranchModel(save, 0), node("search"))).toEqual(["available", null]);
+    expect(buildSecretBranchModel(save, 0).progress.pointsLeft).toBe(2);
+    expect(stateOf(buildSecretBranchModel(save, 1), node("search"))).toEqual(["active", null]);
+    expect(buildSecretBranchModel(save, 1).progress.pointsLeft).toBe(0);
+  });
+
   it("노드 찾기는 가지 이름과 설명에도 걸린다", () => {
-    const model = buildSecretBranchModel(emptySkillSecretSave());
+    const model = buildSecretBranchModel(emptySkillSecretSave(), 0);
     const search = model.nodes.find((entry) => entry.id === node("search"))!;
     expect(secretBranchMatchesSearch(search, "룬")).toBe(true);
     expect(secretBranchMatchesSearch(search, " 1/1,500 ")).toBe(true);

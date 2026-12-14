@@ -584,6 +584,29 @@ describe("V2LoadoutPanel 원소 공명 유효 SP", () => {
     expect(visibleText(html)).toContain("기본 16 SP");
   });
 
+  it("귀원 룬을 끼면 장착 순서가 가장 앞선 원소 주문을 따로 발동으로 표시하고 SP는 그대로다(건의 #959)", () => {
+    const equipped = [
+      "v2c_primordialmage_return",
+      "v2c_primordialmage_resonance",
+      ...materials,
+    ] as const;
+    const html = renderToStaticMarkup(
+      <V2LoadoutPanel
+        loadout={{
+          spBudget: 99,
+          spUsed: 30,
+          equipped: [...equipped],
+          library: realLoadoutLibrary(equipped),
+          resonanceSecretKinds: ["gwiwon"],
+        }}
+      />,
+    );
+
+    expect(visibleText(html)).toContain("스킬포인트 30 / 99");
+    expect(html.match(/따로 발동 · 1 SP/g)).toHaveLength(1);
+    expect(html.match(/공명 재료 · 1 SP/g)).toHaveLength(4);
+  });
+
   it("두 회로를 모두 장착하면 근원공명 우선 안내를 표시한다", () => {
     const equipped = [
       ...materials,

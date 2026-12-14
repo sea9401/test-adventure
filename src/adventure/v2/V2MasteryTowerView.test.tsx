@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { MASTERY_TOWER_MAX_TURNS } from "@/adventure/data/v2/masteryTower";
 import {
   MasteryCertificateTowerEntry,
   masteryTowerEntryNotice,
+  masteryTowerTurnLimitNotice,
 } from "./V2MasteryTowerView";
 
 describe("MasteryCertificateTowerEntry", () => {
@@ -50,6 +52,15 @@ describe("숙련의 탑 입장 비용 안내", () => {
   it("비용을 낸 뒤에는 재도전 무료로 알린다", () => {
     expect(masteryTowerEntryNotice(0, false)).toBe(
       "오늘 입장료 지불 완료 · 재도전 무료",
+    );
+  });
+});
+
+describe("숙련의 탑 턴 제한 안내", () => {
+  it("서버 판정과 같은 턴 수를 내 행동 횟수로 설명한다", () => {
+    expect(MASTERY_TOWER_MAX_TURNS).toBe(80);
+    expect(masteryTowerTurnLimitNotice()).toBe(
+      "제한 80턴 · 턴은 내 캐릭터가 행동한 횟수입니다",
     );
   });
 });

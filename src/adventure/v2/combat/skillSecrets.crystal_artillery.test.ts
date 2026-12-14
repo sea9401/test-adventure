@@ -49,32 +49,44 @@ describe("오행 룬(오원소 폭주)", () => {
     "v2c_windmage_tempest",
     "v2c_earthmage_tectonic",
   ];
-  const kit = (others: string[]): V2SkillsState => ({
-    learned: ["v2c_elementallord_surge", ...FIVE] as never,
-    equipped: ["v2c_elementallord_surge", ...others] as never,
-    pattern: always("v2c_elementallord_surge"),
+  const CIRCUIT = ["v2c_elementallord_surge", "v2c_elementallord_resonance"];
+  const kit = (patternSkillId: string, circuit = CIRCUIT): V2SkillsState => ({
+    learned: [...CIRCUIT, ...FIVE] as never,
+    equipped: [...circuit, ...FIVE] as never,
+    pattern: always(patternSkillId),
   });
-  const four = kit(FIVE.slice(0, 4));
-  const three = kit(FIVE.slice(0, 3));
-  const all = kit(FIVE);
+  const castInferno = (out: { state: { log: readonly { text: string }[] } }) =>
+    out.state.log.some((entry) => entry.text.startsWith("홍련술!"));
 
-  it("PvE: 다섯 중 하나가 빠져도 개벽이 나가고 피해가 룬 수치가 된다", () => {
-    expect(castPve(base, four).out.enemyDelayPct).toBe(0);
-    expect(castPve(withSecret("ohaeng", 90), three).out.enemyDelayPct).toBe(0);
-    const secret = castPve(withSecret("ohaeng", 90), four);
-    const full = castPve(base, all);
-    expect(secret.out.enemyDelayPct).toBe(40);
-    expect(secret.dealt / full.dealt).toBeCloseTo(0.9, 2);
-    expect(castPve(withSecret("ohaeng", 90), all).dealt).toBe(full.dealt);
+  it("PvE: 원소군주 회로에서 장착 순서가 가장 앞선 원소 주문이 공명 재료가 되지 않고 따로 발동한다", () => {
+    expect(castInferno(castPve(base, kit("v2c_firemage_inferno")).out)).toBe(false);
+    expect(castInferno(castPve(withSecret("ohaeng", 90), kit("v2c_firemage_inferno")).out)).toBe(true);
   });
 
-  it("PvP: 다섯 중 하나가 빠져도 개벽이 나가고 피해가 룬 수치가 된다", () => {
-    expect(castPvp(base, four).out.enemyDelayPct).toBe(0);
-    const secret = castPvp(withSecret("ohaeng", 90), four);
-    const full = castPvp(base, all);
+  // 회로 시너지(원소 공명)의 추가 피해는 개벽 몫이 아니라 룬 수치가 바꾸지 않는다. 개벽 몫의 n%는 정의 시험이 고정한다.
+  it("PvE: 그때 개벽은 나머지 넷으로 나가고 개벽 피해만 룬 수치로 바뀐다", () => {
+    const surge = kit("v2c_elementallord_surge");
+    const secret = castPve(withSecret("ohaeng", 90), surge);
+    const full = castPve(base, surge);
     expect(secret.out.enemyDelayPct).toBe(40);
-    expect(secret.dealt / full.dealt).toBeCloseTo(0.9, 2);
-    expect(castPvp(withSecret("ohaeng", 90), all).dealt).toBe(full.dealt);
+    expect(secret.dealt).toBeLessThan(full.dealt);
+    expect(castPve(withSecret("ohaeng", 100), surge).dealt).toBe(full.dealt);
+  });
+
+  it("PvE: 회로가 없으면 룬이 개벽을 바꾸지 않는다", () => {
+    const noCircuit = kit("v2c_elementallord_surge", ["v2c_elementallord_surge"]);
+    expect(castPve(withSecret("ohaeng", 90), noCircuit).dealt).toBe(castPve(base, noCircuit).dealt);
+  });
+
+  it("PvP: 같은 규칙으로 하나를 따로 쓰고 개벽 피해만 룬 수치로 바뀐다", () => {
+    expect(castInferno(castPvp(base, kit("v2c_firemage_inferno")).out)).toBe(false);
+    expect(castInferno(castPvp(withSecret("ohaeng", 90), kit("v2c_firemage_inferno")).out)).toBe(true);
+    const surge = kit("v2c_elementallord_surge");
+    const secret = castPvp(withSecret("ohaeng", 90), surge);
+    const full = castPvp(base, surge);
+    expect(secret.out.enemyDelayPct).toBe(40);
+    expect(secret.dealt).toBeLessThan(full.dealt);
+    expect(castPvp(withSecret("ohaeng", 100), surge).dealt).toBe(full.dealt);
   });
 });
 

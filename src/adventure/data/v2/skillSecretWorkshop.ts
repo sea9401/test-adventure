@@ -21,6 +21,7 @@ import {
   type SkillSecretKindId,
 } from "./skillSecrets";
 import type { UnexploredPoolId } from "./unexploredMonsterPools";
+import type { UnexploredPresetIndex } from "./unexploredState";
 
 export type SkillSecretWorkshopError =
   | "not_found"
@@ -91,12 +92,14 @@ export function pickMergeMaterials(
   return ordered.slice(0, 3).map((entry) => entry.iid);
 }
 
+/** 합성. 결과 종류의 표적은 presetIndex(지금 켜진 탐사망 프리셋)의 가지를 따른다. */
 export function mergeSkillSecrets(
   save: SkillSecretSave,
   iids: readonly string[],
   rng: () => number,
   newIid: string,
   now: Date,
+  presetIndex: UnexploredPresetIndex,
 ):
   | {
       ok: true;
@@ -124,7 +127,7 @@ export function mergeSkillSecrets(
     return { ok: true, save: { ...save, items: remaining }, success, poolId, fromGrade, item: null };
   }
   const toGrade = SKILL_SECRET_GRADES[SKILL_SECRET_GRADES.indexOf(fromGrade) + 1];
-  const kind = rollSkillSecretKind(poolId, rng, secretBranchState(save).targetOf(poolId));
+  const kind = rollSkillSecretKind(poolId, rng, secretBranchState(save, presetIndex).targetOf(poolId));
   const item = {
     ...mintSkillSecretItem(
       { kindId: kind.id, grade: toGrade, value: rollSkillSecretValue(kind, toGrade, rng) },
@@ -149,18 +152,19 @@ export function mergeSkillSecrets(
 
 /**
  * 분해. 회수를 찍은 무리의 룬은 조각을 30% 더 주고, 한 번에 분해한 몫을 합친 뒤 소수를 확률로
- * 올린다. 회수 몫에 소수가 없으면 굴리지 않는다.
+ * 올린다. 회수 몫에 소수가 없으면 굴리지 않는다. 회수는 presetIndex(지금 켜진 탐사망 프리셋)의 가지를 따른다.
  */
 export function dismantleSkillSecrets(
   save: SkillSecretSave,
   iids: readonly string[],
+  presetIndex: UnexploredPresetIndex,
   rng: () => number = Math.random,
 ): { ok: true; save: SkillSecretSave; fragmentsGained: number; salvageBonus: number } | Failure {
   const unique = [...new Set(iids)];
   if (unique.length === 0) return { ok: false, error: "not_found" };
   const taken = takeMaterials(save, unique);
   if (!taken.ok) return taken;
-  const branch = secretBranchState(save);
+  const branch = secretBranchState(save, presetIndex);
   let base = 0;
   let salvageable = 0;
   for (const entry of taken.items) {

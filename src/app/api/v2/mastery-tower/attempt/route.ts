@@ -9,7 +9,7 @@ import {
   readSave,
   upsertSave,
 } from "@/lib/server/savesKv";
-import { reachedMasteryTowerTop } from "@/adventure/data/v2/profileHistory";
+import { reachedMasteryTowerFloor100 } from "@/adventure/data/v2/profileHistory";
 import { recordCharacterMilestone } from "@/lib/server/characterMilestones";
 import { recordMasteryTowerWeeklyBest } from "@/lib/server/adventureCoinWeekly";
 import { recordEconomyEventSoon } from "@/lib/server/economyLog";
@@ -21,6 +21,7 @@ import { toReplayPayload } from "@/adventure/data/v2/replayPayload";
 import {
   MASTERY_CERTIFICATE_KEY,
   MASTERY_TOWER_MAX_FLOOR,
+  MASTERY_TOWER_MAX_TURNS,
   MASTERY_TOWER_SAVE_KEY,
   clearMasteryTowerFloor,
   creditMasteryTowerCheckpointStart,
@@ -237,7 +238,7 @@ export async function POST(req: Request) {
       pickAction: (state) => pickAutoAction(state, { rules: [], potions: {} }),
       potions: {},
       v2Skills,
-      maxTurns: 80,
+      maxTurns: MASTERY_TOWER_MAX_TURNS,
       openingNote: `숙련의 탑 ${floor}층 도전`,
     });
     const success = battle.outcome === "win";
@@ -246,16 +247,20 @@ export async function POST(req: Request) {
       tower = clearMasteryTowerFloor(tower, floor);
       await upsertSave(tx, userId, MASTERY_TOWER_SAVE_KEY, tower);
       // 주간 주화의 탑 순위는 그 주 최고층으로 매긴다(탑 저장은 주가 바뀌면 지워진다).
+      // 같은 층이면 그 층을 짧은 전투 시간에 깬 쪽이 앞서므로, 최고층을 깬 전투만 시간을 넘긴다.
       if (tower.weekStartedAt && tower.weekBestFloor) {
         await recordMasteryTowerWeeklyBest(tx, {
           userId,
           weekId: tower.weekStartedAt,
           floor: tower.weekBestFloor,
+          ...(floor === tower.weekBestFloor && battle.elapsedTicks !== undefined
+            ? { ticks: battle.elapsedTicks }
+            : {}),
           now: new Date(now),
         });
       }
       // 프로필 모험 이력 — 탑 꼭대기를 처음 깬 순간.
-      if (reachedMasteryTowerTop(prevLifetimeBest, tower.lifetimeBestFloor)) {
+      if (reachedMasteryTowerFloor100(prevLifetimeBest, tower.lifetimeBestFloor)) {
         await recordCharacterMilestone(tx, userId, "mastery_tower_100");
       }
     } else {

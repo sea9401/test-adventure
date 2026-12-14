@@ -70,16 +70,20 @@ describe("태초회귀(원점·귀원)", () => {
     expect(damagePcts(def.effects)).toEqual([130]);
   });
 
-  it("귀원: 원소 주문 하나가 빠져도 개벽을 쓰고 그때 피해는 n%다", () => {
+  it("귀원: 태초 회로에 원소 주문 다섯을 끼면 개벽을 장착 순서가 가장 앞선 하나를 뺀 넷으로 쓰고 피해는 n%다", () => {
     const worn = secrets(["gwiwon", 85]);
-    const four = five.slice(1);
-    const missingOne = skillSecretDefinition(RETURN, worn, undefined, new Set(four)).castVariants![0];
-    expect(missingOne.name).toBe(genesis.name);
-    expect(missingOne.requiredEquippedSkillIds).toEqual(four);
-    expect(damagePcts(missingOne.effects)).toEqual([85]);
-    // 다 갖췄거나 둘 이상 빠졌으면 그대로다.
-    expect(skillSecretDefinition(RETURN, worn, undefined, new Set(five)).castVariants![0]).toBe(genesis);
-    expect(skillSecretDefinition(RETURN, worn, undefined, new Set(five.slice(2))).castVariants![0]).toBe(genesis);
+    const genesisOf = (equipped: readonly string[]) =>
+      skillSecretDefinition(RETURN, worn, undefined, new Set(equipped)).castVariants![0];
+    const circuit = ["v2c_primordialmage_return", "v2c_primordialmage_resonance"];
+    const solo = genesisOf([...circuit, ...five]);
+    expect(solo.name).toBe(genesis.name);
+    expect(solo.requiredEquippedSkillIds).toEqual(five.slice(1));
+    expect(damagePcts(solo.effects)).toEqual([85]);
+    expect(genesisOf([...circuit, five[3], ...five.filter((id) => id !== five[3])]).requiredEquippedSkillIds)
+      .toEqual(five.filter((id) => id !== five[3]));
+    // 원소 주문이 넷 이하이거나 근원공명이 없으면 그대로다.
+    expect(genesisOf([...circuit, ...five.slice(1)])).toBe(genesis);
+    expect(genesisOf(["v2c_primordialmage_return", ...five])).toBe(genesis);
   });
 });
 
@@ -100,6 +104,14 @@ describe("완전식(약식·정식)", () => {
     expect(formulaBonus("damage", 30, worn)).toBe(12);
     expect(formulaBonus("haste", 20, worn)).toBe(0);
     expect(formulaBonus("pierce", 35, worn)).toBe(35);
+  });
+
+  it("약식·정식: 소수 수치를 반올림하지 않고 그대로 쓴다(건의 #959)", () => {
+    expect(formulaBonus("damage", 50, secrets(["yaksik", 0.3]))).toBeCloseTo(0.3, 9);
+    expect(formulaBonus("damage", 50, secrets(["yaksik", 3.3]))).toBeCloseTo(3.3, 9);
+    expect(formulaBonus("damage", 30, secrets(["yaksik", 3.3]))).toBeCloseTo(1.98, 9);
+    expect(formulaBonus("pierce", 35, secrets(["jeongsik", 35.4]))).toBeCloseTo(35.4, 9);
+    expect(formulaBonus("pierce", 20, secrets(["jeongsik", 35.4]))).toBeCloseTo(20.228571, 5);
   });
 
   it("정식: 완성 주문의 관통이 n%가 된다(아레나는 같은 비율로)", () => {

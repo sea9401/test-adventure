@@ -24,11 +24,13 @@ import {
 import {
   MASTERY_TOWER_DAILY_ENTRY_STAMINA_COST,
   MASTERY_TOWER_MAX_FLOOR,
+  MASTERY_TOWER_MAX_TURNS,
   MASTERY_TOWER_MILESTONES,
   MASTERY_TOWER_REWARD_MAX_FLOOR,
   MASTERY_TOWER_REENTRY_COOLDOWN_MS,
   masteryTowerFloorReward,
 } from "@/adventure/data/v2/masteryTower";
+import { ATB_TIMELINE_TICK_CAP } from "@/adventure/v2/combat/combatTimeline";
 import { H2, P, UL, Em, Table, Note } from "./primitives";
 import { JobRoadmapScroller } from "./JobRoadmapScroller";
 
@@ -198,6 +200,14 @@ export function JobsContent() {
           전투해 승리하면 다음 층으로 올라갑니다.
         </li>
         <li>
+          각 층 전투는 <Em>{MASTERY_TOWER_MAX_TURNS}턴</Em> 제한이 있습니다. 턴은 틱이
+          아니라 내 캐릭터가 행동한 횟수이고, 속도가 빠를수록 같은{" "}
+          {MASTERY_TOWER_MAX_TURNS}턴이 더 이른 틱에 끝납니다.{" "}
+          {MASTERY_TOWER_MAX_TURNS}턴과 전투 틱 상한(
+          {ATB_TIMELINE_TICK_CAP.toLocaleString("ko-KR")}틱) 중 먼저 닿을 때까지 수호자를
+          쓰러뜨리지 못하면 패배합니다.
+        </li>
+        <li>
           보상은 현재 직업에 바로 들어가지 않고 <Em>숙련 증서</Em>로 지급됩니다.
           증서는 해금된 직업에 원하는 수량만큼 사용해 그 직업 숙련도를 올릴 수
           있습니다.
@@ -209,7 +219,7 @@ export function JobsContent() {
         </li>
         <li>
           숙련 증서 보상은 <Em>{MASTERY_TOWER_REWARD_MAX_FLOOR}층까지만</Em>
-          증가합니다. <Em>51~100층은 도전 구간</Em>이며 추가 보상 없이 역대 최고층
+          증가합니다. <Em>51~{MASTERY_TOWER_MAX_FLOOR}층은 도전 구간</Em>이며 추가 보상 없이 역대 최고층
           기록만 높입니다.
         </li>
         <li>
@@ -221,7 +231,8 @@ export function JobsContent() {
           일일 진행과 보상 수령 여부는 매일 초기화됩니다.
         </li>
         <li>
-          100층을 완료한 뒤에는 같은 날 100층 수호자에게 연습 재도전할 수 있습니다.
+          {MASTERY_TOWER_MAX_FLOOR}층을 완료한 뒤에는 같은 날 {MASTERY_TOWER_MAX_FLOOR}층 수호자에게 연습
+          재도전할 수 있습니다.
           연습 승패는 최고층 기록과 보상을 바꾸지 않으며 추가 스태미나도 들지
           않습니다. 각 연습 시도 사이에는 같은 재입장 대기 시간이 적용됩니다.
         </li>

@@ -9,12 +9,13 @@ export const CRUSHING_COLOSSI_SKILL_SECRET_KINDS = [
   kind("jinwon", "v2c_earthmage_tectonic", "진원", "boost",
     { frame: "conditional", modifiers: [{ channel: "damagePct", ownSkillOnly: true, when: SHIELDED }] },
     [[6, 10], [14, 18], [24, 30], [38, 48]],
-    "지각진이 내 보호막이 남아 있을 때 피해를 n% 더 줍니다."),
+    "지각진이 내 보호막이 남아 있을 때 주는 피해가 n% 늘어납니다."),
   // 불동의 터
   kind("banseok", "v2c_tectomancer_ground", "반석", "convert",
     {
       frame: "widen",
-      passive: [{ op: "drop", key: "shieldedMagicSkillDamagePct" }, { op: "add", key: "magicSkillDamagePct" }],
+      // 불동의 터에는 조건 없는 마법 스킬 피해 증가가 없어서 더하기와 같다. 문장대로 바꾸기로 적는다.
+      passive: [{ op: "drop", key: "shieldedMagicSkillDamagePct" }, { op: "set", key: "magicSkillDamagePct" }],
     },
     [[20, 20.6], [21.3, 22], [22.9, 23.6], [25.6, 26.6]],
     "불동의 터가 보호막이 없어도 걸리고 마법 스킬 피해 증가가 n%가 됩니다.",
@@ -36,7 +37,7 @@ export const CRUSHING_COLOSSI_SKILL_SECRET_KINDS = [
   kind("musang", "v2c_swordsaint_flash", "무상", "boost",
     { frame: "conditional", modifiers: [{ channel: "damagePct", ownSkillOnly: true, when: { kind: "enemyDebuffed" } }] },
     [[0.2, 0.8], [1.6, 2.4], [3.6, 4.6], [7, 8]],
-    "무심검이 이미 약화가 걸린 적에게 피해를 n% 더 줍니다.",
+    "무심검이 이미 약화가 걸린 적에게 주는 피해가 n% 늘어납니다.",
     { step: 0.1 }),
   // 검의 집중
   kind("yegeom", "v2c_swordmaster_focus", "예검", "convert",
@@ -53,7 +54,7 @@ export const CRUSHING_COLOSSI_SKILL_SECRET_KINDS = [
   kind("bunchul", "v2c_geomancer_upheaval", "분출", "convert",
     { frame: "split", effects: [{ op: "scale", kind: "shield", field: "pctMaxHp", pct: 50 }, { op: "damagePct" }] },
     [[101, 101], [105, 107], [111, 113], [121, 125]],
-    "지맥 융기의 보호막이 절반이 되고 피해가 n%가 됩니다."),
+    "지맥 융기의 보호막이 절반이 되고 피해가 원래의 n%가 됩니다."),
   kind("jiban", "v2c_geomancer_upheaval", "지반", "boost",
     { frame: "widen", effects: [{ op: "set", kind: "shield", field: "pctMaxHp" }] },
     [[27, 29], [33, 37], [41, 47], [53, 63]],
@@ -62,7 +63,7 @@ export const CRUSHING_COLOSSI_SKILL_SECRET_KINDS = [
   kind("papyeon", "v2c_geomancer_barrier", "파편", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "skillShieldPowerPct" }, { op: "add", key: "magicSkillDamagePct" }] },
     [[0.2, 0.6], [1.4, 2], [3, 3.8], [5.8, 6.8]],
-    "암반 결계가 보호막 생성량을 올리지 않고 마법 스킬 피해를 n% 올립니다.",
+    "암반 결계가 보호막 생성량을 올리지 않고 마법 스킬 피해가 n% 늘어납니다.",
     { step: 0.1 }),
   kind("huam", "v2c_geomancer_barrier", "후암", "boost",
     { frame: "widen", passive: [{ op: "set", key: "skillShieldPowerPct" }] },

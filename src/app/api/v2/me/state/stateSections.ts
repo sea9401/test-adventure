@@ -9,7 +9,12 @@ import {
   spCostOf,
   orderedLearnedSkills,
 } from "@/adventure/data/v2/v2Skills";
-import { resolveElementalResonanceLoadout } from "@/adventure/data/v2/elementalResonance";
+import {
+  RESONANCE_SOLO_SECRET_KINDS,
+  resolveElementalResonanceLoadout,
+} from "@/adventure/data/v2/elementalResonance";
+import { slottedSkillSecretKindIds } from "@/adventure/data/v2/skillSecretLoadout";
+import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import {
   isSkillRitualFocusEligible,
   isSkillRitualPowerEligible,
@@ -399,6 +404,8 @@ export function loadoutSection(params: {
   jobUnlockCtx?: JobUnlockContext;
   jobSpMigration?: JobSpLoadoutMigration | null;
   now?: number;
+  /** 룬 저장. 귀원·오행은 원소 주문 하나를 따로 쓰게 해서 공명 재료 표시가 바뀐다. */
+  skillSecretsRaw?: unknown;
 }) {
   const {
     charSave,
@@ -409,13 +416,17 @@ export function loadoutSection(params: {
     jobUnlockCtx,
     jobSpMigration,
     now = Date.now(),
+    skillSecretsRaw,
   } = params;
   const prof = parseProficiencyForChar(proficiencyRaw, charSave);
   const skillsState = parseV2SkillsState(skillsRaw);
   const equippedSet = new Set<string>(skillsState.equipped);
+  const resonanceSecretKinds = slottedSkillSecretKindIds(parseSkillSecretSave(skillSecretsRaw))
+    .filter((kindId) => RESONANCE_SOLO_SECRET_KINDS.includes(kindId));
   const resonance = resolveElementalResonanceLoadout({
     learned: skillsState.learned,
     equipped: skillsState.equipped,
+    skillSecrets: resonanceSecretKinds.map((kindId) => ({ kindId })),
   });
   const absorbedSet = new Set(resonance.absorbedSkillIds);
   const collectionBonus = codexSpBonusFromRaw(fishingCodexRaw);
@@ -466,7 +477,9 @@ export function loadoutSection(params: {
           ? "catalyst"
           : absorbedSet.has(id)
             ? "material"
-            : "inactive"
+            : id === resonance.soloSkillId
+              ? "solo"
+              : "inactive"
         : undefined;
       return {
         skillId: id,
@@ -502,6 +515,7 @@ export function loadoutSection(params: {
     spUsed,
     equipped,
     library,
+    ...(resonanceSecretKinds.length > 0 ? { resonanceSecretKinds } : {}),
     ...(jobSpMigration
       ? {
           spMigration: {

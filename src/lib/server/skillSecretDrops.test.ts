@@ -44,6 +44,7 @@ describe("미개척지 룬 드롭", () => {
   it("탐색을 찍은 무리 특화 몬스터를 이기면 새로 얻음으로 들어간다", () => {
     const result = grantUnexploredSkillSecret({
       save: filled(0),
+      presetIndex: 0,
       runtime: { kind: "special", poolId: "venom_colony" },
       rng: () => 0,
       now: NOW,
@@ -58,6 +59,7 @@ describe("미개척지 룬 드롭", () => {
     const save = filled(0, []);
     const result = grantUnexploredSkillSecret({
       save,
+      presetIndex: 0,
       runtime: { kind: "special", poolId: "venom_colony" },
       rng: () => 0,
       now: NOW,
@@ -71,6 +73,7 @@ describe("미개척지 룬 드롭", () => {
     const grant = (kinds: SecretBranchNodeKind[], draws: number[]) =>
       grantUnexploredSkillSecret({
         save: filled(0, kinds),
+        presetIndex: 0,
         runtime: { kind: "special", poolId: "venom_colony" },
         rng: sequence(draws),
         now: NOW,
@@ -88,6 +91,7 @@ describe("미개척지 룬 드롭", () => {
   it("보유 500개여도 받는다", () => {
     const result = grantUnexploredSkillSecret({
       save: filled(500),
+      presetIndex: 0,
       runtime: { kind: "special", poolId: "venom_colony" },
       rng: () => 0,
       now: NOW,
@@ -104,6 +108,7 @@ describe("미개척지 룬 드롭", () => {
     ]) {
       const result = grantUnexploredSkillSecret({
         save,
+        presetIndex: 0,
         runtime,
           rng: () => 0,
         now: NOW,
@@ -117,7 +122,7 @@ describe("미개척지 룬 드롭", () => {
 
 describe("사냥 한 판의 룬 드롭(저장)", () => {
   const tx = {} as never;
-  const hunt = { runtime: { kind: "special" as const, poolId: "venom_colony" as const } };
+  const hunt = { runtime: { kind: "special" as const, poolId: "venom_colony" as const }, save: { activePresetIndex: 0 } };
   const stored = (kinds: SecretBranchNodeKind[]) => ({ mastery: 4, branch: venomBranch(...kinds), items: [], fragments: 2 });
   beforeEach(() => {
     mocks.lockSaveForUpdate.mockReset();
@@ -127,7 +132,7 @@ describe("사냥 한 판의 룬 드롭(저장)", () => {
   it("확률에 들지 않으면 룬 저장을 읽지 않는다", async () => {
     expect(await grantHuntSkillSecrets(tx, "u1", hunt as never, () => SKILL_SECRET_DROP_CHANCE)).toEqual([]);
     expect(await grantHuntSkillSecrets(tx, "u1", null, () => 0)).toEqual([]);
-    expect(await grantHuntSkillSecrets(tx, "u1", { runtime: { kind: "base", poolId: null } } as never, () => 0)).toEqual([]);
+    expect(await grantHuntSkillSecrets(tx, "u1", { ...hunt, runtime: { kind: "base", poolId: null } } as never, () => 0)).toEqual([]);
     expect(mocks.lockSaveForUpdate).not.toHaveBeenCalled();
   });
 
@@ -147,6 +152,15 @@ describe("사냥 한 판의 룬 드롭(저장)", () => {
     expect(written.slice(1, 3)).toEqual(["u1", "skill-secrets.v1"]);
     expect(written[3]).toMatchObject({ mastery: 7, fragments: 2, discovered: ["samchim"] });
     expect(written[3].items).toHaveLength(1);
+  });
+
+  it("사냥한 탐사망 프리셋의 가지만 본다", async () => {
+    const venom = venomBranch("search");
+    mocks.lockSaveForUpdate.mockResolvedValue({ mastery: 4, branchPresets: [[], venom], items: [] });
+    const onPreset = (activePresetIndex: number) => ({ ...hunt, save: { activePresetIndex } });
+    expect(await grantHuntSkillSecrets(tx, "u1", onPreset(0) as never, () => 0)).toEqual([]);
+    expect(mocks.upsertSave).not.toHaveBeenCalled();
+    expect(await grantHuntSkillSecrets(tx, "u1", onPreset(1) as never, () => 0)).toHaveLength(1);
   });
 });
 

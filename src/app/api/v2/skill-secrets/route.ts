@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/db";
-import { secretBranchProgress } from "@/adventure/data/v2/skillSecretBranch";
+import { secretBranchProgress, skillSecretSaveForClient } from "@/adventure/data/v2/skillSecretBranch";
 import { skillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
 import {
   SKILL_SECRETS_SAVE_KEY,
@@ -8,6 +8,7 @@ import {
   type SkillSecretSave,
 } from "@/adventure/data/v2/skillSecretSave";
 import { UNEXPLORED_MONSTER_POOLS } from "@/adventure/data/v2/unexploredMonsterPools";
+import { isUnexploredPresetIndex } from "@/adventure/data/v2/unexploredState";
 import { emptyV2SkillsState, parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { recordEconomyEventSoon } from "@/lib/server/economyLog";
 import { ensureUser } from "@/lib/server/ensureUser";
@@ -26,7 +27,7 @@ import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 //   처리는 skillSecretActions.
 // 잠금 순서: character.v2 → skill-secrets.v1 (미개척지 사냥 드롭과 같은 순서).
 
-type CharacterSave = { gold?: unknown; bankedGold?: unknown; materials?: unknown };
+type CharacterSave = { gold?: unknown; bankedGold?: unknown; materials?: unknown; unexplored?: { activePresetIndex?: unknown } };
 
 const ERROR_STATUS: Record<SkillSecretActionError, number> = {
   not_found: 404,
@@ -61,9 +62,13 @@ async function view(executor: DbExecutor, userId: string, save: SkillSecretSave)
   const materials = (
     character.materials && typeof character.materials === "object" ? character.materials : {}
   ) as Record<string, unknown>;
+  // 가지는 탐사망 프리셋마다 따로다. 남은 포인트는 지금 켜진 프리셋 기준이다.
+  const activePreset = isUnexploredPresetIndex(character.unexplored?.activePresetIndex)
+    ? character.unexplored.activePresetIndex
+    : 0;
   return {
-    save,
-    branch: { ...secretBranchProgress(save), refundGoldCost: UNEXPLORED_REFUND_GOLD_COST },
+    save: skillSecretSaveForClient(save, activePreset),
+    branch: { ...secretBranchProgress(save, activePreset), refundGoldCost: UNEXPLORED_REFUND_GOLD_COST },
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds),
     equippedSkillIds,
     wallet: {

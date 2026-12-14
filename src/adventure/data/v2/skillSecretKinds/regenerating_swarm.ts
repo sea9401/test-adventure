@@ -10,7 +10,7 @@ export const REGENERATING_SWARM_SKILL_SECRET_KINDS = [
   kind("yeonhwa", "v2c_firemage_inferno", "연화", "boost",
     { frame: "conditional", modifiers: [{ ...OWN_SKILL_DAMAGE, when: BURNING }] },
     [[4, 6], [8, 12], [16, 20], [26, 32]],
-    "홍련술이 이미 연소 중인 적에게 직접 피해를 n% 더 줍니다."),
+    "홍련술이 이미 연소 중인 적에게 주는 직접 피해가 n% 늘어납니다."),
   // 홍염의 낙인
   kind("nagyeom", "v2c_pyromancer_brand", "낙염", "boost",
     { frame: "conditional", modifiers: [{ channel: "dotDamagePct", when: { kind: "enemyDotVuln" } }] },
@@ -34,7 +34,7 @@ export const REGENERATING_SWARM_SKILL_SECRET_KINDS = [
   kind("yeosin", "v2c_firemage_ember", "여신", "boost",
     { frame: "widen", passive: [{ op: "add", key: "burnDamagePct" }] },
     [[4, 6], [8, 12], [16, 20], [26, 32]],
-    "불씨의 지배가 연소 피해도 n% 늘립니다."),
+    "불씨의 지배를 장착하면 연소 피해도 n% 늘어납니다."),
   // 성역 선포
   kind("seongchuk", "v2c_radiantknight_verdict", "성축", "convert", CUSTOM,
     [[13, 13], [15, 17], [19, 21], [25, 29]],
@@ -60,7 +60,7 @@ export const REGENERATING_SWARM_SKILL_SECRET_KINDS = [
     "신성한 가호가 회복량을 올리지 않고 방어력 증가가 n%가 됩니다."),
   kind("seongmak", "v2c_templar_aegis", "성막", "boost", { frame: "shield" },
     [[10, 14], [18, 24], [30, 38], [50, 62]],
-    "신성한 가호를 장착하면 회복 스킬의 넘친 회복량 n%가 보호막이 됩니다."),
+    "신성한 가호를 장착하면 회복 스킬의 넘친 회복량의 n%만큼 보호막을 얻습니다."),
   // 심판의 빛
   kind("jeongjoe", "v2c_templar_smite", "정죄", "convert",
     { frame: "trade", effects: [{ op: "remove", kind: "heal" }], modifiers: [OWN_SKILL_DAMAGE] },
@@ -103,7 +103,7 @@ export const REGENERATING_SWARM_SKILL_SECRET_KINDS = [
       ],
     },
     [[7, 7], [9, 9], [11, 13], [15, 17]],
-    "성전의 심판의 받는 피해 감소가 5행동 동안 n%로 걸립니다."),
+    "성전의 심판의 받는 피해 감소가 n%가 되고 5행동 동안 걸립니다."),
   // 불굴의 맹세
   kind("cheolmaeng", "v2c_crusader_oath", "철맹", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "healPowerPct" }, { op: "set", key: "defPct" }] },

@@ -1,6 +1,8 @@
 // 룬 화면과 룬 가지의 요청 처리(끼기·빼기·잠금·읽음·분해·합성·제작, 가지 찍기·되돌리기·표적).
 //   라우트는 인증과 트랜잭션만 맡는다. 가지 되돌리기는 탐사망 노드 되돌리기와 같은 골드를 받는다.
 //   잠금 순서는 사냥과 같게 character.v2 → skill-secrets.v1 이다(교착 방지).
+//   가지는 탐사망 프리셋마다 따로다. 찍기·되돌리기·표적은 화면이 보낸 프리셋 번호에 적용하고, 번호가
+//   없는 예전 요청과 분해(회수)·합성(표적)은 캐릭터 저장의 켜진 탐사망 프리셋을 따른다.
 //   소모 기록과 극의 소식은 커밋 뒤 라우트가 effects를 보고 남긴다.
 import { spendGold, spendGoldWalletFirstWithBank } from "@/adventure/data/v2/coreLoopConfig";
 import {
@@ -45,6 +47,7 @@ import {
   UNEXPLORED_POOL_IDS,
   type UnexploredPoolId,
 } from "@/adventure/data/v2/unexploredMonsterPools";
+import { isUnexploredPresetIndex, type UnexploredPresetIndex } from "@/adventure/data/v2/unexploredState";
 import { lockSaveForUpdate, upsertSave, type DbExecutor } from "@/lib/server/savesKv";
 import { UNEXPLORED_REFUND_GOLD_COST } from "@/lib/server/unexploredService";
 
@@ -56,9 +59,9 @@ export type SkillSecretActionBody =
   | { action: "dismantle"; iids: string[] }
   | { action: "merge"; iids: string[] }
   | { action: "craft"; kindId: SkillSecretKindId; grade: SkillSecretGrade }
-  | { action: "branch_allocate"; nodeId: string }
-  | { action: "branch_refund"; nodeId: string }
-  | { action: "set_target"; poolId: UnexploredPoolId; targetId: string | null };
+  | { action: "branch_allocate"; nodeId: string; presetIndex?: UnexploredPresetIndex }
+  | { action: "branch_refund"; nodeId: string; presetIndex?: UnexploredPresetIndex }
+  | { action: "set_target"; poolId: UnexploredPoolId; targetId: string | null; presetIndex?: UnexploredPresetIndex };
 
 export type SkillSecretActionError =
   | SkillSecretWorkshopError
@@ -106,6 +109,9 @@ function stringList(value: unknown): string[] | null {
 export function parseSkillSecretActionBody(raw: unknown): SkillSecretActionBody | null {
   if (!raw || typeof raw !== "object") return null;
   const body = raw as Record<string, unknown>;
+  // 가지 요청의 탐사망 프리셋 번호. 없으면(예전 화면) 켜진 프리셋을 쓰고, 잘못된 값이면 요청을 거른다.
+  if (body.presetIndex !== undefined && !isUnexploredPresetIndex(body.presetIndex)) return null;
+  const preset = isUnexploredPresetIndex(body.presetIndex) ? { presetIndex: body.presetIndex } : {};
   const iid = typeof body.iid === "string" && body.iid.length > 0 ? body.iid : null;
   const slot = Number.isInteger(body.slot) ? (body.slot as number) : null;
   switch (body.action) {
@@ -130,13 +136,13 @@ export function parseSkillSecretActionBody(raw: unknown): SkillSecretActionBody 
     case "branch_allocate":
     case "branch_refund":
       return typeof body.nodeId === "string" && body.nodeId.length > 0
-        ? { action: body.action, nodeId: body.nodeId }
+        ? { action: body.action, nodeId: body.nodeId, ...preset }
         : null;
     case "set_target": {
       const poolId = UNEXPLORED_POOL_IDS.find((id) => id === body.poolId);
       const targetId = body.targetId === null || (typeof body.targetId === "string" && body.targetId.length > 0);
       return poolId && targetId
-        ? { action: "set_target", poolId, targetId: body.targetId as string | null }
+        ? { action: "set_target", poolId, targetId: body.targetId as string | null, ...preset }
         : null;
     }
     default:
@@ -179,6 +185,22 @@ function payActionCost(
   };
 }
 
+/** 캐릭터 저장에서 지금 켜진 탐사망 프리셋. 없거나 잘못된 값이면 첫 프리셋이다(parseUnexploredSave와 같다). */
+function activeUnexploredPreset(character: CharacterSave): UnexploredPresetIndex {
+  const unexplored = character.unexplored as { activePresetIndex?: unknown } | undefined;
+  return isUnexploredPresetIndex(unexplored?.activePresetIndex) ? unexplored.activePresetIndex : 0;
+}
+
+/** 요청에 프리셋 번호가 있으면 그 번호, 없으면 캐릭터 저장을 잠그고 켜진 프리셋을 읽는다. */
+async function requestedPreset(
+  tx: DbExecutor,
+  userId: string,
+  presetIndex: UnexploredPresetIndex | undefined,
+): Promise<UnexploredPresetIndex> {
+  if (presetIndex !== undefined) return presetIndex;
+  return activeUnexploredPreset(await lockSaveForUpdate<CharacterSave>(tx, userId, "character.v2", {}));
+}
+
 async function lockSecrets(tx: DbExecutor, userId: string): Promise<SkillSecretSave> {
   return parseSkillSecretSave(
     await lockSaveForUpdate<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
@@ -196,7 +218,7 @@ export async function runSkillSecretAction(
     const save = await lockSecrets(tx, userId);
     const outcome =
       body.action === "merge"
-        ? mergeSkillSecrets(save, body.iids, deps.rng, deps.newIid(), deps.now)
+        ? mergeSkillSecrets(save, body.iids, deps.rng, deps.newIid(), deps.now, activeUnexploredPreset(character))
         : craftSkillSecret(save, body.kindId, body.grade, deps.rng, deps.newIid(), deps.now);
     if (!outcome.ok) return outcome;
     const poolId =
@@ -231,7 +253,7 @@ export async function runSkillSecretAction(
   if (body.action === "branch_refund") {
     const character = await lockSaveForUpdate<CharacterSave>(tx, userId, "character.v2", {});
     const save = await lockSecrets(tx, userId);
-    const refunded = refundSecretBranch(save, body.nodeId);
+    const refunded = refundSecretBranch(save, body.presetIndex ?? activeUnexploredPreset(character), body.nodeId);
     if ("error" in refunded) return { ok: false, error: refunded.error };
     const payment = spendGold(Number(character.gold) || 0, Number(character.bankedGold) || 0, UNEXPLORED_REFUND_GOLD_COST);
     if (!payment.ok) return { ok: false, error: "gold" };
@@ -240,6 +262,13 @@ export async function runSkillSecretAction(
     return { ok: true, save: refunded, effects: {} };
   }
 
+  // 분해(회수)와 프리셋 번호 없는 가지 요청은 켜진 탐사망 프리셋을 쓰므로 캐릭터 저장을 먼저 잠근다.
+  const presetIndex =
+    body.action === "dismantle"
+      ? await requestedPreset(tx, userId, undefined)
+      : body.action === "branch_allocate" || body.action === "set_target"
+        ? await requestedPreset(tx, userId, body.presetIndex)
+        : 0;
   const save = await lockSecrets(tx, userId);
   let next: SkillSecretSave;
   let result: NonNullable<Extract<SkillSecretActionResult, { ok: true }>["result"]> | undefined;
@@ -264,7 +293,7 @@ export async function runSkillSecretAction(
       next = markSkillSecretsSeen(save, body.iids);
       break;
     case "dismantle": {
-      const dismantled = dismantleSkillSecrets(save, body.iids, deps.rng);
+      const dismantled = dismantleSkillSecrets(save, body.iids, presetIndex, deps.rng);
       if (!dismantled.ok) return dismantled;
       next = dismantled.save;
       result = { fragmentsGained: dismantled.fragmentsGained, salvageBonus: dismantled.salvageBonus };
@@ -274,8 +303,8 @@ export async function runSkillSecretAction(
     case "set_target": {
       const changed =
         body.action === "branch_allocate"
-          ? allocateSecretBranch(save, body.nodeId)
-          : setSecretTarget(save, body.poolId, body.targetId);
+          ? allocateSecretBranch(save, presetIndex, body.nodeId)
+          : setSecretTarget(save, presetIndex, body.poolId, body.targetId);
       if ("error" in changed) return { ok: false, error: changed.error };
       next = changed;
       break;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gt, like, sql } from "drizzle-orm";
+import { and, eq, gt, like } from "drizzle-orm";
 import {
   EMPTY_WEEKLY_COIN_PROGRESS,
   WEEKLY_COIN_CONTENTS,
@@ -34,6 +34,7 @@ import {
 } from "./adventureCoinAccount";
 import {
   buildWeeklyCoinStandings,
+  nextMasteryTowerWeeklyBest,
   type WeeklyCoinSources,
 } from "./adventureCoinWeeklyStandings";
 import { seasonIdFor, weekStartUtcFor } from "./pvp/season";
@@ -100,6 +101,7 @@ export async function loadWeeklyCoinSources(
         .select({
           userId: masteryTowerWeeklyBests.userId,
           bestFloor: masteryTowerWeeklyBests.bestFloor,
+          bestFloorTicks: masteryTowerWeeklyBests.bestFloorTicks,
           reachedAt: masteryTowerWeeklyBests.reachedAt,
           bannedUntil: users.bannedUntil,
         })
@@ -377,24 +379,45 @@ export function settlePreviousAdventureCoinWeek(
   return settleAdventureCoinWeek(previousWeekId, now);
 }
 
-/** 숙련의 탑에서 층을 깼을 때 그 주 최고층을 남긴다. 더 높은 층일 때만 시각을 고친다. */
+/**
+ * 숙련의 탑에서 층을 깼을 때 그 주 기록을 남긴다. 더 높은 층이거나, 같은 층을 더 짧은 전투
+ * 시간에 깼을 때만 바꾸고 그때 시각도 고친다. ticks 는 방금 깬 층이 floor 일 때만 넘긴다.
+ * 탑 라우트가 character.v2 를 잠근 트랜잭션에서 부르므로 같은 계정의 기록은 한 번에 하나만 바뀐다.
+ */
 export async function recordMasteryTowerWeeklyBest(
   tx: DbExecutor,
-  input: { userId: string; weekId: string; floor: number; now: Date },
+  input: { userId: string; weekId: string; floor: number; ticks?: number; now: Date },
 ): Promise<void> {
   const floor = Math.floor(input.floor);
   if (!Number.isFinite(floor) || floor <= 0) return;
+  const [current] = await tx
+    .select({
+      bestFloor: masteryTowerWeeklyBests.bestFloor,
+      bestFloorTicks: masteryTowerWeeklyBests.bestFloorTicks,
+    })
+    .from(masteryTowerWeeklyBests)
+    .where(
+      and(
+        eq(masteryTowerWeeklyBests.weekId, input.weekId),
+        eq(masteryTowerWeeklyBests.userId, input.userId),
+      ),
+    )
+    .for("update");
+  const next = nextMasteryTowerWeeklyBest(current ?? null, {
+    floor,
+    ticks: input.ticks,
+  });
+  if (!next) return;
   await tx
     .insert(masteryTowerWeeklyBests)
     .values({
       weekId: input.weekId,
       userId: input.userId,
-      bestFloor: floor,
+      ...next,
       reachedAt: input.now,
     })
     .onConflictDoUpdate({
       target: [masteryTowerWeeklyBests.weekId, masteryTowerWeeklyBests.userId],
-      set: { bestFloor: floor, reachedAt: input.now },
-      setWhere: sql`${masteryTowerWeeklyBests.bestFloor} < ${floor}`,
+      set: { ...next, reachedAt: input.now },
     });
 }

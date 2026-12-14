@@ -6,7 +6,7 @@ import {
   daysSinceStart,
   formatHistoryDate,
   PROFILE_HISTORY_TITLES,
-  reachedMasteryTowerTop,
+  reachedMasteryTowerFloor100,
   tier7MilestoneJobId,
   type ProfileHistorySources,
 } from "./profileHistory";
@@ -184,6 +184,12 @@ describe("7차 전직과 탑 100층", () => {
 
     expect(buildProfileHistory(sources({ towerLifetimeBestFloor: 99 })).undated).toEqual([]);
   });
+
+  it("탑이 150층으로 늘어도 기록은 100층 그대로다", () => {
+    expect(buildProfileHistory(sources({ towerLifetimeBestFloor: 120 })).undated).toEqual([
+      "숙련의 탑 100층",
+    ]);
+  });
 });
 
 it("이력은 최신순으로 정렬한다", () => {
@@ -212,9 +218,11 @@ describe("기록 판정", () => {
   });
 
   it("탑 최고층이 100 미만에서 100이 될 때만 기록 대상이다", () => {
-    expect(reachedMasteryTowerTop(99, 100)).toBe(true);
-    expect(reachedMasteryTowerTop(100, 100)).toBe(false);
-    expect(reachedMasteryTowerTop(98, 99)).toBe(false);
+    expect(reachedMasteryTowerFloor100(99, 100)).toBe(true);
+    expect(reachedMasteryTowerFloor100(100, 100)).toBe(false);
+    expect(reachedMasteryTowerFloor100(98, 99)).toBe(false);
+    expect(reachedMasteryTowerFloor100(100, 101)).toBe(false);
+    expect(reachedMasteryTowerFloor100(149, 150)).toBe(false);
   });
 });
 

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { emptySkillSecretSave, type SkillSecretItem, type SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { secretBranchProgress } from "@/adventure/data/v2/skillSecretBranch";
 import { skillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
+import { SKILL_SECRET_WORDING_NOTE } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretsView } from "./skillSecrets/skillSecretViewModel";
 import { V2SkillSecretsView } from "./V2SkillSecretsView";
 import { V2CharacterMenu } from "./V2CharacterMenu";
@@ -22,7 +23,7 @@ function viewOf(parts: Pick<SkillSecretSave, "items" | "fragments" | "slots">, e
   const save = { ...emptySkillSecretSave(), ...parts };
   return {
     save,
-    branch: { ...secretBranchProgress(save), refundGoldCost: 500_000 },
+    branch: { ...secretBranchProgress(save, 0), refundGoldCost: 500_000 },
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds),
     equippedSkillIds: equippedSkillIds as never,
     wallet: { gold: 50_000_000, bankedGold: 0 },
@@ -94,6 +95,25 @@ describe("룬 화면", () => {
     expect(within(poison).getAllByText("얻음")).toHaveLength(1);
     expect(poison.textContent).toContain("전환형");
     expect(poison.textContent).toContain("강화형");
+  });
+
+  it("룬 목록·제작·도움말에 \"늘어납니다\"와 \"가 됩니다\"의 뜻을 적는다", async () => {
+    respondWith(viewOf({ items: [], fragments: 9999, slots: [null, null, null] as SkillSecretSave["slots"] }));
+    render(<V2SkillSecretsView />);
+    fireEvent.click(await screen.findByRole("tab", { name: "룬 목록" }));
+    expect(screen.getByRole("region", { name: "룬 목록" }).textContent).toContain(SKILL_SECRET_WORDING_NOTE);
+
+    fireEvent.click(screen.getByRole("tab", { name: "제작" }));
+    const panel = screen.getByRole("region", { name: "제작" });
+    fireEvent.change(within(panel).getByRole("combobox", { name: "무리" }), { target: { value: "runaway_machines" } });
+    fireEvent.change(within(panel).getByRole("combobox", { name: "대상 스킬" }), { target: { value: "v2c_runeknight_inscription" } });
+    fireEvent.click(within(panel).getByRole("button", { name: /전환형/ }));
+    fireEvent.click(within(panel).getByRole("button", { name: "상급" }));
+    expect(panel.textContent).toContain("룬 각인의 힘·지능 증가가 둘 가운데 더 많이 기른 쪽에만 걸리고 21~23%가 됩니다.");
+    expect(panel.textContent).toContain(SKILL_SECRET_WORDING_NOTE);
+
+    fireEvent.click(screen.getByRole("button", { name: "도움말" }));
+    expect(screen.getByRole("region", { name: "도움말" }).textContent).toContain(SKILL_SECRET_WORDING_NOTE);
   });
 
   it("제작은 무리, 대상 스킬, 전환형·강화형, 등급 순서로 고른다", async () => {

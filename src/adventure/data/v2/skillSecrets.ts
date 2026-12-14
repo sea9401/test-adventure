@@ -58,6 +58,13 @@ export const SKILL_SECRET_ITEM_CAP = 500;
 /** 종류 ID. 종류표에서 나오므로 따로 적지 않는다. */
 export type SkillSecretKindId = (typeof ALL_SKILL_SECRET_KINDS)[number]["id"];
 
+/**
+ * 룬 효과 문장의 두 표현(건의 #962). 문장은 skillSecretRuleText.test.ts가 이 두 꼴로만 쓰게 막는다.
+ * 룬 목록·제작·도움말·안내서에 같은 글로 싣는다.
+ */
+export const SKILL_SECRET_WORDING_NOTE =
+  "효과 문장의 \"늘어납니다·줄어듭니다·오릅니다\"는 원래 값에 그만큼 더한다는 뜻이고, \"~가 됩니다\"는 원래 값 대신 그 수치가 된다는 뜻입니다.";
+
 export type SkillSecretKind = Omit<SkillSecretKindShape, "id"> & { id: SkillSecretKindId };
 
 export const SKILL_SECRET_KINDS: readonly SkillSecretKind[] = ALL_SKILL_SECRET_KINDS;

@@ -12,6 +12,7 @@ import {
   secretBranchNodeId,
   secretBranchState,
   setSecretTarget,
+  skillSecretSaveForClient,
 } from "./skillSecretBranch";
 import { emptySkillSecretSave, parseSkillSecretSave, type SkillSecretSave } from "./skillSecretSave";
 import { skillSecretTargetsForPool } from "./skillSecretTargets";
@@ -94,89 +95,89 @@ describe("룬 가지 노드", () => {
 
 describe("가지 찍기", () => {
   it("처음 2포인트로 한 무리의 탐색과 표적 지정을 찍는다", () => {
-    const searched = ok(allocateSecretBranch(emptySkillSecretSave(), id(IRON, "search")));
-    expect(secretBranchState(searched).pointsLeft).toBe(1);
-    const targeted = ok(allocateSecretBranch(searched, id(IRON, "target")));
-    expect(targeted.branch).toEqual([id(IRON, "search"), id(IRON, "target")]);
-    expect(secretBranchState(targeted)).toMatchObject({ searchPoolIds: [IRON], pointsLeft: 0 });
-    expect(allocateSecretBranch(targeted, id(IRON, "refine"))).toEqual({ error: "no_points" });
+    const searched = ok(allocateSecretBranch(emptySkillSecretSave(), 0, id(IRON, "search")));
+    expect(secretBranchState(searched, 0).pointsLeft).toBe(1);
+    const targeted = ok(allocateSecretBranch(searched, 0, id(IRON, "target")));
+    expect(targeted.branchPresets[0]).toEqual([id(IRON, "search"), id(IRON, "target")]);
+    expect(secretBranchState(targeted, 0)).toMatchObject({ searchPoolIds: [IRON], pointsLeft: 0 });
+    expect(allocateSecretBranch(targeted, 0, id(IRON, "refine"))).toEqual({ error: "no_points" });
   });
 
   it("탐색 없이 표적·정련·회수를 찍을 수 없다", () => {
     for (const kind of ["target", "refine", "salvage"] as const) {
-      expect(allocateSecretBranch(withMastery(100), id(IRON, kind))).toEqual({ error: "needs_search" });
+      expect(allocateSecretBranch(withMastery(100), 0, id(IRON, kind))).toEqual({ error: "needs_search" });
     }
-    const searched = ok(allocateSecretBranch(withMastery(100), id(VENOM, "search")));
-    expect(allocateSecretBranch(searched, id(IRON, "target"))).toEqual({ error: "needs_search" });
+    const searched = ok(allocateSecretBranch(withMastery(100), 0, id(VENOM, "search")));
+    expect(allocateSecretBranch(searched, 0, id(IRON, "target"))).toEqual({ error: "needs_search" });
   });
 
   it("없는 노드와 이미 찍은 노드를 거절한다", () => {
-    expect(allocateSecretBranch(emptySkillSecretSave(), "secret-nope-search")).toEqual({ error: "unknown" });
-    const searched = ok(allocateSecretBranch(emptySkillSecretSave(), id(IRON, "search")));
-    expect(allocateSecretBranch(searched, id(IRON, "search"))).toEqual({ error: "already" });
+    expect(allocateSecretBranch(emptySkillSecretSave(), 0, "secret-nope-search")).toEqual({ error: "unknown" });
+    const searched = ok(allocateSecretBranch(emptySkillSecretSave(), 0, id(IRON, "search")));
+    expect(allocateSecretBranch(searched, 0, id(IRON, "search"))).toEqual({ error: "already" });
   });
 });
 
 describe("가지 되돌리기", () => {
   const full = () => {
     let save = withMastery(100);
-    for (const kind of ["search", "target", "refine", "salvage"] as const) save = ok(allocateSecretBranch(save, id(IRON, kind)));
+    for (const kind of ["search", "target", "refine", "salvage"] as const) save = ok(allocateSecretBranch(save, 0, id(IRON, kind)));
     return save;
   };
 
   it("탐색을 되돌리려면 나머지 칸을 먼저 되돌려야 한다", () => {
-    expect(refundSecretBranch(full(), id(IRON, "search"))).toEqual({ error: "has_children" });
+    expect(refundSecretBranch(full(), 0, id(IRON, "search"))).toEqual({ error: "has_children" });
     let save = full();
-    for (const kind of ["salvage", "refine", "target", "search"] as const) save = ok(refundSecretBranch(save, id(IRON, kind)));
-    expect(save.branch).toEqual([]);
-    expect(secretBranchState(save).pointsLeft).toBe(secretBranchState(withMastery(100)).pointsLeft);
+    for (const kind of ["salvage", "refine", "target", "search"] as const) save = ok(refundSecretBranch(save, 0, id(IRON, kind)));
+    expect(save.branchPresets[0]).toEqual([]);
+    expect(secretBranchState(save, 0).pointsLeft).toBe(secretBranchState(withMastery(100), 0).pointsLeft);
   });
 
   it("찍지 않은 노드와 없는 노드를 거절한다", () => {
-    expect(refundSecretBranch(emptySkillSecretSave(), id(IRON, "search"))).toEqual({ error: "not_allocated" });
-    expect(refundSecretBranch(emptySkillSecretSave(), "nope")).toEqual({ error: "unknown" });
+    expect(refundSecretBranch(emptySkillSecretSave(), 0, id(IRON, "search"))).toEqual({ error: "not_allocated" });
+    expect(refundSecretBranch(emptySkillSecretSave(), 0, "nope")).toEqual({ error: "unknown" });
   });
 
   it("표적 지정을 되돌리면 표적도 지워진다", () => {
-    const targeted = ok(setSecretTarget(full(), IRON, ironTarget));
-    expect(secretBranchState(targeted).targetOf(IRON)).toBe(ironTarget);
-    const refunded = ok(refundSecretBranch(targeted, id(IRON, "target")));
+    const targeted = ok(setSecretTarget(full(), 0, IRON, ironTarget));
+    expect(secretBranchState(targeted, 0).targetOf(IRON)).toBe(ironTarget);
+    const refunded = ok(refundSecretBranch(targeted, 0, id(IRON, "target")));
     expect(refunded.targets).toEqual({});
-    expect(secretBranchState(refunded).targetOf(IRON)).toBeUndefined();
+    expect(secretBranchState(refunded, 0).targetOf(IRON)).toBeUndefined();
   });
 });
 
 describe("표적 지정", () => {
   const targetable = () => {
     let save = withMastery(100);
-    for (const kind of ["search", "target"] as const) save = ok(allocateSecretBranch(save, id(IRON, kind)));
+    for (const kind of ["search", "target"] as const) save = ok(allocateSecretBranch(save, 0, id(IRON, kind)));
     return save;
   };
 
   it("표적 지정 칸을 찍은 무리에서만 고른다", () => {
-    expect(setSecretTarget(emptySkillSecretSave(), IRON, ironTarget)).toEqual({ error: "no_target_node" });
-    expect(setSecretTarget(targetable(), VENOM, venomTarget)).toEqual({ error: "no_target_node" });
+    expect(setSecretTarget(emptySkillSecretSave(), 0, IRON, ironTarget)).toEqual({ error: "no_target_node" });
+    expect(setSecretTarget(targetable(), 0, VENOM, venomTarget)).toEqual({ error: "no_target_node" });
   });
 
   it("그 무리의 대상만 고를 수 있고, 바꾸거나 비울 수 있다", () => {
-    expect(setSecretTarget(targetable(), IRON, venomTarget)).toEqual({ error: "wrong_pool" });
-    expect(setSecretTarget(targetable(), IRON, "nope")).toEqual({ error: "wrong_pool" });
+    expect(setSecretTarget(targetable(), 0, IRON, venomTarget)).toEqual({ error: "wrong_pool" });
+    expect(setSecretTarget(targetable(), 0, IRON, "nope")).toEqual({ error: "wrong_pool" });
     const other = skillSecretTargetsForPool(IRON)[1].id;
-    const changed = ok(setSecretTarget(ok(setSecretTarget(targetable(), IRON, ironTarget)), IRON, other));
+    const changed = ok(setSecretTarget(ok(setSecretTarget(targetable(), 0, IRON, ironTarget)), 0, IRON, other));
     expect(changed.targets).toEqual({ [IRON]: other });
-    expect(ok(setSecretTarget(changed, IRON, null)).targets).toEqual({});
+    expect(ok(setSecretTarget(changed, 0, IRON, null)).targets).toEqual({});
   });
 
   it("표적이 저장에 남아 있어도 표적 지정 칸이 없으면 걸리지 않는다", () => {
-    const save = { ...emptySkillSecretSave(), branch: [id(IRON, "search")], targets: { [IRON]: ironTarget } };
-    expect(secretBranchState(save).targetOf(IRON)).toBeUndefined();
+    const save = parseSkillSecretSave({ branch: [id(IRON, "search")], targets: { [IRON]: ironTarget } });
+    expect(secretBranchState(save, 0).targetOf(IRON)).toBeUndefined();
   });
 
   it("정련과 회수는 찍은 무리에만 걸린다", () => {
     let save = withMastery(100);
-    for (const kind of ["search", "refine"] as const) save = ok(allocateSecretBranch(save, id(IRON, kind)));
-    for (const kind of ["search", "salvage"] as const) save = ok(allocateSecretBranch(save, id(VENOM, kind)));
-    const state = secretBranchState(save);
+    for (const kind of ["search", "refine"] as const) save = ok(allocateSecretBranch(save, 0, id(IRON, kind)));
+    for (const kind of ["search", "salvage"] as const) save = ok(allocateSecretBranch(save, 0, id(VENOM, kind)));
+    const state = secretBranchState(save, 0);
     expect([state.refined(IRON), state.salvage(IRON), state.refined(VENOM), state.salvage(VENOM)]).toEqual([
       true, false, false, true,
     ]);
@@ -187,9 +188,9 @@ describe("표적 지정", () => {
 describe("저장 읽기", () => {
   it("새 필드가 없는 저장은 숙련 0, 가지 없음이다", () => {
     expect(parseSkillSecretSave({ items: [], fragments: 3, slots: [] })).toMatchObject({
-      fragments: 3, mastery: 0, branch: [], targets: {}, discovered: [],
+      fragments: 3, mastery: 0, branchPresets: [[], [], [], [], []], targets: {}, discovered: [],
     });
-    expect(emptySkillSecretSave()).toMatchObject({ mastery: 0, branch: [], targets: {}, discovered: [] });
+    expect(emptySkillSecretSave()).toMatchObject({ mastery: 0, branchPresets: [[], [], [], [], []], targets: {}, discovered: [] });
   });
 
   it("없는 노드, 탐색 없는 칸, 포인트를 넘는 칸을 버린다", () => {
@@ -200,7 +201,7 @@ describe("저장 읽기", () => {
     });
     expect(parsed.mastery).toBe(5);
     // 숙련 5 = 3포인트.
-    expect(parsed.branch).toEqual([id(IRON, "search"), id(IRON, "target"), id(IRON, "refine")]);
+    expect(parsed.branchPresets[0]).toEqual([id(IRON, "search"), id(IRON, "target"), id(IRON, "refine")]);
     expect(parsed.targets).toEqual({ [IRON]: ironTarget });
   });
 
@@ -210,5 +211,67 @@ describe("저장 읽기", () => {
       discovered: ["gyeolsa", "nope", "gyeolsa"],
     });
     expect(parsed.discovered).toEqual(["gyeolsa", "samchim"]);
+  });
+});
+
+describe("탐사망 프리셋마다 가지", () => {
+  it("예전 저장의 가지 하나는 다섯 프리셋에 모두 복사한다", () => {
+    const parsed = parseSkillSecretSave({ mastery: 0, branch: [id(IRON, "search"), id(IRON, "target")] });
+    expect(parsed.branchPresets).toEqual(Array.from({ length: 5 }, () => [id(IRON, "search"), id(IRON, "target")]));
+    expect(emptySkillSecretSave().branchPresets).toEqual([[], [], [], [], []]);
+  });
+
+  it("프리셋마다 따로 읽고, 칸마다 포인트를 넘는 칸을 버린다", () => {
+    const parsed = parseSkillSecretSave({
+      mastery: 0,
+      branchPresets: [[id(IRON, "search")], [id(VENOM, "search"), id(VENOM, "target"), id(VENOM, "refine")], "x"],
+      branch: [id(IRON, "search")],
+    });
+    expect(parsed.branchPresets).toEqual([[id(IRON, "search")], [id(VENOM, "search"), id(VENOM, "target")], [], [], []]);
+  });
+
+  it("프리셋마다 같은 포인트를 전부 쓰고, 한 프리셋에 찍어도 다른 프리셋은 그대로다", () => {
+    const first = ok(allocateSecretBranch(emptySkillSecretSave(), 0, id(IRON, "search")));
+    const second = ok(allocateSecretBranch(first, 1, id(VENOM, "search")));
+    const both = ok(allocateSecretBranch(second, 1, id(VENOM, "target")));
+    expect(both.branchPresets.slice(0, 2)).toEqual([[id(IRON, "search")], [id(VENOM, "search"), id(VENOM, "target")]]);
+    expect(secretBranchState(both, 0)).toMatchObject({ searchPoolIds: [IRON], pointsLeft: 1 });
+    expect(secretBranchState(both, 1)).toMatchObject({ searchPoolIds: [VENOM], pointsLeft: 0 });
+    expect(secretBranchState(both, 2)).toMatchObject({ searchPoolIds: [], pointsLeft: 2 });
+  });
+
+  it("되돌리기는 그 프리셋의 칸만 되돌린다", () => {
+    const save = parseSkillSecretSave({ mastery: 0, branch: [id(IRON, "search")] });
+    const refunded = ok(refundSecretBranch(save, 3, id(IRON, "search")));
+    expect(refunded.branchPresets.map((entry) => entry.length)).toEqual([1, 1, 1, 0, 1]);
+  });
+
+  it("표적은 무리마다 하나이고, 표적 지정 칸이 남은 프리셋이 있으면 되돌려도 지우지 않는다", () => {
+    const save = parseSkillSecretSave({ mastery: 0, branch: [id(IRON, "search"), id(IRON, "target")] });
+    const targeted = ok(setSecretTarget(save, 4, IRON, ironTarget));
+    expect(secretBranchState(targeted, 0).targetOf(IRON)).toBe(ironTarget);
+    let current = targeted;
+    for (const index of [0, 1, 2, 3] as const) {
+      current = ok(refundSecretBranch(current, index, id(IRON, "target")));
+      expect(current.targets).toEqual({ [IRON]: ironTarget });
+    }
+    const last = ok(refundSecretBranch(current, 4, id(IRON, "target")));
+    expect(last.targets).toEqual({});
+  });
+
+  it("표적은 그 프리셋에 표적 지정 칸이 있어야 고른다", () => {
+    const save = ok(allocateSecretBranch(ok(allocateSecretBranch(emptySkillSecretSave(), 0, id(IRON, "search"))), 0, id(IRON, "target")));
+    expect(setSecretTarget(save, 1, IRON, ironTarget)).toEqual({ error: "no_target_node" });
+    expect(ok(setSecretTarget(save, 0, IRON, ironTarget)).targets).toEqual({ [IRON]: ironTarget });
+  });
+});
+
+describe("화면에 보내는 룬 저장", () => {
+  it("배포 전에 열린 예전 화면이 읽는 branch에 켜진 프리셋의 가지를 함께 싣는다", () => {
+    const save = { ...emptySkillSecretSave(), branchPresets: [[], [id(IRON, "search")], [], [], []] };
+    const sent = skillSecretSaveForClient(save, 1);
+    expect(sent.branch).toEqual([id(IRON, "search")]);
+    expect(sent.branchPresets).toEqual(save.branchPresets);
+    expect(skillSecretSaveForClient(save, 0).branch).toEqual([]);
   });
 });

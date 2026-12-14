@@ -1,4 +1,5 @@
 import { HP_GROWTH_SAVE_KEY, parseHpGrowthSave } from "@/adventure/data/v2/hpGrowthStages";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { guilds, guildMembers, savesKv, users } from "@/db/schema";
@@ -702,6 +703,7 @@ export async function GET(req: Request) {
             jobUnlockCtx,
             jobSpMigration,
             now,
+            skillSecretsRaw: stateSaves.get(SKILL_SECRETS_SAVE_KEY),
           }),
         }
       : {}),

@@ -16,7 +16,7 @@ export const VENOM_COLONY_SKILL_SECRET_KINDS = [
       ],
     },
     [[125, 135], [145, 159], [175, 195], [215, 245]],
-    "독침이 중독을 1중첩만 걸고 중첩당 피해가 n%가 됩니다."),
+    "독침이 중독을 1중첩만 걸고 중첩당 피해가 원래의 n%가 됩니다."),
   // 만독개화
   kind("geupwa", "v2c_myriadvenom_mutation", "급화", "convert",
     {
@@ -44,7 +44,7 @@ export const VENOM_COLONY_SKILL_SECRET_KINDS = [
   kind("geupdok", "v2c_venomist_virulence", "급독", "convert",
     { frame: "split", passive: [{ op: "scale", key: "poisonDamagePct", pct: 50 }] },
     [[15, 19], [21, 25], [29, 33], [43, 47]],
-    "맹독의 중독 피해 증가가 절반이 되고, 중독을 걸 때 그 독의 1회분 피해 n%를 바로 줍니다."),
+    "맹독의 중독 피해 증가가 절반이 되고, 중독을 걸 때 그 독 1회분 피해의 n%만큼 바로 피해를 줍니다."),
   kind("chukdok", "v2c_venomist_virulence", "축독", "boost",
     { frame: "conditional", modifiers: [{ channel: "dotDamagePct", when: DEEP_POISON }] },
     [[0.2, 0.6], [1.2, 1.8], [2.8, 3.4], [5.4, 6.2]],
@@ -111,11 +111,11 @@ export const VENOM_COLONY_SKILL_SECRET_KINDS = [
   kind("saengji", "v2c_survivor_knowledge", "생지", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "maxHpPct" }, { op: "add", key: "statusDamageReductionPct" }] },
     [[8, 10], [12, 16], [20, 24], [30, 36]],
-    "생존 지식이 최대 체력을 올리지 않고 상태 피해를 n% 줄입니다."),
+    "생존 지식이 최대 체력을 올리지 않고 받는 상태 피해가 n% 줄어듭니다."),
   kind("noryeon", "v2c_survivor_knowledge", "노련", "boost",
     { frame: "flow", modifiers: [{ channel: "damageTakenReductionPct", scale: { by: "actionsElapsed", full: 10 } }] },
     [[2, 2], [4, 4], [6, 8], [12, 14]],
-    "생존 지식을 장착하면 전투가 길어질수록 받는 피해가 줄어 10행동 뒤 n%에 이릅니다."),
+    "생존 지식을 장착하면 전투가 길어질수록 받는 피해가 줄어, 10행동 뒤에는 n% 줄어듭니다."),
   // 응급 처치
   kind("jihyeol", "v2c_survivor_firstaid", "지혈", "convert",
     {

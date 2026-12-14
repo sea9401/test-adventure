@@ -129,3 +129,65 @@ describe("원소 공명 로드아웃 해석", () => {
     expect(resolved.activeCombatSkillIds).not.toContain("v2c_elementallord_surge");
   });
 });
+
+describe("귀원·오행 룬: 원소 주문 하나를 따로 쓴다(건의 #959)", () => {
+  const gwiwon = [{ kindId: "gwiwon" }];
+  const ohaeng = [{ kindId: "ohaeng" }];
+
+  it("귀원: 태초 회로에 원소 주문 다섯을 끼면 장착 순서가 가장 앞선 하나가 흡수되지 않고 따로 발동한다", () => {
+    const resolved = resolveElementalResonanceLoadout({ learned: PRIMORDIAL, equipped: PRIMORDIAL, skillSecrets: gwiwon });
+
+    expect(resolved.soloSkillId).toBe("v2c_firemage_inferno");
+    expect(resolved.absorbedSkillIds).toEqual(MATERIALS.slice(1));
+    expect(resolved.activeCombatSkillIds).toEqual([
+      "v2c_firemage_inferno", "v2c_primordialmage_return", "v2c_primordialmage_resonance",
+    ]);
+  });
+
+  it("귀원: 따로 쓰는 주문은 공명 재료 SP 그대로라 룬을 끼고 빼도 장착 SP가 같다", () => {
+    const resolved = resolveElementalResonanceLoadout({ learned: PRIMORDIAL, equipped: PRIMORDIAL, skillSecrets: gwiwon });
+
+    expect(resolved.effectiveSpCosts.get("v2c_firemage_inferno")).toBe(1);
+    expect(resolved.spUsed).toBe(30);
+  });
+
+  it("귀원: 따로 쓰는 주문은 장착 순서로 정한다", () => {
+    const equipped = [
+      "v2c_primordialmage_return", "v2c_windmage_tempest", "v2c_primordialmage_resonance",
+      "v2c_firemage_inferno", "v2c_frostmage_glacier", "v2c_lightningmage_thunderbolt", "v2c_earthmage_tectonic",
+    ] as const satisfies readonly V2SkillId[];
+    const resolved = resolveElementalResonanceCombat({ learned: equipped, equipped, skillSecrets: gwiwon });
+
+    expect(resolved.soloSkillId).toBe("v2c_windmage_tempest");
+    expect(resolved.absorbedSkillIds).not.toContain("v2c_windmage_tempest");
+    expect(resolved.activeCombatSkillIds).toContain("v2c_windmage_tempest");
+  });
+
+  it("귀원: 원소 주문이 넷 이하이거나 회로가 없으면 룬이 없을 때와 같다", () => {
+    const four = PRIMORDIAL.filter((id) => id !== "v2c_earthmage_tectonic");
+    expect(resolveElementalResonanceLoadout({ learned: four, equipped: four, skillSecrets: gwiwon }))
+      .toEqual(resolveElementalResonanceLoadout({ learned: four, equipped: four }));
+
+    const noCircuit = PRIMORDIAL.filter((id) => id !== "v2c_primordialmage_resonance");
+    const resolved = resolveElementalResonanceLoadout({ learned: noCircuit, equipped: noCircuit, skillSecrets: gwiwon });
+    expect(resolved.soloSkillId).toBeUndefined();
+    expect(resolved.absorbedSkillIds).toEqual([]);
+  });
+
+  it("오행: 원소군주 회로에서 같은 규칙으로 하나를 따로 쓰고 SP는 공명 재료 값(2) 그대로다", () => {
+    const resolved = resolveElementalResonanceLoadout({ learned: ELEMENTAL_LORD, equipped: ELEMENTAL_LORD, skillSecrets: ohaeng });
+
+    expect(resolved.soloSkillId).toBe("v2c_firemage_inferno");
+    expect(resolved.absorbedSkillIds).toEqual(MATERIALS.slice(1));
+    expect(resolved.effectiveSpCosts.get("v2c_firemage_inferno")).toBe(2);
+    expect(resolved.spUsed).toBe(28);
+  });
+
+  it("룬은 자기 회로에서만 듣는다(태초 회로의 오행, 원소군주 회로의 귀원은 효과 없음)", () => {
+    const catalyst = [...PRIMORDIAL, "v2c_elementallord_surge"] as const;
+    expect(resolveElementalResonanceCombat({ learned: catalyst, equipped: catalyst, skillSecrets: ohaeng }).soloSkillId)
+      .toBeUndefined();
+    expect(resolveElementalResonanceCombat({ learned: ELEMENTAL_LORD, equipped: ELEMENTAL_LORD, skillSecrets: gwiwon }).soloSkillId)
+      .toBeUndefined();
+  });
+});

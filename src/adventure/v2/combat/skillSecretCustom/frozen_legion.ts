@@ -23,15 +23,16 @@ export function formulaStagesToComplete(secrets: Secrets): number {
 /**
  * 완성 주문이 얻는 값. base는 엔진이 쓰던 값이다(사냥·탑 35/50/20, 아레나 20/30/12).
  *   정식: 관통이 n%. 약식: 피해 증가가 n%이고 다음 행동을 앞당기지 않는다.
+ *   룬 수치는 소수 한 자리라 반올림하지 않는다(정수로 자르면 약식 하급이 0%, 정식 하급이 효과 없음이 된다).
  */
 export function formulaBonus(kind: "pierce" | "damage" | "haste", base: number, secrets: Secrets): number {
   if (kind === "pierce") {
     const jeongsik = skillSecretValue(secrets, "jeongsik");
-    return jeongsik === undefined ? base : Math.round((base * jeongsik) / FORMULA_PIERCE_PCT);
+    return jeongsik === undefined ? base : (base * jeongsik) / FORMULA_PIERCE_PCT;
   }
   const yaksik = skillSecretValue(secrets, "yaksik");
   if (yaksik === undefined) return base;
-  return kind === "haste" ? 0 : Math.round((base * yaksik) / FORMULA_DAMAGE_PCT);
+  return kind === "haste" ? 0 : (base * yaksik) / FORMULA_DAMAGE_PCT;
 }
 
 /** 초변: 치명타 확률 1%마다 바뀌는 마법 스킬 치명타 피해(%). */

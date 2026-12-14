@@ -12,6 +12,7 @@ import {
   SKILL_SECRET_KINDS,
   SKILL_SECRET_MERGE_SUCCESS,
   SKILL_SECRET_SLOT_COUNT,
+  SKILL_SECRET_WORDING_NOTE,
   formatSkillSecretValue,
   skillSecretKindsForPool,
   type SkillSecretKind,
@@ -101,7 +102,12 @@ export function SkillSecretsContent() {
       <H2>룬 가지와 탐색 포인트</H2>
       <P>
         탐사망 지도에는 무리마다 룬 가지 네 칸이 있습니다. 가지는 <Em>탐색 포인트</Em>로만 찍고 칸마다 1포인트가 듭니다.
-        탐사 포인트와 탐사 등급은 쓰지 않으며, 탐사망 노드를 이어 찍지 않아도 됩니다. 탐사 계획(프리셋)을 바꿔도 가지는 그대로입니다.
+        탐사 포인트와 탐사 등급은 쓰지 않으며, 탐사망 노드를 이어 찍지 않아도 됩니다.
+      </P>
+      <P>
+        가지는 탐사망 프리셋마다 따로 찍고, 프리셋마다 탐색 포인트를 모두 쓸 수 있습니다. 룬은 지금 켜 둔 프리셋의 가지대로
+        떨어지고, 분해할 때 회수도 켜 둔 프리셋의 가지를 따릅니다. 표적은 무리마다 하나라서 같은 무리에 표적 지정을 찍은
+        프리셋은 모두 같은 표적을 씁니다.
       </P>
       <Table
         head={["칸", "효과"]}
@@ -186,7 +192,7 @@ export function SkillSecretsContent() {
       />
 
       <H2>종류표</H2>
-      <P>n은 룬의 수치이고, 마지막 칸은 하급 / 중급 / 상급 / 극의의 수치 범위입니다.</P>
+      <P>n은 룬의 수치이고, 마지막 칸은 하급 / 중급 / 상급 / 극의의 수치 범위입니다. {SKILL_SECRET_WORDING_NOTE}</P>
       {UNEXPLORED_MONSTER_POOLS.map((pool) => {
         const kinds = skillSecretKindsForPool(pool.id);
         return (

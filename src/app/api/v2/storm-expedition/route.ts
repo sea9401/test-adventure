@@ -27,6 +27,7 @@ import {
   STORM_EXPEDITION_CAMP_CHOICES,
   STORM_EXPEDITION_DAILY_ATTEMPTS,
   STORM_EXPEDITION_FINAL_PREP_CHOICES,
+  STORM_EXPEDITION_MAX_TURNS,
   STORM_EXPEDITION_NODE_COUNT,
   STORM_EXPEDITION_ROUTES,
   STORM_EXPEDITION_RISK_CURSES,
@@ -367,7 +368,7 @@ export async function POST(req: Request) {
       pickAction: (battleState) => pickAutoAction(battleState, { rules: [], potions: {} }),
       potions: {},
       v2Skills: expeditionSkills,
-      maxTurns: 100,
+      maxTurns: STORM_EXPEDITION_MAX_TURNS,
       isBoss,
       openingNote: `${stormExpeditionRoute(active.routeId)?.name ?? "원정"} · ${node.name}${(node.encounterCount ?? 1) > 1 ? ` ${active.encounterIndex + 1}전` : ""}`,
     });

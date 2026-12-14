@@ -92,6 +92,11 @@ function slotItems(save: SkillSecretSave): Array<SkillSecretItem | null> {
   return save.slots.map((iid) => (iid === null ? null : (byIid.get(iid) ?? null)));
 }
 
+/** 칸에 낀 룬 종류(대상 스킬을 장착했는지와 무관). */
+export function slottedSkillSecretKindIds(save: SkillSecretSave): SkillSecretKindId[] {
+  return slotItems(save).flatMap((entry) => (entry === null ? [] : [entry.kindId]));
+}
+
 /**
  * 종류와 수치로 전투 효과 하나를 만든다. 장착 스킬을 주면 그 가운데 가장 높은 단계에,
  * 주지 않으면 대상의 가장 높은 단계에 건다. 측정과 시험이 쓴다.

@@ -29,6 +29,7 @@ import type { Listing } from "@/adventure/v2/marketplace/marketplaceShared";
 import { SkillSecretHuntRewards } from "@/adventure/v2/skillSecrets/SkillSecretHuntRewards";
 import { SecretBranchDetail } from "@/adventure/v2/unexplored/SecretBranchDetail";
 import { SecretMasteryBar } from "@/adventure/v2/unexplored/SecretMasteryBar";
+import { isUnexploredPresetIndex } from "@/adventure/data/v2/unexploredState";
 import { useSecretBranch } from "@/adventure/v2/unexplored/useSecretBranch";
 import { V2_ITEM_TABS } from "@/adventure/v2/v2ItemListShared";
 import { PageShell } from "@/components/ui/PageShell";
@@ -48,11 +49,18 @@ const SAMPLE_ITEMS_DISCOVERED = ["yeongnin", "hwaheun", "baldok", "sayeon", "heo
 const SAMPLE: SkillSecretSave = {
   ...emptySkillSecretSave(),
   mastery: 31,
-  branch: [
-    secretBranchNodeId("red_berserkers", "search"),
-    secretBranchNodeId("red_berserkers", "target"),
-    secretBranchNodeId("venom_colony", "search"),
-    secretBranchNodeId("red_berserkers", "refine"),
+  // 탐사망 프리셋 1에만 찍어 두었다. 다른 프리셋으로 바꾸면 빈 가지가 보인다.
+  branchPresets: [
+    [
+      secretBranchNodeId("red_berserkers", "search"),
+      secretBranchNodeId("red_berserkers", "target"),
+      secretBranchNodeId("venom_colony", "search"),
+      secretBranchNodeId("red_berserkers", "refine"),
+    ],
+    [],
+    [],
+    [],
+    [],
   ],
   targets: { red_berserkers: "v2c_celestialdragon_breath" },
   discovered: discoveredSkillSecretKinds(SAMPLE_ITEMS_DISCOVERED, []),
@@ -81,7 +89,7 @@ function viewOf(save: SkillSecretSave) {
   return {
     ok: true,
     save,
-    branch: { ...secretBranchProgress(save), refundGoldCost: UNEXPLORED_REFUND_GOLD_COST },
+    branch: { ...secretBranchProgress(save, 0), refundGoldCost: UNEXPLORED_REFUND_GOLD_COST },
     slotStatus: skillSecretSlotStatus(save, EQUIPPED),
     equippedSkillIds: EQUIPPED,
     wallet: { gold: 2_400_000, bankedGold: 18_000_000 },
@@ -91,6 +99,7 @@ function viewOf(save: SkillSecretSave) {
 
 function act(body: Record<string, unknown>): Response {
   const fail = (error: string) => Response.json({ ok: false, error }, { status: 409 });
+  const preset = isUnexploredPresetIndex(body.presetIndex) ? body.presetIndex : 0;
   const now = new Date(NOW);
   switch (body.action) {
     case "equip": {
@@ -112,7 +121,7 @@ function act(body: Record<string, unknown>): Response {
       current = markSkillSecretsSeen(current, body.iids as string[]);
       return Response.json(viewOf(current));
     case "dismantle": {
-      const out = dismantleSkillSecrets(current, body.iids as string[]);
+      const out = dismantleSkillSecrets(current, body.iids as string[], preset);
       if (!out.ok) return fail(out.error);
       current = out.save;
       return Response.json({ ...viewOf(current), result: { fragmentsGained: out.fragmentsGained } });
@@ -122,16 +131,16 @@ function act(body: Record<string, unknown>): Response {
     case "set_target": {
       const out =
         body.action === "branch_allocate"
-          ? allocateSecretBranch(current, String(body.nodeId))
+          ? allocateSecretBranch(current, preset, String(body.nodeId))
           : body.action === "branch_refund"
-            ? refundSecretBranch(current, String(body.nodeId))
-            : setSecretTarget(current, body.poolId as never, body.targetId as string | null);
+            ? refundSecretBranch(current, preset, String(body.nodeId))
+            : setSecretTarget(current, preset, body.poolId as never, body.targetId as string | null);
       if ("error" in out) return fail(out.error);
       current = out;
       return Response.json(viewOf(current));
     }
     case "merge": {
-      const out = mergeSkillSecrets(current, body.iids as string[], Math.random, `m${seq++}`, now);
+      const out = mergeSkillSecrets(current, body.iids as string[], Math.random, `m${seq++}`, now, preset);
       if (!out.ok) return fail(out.error);
       current = out.save;
       return Response.json({ ...viewOf(current), result: { success: out.success, item: out.item } });
@@ -168,7 +177,7 @@ const listing = (id: number, itemId: string, value: number, price: number, bidCo
 });
 
 function OtherSurfaces() {
-  const secretBranch = useSecretBranch({ fetchOnMount: true });
+  const secretBranch = useSecretBranch({ fetchOnMount: true, presetIndex: 0 });
   const [tab, setTab] = useState<string>("skill_secret");
   const [sellPrices, setSellPrices] = useState<Record<string, string>>({});
   return (

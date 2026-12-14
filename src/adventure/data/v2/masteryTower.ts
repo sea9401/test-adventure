@@ -9,6 +9,8 @@ export const MASTERY_TOWER_MAX_FLOOR = 100;
 export const MASTERY_TOWER_REWARD_MAX_FLOOR = 50;
 export const MASTERY_TOWER_REENTRY_COOLDOWN_MS = 30_000;
 export const MASTERY_TOWER_DAILY_ENTRY_STAMINA_COST = 200;
+/** 한 층 전투의 턴 제한. 턴은 플레이어 행동 횟수라 속도가 빠를수록 더 이른 틱에 닿는다. */
+export const MASTERY_TOWER_MAX_TURNS = 80;
 
 export const MASTERY_TOWER_MILESTONES = [
   { floor: 10, bonus: 100 },
@@ -253,7 +255,7 @@ function towerGuardianBossGimmick(floor: number):
       name: "불멸의 문지기",
       gimmickName: "불멸의 성벽",
       gimmickDescription:
-        "압도적인 체력과 방어를 80턴 안에 돌파해야 하는 지속 화력 시험입니다.",
+        `압도적인 체력과 방어를 ${MASTERY_TOWER_MAX_TURNS}턴 안에 돌파해야 하는 지속 화력 시험입니다.`,
       hpMult: 1.75,
       atkMult: 1.15,
       defMult: 1.65,

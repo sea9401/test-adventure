@@ -1,6 +1,9 @@
 import { LOSS_TAX_RATE } from "@/adventure/data/v2/coreLoopConfig";
 import { CRYSTAL_FOCUS_DAMAGE_MULT } from "@/adventure/v2/combat/unexploredSetEffects";
 import { ATB_TIMELINE_TICK_CAP } from "@/adventure/v2/combat/combatTimeline";
+import { MASTERY_TOWER_MAX_TURNS } from "@/adventure/data/v2/masteryTower";
+import { SANCTUARY_MAX_TURNS, SANCTUARY_NAME } from "@/adventure/data/v2/sanctuaryDungeon";
+import { STORM_EXPEDITION_MAX_TURNS } from "@/adventure/data/v2/stormExpedition";
 import { Code, H2, P, UL, Em, Note } from "./primitives";
 
 export function CombatContent() {
@@ -170,6 +173,13 @@ export function CombatContent() {
         한 전투는 <Em>{ATB_TIMELINE_TICK_CAP.toLocaleString("ko-KR")}틱</Em>까지 진행됩니다. 사냥에서는 그때까지
         적을 쓰러뜨리지 못하면 패배하고, 투기장에서는 남은 HP 비율로 승부를 가립니다.
         토벌전과 우두머리 공격은 그때까지 준 피해가 기록됩니다.
+      </P>
+      <P>
+        숙련의 탑(<Em>{MASTERY_TOWER_MAX_TURNS}턴</Em>), {SANCTUARY_NAME}(
+        <Em>{SANCTUARY_MAX_TURNS}턴</Em>), 폭풍 원정(<Em>{STORM_EXPEDITION_MAX_TURNS}턴</Em>)은
+        턴 제한이 따로 있어, 틱 상한과 턴 제한 중 먼저 닿는 쪽에서 끝납니다. 턴은 내
+        캐릭터가 행동한 횟수라서 속도가 빠를수록 같은 턴 제한이 더 이른 틱에 옵니다.
+        어느 쪽이든 그때까지 적을 쓰러뜨리지 못하면 패배합니다.
       </P>
 
       <H2>상태이상</H2>

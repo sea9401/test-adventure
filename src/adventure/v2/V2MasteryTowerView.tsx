@@ -13,6 +13,7 @@ import { SURFACE_INSET } from "@/components/ui/surfaces";
 import { V2_SKILLS } from "@/adventure/data/v2/v2Skills";
 import {
   MASTERY_TOWER_MAX_FLOOR,
+  MASTERY_TOWER_MAX_TURNS,
   MASTERY_TOWER_REWARD_MAX_FLOOR,
 } from "@/adventure/data/v2/masteryTower";
 import { useGameState } from "@/adventure/v2/GameStateProvider";
@@ -79,6 +80,11 @@ export function masteryTowerEntryNotice(
   return waived
     ? "프리미엄 지원권 적용 중 · 입장 스태미나 면제"
     : "오늘 입장료 지불 완료 · 재도전 무료";
+}
+
+/** 전투 기록의 "80턴 경과"를 틱 상한으로 오해하지 않도록 입장 전에 보여 주는 규칙. */
+export function masteryTowerTurnLimitNotice(): string {
+  return `제한 ${MASTERY_TOWER_MAX_TURNS}턴 · 턴은 내 캐릭터가 행동한 횟수입니다`;
 }
 
 type TowerStartChoice = Pick<TowerStartOption, "floor" | "checkpointFloor">;
@@ -327,6 +333,9 @@ export function V2MasteryTowerView({
                       entryStaminaCost,
                       status.entryStaminaWaived === true,
                     )}
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                    {masteryTowerTurnLimitNotice()}
                   </p>
                   {isPractice && (
                     <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">

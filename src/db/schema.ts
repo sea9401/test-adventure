@@ -3282,7 +3282,7 @@ export const adventureCoinWeeks = pgTable("adventure_coin_weeks", {
 });
 
 // 숙련의 탑 주간 최고층. 탑 저장은 주가 바뀌면 최고층을 지우므로 주간 순위는 여기서 읽는다.
-// 같은 층이면 먼저 오른 쪽이 앞선다.
+// 같은 층이면 그 층을 짧은 전투 시간에 깬 쪽, 시간까지 같으면 먼저 남긴 쪽이 앞선다.
 export const masteryTowerWeeklyBests = pgTable(
   "mastery_tower_weekly_bests",
   {
@@ -3291,6 +3291,8 @@ export const masteryTowerWeeklyBests = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     bestFloor: integer("best_floor").notNull(),
+    // 그 층을 깬 가장 짧은 전투 시간(틱). 이 열이 생기기 전에 남은 기록은 비어 있다.
+    bestFloorTicks: integer("best_floor_ticks"),
     reachedAt: timestamp("reached_at").defaultNow().notNull(),
   },
   (t) => [

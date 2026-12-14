@@ -32,7 +32,13 @@ export type WeeklyCoinSources = {
     draws: number;
     updatedAt: Date | string;
   } & Banned)[];
-  tower: ({ userId: string; bestFloor: number; reachedAt: Date | string } & Banned)[];
+  tower: ({
+    userId: string;
+    bestFloor: number;
+    /** 그 주 최고층을 깬 가장 짧은 전투 시간(틱). 시간을 남기기 전의 기록은 null. */
+    bestFloorTicks: number | null;
+    reachedAt: Date | string;
+  } & Banned)[];
   festival: ({
     userId: string;
     score: number;
@@ -95,17 +101,24 @@ export function buildWeeklyCoinStandings(
       };
     });
 
-  // 숙련의 탑: 그 주 최고층, 같은 층이면 먼저 오른 쪽.
+  // 숙련의 탑: 그 주 최고층, 같은 층이면 그 층을 짧은 전투 시간에 깬 쪽(시간 없는 기록은 뒤),
+  // 시간까지 같으면 먼저 남긴 쪽.
+  const ticksOrLast = (ticks: number | null) => ticks ?? Number.POSITIVE_INFINITY;
   filterRankingEligibleRows(sources.tower, now)
     .filter((row) => row.bestFloor > 0)
     .sort(
       (a, b) =>
         b.bestFloor - a.bestFloor ||
+        ticksOrLast(a.bestFloorTicks) - ticksOrLast(b.bestFloorTicks) ||
         time(a.reachedAt) - time(b.reachedAt) ||
         a.userId.localeCompare(b.userId),
     )
     .forEach((row, index) => {
-      entry(row.userId).tower = { value: row.bestFloor, rank: index + 1 };
+      entry(row.userId).tower = {
+        value: row.bestFloor,
+        rank: index + 1,
+        ticks: row.bestFloorTicks,
+      };
     });
 
   // 생활 축제: 순위는 축제 순위표와 같은 함수로, 참여는 납품 횟수로.
@@ -121,4 +134,25 @@ export function buildWeeklyCoinStandings(
   }
 
   return standings;
+}
+
+export type MasteryTowerWeeklyBest = { bestFloor: number; bestFloorTicks: number | null };
+
+/**
+ * 숙련의 탑에서 층을 깬 뒤 그 주 기록을 바꿀지 정한다. 바꿀 것이 없으면 null.
+ * 더 높은 층이면 그 층의 전투 시간과 함께 바꾸고, 같은 층이면 전투 시간이 더 짧을 때만 바꾼다.
+ * ticks 는 방금 깬 층이 floor 와 같을 때만 넘긴다(아래층을 깬 전투 시간은 순위에 쓰지 않는다).
+ */
+export function nextMasteryTowerWeeklyBest(
+  current: MasteryTowerWeeklyBest | null,
+  candidate: { floor: number; ticks?: number },
+): MasteryTowerWeeklyBest | null {
+  const ticks =
+    candidate.ticks !== undefined && Number.isFinite(candidate.ticks) && candidate.ticks >= 0
+      ? Math.floor(candidate.ticks)
+      : null;
+  const next = { bestFloor: candidate.floor, bestFloorTicks: ticks };
+  if (!current || candidate.floor > current.bestFloor) return next;
+  if (candidate.floor < current.bestFloor || ticks === null) return null;
+  return current.bestFloorTicks === null || ticks < current.bestFloorTicks ? next : null;
 }

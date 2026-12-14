@@ -40,6 +40,10 @@ describe("안내서: 모험 주화와 주화 상점", () => {
     expect(html).toContain("월요일 0시");
   });
 
+  it("숙련의 탑 순위는 같은 층이면 전투 시간이 짧은 순이라고 적는다", () => {
+    expect(html).toContain("층이 같으면 그 층을 가장 짧은 전투 시간(틱)에 깬 기록이 앞섭니다");
+  });
+
   it("고정 상품의 값과 재고, 새로고침 값을 실제 값으로 적는다", () => {
     for (const good of ADVENTURE_COIN_FIXED_GOODS) {
       expect(html).toContain(good.name);

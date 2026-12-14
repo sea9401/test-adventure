@@ -189,4 +189,14 @@ describe("주화 얻는 곳 줄", () => {
     expect(rows[0].status).toBe("공격 0회");
     expect(rows[2].status).toBe("이번 주 최고 10층");
   });
+
+  // 건의 #961: 같은 층이면 전투 시간으로 순위가 갈리므로 내 기록 시간을 함께 보인다.
+  it("숙련의 탑은 그 층을 깬 가장 짧은 전투 시간을 함께 보인다", () => {
+    const base = progress({ tower: [100, 3] });
+    const rows = weeklyCoinEarnRows({ ...base, tower: { ...base.tower, ticks: 1_203 } });
+    expect(rows[2].status).toBe("이번 주 최고 100층 · 3위 · 전투 1,203틱");
+
+    const noTime = weeklyCoinEarnRows({ ...base, tower: { ...base.tower, ticks: null } });
+    expect(noTime[2].status).toBe("이번 주 최고 100층 · 3위");
+  });
 });

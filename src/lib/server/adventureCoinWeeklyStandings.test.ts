@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildWeeklyCoinStandings,
+  nextMasteryTowerWeeklyBest,
   type WeeklyCoinSources,
 } from "./adventureCoinWeeklyStandings";
 
@@ -112,22 +113,77 @@ describe("주간 주화 순위표", () => {
     expect(standings.get("u1")?.arena).toEqual({ value: 20, rank: 4 });
   });
 
-  it("숙련의 탑은 그 주 최고층으로 매기고 같은 층이면 먼저 오른 쪽이 앞선다", () => {
+  it("숙련의 탑은 그 주 최고층으로 매기고 같은 층이면 전투 시간이 짧은 쪽이 앞선다", () => {
     const standings = buildWeeklyCoinStandings(
       {
         ...empty,
         tower: [
-          { userId: "u1", bestFloor: 52, reachedAt: at(30), bannedUntil: null },
-          { userId: "u2", bestFloor: 60, reachedAt: at(50), bannedUntil: null },
-          { userId: "u3", bestFloor: 52, reachedAt: at(10), bannedUntil: null },
+          { userId: "u1", bestFloor: 52, bestFloorTicks: 900, reachedAt: at(10), bannedUntil: null },
+          { userId: "u2", bestFloor: 60, bestFloorTicks: 2_000, reachedAt: at(50), bannedUntil: null },
+          { userId: "u3", bestFloor: 52, bestFloorTicks: 700, reachedAt: at(30), bannedUntil: null },
         ],
       },
       NOW,
     );
 
-    expect(standings.get("u2")?.tower).toEqual({ value: 60, rank: 1 });
-    expect(standings.get("u3")?.tower).toEqual({ value: 52, rank: 2 });
-    expect(standings.get("u1")?.tower).toEqual({ value: 52, rank: 3 });
+    expect(standings.get("u2")?.tower).toEqual({ value: 60, rank: 1, ticks: 2_000 });
+    expect(standings.get("u3")?.tower).toEqual({ value: 52, rank: 2, ticks: 700 });
+    expect(standings.get("u1")?.tower).toEqual({ value: 52, rank: 3, ticks: 900 });
+  });
+
+  it("숙련의 탑 전투 시간이 없는 기록은 같은 층에서 뒤로 가고, 시간까지 같으면 먼저 남긴 쪽이 앞선다", () => {
+    const standings = buildWeeklyCoinStandings(
+      {
+        ...empty,
+        tower: [
+          { userId: "old", bestFloor: 100, bestFloorTicks: null, reachedAt: at(1), bannedUntil: null },
+          { userId: "late", bestFloor: 100, bestFloorTicks: 1_200, reachedAt: at(40), bannedUntil: null },
+          { userId: "early", bestFloor: 100, bestFloorTicks: 1_200, reachedAt: at(20), bannedUntil: null },
+        ],
+      },
+      NOW,
+    );
+
+    expect(standings.get("early")?.tower.rank).toBe(1);
+    expect(standings.get("late")?.tower.rank).toBe(2);
+    expect(standings.get("old")?.tower).toEqual({ value: 100, rank: 3, ticks: null });
+  });
+
+  describe("숙련의 탑 주간 기록 갱신", () => {
+    const record = (bestFloor: number, bestFloorTicks: number | null) => ({ bestFloor, bestFloorTicks });
+
+    it("기록이 없으면 새로 남긴다", () => {
+      expect(nextMasteryTowerWeeklyBest(null, { floor: 95, ticks: 800 })).toEqual(record(95, 800));
+    });
+
+    it("더 높은 층은 전투 시간과 함께 바꾼다", () => {
+      expect(nextMasteryTowerWeeklyBest(record(99, 500), { floor: 100, ticks: 1_400 })).toEqual(
+        record(100, 1_400),
+      );
+    });
+
+    it("더 높은 층인데 그 층 전투 시간을 모르면 시간은 비운다", () => {
+      expect(nextMasteryTowerWeeklyBest(record(99, 500), { floor: 100 })).toEqual(record(100, null));
+    });
+
+    it("같은 층은 전투 시간이 더 짧을 때만 바꾼다", () => {
+      expect(nextMasteryTowerWeeklyBest(record(100, 1_400), { floor: 100, ticks: 1_100 })).toEqual(
+        record(100, 1_100),
+      );
+      expect(nextMasteryTowerWeeklyBest(record(100, 1_400), { floor: 100, ticks: 1_400 })).toBeNull();
+      expect(nextMasteryTowerWeeklyBest(record(100, 1_400), { floor: 100, ticks: 1_600 })).toBeNull();
+    });
+
+    it("시간 없이 남은 같은 층 기록은 시간이 생기면 채운다", () => {
+      expect(nextMasteryTowerWeeklyBest(record(100, null), { floor: 100, ticks: 1_600 })).toEqual(
+        record(100, 1_600),
+      );
+      expect(nextMasteryTowerWeeklyBest(record(100, null), { floor: 100 })).toBeNull();
+    });
+
+    it("낮은 층은 바꾸지 않는다", () => {
+      expect(nextMasteryTowerWeeklyBest(record(100, 1_400), { floor: 99, ticks: 300 })).toBeNull();
+    });
   });
 
   it("생활 축제는 납품 횟수와 점수 순위를 준다", () => {
@@ -164,8 +220,8 @@ describe("주간 주화 순위표", () => {
           { userId: "u1", rating: 1100, wins: 5, losses: 5, draws: 0, updatedAt: at(2), bannedUntil: null },
         ],
         tower: [
-          { userId: "banned", bestFloor: 99, reachedAt: at(1), bannedUntil: BAN },
-          { userId: "u1", bestFloor: 20, reachedAt: at(2), bannedUntil: null },
+          { userId: "banned", bestFloor: 99, bestFloorTicks: 900, reachedAt: at(1), bannedUntil: BAN },
+          { userId: "u1", bestFloor: 20, bestFloorTicks: 300, reachedAt: at(2), bannedUntil: null },
         ],
         festival: [
           { userId: "banned", score: 999, deliveries: 20, updatedAt: at(1), bannedUntil: BAN },
@@ -179,7 +235,7 @@ describe("주간 주화 순위표", () => {
     expect(standings.get("u1")).toEqual({
       raid: { value: 5, rank: 1 },
       arena: { value: 10, rank: 1 },
-      tower: { value: 20, rank: 1 },
+      tower: { value: 20, rank: 1, ticks: 300 },
       festival: { value: 1, rank: 1 },
     });
   });
@@ -189,12 +245,12 @@ describe("주간 주화 순위표", () => {
       {
         ...empty,
         tower: [
-          { userId: "u1", bestFloor: 20, reachedAt: at(2), bannedUntil: new Date("2027-01-01T00:00:00Z") },
+          { userId: "u1", bestFloor: 20, bestFloorTicks: 300, reachedAt: at(2), bannedUntil: new Date("2027-01-01T00:00:00Z") },
         ],
       },
       NOW,
     );
 
-    expect(standings.get("u1")?.tower).toEqual({ value: 20, rank: 1 });
+    expect(standings.get("u1")?.tower).toEqual({ value: 20, rank: 1, ticks: 300 });
   });
 });

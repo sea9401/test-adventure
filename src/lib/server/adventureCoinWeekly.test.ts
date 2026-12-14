@@ -134,7 +134,7 @@ describe("주간 정산", () => {
       { userId: "u1", rating: 1500, wins: 20, losses: 0, draws: 0, updatedAt: at(1), bannedUntil: null },
       { userId: "u2", rating: 1100, wins: 2, losses: 1, draws: 0, updatedAt: at(2), bannedUntil: null },
     ],
-    tower: [{ userId: "u1", bestFloor: 60, reachedAt: at(3), bannedUntil: null }],
+    tower: [{ userId: "u1", bestFloor: 60, bestFloorTicks: 1_500, reachedAt: at(3), bannedUntil: null }],
     festival: [
       { userId: "u1", score: 500, deliveries: 10, updatedAt: at(4), bannedUntil: null },
     ],

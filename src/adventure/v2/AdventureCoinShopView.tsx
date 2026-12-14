@@ -421,7 +421,7 @@ export function AdventureCoinShopView({
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{row.title}</span>
-                    <span className="block truncate text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                    <span className="block break-keep text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                       {row.status}
                     </span>
                   </span>

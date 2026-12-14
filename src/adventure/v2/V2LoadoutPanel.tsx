@@ -63,7 +63,7 @@ export type V2LoadoutSkill = {
   name: string;
   spCost: number;
   effectiveSpCost?: number;
-  resonanceRole?: "material" | "catalyst" | "inactive";
+  resonanceRole?: "material" | "catalyst" | "solo" | "inactive";
   equipped: boolean;
   favorite?: boolean;
   category?: V2LoadoutSkillCategory;
@@ -108,6 +108,8 @@ export type V2LoadoutData = {
   spUsed: number;
   equipped: string[]; // 장착 우선순위 순서(갬빗 fallback).
   library: V2LoadoutSkill[];
+  /** 낀 귀원·오행 룬. 원소 주문 하나를 따로 쓰게 해서 장착 순서를 바꾸면 공명 표시가 달라진다. */
+  resonanceSecretKinds?: string[];
   spBreakdown?: V2LoadoutSpBreakdown;
   spMigration?: {
     graceActive: boolean;
@@ -186,16 +188,18 @@ function localLoadoutResolution(
   order: readonly string[],
   learned: readonly V2SkillId[],
   meta: ReadonlyMap<string, V2LoadoutSkill>,
+  skillSecrets: readonly { kindId: string }[],
 ) {
   const resonance = resolveElementalResonanceLoadout({
     learned,
     equipped: knownV2SkillIds(order),
+    skillSecrets,
   });
   const absorbedSet = new Set<string>(resonance.absorbedSkillIds);
   const spUsed = order.reduce(
     (sum, skillId) =>
       sum +
-      (absorbedSet.has(skillId)
+      (absorbedSet.has(skillId) || skillId === resonance.soloSkillId
         ? (resonance.effectiveSpCosts.get(skillId as V2SkillId) ??
           meta.get(skillId)?.spCost ??
           0)
@@ -333,9 +337,13 @@ export function V2LoadoutPanel({
     () => knownV2SkillIds(loadout.library.map((skill) => skill.skillId)),
     [loadout.library],
   );
+  const resonanceSecrets = useMemo(
+    () => (loadout.resonanceSecretKinds ?? []).map((kindId) => ({ kindId })),
+    [loadout.resonanceSecretKinds],
+  );
   const localResolution = useMemo(
-    () => localLoadoutResolution(order, learnedSkillIds, meta),
-    [learnedSkillIds, meta, order],
+    () => localLoadoutResolution(order, learnedSkillIds, meta, resonanceSecrets),
+    [learnedSkillIds, meta, order, resonanceSecrets],
   );
   const equippedSet = useMemo(() => new Set(order), [order]);
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
@@ -424,7 +432,7 @@ export function V2LoadoutPanel({
         const equipped = equippedSet.has(s.skillId);
         const favorite = favoriteSet.has(s.skillId);
         const wouldFit =
-          localLoadoutResolution([...order, s.skillId], learnedSkillIds, meta)
+          localLoadoutResolution([...order, s.skillId], learnedSkillIds, meta, resonanceSecrets)
             .spUsed <= spBudget;
         const searchText = searchIndex.get(s.skillId) ?? "";
         const matchesQuery =
@@ -473,6 +481,7 @@ export function V2LoadoutPanel({
       learnedSkillIds,
       meta,
       order,
+      resonanceSecrets,
       spBudget,
     ],
   );
@@ -1417,7 +1426,7 @@ export function V2LoadoutPanel({
             const lifestyle = isLifestyleSkillId(s.skillId);
             const favorite = favoriteSet.has(s.skillId);
             const wouldFit =
-              localLoadoutResolution([...order, s.skillId], learnedSkillIds, meta)
+              localLoadoutResolution([...order, s.skillId], learnedSkillIds, meta, resonanceSecrets)
                 .spUsed <= spBudget;
             const skillDef = V2_SKILLS[s.skillId as V2SkillId];
             const passive = Boolean(skillDef?.passive || s.category === "passive");
@@ -1434,7 +1443,9 @@ export function V2LoadoutPanel({
                 ? "catalyst"
                 : localResolution.absorbedSet.has(s.skillId)
                   ? "material"
-                  : undefined
+                  : s.skillId === localResolution.resonance.soloSkillId
+                    ? "solo"
+                    : undefined
               : undefined;
             const effectiveSpCost = resonanceRole
               ? localResolution.resonance.effectiveSpCosts.get(
@@ -1489,9 +1500,9 @@ export function V2LoadoutPanel({
                     같은 계열 1개만 장착
                   </span>
                 )}
-                {resonanceRole === "material" && (
+                {(resonanceRole === "material" || resonanceRole === "solo") && (
                   <span className="mt-1 block text-[10px] font-medium text-violet-700 dark:text-violet-300">
-                    공명 재료 · {effectiveSpCost} SP
+                    {resonanceRole === "solo" ? "따로 발동" : "공명 재료"} · {effectiveSpCost} SP
                   </span>
                 )}
                 {resonanceRole === "catalyst" && (

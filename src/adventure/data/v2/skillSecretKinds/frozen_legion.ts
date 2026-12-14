@@ -49,7 +49,7 @@ export const FROZEN_LEGION_SKILL_SECRET_KINDS = [
     "태초회귀가 주문식 변형을 쓰지 않고 기본 효과의 피해가 n% 늘어납니다."),
   kind("gwiwon", "v2c_primordialmage_return", "귀원", "boost", { frame: "widen" },
     [[80, 84], [88, 92], [96, 100], [106, 110]],
-    "태초회귀가 원소 주문 하나가 빠져도 개벽을 쓰고, 그때 개벽 피해는 n%입니다."),
+    "근원공명과 원소 주문 다섯을 함께 끼면 장착 순서가 가장 앞선 원소 주문 하나가 공명 재료로 흡수되지 않고 따로 발동합니다(SP는 그대로). 그때 태초회귀의 개벽 피해는 n%입니다."),
   // 근원공명
   kind("geullyu", "v2c_primordialmage_resonance", "근류", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "maxMpPct" }, { op: "set", key: "magicSkillDamagePct" }] },

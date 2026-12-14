@@ -461,6 +461,11 @@ describe("combat pattern choice controls", () => {
           skillId: "v2c_lightningmage_thunderbolt",
           resonanceRole: "material",
         },
+        // 귀원·오행 룬으로 따로 쓰는 원소 주문은 패턴에 넣을 수 있다(건의 #959).
+        {
+          skillId: "v2c_firemage_inferno",
+          resonanceRole: "solo",
+        },
         {
           skillId: "v2c_mage_boltcast",
         },

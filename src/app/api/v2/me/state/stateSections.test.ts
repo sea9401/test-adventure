@@ -190,6 +190,45 @@ describe("loadoutSection — 직업 SP 산식 전환", () => {
   });
 });
 
+describe("loadoutSection · 귀원 룬(건의 #959)", () => {
+  const equipped = [
+    "v2c_primordialmage_return",
+    "v2c_primordialmage_resonance",
+    "v2c_windmage_tempest",
+    "v2c_firemage_inferno",
+    "v2c_frostmage_glacier",
+    "v2c_lightningmage_thunderbolt",
+    "v2c_earthmage_tectonic",
+  ] as const;
+  const gwiwonSave = {
+    items: [{ iid: "r1", kindId: "gwiwon", grade: "mid", value: 90, bound: true, locked: false, obtainedAt: "2026-12-14T00:00:00.000Z", seen: true }],
+    slots: ["r1", null, null],
+  };
+  const section = (skillSecretsRaw?: unknown) =>
+    loadoutSection({
+      charSave: { class: "warrior", level: 100 },
+      proficiencyRaw: {},
+      skillsRaw: { learned: equipped, equipped },
+      fishingCodexRaw: {},
+      equipmentCodexSpBonus: 0,
+      skillSecretsRaw,
+    });
+
+  it("장착 순서가 가장 앞선 원소 주문을 따로 쓰는 주문으로 표시하고 SP는 공명 재료 값 그대로 둔다", () => {
+    const worn = section(gwiwonSave);
+    expect(worn.library.find((row) => row.skillId === "v2c_windmage_tempest"))
+      .toMatchObject({ spCost: 6, effectiveSpCost: 1, resonanceRole: "solo" });
+    expect(worn.library.find((row) => row.skillId === "v2c_firemage_inferno"))
+      .toMatchObject({ resonanceRole: "material" });
+    expect(worn.spUsed).toBe(section().spUsed);
+  });
+
+  it("장착 화면이 순서를 바꿀 때 다시 계산하도록 낀 귀원·오행 룬을 알려 준다", () => {
+    expect(section(gwiwonSave).resonanceSecretKinds).toEqual(["gwiwon"]);
+    expect(section()).not.toHaveProperty("resonanceSecretKinds");
+  });
+});
+
 describe("cookingCodexSection", () => {
   it("기본 6종의 안전한 표시 정보만 반환하고 미발견 항목은 숨긴다", () => {
     const section = cookingCodexSection({

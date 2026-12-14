@@ -903,6 +903,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   const resonance = resolveElementalResonanceCombat({
     learned: input.skills.learned,
     equipped: input.skills.equipped,
+    skillSecrets: input.attacker.skillSecrets,
   });
   const activeCombatSkillIds = resonance.activeCombatSkillIds;
   // 2) 발동 후보 선택 — 전투 패턴(갬빗)이 주어지면 우선순위 평가, 아니면 옛 슬롯순서+proc.

@@ -1,5 +1,6 @@
 // 정의를 바꾸는 룬. 공용 시전 판정(resolveV2SkillCast)이 고른 스킬 정의에 한 번 적용한다.
 //   해당 룬이 없으면 원래 정의 객체를 그대로 돌려줘 결과가 지금과 같다.
+import { resonanceSoloSkillId } from "@/adventure/data/v2/elementalResonance";
 import type { SkillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 import { V2_DOT_PRESETS } from "@/adventure/data/v2/statusEffects";
 import type { V2SkillDefinition, V2SkillEffect } from "@/adventure/data/v2/v2Skills";
@@ -45,19 +46,28 @@ function withDamagePct(effect: V2SkillEffect, pct: number): V2SkillEffect {
   return effect.kind === "damage" ? { ...effect, damagePct: pct } : effect;
 }
 
-/** 오행: 개벽 변형(장착 요구 주문 다섯)에서 하나가 빠졌을 때만 장착 요구를 낮추고 피해를 pct%로. */
-function ohaengDefinition(def: V2SkillDefinition, pct: number, equipped: ReadonlySet<string>): V2SkillDefinition {
+/**
+ * 귀원·오행: 회로에 원소 주문 다섯을 끼면 따로 쓰는 하나(장착 순서가 가장 앞선 것)를 개벽 요구에서 빼고
+ *   개벽 피해를 pct%로. 어느 주문을 따로 쓰는지는 공명 판정(resonanceSoloSkillId)과 같은 규칙이다.
+ *   equipped는 장착 순서를 지닌 Set이어야 한다(삽입 순서 = 장착 순서).
+ */
+function soloGenesisDefinition(
+  def: V2SkillDefinition,
+  kindId: "gwiwon" | "ohaeng",
+  pct: number,
+  equipped: ReadonlySet<string>,
+): V2SkillDefinition {
+  const solo = resonanceSoloSkillId(equipped, [{ kindId }]);
   const variants = def.castVariants;
-  if (!variants?.length) return def;
+  if (!solo || !variants?.length) return def;
   return {
     ...def,
     castVariants: variants.map((variant) => {
       const required = variant.requiredEquippedSkillIds ?? [];
-      const present = required.filter((id) => equipped.has(id));
-      if (required.length < OHAENG_SPELL_COUNT || present.length !== required.length - 1) return variant;
+      if (required.length < OHAENG_SPELL_COUNT || !required.includes(solo)) return variant;
       return {
         ...variant,
-        requiredEquippedSkillIds: present,
+        requiredEquippedSkillIds: required.filter((id) => id !== solo),
         effects: variant.effects.map((effect) => withDamagePct(effect, pct)),
       };
     }),
@@ -140,16 +150,16 @@ function customSkillSecretDefinition(
       return beastSecretDefinition(def, secrets);
     case "v2c_elementallord_surge": {
       const pct = skillSecretValue(secrets, "ohaeng");
-      return surgeSecretDefinition(pct === undefined || !equipped ? def : ohaengDefinition(def, pct, equipped), secrets, equipped);
+      return surgeSecretDefinition(pct === undefined || !equipped ? def : soloGenesisDefinition(def, "ohaeng", pct, equipped), secrets, equipped);
     }
     case "v2c_primordialmage_return": {
-      // 원점: 주문식 변형을 쓰지 않고 기본 효과의 피해 +n%. 귀원: 오행처럼 원소 하나가 빠져도 개벽을 쓴다.
+      // 원점: 주문식 변형을 쓰지 않고 기본 효과의 피해 +n%. 귀원: 오행처럼 원소 주문 하나를 따로 쓰고 개벽 n%.
       const wonjeom = skillSecretValue(secrets, "wonjeom");
       if (wonjeom !== undefined) {
         return { ...def, castVariants: undefined, effects: def.effects.map((effect) => withDamagePct(effect, 100 + wonjeom)) };
       }
       const gwiwon = skillSecretValue(secrets, "gwiwon");
-      return gwiwon === undefined || !equipped ? def : ohaengDefinition(def, gwiwon, equipped);
+      return gwiwon === undefined || !equipped ? def : soloGenesisDefinition(def, "gwiwon", gwiwon, equipped);
     }
     case "v2c_mage_boltcast": {
       const pct = skillSecretValue(secrets, "ssangtan");

@@ -22,7 +22,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
       modifiers: [{ channel: "critPct", attack: "skill" }],
     },
     [[4, 6], [8, 10], [12, 16], [20, 24]],
-    "축전이 스킬 치명타 피해를 올리지 않고 스킬 치명타 확률을 n%p 올립니다."),
+    "축전이 스킬 치명타 피해를 올리지 않고 스킬 치명타 확률이 n%p 오릅니다."),
   // 과충전
   kind("imgye", "v2c_lightningmage_overcharge", "임계", "boost",
     { frame: "conditional", modifiers: [{ channel: "critPct", attack: "skill", scale: { by: "selfMpPct", full: 100 } }] },
@@ -36,7 +36,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
       modifiers: [{ channel: "damagePct", attack: "skill", when: { kind: "notCrit" } }],
     },
     [[5, 7], [9, 11], [15, 19], [23, 29]],
-    "뇌정이 스킬 치명타 피해를 올리지 않고, 치명타가 아닌 스킬 피해를 n% 늘립니다."),
+    "뇌정이 스킬 치명타 피해를 올리지 않고, 치명타가 아닌 스킬 피해가 n% 늘어납니다."),
   kind("noehu", "v2c_thundersovereign_thunderclap", "뇌후", "boost",
     { frame: "next", modifiers: [{ channel: "critDmgPct", attack: "skill", when: AFTER_SKILL_CRIT }] },
     [[2, 2], [6, 8], [12, 14], [22, 24]],
@@ -45,7 +45,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
   kind("piljung", "v2c_sage_insight", "필중", "convert",
     { frame: "split", passive: [{ op: "scale", key: "critPct", pct: 50 }, { op: "add", key: "accuracyPct" }] },
     [[4, 6], [8, 12], [16, 18], [26, 30]],
-    "치명타의 치명타 확률 증가가 절반이 되고 적중도가 n% 오릅니다."),
+    "치명타의 치명타 확률 증가가 절반이 되고 적중도가 n% 늘어납니다."),
   kind("yegam", "v2c_sage_insight", "예감", "boost",
     {
       frame: "stacks",
@@ -57,7 +57,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
   kind("dangak", "v2c_runeknight_inscription", "단각", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "only" }] },
     [[15, 15], [17, 19], [21, 23], [27, 29]],
-    "룬 각인이 힘과 지능 가운데 더 많이 기른 쪽만 n% 올립니다."),
+    "룬 각인의 힘·지능 증가가 둘 가운데 더 많이 기른 쪽에만 걸리고 n%가 됩니다."),
   kind("gyogak", "v2c_runeknight_inscription", "교각", "boost",
     {
       frame: "next",

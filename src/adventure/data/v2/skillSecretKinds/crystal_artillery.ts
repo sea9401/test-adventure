@@ -34,7 +34,7 @@ export const CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS = [
       effects: [{ op: "remove", kind: "selfHaste" }, { op: "set", kind: "damage", field: "pierceDamagePct" }],
     },
     [[0.1, 0.8], [1.6, 2.3], [3.5, 4.3], [6.6, 7.7]],
-    "에어 블레이드가 다음 행동을 앞당기지 않고 방어 무시 추가 피해 n%를 줍니다.",
+    "에어 블레이드가 다음 행동을 앞당기지 않고 방어 무시 추가 피해가 n%가 됩니다.",
     { step: 0.1 }),
   kind("seonpung", "v2c_aeromancer_blade", "선풍", "boost",
     { frame: "conditional", modifiers: [{ channel: "critDmgPct", ownSkillOnly: true, when: WIND_FULL }] },

@@ -15,7 +15,7 @@ export const BLOODSTAINED_DEAD_SKILL_SECRET_KINDS = [
   // 원시 포식
   kind("poman", "v2c_primalpredator_primalfeast", "포만", "boost", { frame: "shield" },
     [[15, 21], [29, 37], [45, 57], [69, 85]],
-    "원시 포식의 넘친 회복량 n%가 보호막이 됩니다."),
+    "원시 포식의 넘친 회복량의 n%만큼 보호막을 얻습니다."),
   // 피 냄새
   kind("hyeolchwi", "v2c_beastkin_bloodscent", "혈취", "convert",
     { frame: "stacks", passive: [{ op: "set", key: "bleedPhysicalSkillDamagePctPerStack" }] },
@@ -43,11 +43,11 @@ export const BLOODSTAINED_DEAD_SKILL_SECRET_KINDS = [
   kind("yehu", "v2c_beastwarrior_keenscent", "예후", "convert",
     { frame: "trade", modifiers: [{ channel: "critPct", attack: "physicalSkill", when: bleeding(5) }] },
     [[2, 4], [6, 8], [10, 12], [16, 20]],
-    "예민한 후각이 적중도를 올리지 않고, 출혈 5중첩 이상인 적에게 물리 스킬 치명타 확률을 n%p 올립니다."),
+    "예민한 후각이 적중도를 올리지 않고, 출혈 5중첩 이상인 적에게 물리 스킬 치명타 확률이 n%p 오릅니다."),
   kind("tamji", "v2c_beastwarrior_keenscent", "탐지", "boost",
     { frame: "widen", modifiers: [{ channel: "accuracyPct" }] },
     [[5, 5], [7, 9], [11, 13], [15, 19]],
-    "예민한 후각이 출혈과 상관없이 적중도를 n% 올립니다."),
+    "예민한 후각을 장착하면 출혈과 상관없이 적중도가 n% 늘어납니다."),
   // 거수의 혈육
   kind("georyeok", "v2c_behemoth_flesh", "거력", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "statPct.dex" }, { op: "set", key: "physicalSkillDamagePct" }] },

@@ -12,6 +12,7 @@ import {
   SKILL_SECRET_GRADES,
   SKILL_SECRET_GRADE_LABEL,
   SKILL_SECRET_MERGE_SUCCESS,
+  SKILL_SECRET_WORDING_NOTE,
   skillSecretKind,
   type SkillSecretGrade,
   type SkillSecretKindId,
@@ -184,7 +185,7 @@ export function SkillSecretCraftPanel({
       <div className="space-y-1 text-sm">
         <p className="font-semibold">{kind.name} 룬 · {choice.name}</p>
         <p>{skillSecretEffectRangeText(kind.id, grade)}</p>
-        <p className="text-xs text-zinc-600 dark:text-zinc-300">수치는 범위 안에서 무작위입니다. 만든 룬은 묶이지 않은 새 룬입니다.</p>
+        <p className="text-xs text-zinc-600 dark:text-zinc-300">수치는 범위 안에서 무작위입니다. 만든 룬은 묶이지 않은 새 룬입니다. {SKILL_SECRET_WORDING_NOTE}</p>
       </div>
       <CostLine
         view={view}

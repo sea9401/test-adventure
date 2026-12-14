@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
+import { SKILL_SECRET_WORDING_NOTE } from "@/adventure/data/v2/skillSecrets";
 import type { UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
 import { secretCatalog } from "./skillSecretViewModel";
 
@@ -22,7 +23,7 @@ export function SkillSecretCatalogPanel({
     <Card as="section" aria-label="룬 목록" padding="md" className="space-y-3">
       <div className="space-y-1">
         <p className="text-sm font-semibold tabular-nums">얻은 종류 {catalog.found} / {catalog.total}</p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-300">스킬마다 전환형과 강화형이 하나씩 있습니다. 수치는 하급에서 극의까지의 범위입니다.</p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-300">스킬마다 전환형과 강화형이 하나씩 있습니다. 수치는 하급에서 극의까지의 범위입니다. {SKILL_SECRET_WORDING_NOTE}</p>
       </div>
       <select aria-label="무리" className={SELECT} value={pool.poolId} onChange={(event) => setPoolId(event.target.value as UnexploredPoolId)}>
         {catalog.pools.map((entry) => (

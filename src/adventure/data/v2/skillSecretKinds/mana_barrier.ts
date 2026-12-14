@@ -12,7 +12,7 @@ export const MANA_BARRIER_SKILL_SECRET_KINDS = [
       modifiers: [{ channel: "damagePct", ownSkillOnly: true, when: { kind: "enemyHp", op: "gte", pct: 50 } }],
     },
     [[2, 2], [4, 8], [10, 12], [20, 22]],
-    "비전 붕괴가 체력이 절반 이상인 적에게 최종 피해를 n% 더 줍니다."),
+    "비전 붕괴가 체력이 절반 이상인 적에게 주는 최종 피해가 n% 늘어납니다."),
   // 만법불침
   kind("eunggyeol", "v2c_lawguardian_inviolable", "응결", "convert",
     { frame: "trade", effects: [{ op: "remove", kind: "shield" }, { op: "set", kind: "selfBuffPct", field: "pct" }] },
@@ -85,7 +85,7 @@ export const MANA_BARRIER_SKILL_SECRET_KINDS = [
   kind("jibong", "v2c_spellsealer_greatward", "지봉", "boost",
     { frame: "widen", passive: [{ op: "add", key: "openingMagicDamageReductionPct" }] },
     [[2, 4], [6, 8], [10, 12], [16, 20]],
-    "봉마대법의 전투 초반 마법 피해 억제가 n%p 늘어납니다."),
+    "봉마대법의 전투 초반 마법 피해 억제가 n%p 오릅니다."),
   // 비전 이론
   kind("sunji", "v2c_arcanist_theory", "순지", "convert",
     { frame: "trade", passive: [{ op: "drop", key: "critPct" }, { op: "set", key: "statPct.int" }] },

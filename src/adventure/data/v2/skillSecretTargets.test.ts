@@ -106,7 +106,7 @@ describe("기존 36종의 대상", () => {
       "v2c_nightshade_cloak",
     ]);
     expect(skillSecretKind("ganpa")!.ruleText).toBe(
-      "갑주 간파가 마법 공격에도 걸려 적 마법 방어를 n% 낮춥니다.",
+      "갑주 간파가 마법 공격에도 걸려 적 마법 방어가 n% 줄어듭니다.",
     );
   });
 

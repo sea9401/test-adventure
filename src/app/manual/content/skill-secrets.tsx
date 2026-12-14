@@ -12,6 +12,7 @@ import {
   SKILL_SECRET_KINDS,
   SKILL_SECRET_MERGE_SUCCESS,
   SKILL_SECRET_SLOT_COUNT,
+  SKILL_SECRET_WORDING_NOTE,
   formatSkillSecretValue,
   skillSecretKindsForPool,
   type SkillSecretKind,
@@ -191,7 +192,7 @@ export function SkillSecretsContent() {
       />
 
       <H2>종류표</H2>
-      <P>n은 룬의 수치이고, 마지막 칸은 하급 / 중급 / 상급 / 극의의 수치 범위입니다.</P>
+      <P>n은 룬의 수치이고, 마지막 칸은 하급 / 중급 / 상급 / 극의의 수치 범위입니다. {SKILL_SECRET_WORDING_NOTE}</P>
       {UNEXPLORED_MONSTER_POOLS.map((pool) => {
         const kinds = skillSecretKindsForPool(pool.id);
         return (

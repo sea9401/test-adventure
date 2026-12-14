@@ -9,7 +9,7 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
   kind("jaebak", "v2c_archer_volley", "재박", "boost",
     { frame: "conditional", modifiers: [{ channel: "damagePct", ownSkillOnly: true, when: { kind: "enemyVuln" } }] },
     [[5, 7], [11, 15], [19, 25], [31, 39]],
-    "속박 사격이 이미 취약이 걸린 적에게 직접 피해를 n% 더 줍니다."),
+    "속박 사격이 이미 취약이 걸린 적에게 주는 직접 피해가 n% 늘어납니다."),
   // 명궁의 안목
   kind("simyan", "v2c_marksman_insight", "심안", "convert",
     { frame: "split", passive: [{ op: "drop", key: "accuracyToAtkCoef" }] },
@@ -41,16 +41,16 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
   kind("seongyeon", "v2c_chief_afterimage", "선견", "boost",
     { frame: "next", modifiers: [{ channel: "accuracyPct", attack: "skill", when: { kind: "flag", flag: "afterMiss" } }] },
     [[8, 12], [16, 22], [28, 36], [44, 56]],
-    "매의 눈을 장착하면 공격 스킬이 빗나간 뒤 다음 공격 스킬의 적중도가 n% 오릅니다."),
+    "매의 눈을 장착하면 공격 스킬이 빗나간 뒤 다음 공격 스킬의 적중도가 n% 늘어납니다."),
   // 민첩 계열
   kind("gyeongsin", "v2c_archer_agility", "경신", "convert",
     { frame: "split", passive: [{ op: "scale", key: "statPct.dex", pct: 50 }, { op: "add", key: "evasionPct" }] },
     [[2, 4], [6, 8], [10, 12], [16, 20]],
-    "민첩의 민첩 증가가 절반이 되고 회피가 n% 오릅니다."),
+    "민첩의 민첩 증가가 절반이 되고 회피가 n% 늘어납니다."),
   kind("gimin", "v2c_archer_agility", "기민", "boost",
     { frame: "conditional", modifiers: [{ channel: "accuracyPct", when: { kind: "selfHp", op: "gte", pct: 50 } }] },
     [[3, 5], [7, 11], [15, 19], [25, 31]],
-    "민첩을 장착하면 체력이 절반 이상일 때 적중도가 n% 오릅니다."),
+    "민첩을 장착하면 체력이 절반 이상일 때 적중도가 n% 늘어납니다."),
   // 관통사
   kind("geupsa", "v2c_chief_strike", "급사", "convert",
     {
@@ -79,7 +79,7 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
   kind("pochak", "v2c_tracker_instinct", "포착", "boost",
     { frame: "conditional", modifiers: [{ channel: "accuracyPct", when: BLEED_HUNT }] },
     [[4, 6], [8, 12], [16, 20], [26, 32]],
-    "추격 본능을 장착하면 출혈 5중첩 이상인 적에게 적중도가 n% 오릅니다."),
+    "추격 본능을 장착하면 출혈 5중첩 이상인 적에게 적중도가 n% 늘어납니다."),
   // 예기
   kind("yohaeng", "v2c_rogue_finesse", "요행", "convert",
     { frame: "split", passive: [{ op: "drop", key: "atkPerDexCoef" }, { op: "add", key: "atkPerLukCoef", factor: 0.01 }] },

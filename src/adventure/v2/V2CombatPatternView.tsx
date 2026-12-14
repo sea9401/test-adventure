@@ -932,7 +932,7 @@ type StateShape = {
     equipped?: string[];
     library?: Array<{
       skillId?: string;
-      resonanceRole?: "catalyst" | "material" | "inactive";
+      resonanceRole?: "catalyst" | "material" | "solo" | "inactive";
     }>;
     pattern?: { blocks?: V2CombatBlock[] } | null;
     presets?: V2CombatPreset[] | null;
@@ -942,7 +942,7 @@ type StateShape = {
 export function resonanceMaterialSkillIds(
   library: ReadonlyArray<{
     skillId?: string;
-    resonanceRole?: "catalyst" | "material" | "inactive";
+    resonanceRole?: "catalyst" | "material" | "solo" | "inactive";
   }>,
 ): Set<string> {
   return new Set(

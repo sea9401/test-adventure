@@ -35,33 +35,33 @@ const canContinueAttempt = (
 ).canContinueMasteryTowerAttempt;
 
 describe("숙련의 탑 전투 결과 문구", () => {
-  it("100층 연습 승리를 일반 층 돌파와 구분한다", () => {
+  it("150층 연습 승리를 일반 층 돌파와 구분한다", () => {
     expect(resultMessage).toBeTypeOf("function");
     expect(
       resultMessage?.(
         { success: true, practice: true, floor: 100 },
         0,
       ),
-    ).toBe("100층 연습 승리");
+    ).toBe("150층 연습 승리");
   });
 
-  it("100층 연습 패배는 쿨다운 뒤 연습 재도전 가능 여부를 안내한다", () => {
+  it("150층 연습 패배는 쿨다운 뒤 연습 재도전 가능 여부를 안내한다", () => {
     expect(resultMessage).toBeTypeOf("function");
     expect(
       resultMessage?.(
         {
           success: false,
           practice: true,
-          floor: 100,
+          floor: 150,
           power: 100_000,
-          requiredPower: 105_000,
+          requiredPower: 950_000,
         },
         30,
       ),
-    ).toBe("100층 연습 실패 · 30초 후 연습 재도전 가능");
+    ).toBe("150층 연습 실패 · 30초 후 연습 재도전 가능");
   });
 
-  it("100층 연습 패배 결과에서 쿨다운이 끝나면 바로 재도전할 수 있다", () => {
+  it("150층 연습 패배 결과에서 쿨다운이 끝나면 바로 재도전할 수 있다", () => {
     const result = {
       ok: true,
       success: false,
@@ -77,15 +77,15 @@ describe("숙련의 탑 전투 결과 문구", () => {
 
 describe("숙련의 탑 전투 결과 버튼", () => {
   const plan = battleView.masteryTowerOutcomePlan;
-  const clearedTower = { runFloor: 100, claimed: false };
+  const clearedTower = { runFloor: 150, claimed: false };
 
-  it("100층을 처음 깼고 오늘 보상을 안 받았으면 보상 받으러 가기가 먼저 나온다", () => {
+  it("150층을 처음 깼고 오늘 보상을 안 받았으면 보상 받으러 가기가 먼저 나온다", () => {
     expect(
       plan({
         ok: true,
         success: true,
         practice: false,
-        floor: 100,
+        floor: 150,
         tower: clearedTower,
         claimPreview: { total: 120 },
       }),
@@ -93,17 +93,17 @@ describe("숙련의 탑 전투 결과 버튼", () => {
       primary: "tower",
       towerLabel: "보상 받으러 가기",
       secondary: "attempt",
-      attemptLabel: "100층 연습 재도전",
+      attemptLabel: "150층 연습 재도전",
     });
   });
 
-  it("100층 연습에서 졌어도 보상을 안 받았으면 보상 받으러 가기가 먼저 나온다", () => {
+  it("150층 연습에서 졌어도 보상을 안 받았으면 보상 받으러 가기가 먼저 나온다", () => {
     expect(
       plan({
         ok: true,
         success: false,
         practice: true,
-        floor: 100,
+        floor: 150,
         tower: { ...clearedTower, cooldownUntil: 1 },
         claimPreview: { total: 120 },
       }),
@@ -116,19 +116,19 @@ describe("숙련의 탑 전투 결과 버튼", () => {
         ok: true,
         success: true,
         practice: true,
-        floor: 100,
-        tower: { runFloor: 100, claimed: true },
+        floor: 150,
+        tower: { runFloor: 150, claimed: true },
         claimPreview: { total: 0 },
       }),
     ).toEqual({
       primary: "attempt",
-      attemptLabel: "100층 연습 재도전",
+      attemptLabel: "150층 연습 재도전",
       secondary: "tower",
       towerLabel: "탑으로 돌아가기",
     });
   });
 
-  it("100층 전 승리는 다음 층 입장 하나만 보여 준다", () => {
+  it("150층 전 승리는 다음 층 입장 하나만 보여 준다", () => {
     expect(
       plan({
         ok: true,
@@ -146,7 +146,7 @@ describe("숙련의 탑 전투 결과 버튼", () => {
     });
   });
 
-  it("100층 전 패배는 시작 위치 선택 하나만 보여 준다", () => {
+  it("150층 전 패배는 시작 위치 선택 하나만 보여 준다", () => {
     expect(
       plan({
         ok: true,

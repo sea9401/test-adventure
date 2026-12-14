@@ -105,7 +105,7 @@ export type MasteryTowerOutcomePlan = {
 };
 
 /**
- * 전투 결과 아래에 놓을 버튼. 100층을 끝낸 뒤에는 연습 재도전과 탑으로 가는 길을 함께 두고,
+ * 전투 결과 아래에 놓을 버튼. 꼭대기 층을 끝낸 뒤에는 연습 재도전과 탑으로 가는 길을 함께 두고,
  * 오늘 보상을 아직 안 받았으면 보상 쪽을 주 행동으로 올린다.
  */
 export function masteryTowerOutcomePlan(

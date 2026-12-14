@@ -9,7 +9,7 @@ import {
   readSave,
   upsertSave,
 } from "@/lib/server/savesKv";
-import { reachedMasteryTowerTop } from "@/adventure/data/v2/profileHistory";
+import { reachedMasteryTowerFloor100 } from "@/adventure/data/v2/profileHistory";
 import { recordCharacterMilestone } from "@/lib/server/characterMilestones";
 import { recordMasteryTowerWeeklyBest } from "@/lib/server/adventureCoinWeekly";
 import { recordEconomyEventSoon } from "@/lib/server/economyLog";
@@ -255,7 +255,7 @@ export async function POST(req: Request) {
         });
       }
       // 프로필 모험 이력 — 탑 꼭대기를 처음 깬 순간.
-      if (reachedMasteryTowerTop(prevLifetimeBest, tower.lifetimeBestFloor)) {
+      if (reachedMasteryTowerFloor100(prevLifetimeBest, tower.lifetimeBestFloor)) {
         await recordCharacterMilestone(tx, userId, "mastery_tower_100");
       }
     } else {

@@ -209,7 +209,7 @@ export function JobsContent() {
         </li>
         <li>
           숙련 증서 보상은 <Em>{MASTERY_TOWER_REWARD_MAX_FLOOR}층까지만</Em>
-          증가합니다. <Em>51~100층은 도전 구간</Em>이며 추가 보상 없이 역대 최고층
+          증가합니다. <Em>51~{MASTERY_TOWER_MAX_FLOOR}층은 도전 구간</Em>이며 추가 보상 없이 역대 최고층
           기록만 높입니다.
         </li>
         <li>
@@ -221,7 +221,8 @@ export function JobsContent() {
           일일 진행과 보상 수령 여부는 매일 초기화됩니다.
         </li>
         <li>
-          100층을 완료한 뒤에는 같은 날 100층 수호자에게 연습 재도전할 수 있습니다.
+          {MASTERY_TOWER_MAX_FLOOR}층을 완료한 뒤에는 같은 날 {MASTERY_TOWER_MAX_FLOOR}층 수호자에게 연습
+          재도전할 수 있습니다.
           연습 승패는 최고층 기록과 보상을 바꾸지 않으며 추가 스태미나도 들지
           않습니다. 각 연습 시도 사이에는 같은 재입장 대기 시간이 적용됩니다.
         </li>

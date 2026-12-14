@@ -575,10 +575,10 @@ describe("V2UnexploredTreeView", () => {
   });
 
   it("룬 가지를 지도에 그리고, 칸을 고르면 가지 상세를 보인다", () => {
-    const save = { ...emptySkillSecretSave(), branch: ["secret-red_berserkers-search"] };
+    const save = { ...emptySkillSecretSave(), branchPresets: [["secret-red_berserkers-search"], [], [], [], []] };
     const secretView: SkillSecretsView = {
       save,
-      branch: { ...secretBranchProgress(save), refundGoldCost: 500_000 },
+      branch: { ...secretBranchProgress(save, 0), refundGoldCost: 500_000 },
       slotStatus: [],
       equippedSkillIds: [],
       wallet: { gold: 0, bankedGold: 0 },
@@ -604,6 +604,34 @@ describe("V2UnexploredTreeView", () => {
     fireEvent.click(container.querySelector('[data-unexplored-node="pool-runaway_machines"]')!);
     expect(screen.queryByRole("region", { name: "룬 가지 상세" })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("룬 가지는 켜진 탐사망 프리셋의 것을 그린다", () => {
+    const save = { ...emptySkillSecretSave(), branchPresets: [[], [], ["secret-red_berserkers-search"], [], []] };
+    const secretView: SkillSecretsView = {
+      save,
+      branch: { ...secretBranchProgress(save, 2), refundGoldCost: 500_000 },
+      slotStatus: [],
+      equippedSkillIds: [],
+      wallet: { gold: 0, bankedGold: 0 },
+      poolMaterials: {},
+    };
+    vi.stubGlobal("fetch", vi.fn());
+    const { container } = render(
+      <V2UnexploredTreeView initialSnapshot={{ ...SNAPSHOT, activePresetIndex: 2 }} initialSecretView={secretView} onBack={vi.fn()} />,
+    );
+    const stateOf = () =>
+      container.querySelector('[data-secret-branch-node="secret-red_berserkers-search"]')?.getAttribute("data-secret-branch-state");
+    expect(stateOf()).toBe("active");
+    expect(screen.getByRole("region", { name: "탐색 숙련" }).textContent).toContain("남은 탐색 포인트 1 / 2");
+    cleanup();
+    const other = render(
+      <V2UnexploredTreeView initialSnapshot={{ ...SNAPSHOT, activePresetIndex: 0 }} initialSecretView={secretView} onBack={vi.fn()} />,
+    );
+    expect(
+      other.container.querySelector('[data-secret-branch-node="secret-red_berserkers-search"]')?.getAttribute("data-secret-branch-state"),
+    ).toBe("available");
+    expect(screen.getByRole("region", { name: "탐색 숙련" }).textContent).toContain("남은 탐색 포인트 2 / 2");
   });
 
   it("룬 저장을 받지 못했으면 가지를 그리지 않는다", () => {

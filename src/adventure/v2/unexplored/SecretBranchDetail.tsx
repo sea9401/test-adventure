@@ -19,10 +19,10 @@ export function SecretBranchDetail({ controller, nodeId }: { controller: SecretB
   const { view, busy, notice } = controller;
   const base = secretBranchNode(nodeId);
   if (!view || !base) return null;
-  const model = buildSecretBranchModel(view.save);
+  const model = buildSecretBranchModel(view.save, controller.presetIndex);
   const node = model.nodes.find((entry) => entry.id === nodeId)!;
   const pool = UNEXPLORED_POOL_BY_ID[node.poolId];
-  const branch = secretBranchState(view.save);
+  const branch = secretBranchState(view.save, controller.presetIndex);
   const targetId = branch.targetOf(node.poolId);
   const hasChildren = node.kind === "search" && model.nodes.some((entry) => entry.poolId === node.poolId && entry.kind !== "search" && entry.state === "active");
   const refundCost = view.branch.refundGoldCost;

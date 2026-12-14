@@ -25,7 +25,7 @@ function branchOf(
   const branch = Object.entries(nodes).flatMap(([poolId, kinds]) =>
     kinds.map((kind) => secretBranchNodeId(poolId as UnexploredPoolId, kind)),
   );
-  return secretBranchState({ mastery: 3335, branch, targets });
+  return secretBranchState({ mastery: 3335, branchPresets: [branch], targets }, 0);
 }
 const VENOM_SEARCH = branchOf({ venom_colony: ["search"] });
 

@@ -28,7 +28,7 @@ describe("룬 저장 형식", () => {
       fragments: 0,
       slots: [null, null, null],
       mastery: 0,
-      branch: [],
+      branchPresets: [[], [], [], [], []],
       targets: {},
       discovered: [],
     });

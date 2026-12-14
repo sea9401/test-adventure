@@ -65,4 +65,11 @@ describe("안내서 룬 절", () => {
     // 7,600 : 3,000 : 600 : 3
     expect(text).toMatch(/<td[^>]*>상급<\/td><td[^>]*>4%<\/td><td[^>]*>5%<\/td>/);
   });
+
+  it("가지는 탐사망 프리셋마다 따로 찍는다고 안내한다", () => {
+    const text = html().replace(/<[^>]*>/g, "");
+    expect(text).toContain("가지는 탐사망 프리셋마다 따로 찍고, 프리셋마다 탐색 포인트를 모두 쓸 수 있습니다.");
+    expect(text).toContain("룬은 지금 켜 둔 프리셋의 가지대로 떨어지고");
+    expect(text).not.toContain("가지는 그대로입니다");
+  });
 });

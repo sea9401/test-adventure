@@ -320,7 +320,7 @@ describe("거래소 에스크로 취소", () => {
       slots: [null, null, null],
       // 가지·숙련은 그대로이고, 돌려받은 종류는 얻은 종류에 든다.
       mastery: 0,
-      branch: [],
+      branchPresets: [[], [], [], [], []],
       targets: {},
       discovered: ["gyeolsa"],
     });

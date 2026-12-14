@@ -1,0 +1,1 @@
+ALTER TABLE "mastery_tower_weekly_bests" ADD COLUMN "best_floor_ticks" integer;

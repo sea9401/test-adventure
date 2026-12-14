@@ -247,11 +247,15 @@ export async function POST(req: Request) {
       tower = clearMasteryTowerFloor(tower, floor);
       await upsertSave(tx, userId, MASTERY_TOWER_SAVE_KEY, tower);
       // 주간 주화의 탑 순위는 그 주 최고층으로 매긴다(탑 저장은 주가 바뀌면 지워진다).
+      // 같은 층이면 그 층을 짧은 전투 시간에 깬 쪽이 앞서므로, 최고층을 깬 전투만 시간을 넘긴다.
       if (tower.weekStartedAt && tower.weekBestFloor) {
         await recordMasteryTowerWeeklyBest(tx, {
           userId,
           weekId: tower.weekStartedAt,
           floor: tower.weekBestFloor,
+          ...(floor === tower.weekBestFloor && battle.elapsedTicks !== undefined
+            ? { ticks: battle.elapsedTicks }
+            : {}),
           now: new Date(now),
         });
       }

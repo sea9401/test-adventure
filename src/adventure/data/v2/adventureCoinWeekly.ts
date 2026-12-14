@@ -63,10 +63,13 @@ export function weeklyRankBonus(
   );
 }
 
-/** 이번 주 진행. value 는 콘텐츠별 참여 기준의 값, rank 는 지금 순위(없으면 null). */
+/**
+ * 이번 주 진행. value 는 콘텐츠별 참여 기준의 값, rank 는 지금 순위(없으면 null).
+ * ticks 는 숙련의 탑만 쓴다: 그 주 최고층을 깬 가장 짧은 전투 시간(없으면 null).
+ */
 export type WeeklyCoinProgress = Record<
   WeeklyCoinContent,
-  { value: number; rank: number | null }
+  { value: number; rank: number | null; ticks?: number | null }
 >;
 
 export const EMPTY_WEEKLY_COIN_PROGRESS: WeeklyCoinProgress = {
@@ -172,7 +175,7 @@ export type WeeklyCoinEarnRow = {
 export function weeklyCoinEarnRows(progress: WeeklyCoinProgress): WeeklyCoinEarnRow[] {
   return WEEKLY_COIN_CONTENTS.map((content) => {
     const text = CONTENT_TEXT[content];
-    const { value, rank } = progress[content];
+    const { value, rank, ticks } = progress[content];
     const [first, second] = WEEKLY_PARTICIPATION_GOALS[content];
     const coins = weeklyParticipationCoins(content, value);
     const state =
@@ -184,10 +187,13 @@ export function weeklyCoinEarnRows(progress: WeeklyCoinProgress): WeeklyCoinEarn
     return {
       id: content,
       title: text.title,
-      status:
-        rank !== null && rank > 0
-          ? `${text.status(value)} · ${text.rank(rank)}`
-          : text.status(value),
+      status: [
+        text.status(value),
+        ...(rank !== null && rank > 0 ? [text.rank(rank)] : []),
+        ...(content === "tower" && ticks != null
+          ? [`전투 ${ticks.toLocaleString("ko-KR")}틱`]
+          : []),
+      ].join(" · "),
       coins,
       state,
       done: coins === 250,

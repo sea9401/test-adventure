@@ -65,6 +65,8 @@ export type BattleResolution = {
   finalState: BattleState;
   potionsConsumed: Partial<Record<PotionId, number>>;
   turns: number;
+  /** ATB 전투가 끝난 틱(전투 시간). 주간 숙련의 탑 순위가 같은 층에서 쓴다. 옛 턴제 경로는 없다. */
+  elapsedTicks?: number;
   /** 토벌전 피해 계측 모드에서만 제공하는 구조화된 총피해. */
   damageDealtTotal?: number;
 };

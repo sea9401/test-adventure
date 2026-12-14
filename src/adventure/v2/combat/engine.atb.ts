@@ -1222,6 +1222,7 @@ export function resolveBattleAtb(
     },
     potionsConsumed: consumed,
     turns,
+    elapsedTicks: lastTick,
     ...(state.enemyDamageDealtTotal == null
       ? {}
       : { damageDealtTotal: state.enemyDamageDealtTotal }),

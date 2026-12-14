@@ -58,7 +58,7 @@ const EARN = {
     ...EMPTY_WEEKLY_COIN_PROGRESS,
     raid: { value: 3, rank: 4 },
     arena: { value: 3, rank: 12 },
-    tower: { value: 52, rank: 14 },
+    tower: { value: 100, rank: 4, ticks: 1_203 },
   }),
 };
 

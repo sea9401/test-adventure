@@ -997,15 +997,15 @@ describe("최신 게임 안내서 내용", () => {
     expect(hunting).toContain("폭풍의 심장 1.00%");
   });
 
-  it("숙련의 탑 100층 도전과 50층 보상 상한을 함께 안내한다", () => {
+  it("숙련의 탑 150층 도전과 50층 보상 상한을 함께 안내한다", () => {
     const html = renderToStaticMarkup(<JobsContent />);
 
     expect(html).toContain("하루 첫 실제 전투에만 스태미나");
     expect(html).toContain(">200<");
     expect(html).toContain(">30초<");
     expect(html).toContain("50층까지만");
-    expect(html).toContain("51~100층은 도전 구간");
-    expect(html).toContain("100층 수호자에게 연습 재도전");
+    expect(html).toContain("51~150층은 도전 구간");
+    expect(html).toContain("150층 수호자에게 연습 재도전");
     expect(html).toContain("추가 스태미나도 들지");
   });
 

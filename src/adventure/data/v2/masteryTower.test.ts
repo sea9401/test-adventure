@@ -22,11 +22,72 @@ import {
 } from "./masteryTower";
 
 describe("masteryTower", () => {
-  it("50층 보상을 유지한 채 도전 상한을 100층으로 확장한다", () => {
-    expect(MASTERY_TOWER_MAX_FLOOR).toBe(100);
+  it("50층 보상을 유지한 채 도전 상한을 150층으로 확장한다", () => {
+    expect(MASTERY_TOWER_MAX_FLOOR).toBe(150);
     expect(MASTERY_TOWER_REWARD_MAX_FLOOR).toBe(50);
     expect(masteryTowerFloorReward(51)).toBe(2_400);
     expect(masteryTowerFloorReward(100)).toBe(2_400);
+    expect(masteryTowerFloorReward(150)).toBe(2_400);
+  });
+
+  it("101층부터 150층까지 100층 105,000에서 150층 950,000으로 오르는 지수 난이도를 적용한다", () => {
+    expect(masteryTowerRequiredPower(101)).toBe(109_730);
+    expect(masteryTowerRequiredPower(110)).toBe(163_120);
+    expect(masteryTowerRequiredPower(120)).toBe(253_400);
+    expect(masteryTowerRequiredPower(130)).toBe(393_650);
+    expect(masteryTowerRequiredPower(140)).toBe(611_530);
+    expect(masteryTowerRequiredPower(150)).toBe(950_000);
+    for (let floor = 100; floor < 150; floor += 1) {
+      expect(masteryTowerRequiredPower(floor + 1)).toBeGreaterThan(
+        masteryTowerRequiredPower(floor),
+      );
+    }
+  });
+
+  it("110층부터 150층까지 10층마다 60~100층 보스의 기믹을 이어 받은 새 보스를 배치한다", () => {
+    for (const [floor, template, name, gimmickName] of [
+      [110, 60, "핏빛 집행관", "집행 연격"],
+      [120, 70, "비전 대심판관", "비전 대판결"],
+      [130, 80, "추격의 그림자", "그림자 추격"],
+      [140, 90, "영원의 수문장", "영원의 성벽"],
+      [150, 100, "탑의 주인", "정점의 시험"],
+    ] as const) {
+      const boss = masteryTowerGuardianPreview(floor);
+      const base = masteryTowerGuardianPreview(template);
+      expect(boss).toMatchObject({
+        name,
+        gimmickName,
+        atkType: base.atkType,
+        skills: base.skills,
+        bonusAttackChancePct: base.bonusAttackChancePct,
+      });
+      expect(boss.gimmickDescription).toBeTruthy();
+      expect(boss.hp).toBeGreaterThan(base.hp);
+      expect(boss.atk).toBeGreaterThan(base.atk);
+    }
+    expect(masteryTowerGuardianPreview(150).gimmickDescription).toContain("최종 시험");
+    expect(masteryTowerGuardianPreview(100).gimmickDescription).not.toContain("최종");
+  });
+
+  it("101~149층의 10층 단위가 아닌 층은 보스 기믹 없는 수호자다", () => {
+    for (const floor of [101, 105, 119, 149]) {
+      expect(masteryTowerGuardianPreview(floor).gimmickName).toBeNull();
+    }
+  });
+
+  it("1~100층 수호자는 확장 전과 같다", () => {
+    expect(masteryTowerGuardianPreview(99)).toMatchObject({
+      name: "최심층 수호자",
+      hp: 800_366,
+      atk: 71_381,
+      spd: 748,
+    });
+    expect(masteryTowerGuardianPreview(100)).toMatchObject({
+      name: "탑의 초월자",
+      hp: 1_525_968,
+      atk: 117_518,
+      spd: 1_057,
+    });
   });
 
   it("51층부터 100층까지 미래 성장용 지수 난이도를 적용한다", () => {
@@ -449,7 +510,10 @@ describe("masteryTower", () => {
       [37, 31],
       [50, 51],
       [90, 91],
-      [100, 91],
+      [100, 101],
+      [139, 131],
+      [149, 141],
+      [150, 141],
     ] as const) {
       const state = parseMasteryTowerState(
         {
@@ -653,8 +717,8 @@ describe("masteryTower", () => {
       weekStartedAt: "2026-08-10",
       weekBestFloor: 0,
     }, "2026-08-10");
-    expect(masteryTowerStartFloors(state)).toEqual([1, 91]);
-    expect(resolveMasteryTowerAttemptFloor(state, 91)).toEqual({ ok: true, floor: 91 });
+    expect(masteryTowerStartFloors(state)).toEqual([1, 101]);
+    expect(resolveMasteryTowerAttemptFloor(state, 101)).toEqual({ ok: true, floor: 101 });
     expect(masteryTowerClaimPreview(state).total).toBe(0);
   });
 

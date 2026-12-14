@@ -13,7 +13,6 @@ import { kstDayKey } from "@/lib/kst";
 import { arenaChampionshipBadgeForPlacement } from "./arenaChampionshipBadges";
 import { codexMasteryTrophyDefinition } from "./codexMasteryTrophies";
 import { DEEP_STAGE_TITLE_IDS } from "./dungeonDeepStage";
-import { MASTERY_TOWER_MAX_FLOOR } from "./masteryTower";
 import { UNEXPLORED_BOSS_RISK_TITLE_IDS } from "./unexploredBossRisk";
 import { EXPLORATION_GRADE_TITLE_IDS } from "./unexploredGrade";
 import { V2_JOB_CATALOG } from "./v2JobCatalog";
@@ -143,7 +142,9 @@ const ARENA_LABELS: Record<string, string> = {
   "3위": "아레나 챔피언십 3위",
 };
 
-const TOWER_TOP_LABEL = `숙련의 탑 ${MASTERY_TOWER_MAX_FLOOR}층`;
+/** 기록하는 탑 층. 저장 종류가 mastery_tower_100이라 탑이 150층으로 늘어도 100층 그대로다. */
+const TOWER_RECORD_FLOOR = 100;
+const TOWER_TOP_LABEL = `숙련의 탑 ${TOWER_RECORD_FLOOR}층`;
 
 // 같은 시각이면 이 순서로 놓아 결과가 흔들리지 않게 한다.
 const KIND_ORDER: Record<ProfileHistoryKind, number> = {
@@ -259,7 +260,7 @@ export function buildProfileHistory(src: ProfileHistorySources): ProfileHistory 
   const undated = src.jobHistory
     .filter((jobId) => isTier7Job(jobId) && !recordedTier7.has(jobId))
     .map((jobId) => `7차 ${jobName(jobId)}`);
-  if (!towerRecorded && src.towerLifetimeBestFloor >= MASTERY_TOWER_MAX_FLOOR) {
+  if (!towerRecorded && src.towerLifetimeBestFloor >= TOWER_RECORD_FLOOR) {
     undated.push(TOWER_TOP_LABEL);
   }
 
@@ -276,9 +277,9 @@ export function tier7MilestoneJobId(
     : null;
 }
 
-/** 숙련의 탑 꼭대기를 처음 깼는지. */
-export function reachedMasteryTowerTop(prevBest: number, nextBest: number): boolean {
-  return prevBest < MASTERY_TOWER_MAX_FLOOR && nextBest >= MASTERY_TOWER_MAX_FLOOR;
+/** 숙련의 탑 100층을 처음 깼는지. */
+export function reachedMasteryTowerFloor100(prevBest: number, nextBest: number): boolean {
+  return prevBest < TOWER_RECORD_FLOOR && nextBest >= TOWER_RECORD_FLOOR;
 }
 
 /** KST 날짜를 "2026.12.21"로. */

@@ -21,6 +21,8 @@ import { parseDeepProgress, parseDeepStageRequest } from "./dungeonDeepStage";
 export const STORM_EXPEDITION_SAVE_KEY = "storm-expedition.v1";
 export const STORM_EXPEDITION_UNLOCK_DEPTH = 72;
 export const STORM_EXPEDITION_DAILY_ATTEMPTS = 3;
+/** 전투 한 번의 턴 제한(플레이어 행동 횟수). */
+export const STORM_EXPEDITION_MAX_TURNS = 100;
 export const STORM_EXPEDITION_NODE_COUNT = 9;
 /** 이전 화면/매뉴얼 import 호환용. 이제 전투 수가 아니라 지도 노드 수다. */
 export const STORM_EXPEDITION_STAGE_COUNT = STORM_EXPEDITION_NODE_COUNT;

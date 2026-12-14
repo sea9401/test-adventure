@@ -21,6 +21,7 @@ import { toReplayPayload } from "@/adventure/data/v2/replayPayload";
 import {
   MASTERY_CERTIFICATE_KEY,
   MASTERY_TOWER_MAX_FLOOR,
+  MASTERY_TOWER_MAX_TURNS,
   MASTERY_TOWER_SAVE_KEY,
   clearMasteryTowerFloor,
   creditMasteryTowerCheckpointStart,
@@ -237,7 +238,7 @@ export async function POST(req: Request) {
       pickAction: (state) => pickAutoAction(state, { rules: [], potions: {} }),
       potions: {},
       v2Skills,
-      maxTurns: 80,
+      maxTurns: MASTERY_TOWER_MAX_TURNS,
       openingNote: `숙련의 탑 ${floor}층 도전`,
     });
     const success = battle.outcome === "win";

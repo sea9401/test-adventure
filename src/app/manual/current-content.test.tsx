@@ -1249,4 +1249,15 @@ describe("최신 게임 안내서 내용", () => {
     );
     expect(text).toContain("다음 대련부터 적용");
   });
+
+  it("턴 제한 콘텐츠의 턴이 틱이 아니라 내 행동 횟수라고 안내한다", () => {
+    const jobs = renderToStaticMarkup(<JobsContent />).replace(/<[^>]*>/g, "");
+    const combat = renderToStaticMarkup(<CombatContent />).replace(/<[^>]*>/g, "");
+
+    expect(jobs).toContain("각 층 전투는 80턴 제한이 있습니다.");
+    expect(jobs).toContain("턴은 틱이 아니라 내 캐릭터가 행동한 횟수");
+    expect(jobs).toContain("80턴과 전투 틱 상한(6,000틱) 중 먼저 닿을 때까지");
+    expect(combat).toContain("숙련의 탑(80턴), 태초의 성소(100턴), 폭풍 원정(100턴)은");
+    expect(combat).toContain("틱 상한과 턴 제한 중 먼저 닿는 쪽에서 끝납니다.");
+  });
 });

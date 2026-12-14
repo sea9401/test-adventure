@@ -11,6 +11,8 @@ import { deepStageDepthBonus } from "./dungeonDeepStage";
 
 export const SANCTUARY_SAVE_KEY = "sanctuary-dungeon.v1";
 export const SANCTUARY_DAILY_ATTEMPTS = 3;
+/** 전투 한 번의 턴 제한(플레이어 행동 횟수). */
+export const SANCTUARY_MAX_TURNS = 100;
 export const SANCTUARY_NAME = "태초의 성소";
 export type SanctuaryDifficulty = EmblemDifficulty;
 export const SANCTUARY_DIFFICULTIES = EMBLEM_DIFFICULTIES;

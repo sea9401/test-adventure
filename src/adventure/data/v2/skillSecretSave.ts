@@ -1,6 +1,7 @@
 // 룬 저장(saves_kv `skill-secrets.v1`). 읽을 때 잘못된 값은 버리거나 범위 안으로 자른다.
-import { sanitizeSecretBranch, sanitizeSecretTargets } from "./skillSecretBranch";
+import { sanitizeSecretBranchPresets, sanitizeSecretTargets } from "./skillSecretBranch";
 import type { UnexploredPoolId } from "./unexploredMonsterPools";
+import { UNEXPLORED_PRESET_INDEXES } from "./unexploredState";
 import {
   SKILL_SECRET_ITEM_CAP,
   SKILL_SECRET_KINDS,
@@ -35,8 +36,8 @@ export type SkillSecretSave = {
   slots: SkillSecretSlots;
   /** 탐색 숙련. 사냥에서 떨어진 룬으로만 오른다(skillSecretMastery.ts). */
   mastery: number;
-  /** 찍은 룬 가지 노드(skillSecretBranch.ts). 찍은 순서다. */
-  branch: string[];
+  /** 탐사망 프리셋마다 찍은 룬 가지 노드(skillSecretBranch.ts). 칸마다 찍은 순서다. */
+  branchPresets: string[][];
   /** 표적 지정: 무리 → 대상 ID. 표적 지정 칸을 찍은 무리에서만 쓰인다. */
   targets: Partial<Record<UnexploredPoolId, string>>;
   /** 한 번이라도 얻은 종류(룬 목록 표시용). 종류표 순서다. */
@@ -44,7 +45,15 @@ export type SkillSecretSave = {
 };
 
 export function emptySkillSecretSave(): SkillSecretSave {
-  return { items: [], fragments: 0, slots: [null, null, null], mastery: 0, branch: [], targets: {}, discovered: [] };
+  return {
+    items: [],
+    fragments: 0,
+    slots: [null, null, null],
+    mastery: 0,
+    branchPresets: UNEXPLORED_PRESET_INDEXES.map(() => []),
+    targets: {},
+    discovered: [],
+  };
 }
 
 /** 얻은 종류를 종류표 순서로 모은다. 지금 가진 룬의 종류도 넣는다. */
@@ -116,7 +125,7 @@ export function parseSkillSecretSave(raw: unknown): SkillSecretSave {
     fragments,
     slots,
     mastery,
-    branch: sanitizeSecretBranch(Array.isArray(record.branch) ? record.branch : [], mastery),
+    branchPresets: sanitizeSecretBranchPresets(record.branchPresets, record.branch, mastery),
     targets: sanitizeSecretTargets(record.targets),
     discovered: discoveredSkillSecretKinds(Array.isArray(record.discovered) ? record.discovered : [], items),
   };

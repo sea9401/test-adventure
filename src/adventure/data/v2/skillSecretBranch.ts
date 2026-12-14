@@ -1,5 +1,6 @@
 // 탐사망 룬 가지(설계 7절). 무리마다 네 칸이고 탐색 포인트로만 찍는다.
-//   탐사망 노드와 달리 연결 조건과 프리셋이 없고 룬 저장에 따로 남는다.
+//   탐사망 노드와 달리 연결 조건이 없고 룬 저장에 따로 남는다. 탐사망 프리셋마다 따로 찍고
+//   (건의 #960, 오너 결정 2026-12-14), 프리셋마다 같은 포인트를 전부 쓴다. 표적은 무리마다 하나다.
 import { secretMasteryProgress, secretPointsForMastery } from "./skillSecretMastery";
 import type { SkillSecretSave } from "./skillSecretSave";
 import { SKILL_SECRET_DROP_CHANCE } from "./skillSecrets";
@@ -9,6 +10,7 @@ import {
   UNEXPLORED_POOL_IDS,
   type UnexploredPoolId,
 } from "./unexploredMonsterPools";
+import { UNEXPLORED_PRESET_INDEXES, type UnexploredPresetIndex } from "./unexploredState";
 
 export const SECRET_BRANCH_NODE_KINDS = ["search", "target", "refine", "salvage"] as const;
 export type SecretBranchNodeKind = (typeof SECRET_BRANCH_NODE_KINDS)[number];
@@ -119,6 +121,41 @@ export function sanitizeSecretBranch(raw: readonly unknown[], mastery: number): 
   return kept;
 }
 
+/**
+ * 저장에서 읽은 프리셋별 가지. 프리셋 칸이 없는 예전 저장(가지 하나)은 그 가지를 모든 프리셋에
+ * 복사해 아무도 찍은 칸을 잃지 않게 한다.
+ */
+export function sanitizeSecretBranchPresets(rawPresets: unknown, legacyBranch: unknown, mastery: number): string[][] {
+  const presets = Array.isArray(rawPresets) ? rawPresets : null;
+  return UNEXPLORED_PRESET_INDEXES.map((index) => {
+    const raw = presets ? presets[index] : legacyBranch;
+    return sanitizeSecretBranch(Array.isArray(raw) ? raw : [], mastery);
+  });
+}
+
+/** 그 탐사망 프리셋에 찍은 가지 노드(찍은 순서). */
+export function secretBranchOf(save: Pick<SkillSecretSave, "branchPresets">, presetIndex: UnexploredPresetIndex): string[] {
+  return save.branchPresets[presetIndex] ?? [];
+}
+
+/**
+ * 화면에 보내는 룬 저장. 가지가 프리셋마다 나뉘기 전의 화면(배포 전에 열어 둔 탭)은 save.branch를 읽으므로,
+ * 켜진 프리셋의 가지를 branch로 함께 싣는다. 지금 화면은 branchPresets만 쓴다.
+ */
+export function skillSecretSaveForClient(
+  save: SkillSecretSave,
+  activePresetIndex: UnexploredPresetIndex,
+): SkillSecretSave & { branch: string[] } {
+  return { ...save, branch: secretBranchOf(save, activePresetIndex) };
+}
+
+function withPresetBranch(save: SkillSecretSave, presetIndex: UnexploredPresetIndex, branch: string[]): SkillSecretSave {
+  return {
+    ...save,
+    branchPresets: UNEXPLORED_PRESET_INDEXES.map((index) => (index === presetIndex ? branch : secretBranchOf(save, index))),
+  };
+}
+
 /** 저장에서 읽은 표적을 고른다. 그 무리의 대상이 아닌 값은 버린다. */
 export function sanitizeSecretTargets(raw: unknown): Partial<Record<UnexploredPoolId, string>> {
   const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
@@ -140,8 +177,11 @@ export type SecretBranchState = {
   pointsLeft: number;
 };
 
-export function secretBranchState(save: Pick<SkillSecretSave, "mastery" | "branch" | "targets">): SecretBranchState {
-  const allocated = new Set(save.branch);
+export function secretBranchState(
+  save: Pick<SkillSecretSave, "mastery" | "branchPresets" | "targets">,
+  presetIndex: UnexploredPresetIndex,
+): SecretBranchState {
+  const allocated = new Set(secretBranchOf(save, presetIndex));
   const has = (poolId: UnexploredPoolId, kind: SecretBranchNodeKind) => allocated.has(secretBranchNodeId(poolId, kind));
   return {
     searchPoolIds: UNEXPLORED_POOL_IDS.filter((poolId) => has(poolId, "search")),
@@ -161,60 +201,74 @@ export type SecretBranchProgress = {
   needNext: number;
 };
 
-/** 화면에 보일 숙련 진행도와 포인트. */
-export function secretBranchProgress(save: Pick<SkillSecretSave, "mastery" | "branch">): SecretBranchProgress {
+/** 화면에 보일 숙련 진행도와 그 프리셋의 남은 포인트. */
+export function secretBranchProgress(
+  save: Pick<SkillSecretSave, "mastery" | "branchPresets">,
+  presetIndex: UnexploredPresetIndex,
+): SecretBranchProgress {
   const progress = secretMasteryProgress(save.mastery);
-  return { ...progress, pointsLeft: Math.max(0, progress.points - save.branch.length) };
+  return { ...progress, pointsLeft: Math.max(0, progress.points - secretBranchOf(save, presetIndex).length) };
 }
 
 export type SecretBranchAllocateError = "unknown" | "no_points" | "needs_search" | "already";
 
 export function allocateSecretBranch(
   save: SkillSecretSave,
+  presetIndex: UnexploredPresetIndex,
   nodeId: string,
 ): SkillSecretSave | { error: SecretBranchAllocateError } {
   const node = NODE_BY_ID.get(nodeId);
   if (!node) return { error: "unknown" };
-  if (save.branch.includes(node.id)) return { error: "already" };
-  if (node.kind !== "search" && !save.branch.includes(secretBranchNodeId(node.poolId, "search"))) {
+  const branch = secretBranchOf(save, presetIndex);
+  if (branch.includes(node.id)) return { error: "already" };
+  if (node.kind !== "search" && !branch.includes(secretBranchNodeId(node.poolId, "search"))) {
     return { error: "needs_search" };
   }
-  if (secretBranchState(save).pointsLeft <= 0) return { error: "no_points" };
-  return { ...save, branch: [...save.branch, node.id] };
+  if (secretBranchState(save, presetIndex).pointsLeft <= 0) return { error: "no_points" };
+  return withPresetBranch(save, presetIndex, [...branch, node.id]);
 }
 
 export type SecretBranchRefundError = "unknown" | "not_allocated" | "has_children";
 
-/** 되돌리면 탐색 포인트가 돌아온다. 탐색은 그 무리의 나머지 칸을 먼저 되돌려야 한다. */
+/**
+ * 되돌리면 그 프리셋에 탐색 포인트가 돌아온다. 탐색은 그 무리의 나머지 칸을 먼저 되돌려야 한다.
+ * 표적은 무리마다 하나라서, 표적 지정 칸이 남은 프리셋이 없을 때만 지운다.
+ */
 export function refundSecretBranch(
   save: SkillSecretSave,
+  presetIndex: UnexploredPresetIndex,
   nodeId: string,
 ): SkillSecretSave | { error: SecretBranchRefundError } {
   const node = NODE_BY_ID.get(nodeId);
   if (!node) return { error: "unknown" };
-  if (!save.branch.includes(node.id)) return { error: "not_allocated" };
+  const current = secretBranchOf(save, presetIndex);
+  if (!current.includes(node.id)) return { error: "not_allocated" };
   if (
     node.kind === "search" &&
-    save.branch.some((id) => id !== node.id && NODE_BY_ID.get(id)?.poolId === node.poolId)
+    current.some((id) => id !== node.id && NODE_BY_ID.get(id)?.poolId === node.poolId)
   ) {
     return { error: "has_children" };
   }
-  const branch = save.branch.filter((id) => id !== node.id);
-  if (node.kind !== "target") return { ...save, branch };
+  const next = withPresetBranch(save, presetIndex, current.filter((id) => id !== node.id));
+  if (node.kind !== "target" || next.branchPresets.some((branch) => branch.includes(node.id))) return next;
   const targets = { ...save.targets };
   delete targets[node.poolId];
-  return { ...save, branch, targets };
+  return { ...next, targets };
 }
 
 export type SecretTargetError = "no_target_node" | "wrong_pool";
 
-/** 표적을 정하거나(대상 ID) 비운다(null). 표적 지정을 찍은 무리에서만, 비용 없이 언제든 바꾼다. */
+/**
+ * 표적을 정하거나(대상 ID) 비운다(null). 그 프리셋에 표적 지정을 찍은 무리에서만, 비용 없이 언제든
+ * 바꾼다. 표적은 무리마다 하나라서 같은 칸을 찍은 다른 프리셋에도 함께 걸린다.
+ */
 export function setSecretTarget(
   save: SkillSecretSave,
+  presetIndex: UnexploredPresetIndex,
   poolId: UnexploredPoolId,
   targetId: string | null,
 ): SkillSecretSave | { error: SecretTargetError } {
-  if (!save.branch.includes(secretBranchNodeId(poolId, "target"))) return { error: "no_target_node" };
+  if (!secretBranchOf(save, presetIndex).includes(secretBranchNodeId(poolId, "target"))) return { error: "no_target_node" };
   const targets = { ...save.targets };
   if (targetId === null) delete targets[poolId];
   else if (skillSecretTarget(targetId)?.poolId !== poolId) return { error: "wrong_pool" };

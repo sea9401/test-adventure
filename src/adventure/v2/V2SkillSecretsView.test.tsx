@@ -22,7 +22,7 @@ function viewOf(parts: Pick<SkillSecretSave, "items" | "fragments" | "slots">, e
   const save = { ...emptySkillSecretSave(), ...parts };
   return {
     save,
-    branch: { ...secretBranchProgress(save), refundGoldCost: 500_000 },
+    branch: { ...secretBranchProgress(save, 0), refundGoldCost: 500_000 },
     slotStatus: skillSecretSlotStatus(save, equippedSkillIds),
     equippedSkillIds: equippedSkillIds as never,
     wallet: { gold: 50_000_000, bankedGold: 0 },

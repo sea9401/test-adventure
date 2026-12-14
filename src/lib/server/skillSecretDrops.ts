@@ -1,5 +1,6 @@
 // 미개척지 사냥의 룬 드롭. 확률에 든 판에서만 룬 저장을 잠그고 읽는다(1/1,500이라 드물다).
 //   탐색·표적 지정·정련 가지는 룬 저장에 있으므로, 확률을 먼저 굴리고 든 판에서만 가지를 읽는다.
+//   가지는 탐사망 프리셋마다 따로라서 그 판을 사냥한 프리셋(hunt.save.activePresetIndex)의 것을 쓴다.
 //   huntExecution.ts·huntRequest.ts는 모듈 예산이 꽉 차 있어 판정·합치기·소식 고르기를 여기 둔다.
 import { randomUUID } from "node:crypto";
 import { secretBranchState } from "@/adventure/data/v2/skillSecretBranch";
@@ -20,6 +21,7 @@ import {
 } from "@/adventure/data/v2/skillSecretSave";
 import type { SkillSecretGrade, SkillSecretKindId } from "@/adventure/data/v2/skillSecrets";
 import type { UnexploredRuntimeMonster } from "@/adventure/data/v2/unexploredMonsters";
+import type { UnexploredPresetIndex } from "@/adventure/data/v2/unexploredState";
 import { lockSaveForUpdate, upsertSave, type DbExecutor } from "@/lib/server/savesKv";
 import type { PreparedUnexploredHunt } from "@/lib/server/unexploredHunt";
 
@@ -42,6 +44,7 @@ function withDroppedSecret(
 
 export function grantUnexploredSkillSecret(params: {
   save: SkillSecretSave;
+  presetIndex: UnexploredPresetIndex;
   runtime: Pick<UnexploredRuntimeMonster, "kind" | "poolId">;
   rng: () => number;
   now: Date;
@@ -51,7 +54,7 @@ export function grantUnexploredSkillSecret(params: {
     {
       monsterKind: params.runtime.kind,
       poolId: params.runtime.poolId,
-      branch: secretBranchState(params.save),
+      branch: secretBranchState(params.save, params.presetIndex),
     },
     params.rng,
   );
@@ -63,7 +66,7 @@ export function grantUnexploredSkillSecret(params: {
 export async function grantHuntSkillSecrets(
   tx: DbExecutor,
   userId: string,
-  hunt: Pick<PreparedUnexploredHunt, "runtime"> | null,
+  hunt: Pick<PreparedUnexploredHunt, "runtime" | "save"> | null,
   rng: () => number = Math.random,
 ): Promise<SkillSecretDropSummary[]> {
   if (!hunt) return [];
@@ -72,7 +75,7 @@ export async function grantHuntSkillSecrets(
   const save = parseSkillSecretSave(
     await lockSaveForUpdate<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
   );
-  const rolled = rollSkillSecretReward(encounter.poolId, secretBranchState(save), rng);
+  const rolled = rollSkillSecretReward(encounter.poolId, secretBranchState(save, hunt.save.activePresetIndex), rng);
   if (!rolled) return [];
   const dropped = withDroppedSecret(save, rolled, randomUUID(), new Date());
   await upsertSave(tx, userId, SKILL_SECRETS_SAVE_KEY, dropped.save);

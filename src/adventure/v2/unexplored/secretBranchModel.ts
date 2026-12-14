@@ -3,11 +3,13 @@ import {
   SECRET_BRANCH_NODE_RADIUS,
   SECRET_BRANCH_NODES,
   secretBranchNodeId,
+  secretBranchOf,
   secretBranchProgress,
   type SecretBranchNode,
   type SecretBranchProgress,
 } from "@/adventure/data/v2/skillSecretBranch";
 import type { SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
+import type { UnexploredPresetIndex } from "@/adventure/data/v2/unexploredState";
 
 export type SecretBranchNodeState = "active" | "available" | "locked";
 export type SecretBranchLockReason = "needs_search" | "no_points";
@@ -46,9 +48,13 @@ export const SECRET_BRANCH_LOCK_TEXT: Record<SecretBranchLockReason, string> = {
   no_points: "탐색 포인트가 없습니다. 사냥에서 룬을 얻으면 탐색 숙련이 올라 포인트가 늘어납니다.",
 };
 
-export function buildSecretBranchModel(save: Pick<SkillSecretSave, "mastery" | "branch">): SecretBranchModel {
-  const allocated = new Set(save.branch);
-  const progress = secretBranchProgress(save);
+/** 지금 켜진 탐사망 프리셋(presetIndex)의 가지로 칸 상태와 남은 포인트를 정한다. */
+export function buildSecretBranchModel(
+  save: Pick<SkillSecretSave, "mastery" | "branchPresets">,
+  presetIndex: UnexploredPresetIndex,
+): SecretBranchModel {
+  const allocated = new Set(secretBranchOf(save, presetIndex));
+  const progress = secretBranchProgress(save, presetIndex);
   const nodes = SECRET_BRANCH_NODES.map((node): SecretBranchNodeModel => {
     const lockReason: SecretBranchLockReason | null = allocated.has(node.id)
       ? null

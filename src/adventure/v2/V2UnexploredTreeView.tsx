@@ -208,12 +208,17 @@ export function V2UnexploredTreeView({
   const mutationPending = useRef(false);
   const [activeTab, setActiveTab] = useState<UnexploredTab>("tree");
   const [nodeSearch, setNodeSearch] = useState("");
-  // 룬 가지는 룬 저장에 있어 탐사망 스냅샷과 따로 읽고, 고른 칸도 따로 둔다.
-  const secretBranch = useSecretBranch({ initial: initialSecretView, fetchOnMount: initialSnapshot === null });
+  // 룬 가지는 룬 저장에 있어 탐사망 스냅샷과 따로 읽고, 고른 칸도 따로 둔다. 가지는 켜진 프리셋의 것이다.
+  const secretPresetIndex = snapshot?.activePresetIndex ?? 0;
+  const secretBranch = useSecretBranch({
+    initial: initialSecretView,
+    fetchOnMount: initialSnapshot === null,
+    presetIndex: secretPresetIndex,
+  });
   const [secretNodeId, setSecretNodeId] = useState<string | null>(null);
   const secretModel = useMemo(
-    () => (secretBranch.view ? buildSecretBranchModel(secretBranch.view.save) : null),
-    [secretBranch.view],
+    () => (secretBranch.view ? buildSecretBranchModel(secretBranch.view.save, secretPresetIndex) : null),
+    [secretBranch.view, secretPresetIndex],
   );
   const [bossBusy, setBossBusy] = useState<SummonTargetId | null>(null);
   const [pickedRisk, setPickedRisk] = useState<Partial<Record<UnexploredBossId, number>>>({});

@@ -25,8 +25,9 @@ function item(iid: string, overrides: Partial<SkillSecretItem> = {}): SkillSecre
   };
 }
 
-function save(items: SkillSecretItem[], extra: Partial<SkillSecretSave> = {}): SkillSecretSave {
-  return { ...parseSkillSecretSave({ items }), ...extra };
+/** extra의 branch는 예전 저장처럼 다섯 프리셋 모두에 들어간다. */
+function save(items: SkillSecretItem[], extra: Record<string, unknown> = {}): SkillSecretSave {
+  return parseSkillSecretSave({ items, ...extra });
 }
 
 function sequence(values: number[]): () => number {
@@ -38,27 +39,27 @@ describe("룬 합성", () => {
   const three = [item("a"), item("b", { kindId: "baldok", value: 55 }), item("c", { kindId: "dokryu", value: 1 })];
 
   it("재료 조건을 확인한다", () => {
-    expect(mergeSkillSecrets(save(three), ["a", "b"], () => 0, "n", NOW)).toEqual({ ok: false, error: "need_three" });
-    expect(mergeSkillSecrets(save(three), ["a", "a", "b"], () => 0, "n", NOW)).toEqual({ ok: false, error: "need_three" });
-    expect(mergeSkillSecrets(save(three), ["a", "b", "zz"], () => 0, "n", NOW)).toEqual({ ok: false, error: "not_found" });
+    expect(mergeSkillSecrets(save(three), ["a", "b"], () => 0, "n", NOW, 0)).toEqual({ ok: false, error: "need_three" });
+    expect(mergeSkillSecrets(save(three), ["a", "a", "b"], () => 0, "n", NOW, 0)).toEqual({ ok: false, error: "need_three" });
+    expect(mergeSkillSecrets(save(three), ["a", "b", "zz"], () => 0, "n", NOW, 0)).toEqual({ ok: false, error: "not_found" });
     expect(
-      mergeSkillSecrets(save([...three.slice(0, 2), item("x", { kindId: "gyeolsa", value: 45 })]), ["a", "b", "x"], () => 0, "n", NOW),
+      mergeSkillSecrets(save([...three.slice(0, 2), item("x", { kindId: "gyeolsa", value: 45 })]), ["a", "b", "x"], () => 0, "n", NOW, 0),
     ).toEqual({ ok: false, error: "mismatch" });
     expect(
-      mergeSkillSecrets(save([...three.slice(0, 2), item("y", { grade: "mid", value: 44 })]), ["a", "b", "y"], () => 0, "n", NOW),
+      mergeSkillSecrets(save([...three.slice(0, 2), item("y", { grade: "mid", value: 44 })]), ["a", "b", "y"], () => 0, "n", NOW, 0),
     ).toEqual({ ok: false, error: "mismatch" });
     expect(
-      mergeSkillSecrets(save([...three.slice(0, 2), item("c", { kindId: "dokryu", value: 1, locked: true })]), ["a", "b", "c"], () => 0, "n", NOW),
+      mergeSkillSecrets(save([...three.slice(0, 2), item("c", { kindId: "dokryu", value: 1, locked: true })]), ["a", "b", "c"], () => 0, "n", NOW, 0),
     ).toEqual({ ok: false, error: "locked" });
     expect(
-      mergeSkillSecrets(save(three, { slots: ["c", null, null] }), ["a", "b", "c"], () => 0, "n", NOW),
+      mergeSkillSecrets(save(three, { slots: ["c", null, null] }), ["a", "b", "c"], () => 0, "n", NOW, 0),
     ).toEqual({ ok: false, error: "equipped" });
     const apex = [1, 2, 3].map((n) => item(`p${n}`, { grade: "apex", value: 95 }));
-    expect(mergeSkillSecrets(save(apex), ["p1", "p2", "p3"], () => 0, "n", NOW)).toEqual({ ok: false, error: "max_grade" });
+    expect(mergeSkillSecrets(save(apex), ["p1", "p2", "p3"], () => 0, "n", NOW, 0)).toEqual({ ok: false, error: "max_grade" });
   });
 
   it("하급은 20% 아래에서 성공해 같은 무리 중급 하나가 된다", () => {
-    const result = mergeSkillSecrets(save(three), ["a", "b", "c"], sequence([0.19, 0, 0]), "new", NOW);
+    const result = mergeSkillSecrets(save(three), ["a", "b", "c"], sequence([0.19, 0, 0]), "new", NOW, 0);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.success).toBe(true);
@@ -70,23 +71,23 @@ describe("룬 합성", () => {
   });
 
   it("실패하면 재료만 사라진다", () => {
-    const result = mergeSkillSecrets(save(three), ["a", "b", "c"], () => 0.2, "new", NOW);
+    const result = mergeSkillSecrets(save(three), ["a", "b", "c"], () => 0.2, "new", NOW, 0);
     expect(result).toMatchObject({ ok: true, success: false, item: null });
     if (result.ok) expect(result.save.items).toEqual([]);
   });
 
   it("중급 5%, 상급 1%가 경계다", () => {
     const mids = [1, 2, 3].map((n) => item(`m${n}`, { grade: "mid", value: 44 }));
-    expect(mergeSkillSecrets(save(mids), ["m1", "m2", "m3"], sequence([0.0499, 0, 0]), "n", NOW)).toMatchObject({ success: true });
-    expect(mergeSkillSecrets(save(mids), ["m1", "m2", "m3"], () => 0.05, "n", NOW)).toMatchObject({ success: false });
+    expect(mergeSkillSecrets(save(mids), ["m1", "m2", "m3"], sequence([0.0499, 0, 0]), "n", NOW, 0)).toMatchObject({ success: true });
+    expect(mergeSkillSecrets(save(mids), ["m1", "m2", "m3"], () => 0.05, "n", NOW, 0)).toMatchObject({ success: false });
     const highs = [1, 2, 3].map((n) => item(`h${n}`, { grade: "high", value: 65 }));
-    expect(mergeSkillSecrets(save(highs), ["h1", "h2", "h3"], sequence([0.0099, 0, 0]), "n", NOW)).toMatchObject({ success: true, item: { grade: "apex" } });
-    expect(mergeSkillSecrets(save(highs), ["h1", "h2", "h3"], () => 0.01, "n", NOW)).toMatchObject({ success: false });
+    expect(mergeSkillSecrets(save(highs), ["h1", "h2", "h3"], sequence([0.0099, 0, 0]), "n", NOW, 0)).toMatchObject({ success: true, item: { grade: "apex" } });
+    expect(mergeSkillSecrets(save(highs), ["h1", "h2", "h3"], () => 0.01, "n", NOW, 0)).toMatchObject({ success: false });
   });
 
   it("묶인 룬도 재료로 쓸 수 있다", () => {
     const bound = three.map((entry) => ({ ...entry, bound: true }));
-    expect(mergeSkillSecrets(save(bound), ["a", "b", "c"], () => 0.5, "n", NOW)).toMatchObject({ ok: true });
+    expect(mergeSkillSecrets(save(bound), ["a", "b", "c"], () => 0.5, "n", NOW, 0)).toMatchObject({ ok: true });
   });
 
   it("자동 채우기는 잠금·장착을 빼고 많은 종류부터, 낮은 수치부터 넣는다", () => {
@@ -113,6 +114,7 @@ describe("룬 분해와 제작", () => {
     const result = dismantleSkillSecrets(
       save([item("a"), item("b", { bound: true }), item("c", { grade: "high", value: 65 })], { fragments: 3 }),
       ["a", "b", "c"],
+      0,
     );
     expect(result).toMatchObject({ ok: true, fragmentsGained: 82 });
     if (result.ok) {
@@ -122,14 +124,14 @@ describe("룬 분해와 제작", () => {
   });
 
   it("잠금·장착·없는 룬은 분해하지 않는다", () => {
-    expect(dismantleSkillSecrets(save([item("a", { locked: true })]), ["a"])).toEqual({ ok: false, error: "locked" });
-    expect(dismantleSkillSecrets(save([item("a")], { slots: [null, "a", null] }), ["a"])).toEqual({ ok: false, error: "equipped" });
-    expect(dismantleSkillSecrets(save([item("a")]), ["a", "zz"])).toEqual({ ok: false, error: "not_found" });
-    expect(dismantleSkillSecrets(save([item("a")]), [])).toEqual({ ok: false, error: "not_found" });
+    expect(dismantleSkillSecrets(save([item("a", { locked: true })]), ["a"], 0)).toEqual({ ok: false, error: "locked" });
+    expect(dismantleSkillSecrets(save([item("a")], { slots: [null, "a", null] }), ["a"], 0)).toEqual({ ok: false, error: "equipped" });
+    expect(dismantleSkillSecrets(save([item("a")]), ["a", "zz"], 0)).toEqual({ ok: false, error: "not_found" });
+    expect(dismantleSkillSecrets(save([item("a")]), [], 0)).toEqual({ ok: false, error: "not_found" });
   });
 
   it("같은 iid를 두 번 넣어도 한 번만 센다", () => {
-    expect(dismantleSkillSecrets(save([item("a")]), ["a", "a"])).toMatchObject({ ok: true, fragmentsGained: 1 });
+    expect(dismantleSkillSecrets(save([item("a")]), ["a", "a"], 0)).toMatchObject({ ok: true, fragmentsGained: 1 });
   });
 
   it("조각이 모자라면 제작하지 않고 넉넉하면 확정으로 만든다", () => {
@@ -157,16 +159,16 @@ describe("가지가 걸린 합성·분해", () => {
 
   it("회수를 찍은 무리의 룬을 분해하면 조각을 30% 더 얻는다", () => {
     const salvaging = save(lows(10), { mastery: 100, branch: branch("search", "salvage") });
-    const result = dismantleSkillSecrets(salvaging, salvaging.items.map((entry) => entry.iid), never);
+    const result = dismantleSkillSecrets(salvaging, salvaging.items.map((entry) => entry.iid), 0, never);
     expect(result).toMatchObject({ ok: true, fragmentsGained: 13, salvageBonus: 3 });
     const high = save([item("h", { grade: "high", value: 65 })], { mastery: 100, branch: branch("search", "salvage") });
-    expect(dismantleSkillSecrets(high, ["h"], never)).toMatchObject({ ok: true, fragmentsGained: 104, salvageBonus: 24 });
+    expect(dismantleSkillSecrets(high, ["h"], 0, never)).toMatchObject({ ok: true, fragmentsGained: 104, salvageBonus: 24 });
   });
 
   it("소수는 확률로 올린다", () => {
     const one = save(lows(1), { mastery: 100, branch: branch("search", "salvage") });
-    expect(dismantleSkillSecrets(one, ["v0"], () => 0.29)).toMatchObject({ fragmentsGained: 2, salvageBonus: 1 });
-    expect(dismantleSkillSecrets(one, ["v0"], () => 0.3)).toMatchObject({ fragmentsGained: 1, salvageBonus: 0 });
+    expect(dismantleSkillSecrets(one, ["v0"], 0, () => 0.29)).toMatchObject({ fragmentsGained: 2, salvageBonus: 1 });
+    expect(dismantleSkillSecrets(one, ["v0"], 0, () => 0.3)).toMatchObject({ fragmentsGained: 1, salvageBonus: 0 });
   });
 
   it("회수를 찍지 않은 무리의 룬은 그대로다", () => {
@@ -175,34 +177,47 @@ describe("가지가 걸린 합성·분해", () => {
       branch: branch("search", "salvage"),
     });
     // 독 무리 하급 10개만 30%를 더 받는다(10 + 3). 철갑 무리 중급은 5 그대로다.
-    expect(dismantleSkillSecrets(mixed, mixed.items.map((entry) => entry.iid), never)).toMatchObject({ fragmentsGained: 18, salvageBonus: 3 });
+    expect(dismantleSkillSecrets(mixed, mixed.items.map((entry) => entry.iid), 0, never)).toMatchObject({ fragmentsGained: 18, salvageBonus: 3 });
     const plain = save(lows(10), { mastery: 100, branch: branch("search") });
-    expect(dismantleSkillSecrets(plain, plain.items.map((entry) => entry.iid), never)).toMatchObject({ fragmentsGained: 10, salvageBonus: 0 });
+    expect(dismantleSkillSecrets(plain, plain.items.map((entry) => entry.iid), 0, never)).toMatchObject({ fragmentsGained: 10, salvageBonus: 0 });
   });
 
   it("합성 결과는 표적 지정을 찍은 무리에서 표적 규칙을 쓴다", () => {
     const targets = { [VENOM]: "v2c_myriadvenom_mutation" };
     const draws = [0.19, 0, 0];
     const targeted = save(lows(3), { mastery: 100, branch: branch("search", "target"), targets });
-    const hit = mergeSkillSecrets(targeted, ["v0", "v1", "v2"], sequence(draws), "new", NOW);
+    const hit = mergeSkillSecrets(targeted, ["v0", "v1", "v2"], sequence(draws), "new", NOW, 0);
     expect(hit).toMatchObject({ ok: true, success: true, item: { kindId: "baldok", grade: "mid" } });
     // 표적 지정 칸이 없으면 저장에 표적이 남아 있어도 무리 전체에서 고른다.
     const stale = save(lows(3), { mastery: 100, branch: branch("search"), targets });
-    expect(mergeSkillSecrets(stale, ["v0", "v1", "v2"], sequence(draws), "new", NOW)).toMatchObject({ item: { kindId: "samchim" } });
+    expect(mergeSkillSecrets(stale, ["v0", "v1", "v2"], sequence(draws), "new", NOW, 0)).toMatchObject({ item: { kindId: "samchim" } });
+  });
+
+  it("회수와 표적은 지정한 탐사망 프리셋의 가지를 따른다", () => {
+    const targets = { [VENOM]: "v2c_myriadvenom_mutation" };
+    const presets = { mastery: 100, targets, branchPresets: [branch("search", "salvage", "target"), branch("search")] };
+    const tenLows = save(lows(10), presets);
+    const ids = tenLows.items.map((entry) => entry.iid);
+    expect(dismantleSkillSecrets(tenLows, ids, 0, never)).toMatchObject({ fragmentsGained: 13, salvageBonus: 3 });
+    expect(dismantleSkillSecrets(tenLows, ids, 1, never)).toMatchObject({ fragmentsGained: 10, salvageBonus: 0 });
+    const draws = [0.19, 0, 0];
+    const three = save(lows(3), presets);
+    expect(mergeSkillSecrets(three, ["v0", "v1", "v2"], sequence(draws), "new", NOW, 0)).toMatchObject({ item: { kindId: "baldok" } });
+    expect(mergeSkillSecrets(three, ["v0", "v1", "v2"], sequence(draws), "new", NOW, 1)).toMatchObject({ item: { kindId: "samchim" } });
   });
 
   it("합성·제작·분해로는 숙련이 오르지 않고, 얻은 종류에는 든다", () => {
     const base = save(lows(3), { mastery: 7, fragments: 99_999, branch: branch("search", "salvage") });
-    const merged = mergeSkillSecrets(base, ["v0", "v1", "v2"], sequence([0, 0.99, 0]), "m", NOW);
+    const merged = mergeSkillSecrets(base, ["v0", "v1", "v2"], sequence([0, 0.99, 0]), "m", NOW, 0);
     const crafted = craftSkillSecret(base, "myeongui", "apex", () => 0, "c", NOW);
-    const dismantled = dismantleSkillSecrets(base, ["v0"], () => 0);
+    const dismantled = dismantleSkillSecrets(base, ["v0"], 0, () => 0);
     if (!merged.ok || !crafted.ok || !dismantled.ok) throw new Error("실패");
     expect([merged.save.mastery, crafted.save.mastery, dismantled.save.mastery]).toEqual([7, 7, 7]);
     expect(merged.save.discovered).toContain(merged.item!.kindId);
     expect(merged.item!.kindId).not.toBe("samchim");
     expect(crafted.save.discovered).toEqual(["samchim", "myeongui"]);
     // 분해해도 얻은 종류는 남는다.
-    const gone = dismantleSkillSecrets(crafted.save, ["c"], () => 0.99);
+    const gone = dismantleSkillSecrets(crafted.save, ["c"], 0, () => 0.99);
     expect(gone.ok && gone.save.discovered).toEqual(["samchim", "myeongui"]);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
+import type { UnexploredPresetIndex } from "@/adventure/data/v2/unexploredState";
 import { SKILL_SECRET_ERRORS, type SkillSecretsView } from "../skillSecrets/skillSecretViewModel";
 
 export type SecretBranchNotice = { text: string; alert?: boolean };
@@ -9,6 +10,8 @@ export type SecretBranchNotice = { text: string; alert?: boolean };
 export type SecretBranchController = {
   /** 룬 저장과 탐색 포인트. 아직 못 읽었으면 null이다. */
   view: SkillSecretsView | null;
+  /** 가지를 보이고 찍는 탐사망 프리셋. 가지는 프리셋마다 따로다. */
+  presetIndex: UnexploredPresetIndex;
   loadError: string;
   reload: () => void;
   busy: boolean;
@@ -22,14 +25,17 @@ const API = "/api/v2/skill-secrets";
 
 /**
  * 탐사망 화면이 쓰는 룬 가지 상태. 가지는 룬 저장에 있어 탐사망 스냅샷과 따로 읽는다.
+ * 저장에는 프리셋마다의 가지가 다 있어서, 프리셋을 바꿔도 다시 읽지 않고 presetIndex로 고른다.
  * initial을 주면(미리 읽은 화면·시험) 처음에 서버를 부르지 않는다.
  */
 export function useSecretBranch({
   initial = null,
   fetchOnMount,
+  presetIndex,
 }: {
   initial?: SkillSecretsView | null;
   fetchOnMount: boolean;
+  presetIndex: UnexploredPresetIndex;
 }): SecretBranchController {
   const [view, setView] = useState<SkillSecretsView | null>(initial);
   const [loadError, setLoadError] = useState("");
@@ -75,12 +81,14 @@ export function useSecretBranch({
 
   return {
     view,
+    presetIndex,
     loadError,
     reload: () => void load(),
     busy,
     notice,
-    allocate: (nodeId) => post({ action: "branch_allocate", nodeId }, "찍었습니다."),
-    refund: (nodeId) => post({ action: "branch_refund", nodeId }, "되돌렸습니다. 탐색 포인트 1을 돌려받았습니다."),
-    setTarget: (poolId, targetId) => post({ action: "set_target", poolId, targetId }, targetId ? "표적을 정했습니다." : "표적을 비웠습니다."),
+    allocate: (nodeId) => post({ action: "branch_allocate", nodeId, presetIndex }, "찍었습니다."),
+    refund: (nodeId) => post({ action: "branch_refund", nodeId, presetIndex }, "되돌렸습니다. 탐색 포인트 1을 돌려받았습니다."),
+    setTarget: (poolId, targetId) =>
+      post({ action: "set_target", poolId, targetId, presetIndex }, targetId ? "표적을 정했습니다." : "표적을 비웠습니다."),
   };
 }

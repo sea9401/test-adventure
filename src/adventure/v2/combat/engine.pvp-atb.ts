@@ -17,6 +17,7 @@ import { type PvPBattleResolution, type PvPBattleState, type PvPOutcome, type Pv
 import { type BattleLogEntry, type PlayerAction, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
 import { equippedWeightSpeedMultiplier } from "./mutationCombat";
+import { appendActionDelayLog } from "./actionDelayLog";
 import { applyPendingActionDelay } from "./pvpActionDelay";
 import { pickPvpInitiative, type PvPInitiativeActor } from "./pvpInitiative";
 import { enterShockAction } from "./shockAction";
@@ -446,6 +447,20 @@ export function resolveBattlePvPAtb(
             },
           },
         },
+      };
+    }
+
+    // 지연 뒤에 상대 행동을 앞당기는 효과까지 끝난 틱을 적는다.
+    if (enemyDelay.applied > 0 && state.phase !== "ended") {
+      state = {
+        ...state,
+        log: appendActionDelayLog(state.log, {
+          targetName: state[other].name,
+          delayTicks: enemyDelay.applied,
+          nextActionTick: other === "p1" ? p1NextTick : p2NextTick,
+          tick: nextTick,
+          actor: { side: who },
+        }),
       };
     }
 

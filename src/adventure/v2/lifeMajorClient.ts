@@ -11,10 +11,12 @@ const ERROR_LABELS: Record<string, string> = {
   invalid_activity: "고를 수 없는 생활입니다.",
   catalyst_locked: "채광 주전공 명장 3단계부터 단련 촉매를 만들 수 있습니다.",
   not_enough_master_product: "명장 합금이나 명장 목재가 부족합니다.",
+  rate_limited: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
 };
 
-export function lifeMajorErrorLabel(error: unknown): string {
-  return (typeof error === "string" && ERROR_LABELS[error]) || "전공을 저장하지 못했습니다.";
+/** fallback 은 문구가 없는 오류에 쓴다. 전공 저장과 촉매 제작이 같은 표를 쓰므로 부르는 쪽이 정한다. */
+export function lifeMajorErrorLabel(error: unknown, fallback = "전공을 저장하지 못했습니다."): string {
+  return (typeof error === "string" && ERROR_LABELS[error]) || fallback;
 }
 
 export async function fetchLifeMajorView(): Promise<LifeMajorView | null> {

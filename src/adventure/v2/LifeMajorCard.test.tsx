@@ -159,9 +159,39 @@ describe("단련 촉매 제작", () => {
     render(<LifeMajorCard />);
     await screen.findByText("단련 촉매");
     expect(screen.getByText("명장 합금 4 · 명장 목재 1 · 보유 촉매 0")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "1개 만들기" }));
+    fireEvent.click(screen.getByRole("button", { name: "1개" }));
     await waitFor(() => expect(posted).toEqual([{ catalyst: { quantity: 1 } }]));
     await screen.findByText("명장 합금 0 · 명장 목재 0 · 보유 촉매 1");
+  });
+
+  it("여러 개를 요청 한 번으로 만든다(건의 #968)", async () => {
+    current = view({
+      major: "mining",
+      crafting: { catalystUnlocked: true, requiredStage: 3, alloy: 61, wood: 40, catalysts: 0 },
+    });
+    render(<LifeMajorCard />);
+    // 합금 61개면 30개까지다.
+    await screen.findByRole("button", { name: "최대 30개" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "단련 촉매 제작 수량" }), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "30개 제작" }));
+    await screen.findByText("단련 촉매 30개를 만들었습니다.");
+    expect(posted).toEqual([{ catalyst: { quantity: 30 } }]);
+  });
+
+  it.each([
+    ["요청 제한", { error: "rate_limited", retryAfterSec: 20 }, 429, "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."],
+    ["모르는 오류", { error: "unknown" }, 500, "단련 촉매를 만들지 못했습니다."],
+  ])("제작 실패(%s)를 전공 저장 실패로 알리지 않는다(건의 #968)", async (_label, body, status, text) => {
+    current = view({
+      major: "mining",
+      crafting: { catalystUnlocked: true, requiredStage: 3, alloy: 4, wood: 1, catalysts: 0 },
+    });
+    render(<LifeMajorCard />);
+    const make = await screen.findByRole("button", { name: "1개" });
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, ...body }), { status }));
+    fireEvent.click(make);
+    await screen.findByText(text);
+    expect(screen.queryByText(/전공을 저장하지 못했습니다/)).toBeNull();
   });
 
   it("재료가 모자라면 버튼을 막고, 조건 미달이면 제작 조건만 안내한다", async () => {
@@ -170,13 +200,13 @@ describe("단련 촉매 제작", () => {
       crafting: { catalystUnlocked: true, requiredStage: 3, alloy: 1, wood: 1, catalysts: 0 },
     });
     render(<LifeMajorCard />);
-    expect(((await screen.findByRole("button", { name: "1개 만들기" })) as HTMLButtonElement).disabled).toBe(true);
+    expect(((await screen.findByRole("button", { name: "1개" })) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     current = view({ major: "mining" });
     render(<LifeMajorCard />);
     await screen.findByText("단련 촉매");
     expect(screen.getByText(/채광 주전공 명장 3단계부터 이곳에서 만듭니다/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "1개 만들기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "1개" })).toBeNull();
   });
 });
 

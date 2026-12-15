@@ -66,6 +66,7 @@ import {
   LIFE_FESTIVAL_THEME_ORDER_COUNT,
 } from "@/adventure/v2/lifeFestival";
 import { ENHANCE_CATALYST_DEMOTE_SHIFT } from "@/adventure/data/v2/v2Enhance";
+import { TEMPERING_CATALYST_MAX_BATCH } from "@/adventure/v2/lifeMajorProducts";
 import { COOKING_SIGNATURE_DURATION_MULTIPLIER } from "@/adventure/v2/cooking/foodShared";
 import { CookingBranchManualSection } from "./pastimes-cooking-branch";
 import { FishingTrapManualSection } from "./pastimes-fishing-trap";
@@ -325,8 +326,8 @@ export function PastimesContent() {
         </li>
         <li>
           <Em>단련 촉매</Em>: 채광 주전공 명장 {LIFE_MAJOR_CRAFT_MIN_STAGE}단계부터 생활 기록의
-          생활 전공 카드에서 만듭니다. 1개에 명장 합금 2개와 명장 목재 1개가 들고, 장비 강화
-          1회에 쓰면 하락 확률을 최대 {ENHANCE_CATALYST_DEMOTE_SHIFT}%p 유지로 바꿉니다.
+          생활 전공 카드에서 한 번에 {TEMPERING_CATALYST_MAX_BATCH}개까지 만듭니다. 1개에 명장 합금
+          2개와 명장 목재 1개가 들고, 장비 강화 1회에 쓰면 하락 확률을 최대 {ENHANCE_CATALYST_DEMOTE_SHIFT}%p 유지로 바꿉니다.
           강화석과 함께 쓸 수 있고, 하락하지 않는 단계에서는 쓸 수 없습니다.
         </li>
         <li>

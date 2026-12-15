@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -449,6 +449,24 @@ describe("V2LoadoutPanel 모바일 스킬 동작 영역", () => {
     expect(html).toContain('aria-label="독침 장착"');
     expect(html).toContain(">해제<");
     expect(html).toContain(">SP 부족<");
+  });
+
+  it("모바일에서는 스킬 이름이 첫 줄을 다 쓰고 직업·SP 표시에 밀려 잘리지 않는다(건의 #968)", () => {
+    const skillId: V2SkillId = "v2c_rogue_poison";
+    render(
+      <V2LoadoutPanel
+        previewMode
+        loadout={{ spBudget: 99, spUsed: 0, equipped: [], library: realLoadoutLibrary([skillId]) }}
+      />,
+    );
+    const row = screen.getByRole("button", { name: `${V2_SKILLS[skillId].name} 효과 펼치기` });
+    const name = within(row).getByText(V2_SKILLS[skillId].name);
+    // 모바일에서 줄이지 않고, sm 이상에서만 한 줄로 줄인다.
+    expect(name.className.split(" ")).not.toContain("truncate");
+    expect(name.className).toContain("sm:truncate");
+    expect(name.parentElement!.className).toContain("max-sm:order-first max-sm:w-full");
+    expect(name.parentElement!.parentElement!.className).toContain("flex-wrap");
+    expect(name.parentElement!.textContent).toBe(V2_SKILLS[skillId].name);
   });
 
   it("생활 패시브가 있어도 상단에는 전투 장착 영역만 표시한다", () => {

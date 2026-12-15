@@ -65,7 +65,7 @@ export function FishingStatusStrip({
       <div className="border-t border-zinc-200 px-2.5 py-2 dark:border-zinc-700">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-            <MulttaeBadge compact />
+            <MulttaeBadge compact spot={fishingSpot} />
           </div>
           {fishingSpot && (
             <span className="shrink-0 rounded border border-sky-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-900 dark:text-sky-200">

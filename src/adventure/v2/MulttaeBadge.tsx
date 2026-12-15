@@ -7,12 +7,23 @@ import { useEffect, useState } from "react";
 import { formatRemainingMinutesFloor } from "@/lib/timeFormat";
 import { multtaeForecast } from "@/adventure/data/v2/multtae";
 import { FISH } from "@/adventure/data/v2/fish";
+import {
+  multtaeGuestForSpot,
+  type FishingSpot,
+} from "@/adventure/data/v2/fishingSpots";
 import { GameIcon } from "@/adventure/v2/GameIcon";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 
 const fmtRemain = (ms: number) => `${formatRemainingMinutesFloor(ms)} 뒤`;
 
-export function MulttaeBadge({ compact = false }: { compact?: boolean }) {
+export function MulttaeBadge({
+  compact = false,
+  spot,
+}: {
+  compact?: boolean;
+  /** 낚시터 안에서는 그 낚시터에 나오는 손님만 적는다. 없으면 그 물때의 손님을 적는다. */
+  spot?: FishingSpot;
+}) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -21,7 +32,8 @@ export function MulttaeBadge({ compact = false }: { compact?: boolean }) {
 
   const [cur, next] = multtaeForecast(now, 2);
   const c = cur.condition;
-  const special = c.specialFishId ? FISH[c.specialFishId] : null;
+  const guestId = spot ? multtaeGuestForSpot(spot, c.id) : c.specialFishId;
+  const special = guestId ? FISH[guestId] : null;
 
   if (compact) {
     return (

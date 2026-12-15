@@ -42,29 +42,26 @@ export function MulttaeBadge({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className={`${SURFACE_INSET} border-sky-200 px-2.5 py-1.5 text-xs dark:border-sky-900`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 font-medium">
-          <GameIcon name={c.iconName} size={14} />
-          {c.label}
+    <div
+      role="group"
+      aria-label="지금 물때"
+      className={`${SURFACE_INSET} px-3 py-2 text-xs text-zinc-600 dark:text-zinc-300`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+        <span className="inline-flex items-center gap-1 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <GameIcon name={c.iconName} size={16} />
+          <span>{c.label}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-zinc-400 dark:text-zinc-500">
-          <GameIcon name={next.condition.iconName} size={12} />
-          {fmtRemain(cur.endsAt - now)}
+        <span className="tabular-nums">
+          {`${fmtRemain(cur.endsAt - now)} ${next.condition.label}`}
         </span>
       </div>
-      {special ? (
-        <div className="mt-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
-          특별한 손님 · {special.name}
-        </div>
-      ) : (
-        <div className="mt-0.5 text-[10px] text-zinc-500 dark:text-zinc-400">
-          {c.description}
-        </div>
-      )}
-      <div className="mt-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-        효과 · {c.effect.label}
+      <div
+        className={`mt-1 ${special ? "font-semibold text-sky-700 dark:text-sky-300" : ""}`}
+      >
+        {special ? `물때 손님 · ${special.name}` : "물때 손님 없음"}
       </div>
+      <div className="mt-0.5">효과 · {c.effect.label}</div>
     </div>
   );
 }

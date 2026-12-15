@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useModalA11y } from "@/lib/useModalA11y";
+import { cookingBranchesForField } from "./branch";
 import { COOKING_SPECIALTY_CHANGE_COOLDOWN_MS, cookingSpecialtyRank } from "./specialty";
 import { COOKING_FIELD_NAMES, type CookingField } from "./types";
 import { formatCookingChangeTime } from "./clientDisplay";
@@ -37,6 +38,14 @@ export function CookingSpecialtyPanel({
     changedAt === undefined ? null : changedAt + COOKING_SPECIALTY_CHANGE_COOLDOWN_MS;
   const coolingDown = nextChangeAt !== null && nextChangeAt > data.now;
   const pendingName = pendingField ? COOKING_FIELD_NAMES[pendingField] : "";
+  const branchXp = data.branch?.xpByBranch ?? {};
+  const hasBranchXp = Object.values(branchXp).some((xp) => xp > 0);
+  const branchMastery = (field: CookingField) =>
+    cookingBranchesForField(field).map((branch) => ({
+      id: branch.id,
+      name: branch.name,
+      xp: (branchXp[branch.id] ?? 0).toLocaleString("ko-KR"),
+    }));
   const pendingReserve = pendingField ? reserve[pendingField] ?? 0 : 0;
   return (
     <>
@@ -90,6 +99,34 @@ export function CookingSpecialtyPanel({
                 </button>
               ))}
             </div>
+            {hasBranchXp ? (
+              <>
+                <h4 className="mt-4 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  분야별 특화 숙련
+                </h4>
+                <ul
+                  aria-label="분야별 특화 숙련"
+                  className="mt-1 divide-y divide-zinc-200 text-xs text-zinc-600 dark:divide-zinc-700 dark:text-zinc-300"
+                >
+                  {FIELDS.map((field) => (
+                    <li
+                      key={field}
+                      className="grid grid-cols-[3rem_repeat(3,minmax(0,1fr))] items-center gap-2 py-2"
+                    >
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                        {COOKING_FIELD_NAMES[field]}
+                      </span>
+                      {branchMastery(field).map((branch) => (
+                        <span key={branch.id} className="flex flex-wrap gap-x-1">
+                          <span>{branch.name}</span>{" "}
+                          <span className="font-semibold tabular-nums">{branch.xp}</span>
+                        </span>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </>
         ) : (
           <>
@@ -130,6 +167,13 @@ export function CookingSpecialtyPanel({
                 }`
               : `나중에 바꿀 수 있지만, 바꾼 뒤에는 ${COOLDOWN_DAYS}일 동안 다시 바꿀 수 없습니다.`
           }
+          note={
+            specialty && hasBranchXp
+              ? `특화 숙련: ${branchMastery(pendingField)
+                  .map((branch) => `${branch.name} ${branch.xp}`)
+                  .join(" · ")}`
+              : undefined
+          }
           confirmLabel={specialty ? `${pendingName} 전문으로 변경` : `${pendingName} 전문 선택`}
           onCancel={() => setPendingField(null)}
           onConfirm={() => {
@@ -147,6 +191,7 @@ function CookingSpecialtyConfirmDialog({
   title,
   fieldName,
   description,
+  note,
   confirmLabel,
   onCancel,
   onConfirm,
@@ -154,6 +199,8 @@ function CookingSpecialtyConfirmDialog({
   title: string;
   fieldName: string;
   description: string;
+  /** 고른 분야에 이미 쌓아 둔 특화 숙련. */
+  note?: string;
   confirmLabel: string;
   onCancel: () => void;
   onConfirm: () => void;
@@ -191,6 +238,9 @@ function CookingSpecialtyConfirmDialog({
           <strong className="text-lg text-amber-800 dark:text-amber-200">
             {fieldName} 전문
           </strong>
+          {note ? (
+            <p className="mt-1 text-xs tabular-nums text-zinc-600 dark:text-zinc-300">{note}</p>
+          ) : null}
         </div>
         <p
           id="cooking-specialty-confirm-description"

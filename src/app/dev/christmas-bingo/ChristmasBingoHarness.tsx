@@ -121,7 +121,7 @@ function Harness() {
         onClaimLines={(board) => apply(claimBingoLines(state, board))}
         onClaimBoard={(board) => apply(claimBingoBoard(state, board))}
         onClaimMilestone={(lines) => apply(claimBingoMilestone(state, lines))}
-        onBuy={(itemId) => apply(buyBingoShopItem(state, itemId))}
+        onBuy={(itemId, quantity) => apply(buyBingoShopItem(state, itemId, quantity))}
       />
     </PageShell>
   );

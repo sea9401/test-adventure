@@ -14,6 +14,7 @@ const base = {
   busy: false,
   anyBusy: false,
   onBreed: vi.fn(),
+  onMakeFeed: vi.fn(),
 };
 
 describe("RanchLineageRow", () => {
@@ -63,6 +64,26 @@ describe("RanchLineageRow", () => {
     );
     expect(screen.getByText("명장 작물 2 / 2")).toBeTruthy();
     expect((screen.getByRole("button", { name: "부지 2 교배" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("교배할 사료가 모자랄 때만 교배 버튼 아래에 사료 만들기를 보여 준다", () => {
+    const onMakeFeed = vi.fn();
+    const props = { ...base, lineage: { grade: 1, fails: 0 }, onMakeFeed };
+    const makeFeed = () => screen.queryByRole("button", { name: "부지 2 사료 만들기" });
+    const { rerender } = render(<RanchLineageRow {...props} inventory={{ milk: 30, compound_feed: 19 }} />);
+    const breed = screen.getByRole("button", { name: "부지 2 교배" });
+    expect(breed.compareDocumentPosition(makeFeed()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(makeFeed()!);
+    expect(onMakeFeed).toHaveBeenCalledTimes(1);
+
+    // 사료는 충분하고 산물만 모자라면 사료를 만들어도 교배할 수 없다.
+    rerender(<RanchLineageRow {...props} inventory={{ milk: 0, compound_feed: 20 }} />);
+    expect(makeFeed()).toBeNull();
+    // 명장 단계가 안 돼 막힌 교배와 최고 혈통에는 사료가 필요 없다.
+    rerender(<RanchLineageRow {...props} inventory={{}} lineage={{ grade: 3, fails: 0 }} />);
+    expect(makeFeed()).toBeNull();
+    rerender(<RanchLineageRow {...props} inventory={{}} lineage={{ grade: 4, fails: 0 }} />);
+    expect(makeFeed()).toBeNull();
   });
 
   it("최고 등급이면 교배 버튼 대신 최고 혈통이라고 알린다", () => {

@@ -5,6 +5,7 @@ import { castV2SkillOnAttackerTurnPvP, initialBattleStatePvP } from "./engine-pv
 import { tickEnemyDotsOnAction } from "./engine.atb";
 import { tickPvPSideDotsOnAction } from "./engine.pvpOperations";
 import type { V2Dot } from "./combatDots";
+import type { BattleLogEntry } from "./engineState";
 import { skillSecretCombatEffect } from "@/adventure/data/v2/skillSecretLoadout";
 
 afterEach(() => vi.restoreAllMocks());
@@ -99,6 +100,52 @@ describe("재림 룬(만법불침)", () => {
     }
     expect(p1Casts).toBe(2);
     expect(p2Casts).toBe(1);
+  });
+
+  // 건의 #969: 첫 시전 뒤 세 행동 동안 두 번째가 잠겨, 조건이 맞아도 아래 순위 스킬이 먼저 나갔다.
+  it.each(["pve", "pvp"] as const)("%s: 첫 시전 바로 다음 행동부터 패턴 조건대로 두 번째를 쓴다", (mode) => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const ids = ["v2c_lawguardian_inviolable", "v2c_geomancer_upheaval"] as const;
+    const noWard = (resource: "physicalWard" | "magicWard") =>
+      ({ kind: "self_resource", resource, op: "none", value: 0 }) as const;
+    const patterned: V2SkillsState = {
+      learned: [...ids],
+      equipped: [...ids],
+      pattern: {
+        blocks: [
+          {
+            condition: { kind: "any", conditions: [noWard("physicalWard"), noWard("magicWard")] },
+            action: { kind: "skill", skillId: ids[0] },
+          },
+          { condition: { kind: "always" }, action: { kind: "skill", skillId: ids[1] } },
+        ],
+      },
+    };
+    const player = withSecret("jaerim", 70);
+    const castNames = (log: readonly BattleLogEntry[]) =>
+      log.flatMap((entry) => (entry.kind === "info" && entry.skillCast ? [entry.skillCast.skillName] : []));
+    // 행동마다 물리·마법 결계가 다 깨진 상황. 조건이 늘 맞는다.
+    const broken = <T extends { tripleWard: { physical: number; magic: number } }>(stacks: T): T => ({
+      ...stacks,
+      tripleWard: { ...stacks.tripleWard, physical: 0, magic: 0 },
+    });
+    let names: string[];
+    if (mode === "pve") {
+      let state = initialBattleState(player, dummy, "재림", patterned);
+      for (let action = 0; action < 4; action += 1) {
+        const next = applyPlayerV2SkillCast(state, player, buffs).state;
+        state = { ...next, stacks: broken(next.stacks) };
+      }
+      names = castNames(state.log);
+    } else {
+      let state = initialBattleStatePvP(player, base, "가", "나", patterned, { learned: [], equipped: [] });
+      for (let action = 0; action < 4; action += 1) {
+        const next = castV2SkillOnAttackerTurnPvP(state, "p1").state;
+        state = { ...next, p1: { ...next.p1, stacks: broken(next.p1.stacks) } };
+      }
+      names = castNames(state.log);
+    }
+    expect(names).toEqual(["만법불침", "만법불침", "지맥 융기", "지맥 융기"]);
   });
 });
 

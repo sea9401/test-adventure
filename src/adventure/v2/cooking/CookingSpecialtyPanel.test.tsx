@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { CookingSpecialtyPanel } from "./CookingSpecialtyPanel";
 import type { CookingResponse } from "./clientTypes";
 
@@ -137,6 +137,57 @@ describe("CookingSpecialtyPanel 전문 분야 변경", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "제과 · 숙련 1,800" }));
     expect(screen.getByRole("dialog").textContent).toContain("제과 숙련은 1,800에서 이어 쌓습니다");
+  });
+
+  it("분야를 바꾸지 않아도 분야마다 쌓은 특화 숙련을 보여 준다", () => {
+    render(
+      <CookingSpecialtyPanel
+        data={{
+          ...selectedSpecialtyFixture(3_000, { specialtyChangedAt: NOW - 3_600_000 }),
+          branch: { xpByBranch: { baking_pastry: 1_200, baking_bread: 3_400, pot_soup: 70 } },
+        } as unknown as CookingResponse}
+        busy={false}
+        mutate={vi.fn(async () => undefined)}
+      />,
+    );
+
+    // 변경 대기 중이라 확인창을 열 수 없어도 보인다.
+    const list = screen.getByRole("list", { name: "분야별 특화 숙련" });
+    const rows = within(list).getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toHaveLength(5);
+    expect(rows).toContain("제과제과 1,200제빵 3,400찜과자 0");
+    expect(rows).toContain("냄비국물 70찜 0");
+  });
+
+  it("변경 확인창에 고른 분야의 특화 숙련을 적는다", () => {
+    render(
+      <CookingSpecialtyPanel
+        data={{
+          ...selectedSpecialtyFixture(3_000),
+          branch: { xpByBranch: { baking_pastry: 1_200, baking_bread: 3_400 } },
+        } as unknown as CookingResponse}
+        busy={false}
+        mutate={vi.fn(async () => undefined)}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "제과 · 숙련 0" }));
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "특화 숙련: 제과 1,200 · 제빵 3,400 · 찜과자 0",
+    );
+  });
+
+  it("특화 숙련을 쌓은 적이 없으면 특화 숙련 칸을 두지 않는다", () => {
+    render(
+      <CookingSpecialtyPanel
+        data={{ ...selectedSpecialtyFixture(300), branch: { xpByBranch: {} } } as unknown as CookingResponse}
+        busy={false}
+        mutate={vi.fn(async () => undefined)}
+      />,
+    );
+    expect(screen.queryByRole("list", { name: "분야별 특화 숙련" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "제과 · 숙련 0" }));
+    expect(screen.getByRole("dialog").textContent).not.toContain("특화 숙련");
   });
 
   it("바꾼 지 1일이 안 됐으면 변경을 막고 가능한 시각을 알린다", () => {

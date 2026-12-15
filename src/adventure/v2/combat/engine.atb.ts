@@ -3,6 +3,7 @@ import type { Monster } from "@/adventure/data/monsters";
 import type { PotionId } from "@/adventure/data/potions";
 import { V2_ATB_SKILLS } from "@/adventure/data/v2/coreLoopConfig";
 import { BLEED_MAX_STACKS } from "@/adventure/data/v2/v2CombatConstants";
+import { appendActionDelayLog } from "./actionDelayLog";
 import { finishBerserkerCurrentActionGuard } from "./berserkerCombat";
 import { recordCombatDotDamage, recordCombatMetric } from "./combatDiagnostics";
 import { decrementTimedBuffs, distributeV2DotTicks, healingAfterReceivedMultiplier, statusDamageAfterReduction, tickV2BuffMap, tickV2Dots, v2DotLogCause } from "./combatShared";
@@ -991,6 +992,18 @@ export function resolveBattleAtb(
       }
       // Frost rescales only previously queued progress, never this cast's new delay.
       enemyNextTick += castEnemyDelayTicks;
+      if (castEnemyDelayTicks > 0 && state.phase !== "ended") {
+        state = {
+          ...state,
+          log: appendActionDelayLog(state.log, {
+            targetName: state.enemy.name,
+            delayTicks: castEnemyDelayTicks,
+            nextActionTick: enemyNextTick,
+            tick: nextTick,
+            actor: { turn: "player" },
+          }),
+        };
+      }
       const duelistHaste = consumeDuelistCritHaste(
         actionInterval(effectivePlayerSpd(atbPlayer, state)) *
           (1 - castSelfHastePct / 100),

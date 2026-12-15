@@ -1455,14 +1455,7 @@ export function V2LoadoutPanel({
             const kindClass =
               "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300";
             const heading = (
-              <span className="flex min-w-0 items-center gap-1.5">
-                {favorite && (
-                  <Star
-                    size={14}
-                    weight="fill"
-                    className="shrink-0 text-amber-500"
-                  />
-                )}
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 sm:flex-nowrap">
                 {viewMode === "minimal" && (
                   <span
                     className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${kindClass}`}
@@ -1475,8 +1468,18 @@ export function V2LoadoutPanel({
                     {equipped ? "✓ 장착 중" : "미장착"}
                   </span>
                 )}
-                <span className="min-w-0 truncate text-sm font-semibold">
-                  {s.name}
+                {/* 좁은 화면에서는 이름이 첫 줄을 다 쓰고 나머지 표시는 아랫줄로 내려간다. */}
+                <span className="flex min-w-0 items-center gap-1.5 max-sm:order-first max-sm:w-full">
+                  {favorite && (
+                    <Star
+                      size={14}
+                      weight="fill"
+                      className="shrink-0 text-amber-500"
+                    />
+                  )}
+                  <span className="min-w-0 break-words text-sm font-semibold sm:truncate">
+                    {s.name}
+                  </span>
                 </span>
                 {jobLabel && (
                   <span className="max-w-[6rem] shrink-0 truncate rounded border border-zinc-300 px-1.5 text-xs text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">

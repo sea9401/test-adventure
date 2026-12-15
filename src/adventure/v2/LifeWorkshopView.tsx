@@ -6,6 +6,7 @@ import { BookOpen, Mountains, Sparkle, Tree } from "@phosphor-icons/react";
 import { PageShell } from "@/components/ui/PageShell";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { HeaderPanel } from "@/components/ui/HeaderPanel";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TabBar } from "@/components/ui/TabBar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -149,6 +150,15 @@ const TAB_LABELS: ReadonlyArray<{ key: WorkshopTab; label: string }> = [
   { key: "gem", label: "보석 세공" },
   { key: "specialization", label: "전문화" },
   { key: "codex", label: "가공 도감" },
+];
+
+/** 생활 제작 탭 안의 갈래. 농장의 사료 안내가 이 탭을 바로 열기 때문에 목장 용품을 먼저 둔다. */
+type CraftSection = "ranch" | "prep" | "aid";
+
+const CRAFT_SECTIONS: ReadonlyArray<{ key: CraftSection; label: string }> = [
+  { key: "ranch", label: "목장 용품" },
+  { key: "prep", label: "전투 준비물" },
+  { key: "aid", label: "생활 보조품" },
 ];
 
 const ACTIVITY_LABEL: Record<LifeWorkshopActivity, string> = {
@@ -669,6 +679,7 @@ export function LifeWorkshopView({
 }) {
   const [data, setData] = useState<WorkshopPayload | null>(null);
   const [tab, setTab] = useState<WorkshopTab>(() => initialTab);
+  const [craftSection, setCraftSection] = useState<CraftSection>("ranch");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -853,7 +864,11 @@ export function LifeWorkshopView({
       ) : tab === "requests" ? (
         <LifeRequestBoard
           onChanged={() => void refresh()}
-          onOpenWorkshopTab={(destination) => setTab(destination)}
+          onOpenWorkshopTab={(destination) => {
+            // 의뢰가 요구하는 제작품은 모두 생활 보조품 갈래에서 만든다.
+            if (destination === "craft") setCraftSection("aid");
+            setTab(destination);
+          }}
         />
       ) : tab === "process" ? (
         <div className="space-y-3">
@@ -891,23 +906,35 @@ export function LifeWorkshopView({
         </div>
       ) : tab === "craft" ? (
         <div className="space-y-3">
-          <RanchFeedRecipeCard
-            recipe={data.ranchCraftingRecipe}
-            busy={busy !== null}
-            onCraft={(quantity, cropSelection) =>
-              void craftRanchFeed(quantity, undefined, cropSelection)
-            }
+          <SegmentedControl
+            ariaLabel="생활 제작 분류"
+            options={CRAFT_SECTIONS}
+            value={craftSection}
+            onChange={setCraftSection}
           />
-          <FailedDishFeedRecipeCard
-            recipe={data.failedDishFeedRecipe}
-            failedCookingDishes={data.failedCookingDishes}
-            busy={busy !== null}
-            onCraft={(quantity) =>
-              void craftRanchFeed(quantity, data.failedDishFeedRecipe.id)
-            }
-          />
-          <BattlePrepCraftPanel busy={busy !== null} onNotice={setNotice} />
-          {VISIBLE_LIFE_CRAFTING_KINDS.map((kind) => (
+          {craftSection === "ranch" ? (
+            <>
+              <RanchFeedRecipeCard
+                recipe={data.ranchCraftingRecipe}
+                busy={busy !== null}
+                onCraft={(quantity, cropSelection) =>
+                  void craftRanchFeed(quantity, undefined, cropSelection)
+                }
+              />
+              <FailedDishFeedRecipeCard
+                recipe={data.failedDishFeedRecipe}
+                failedCookingDishes={data.failedCookingDishes}
+                busy={busy !== null}
+                onCraft={(quantity) =>
+                  void craftRanchFeed(quantity, data.failedDishFeedRecipe.id)
+                }
+              />
+            </>
+          ) : null}
+          {craftSection === "prep" ? (
+            <BattlePrepCraftPanel busy={busy !== null} onNotice={setNotice} />
+          ) : null}
+          {craftSection === "aid" && VISIBLE_LIFE_CRAFTING_KINDS.map((kind) => (
             <Card key={kind} padding="md">
               <h2 className="text-sm font-bold">{kind === "aid" ? "생활 보조품" : "숙소 가구"}</h2>
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">

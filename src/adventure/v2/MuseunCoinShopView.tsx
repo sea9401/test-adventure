@@ -33,6 +33,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageShell } from "@/components/ui/PageShell";
 import { TabBar } from "@/components/ui/TabBar";
+import { ROW_THUMB_CLASS } from "@/components/ui/PersonThumb";
 import {
   SHOP_PRODUCT_GRID_CLASS,
   ShopProductTile,
@@ -939,7 +940,7 @@ function CashItemIcon({
     return (
       <span
         aria-hidden
-        className="relative inline-flex shrink-0 overflow-hidden rounded-xl"
+        className={`${ROW_THUMB_CLASS} relative inline-flex shrink-0 overflow-hidden rounded-xl`}
         style={{ width: dimension, height: dimension }}
       >
         <Image

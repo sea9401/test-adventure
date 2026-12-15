@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LeftoverDishCompostControls,
@@ -405,6 +405,7 @@ describe("실패 음식 퇴비 제작 카드", () => {
 
     render(<LifeWorkshopView onBack={vi.fn()} initialTab="craft" />);
 
+    fireEvent.click(await screen.findByRole("button", { name: "생활 보조품" }));
     await waitFor(() => expect(screen.getByText("실패 음식 퇴비")).toBeTruthy());
     expect(screen.getByText("실패 음식 3개 (보유 8개)")).toBeTruthy();
   });
@@ -453,11 +454,24 @@ describe("실패 음식 퇴비 제작 카드", () => {
 
     render(<LifeWorkshopView onBack={vi.fn()} initialTab="craft" />);
 
+    // 생활 제작은 목장 용품부터 열고, 고른 갈래만 보여 준다.
     const recipeName = await screen.findByText("재활용 배합 사료");
+    const menu = screen.getByRole("group", { name: "생활 제작 분류" });
+    expect(within(menu).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "목장 용품",
+      "전투 준비물",
+      "생활 보조품",
+    ]);
+    expect(screen.queryByRole("heading", { name: "전투 준비물" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "생활 보조품" })).toBeNull();
     expect(screen.getByText(/실패 음식 25개/).textContent).toContain("보유 51개");
     expect(recipeName.closest(".ui-game-card")?.textContent).toContain(
       "1회 제작 시 5개 완성",
     );
+
+    fireEvent.click(within(menu).getByRole("button", { name: "전투 준비물" }));
+    expect(screen.getByRole("heading", { name: "전투 준비물" })).toBeTruthy();
+    expect(screen.queryByText("재활용 배합 사료")).toBeNull();
   });
 });
 

@@ -219,6 +219,17 @@ export function getFishingSpot(id: string | undefined | null): FishingSpot {
     : FISHING_SPOTS[DEFAULT_FISHING_SPOT_ID];
 }
 
+/** 그 물때에 이 낚시터에서 입질하는 특별 손님. 입질 추첨(pickFishId)과 같은 조건으로 고른다. */
+export function multtaeGuestForSpot(
+  spot: FishingSpot,
+  conditionId: MulttaeConditionId,
+): FishId | null {
+  return (
+    spot.fishIds.find((fishId) => FISH[fishId].condition === conditionId) ??
+    null
+  );
+}
+
 export function fishNames(ids: readonly FishId[]): string[] {
   return ids.map((id) => FISH[id].name);
 }

@@ -46,6 +46,7 @@ export function RanchLineageRow({
   busy,
   anyBusy,
   onBreed,
+  onMakeFeed,
 }: {
   slotLabel: string;
   animalId: RanchAnimalId;
@@ -55,6 +56,8 @@ export function RanchLineageRow({
   busy: boolean;
   anyBusy: boolean;
   onBreed: () => void;
+  /** 교배할 사료가 모자랄 때 교배 버튼 아래에 보이는 사료 제작 바로가기. */
+  onMakeFeed: () => void;
 }) {
   const cost = ranchBreedCost(animalId, lineage.grade);
   const masterLocked = lineage.grade >= RANCH_LINEAGE_BASE_MAX_GRADE && !context.masterUnlocked;
@@ -63,6 +66,7 @@ export function RanchLineageRow({
   const short =
     cost !== null &&
     (heldProducts < cost.products || heldFeed < cost.feed || context.masterCropHeld < cost.masterCrop);
+  const feedShort = cost !== null && !masterLocked && heldFeed < cost.feed;
 
   return (
     <div className={`${SURFACE_CARD} grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2`}>
@@ -103,16 +107,28 @@ export function RanchLineageRow({
         ) : null}
       </div>
       {cost ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="min-h-10"
-          aria-label={`${slotLabel} 교배`}
-          disabled={masterLocked || short || anyBusy}
-          onClick={onBreed}
-        >
-          {busy ? "교배 중..." : "교배"}
-        </Button>
+        <div className="flex flex-col gap-1">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="min-h-10"
+            aria-label={`${slotLabel} 교배`}
+            disabled={masterLocked || short || anyBusy}
+            onClick={onBreed}
+          >
+            {busy ? "교배 중..." : "교배"}
+          </Button>
+          {feedShort ? (
+            <Button
+              variant="secondary"
+              size="xs"
+              aria-label={`${slotLabel} 사료 만들기`}
+              onClick={onMakeFeed}
+            >
+              사료 만들기
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">최고 혈통</span>
       )}

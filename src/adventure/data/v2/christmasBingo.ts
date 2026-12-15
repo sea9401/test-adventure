@@ -3,6 +3,8 @@
 // DB와 시계에 의존하지 않는다. 서버 서비스(lib/server/christmasBingo.ts)가 세이브를 잠근 뒤
 // 이 함수들로 다음 상태를 계산하고 보상을 지급한다.
 
+import { maxShopQuantity } from "@/adventure/v2/shopQuantity";
+
 export const CHRISTMAS_BINGO_SAVE_KEY = "christmas-bingo.v1";
 
 /** 새해 판이 열리는 시각(2026-12-25 00:00 KST). 크리스마스 판은 이 직전까지다. */
@@ -550,23 +552,44 @@ export function claimBingoMilestone(
   };
 }
 
+/** 지금 한 번에 교환할 수 있는 횟수. 남은 한도와 가진 트리 장식 중 작은 쪽이다. */
+export function maxBingoShopQuantity(
+  item: { cost: number; limit: number | null; purchased: number },
+  coins: number,
+): number {
+  return maxShopQuantity(
+    coins / item.cost,
+    item.limit === null ? Infinity : item.limit - item.purchased,
+  );
+}
+
+/** 같은 보상을 여러 번 받을 때의 합. 칭호는 한 번만 받는다. */
+function multiplyReward(reward: BingoReward, quantity: number): BingoReward {
+  return reward.kind === "title" ? reward : { ...reward, count: reward.count * quantity };
+}
+
+/** 수량만큼 교환한다. 한도나 잔액이 모자라면 일부만 사지 않고 거절한다. */
 export function buyBingoShopItem(
   state: ChristmasBingoState,
   itemId: string,
+  quantity = 1,
 ):
-  | { state: ChristmasBingoState; item: BingoShopItem }
+  | { state: ChristmasBingoState; item: BingoShopItem; quantity: number; reward: BingoReward }
   | { error: "unknown_item" | "limit_reached" | "not_enough_coins" } {
   const item = SHOP_ITEM_BY_ID.get(itemId);
   if (!item) return { error: "unknown_item" };
   const purchased = state.purchases[item.id] ?? 0;
-  if (item.limit !== null && purchased >= item.limit) return { error: "limit_reached" };
-  if (state.coins < item.cost) return { error: "not_enough_coins" };
+  if (item.limit !== null && purchased + quantity > item.limit) return { error: "limit_reached" };
+  const cost = item.cost * quantity;
+  if (state.coins < cost) return { error: "not_enough_coins" };
   return {
     item,
+    quantity,
+    reward: multiplyReward(item.reward, quantity),
     state: {
       ...state,
-      coins: state.coins - item.cost,
-      purchases: { ...state.purchases, [item.id]: purchased + 1 },
+      coins: state.coins - cost,
+      purchases: { ...state.purchases, [item.id]: purchased + quantity },
     },
   };
 }

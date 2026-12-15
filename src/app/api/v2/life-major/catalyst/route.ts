@@ -9,12 +9,11 @@ import {
   parseLifeMajorState,
   TEMPERING_CATALYST,
 } from "@/adventure/v2/lifeMajor";
+import { TEMPERING_CATALYST_MAX_BATCH } from "@/adventure/v2/lifeMajorProducts";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { readLifeLevels } from "@/lib/server/lifeMajor";
 import { lockSaveForUpdate, readSave, upsertSave } from "@/lib/server/savesKv";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
-
-const MAX_QUANTITY = 20;
 
 export async function POST(req: Request) {
   const userId = await ensureUser();
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => null)) as { quantity?: unknown } | null;
   const quantity = body?.quantity;
-  if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+  if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > TEMPERING_CATALYST_MAX_BATCH) {
     return Response.json({ ok: false, error: "invalid_quantity" }, { status: 400 });
   }
 

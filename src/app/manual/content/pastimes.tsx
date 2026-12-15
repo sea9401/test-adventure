@@ -66,6 +66,7 @@ import {
   LIFE_FESTIVAL_THEME_ORDER_COUNT,
 } from "@/adventure/v2/lifeFestival";
 import { ENHANCE_CATALYST_DEMOTE_SHIFT } from "@/adventure/data/v2/v2Enhance";
+import { TEMPERING_CATALYST_MAX_BATCH } from "@/adventure/v2/lifeMajorProducts";
 import { COOKING_SIGNATURE_DURATION_MULTIPLIER } from "@/adventure/v2/cooking/foodShared";
 import { CookingBranchManualSection } from "./pastimes-cooking-branch";
 import { FishingTrapManualSection } from "./pastimes-fishing-trap";
@@ -325,8 +326,8 @@ export function PastimesContent() {
         </li>
         <li>
           <Em>단련 촉매</Em>: 채광 주전공 명장 {LIFE_MAJOR_CRAFT_MIN_STAGE}단계부터 생활 기록의
-          생활 전공 카드에서 만듭니다. 1개에 명장 합금 2개와 명장 목재 1개가 들고, 장비 강화
-          1회에 쓰면 하락 확률을 최대 {ENHANCE_CATALYST_DEMOTE_SHIFT}%p 유지로 바꿉니다.
+          생활 전공 카드에서 한 번에 {TEMPERING_CATALYST_MAX_BATCH}개까지 만듭니다. 1개에 명장 합금
+          2개와 명장 목재 1개가 들고, 장비 강화 1회에 쓰면 하락 확률을 최대 {ENHANCE_CATALYST_DEMOTE_SHIFT}%p 유지로 바꿉니다.
           강화석과 함께 쓸 수 있고, 하락하지 않는 단계에서는 쓸 수 없습니다.
         </li>
         <li>
@@ -476,7 +477,7 @@ export function PastimesContent() {
           장착 생활 스킬의 경험치·품질·재료 절약 보너스도 계속 적용됩니다.
         </li>
         <li>
-          남는 <Em>일반 품질 요리</Em>는 생활 조합 작업장의 생활 제작 탭에서 한 종류{" "}
+          남는 <Em>일반 품질 요리</Em>는 생활 조합 작업장의 생활 제작 탭, 생활 보조품에서 한 종류{" "}
           {LEFTOVER_DISH_COMPOST_COST}개를 유기질 거름 1개로 바꿀 수 있습니다. 정성작 이상은
           재료로 쓰지 않습니다.
         </li>
@@ -485,7 +486,7 @@ export function PastimesContent() {
 
       <H2>전투 준비물</H2>
       <P>
-        생활 공방의 제작 탭에서 벌목·채광 가공재로 숫돌과 보강재를, 낚시 어획물로 어유를 만듭니다.
+        생활 조합 작업장의 생활 제작 탭, 전투 준비물에서 벌목·채광 가공재로 숫돌과 보강재를, 낚시 어획물로 어유를 만듭니다.
         인벤토리의 소모품 탭에서 사용하며, 무기 손질·방어구 손질·기력 보충에 하나씩 음식과 함께
         적용됩니다.
       </P>
@@ -613,7 +614,8 @@ export function PastimesContent() {
         <li>
           시간대에 따라 <Em>물때</Em>가 바뀌고, 특정 물때에는 한정 특별 손님이
           등장합니다. 물때는 {TIDE_HOURS}시간마다 전환되며, 바로 앞 타임과 같은
-          물때가 연속으로 나오지 않게 편성됩니다.
+          물때가 연속으로 나오지 않게 편성됩니다. 지금 물때와 손님이 나오는
+          낚시터는 낚시터에 들어가기 전 <Em>생활 지도</Em>에서 볼 수 있습니다.
         </li>
         <li>
           주간 종별 최대어 대회, 오늘의 의뢰, 일일 과제, 누적 목표로{" "}

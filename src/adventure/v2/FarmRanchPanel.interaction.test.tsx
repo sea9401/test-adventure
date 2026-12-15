@@ -69,3 +69,26 @@ it("부지 순서 버튼은 이웃한 동물 부지와 자리를 바꾸고 양 �
   fireEvent.click(screen.getByRole("button", { name: "부지 1 뒤로" }));
   expect(onSwap).toHaveBeenLastCalledWith("slot-1", "slot-2");
 });
+
+it("교배할 사료가 모자란 부지에서 생활 제작으로 바로 간다", () => {
+  const onOpenLifeWorkshop = vi.fn();
+  render(
+    <FarmRanchPanel
+      farm={{ ...emptyFarmState(1_000), inventory: { egg: 60, compound_feed: 5 } }}
+      now={1_000}
+      learnedSkillIds={[FARM_CROP_REQUIRED_SKILL_ID]}
+      busyFeedSlotId={null}
+      busyCollect={false}
+      busyUpgradeSlotId={null}
+      busyRebuildSlotId={null}
+      onFeed={vi.fn()}
+      onCollect={vi.fn()}
+      onUpgrade={vi.fn()}
+      onRebuild={vi.fn()}
+      onBreed={vi.fn()}
+      onOpenLifeWorkshop={onOpenLifeWorkshop}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "부지 1 사료 만들기" }));
+  expect(onOpenLifeWorkshop).toHaveBeenCalledTimes(1);
+});

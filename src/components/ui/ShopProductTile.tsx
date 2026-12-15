@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { ROW_THUMB_CLASS } from "./PersonThumb";
 import { SURFACE_INSET } from "./surfaces";
 
 // 상점 상품 칸 — 카드 안 격자에 놓는 한 칸. 그림, 이름, 보조 한 줄, 값 순서로 쌓는다.
@@ -54,11 +55,11 @@ export function ShopProductTile({
   );
 }
 
-/** 상품 칸에 올리는 정사각 그림. */
+/** 상품 칸에 올리는 정사각 그림. 은신 모드와 터미널 모드에서는 숨긴다. */
 export function ShopProductArt({ src, size = 72 }: { src: string; size?: number }) {
   return (
     <span
-      className="relative block shrink-0 overflow-hidden rounded-2xl"
+      className={`${ROW_THUMB_CLASS} relative block shrink-0 overflow-hidden rounded-2xl`}
       style={{ width: size, height: size }}
     >
       <Image src={src} alt="" fill sizes={`${size}px`} unoptimized className="object-contain" />

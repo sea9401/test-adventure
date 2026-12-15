@@ -5,7 +5,8 @@ import { CosmeticAvatar } from "./CosmeticAvatar";
 
 // 줄 머리 식별 그림 — 목록·채팅 줄 맨 앞에 붙는 작은 그림의 공통 훅.
 //   은신 모드와 터미널 모드에서는 globals.css가 이 클래스를 숨겨 글만 남긴다.
-//   사람(프사) 외에 물건·메뉴 그림도 줄 맨 앞에 둘 때 같은 클래스를 쓴다.
+//   사람(프사) 외에 물건·메뉴 그림도 줄 맨 앞에 둘 때 같은 클래스를 쓴다. 이름이 바로 옆에 있는
+//   상점 상품 그림(ShopProductArt 등)도 같다.
 export const ROW_THUMB_CLASS = "ui-row-thumb";
 
 const SIZES = {

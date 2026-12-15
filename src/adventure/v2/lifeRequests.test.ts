@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIFE_CRAFTING_RECIPES } from "./lifeCrafting";
 import {
   LIFE_REQUEST_CHAIN_BUNDLES,
   LIFE_REQUEST_DAILY_LIMIT,
@@ -224,6 +225,19 @@ describe("life request board", () => {
   });
 });
 
+
+it("제작 의뢰의 납품물은 모두 생활 보조품 제작법으로 만든다", () => {
+  // 의뢰 화면의 바로가기가 생활 제작의 생활 보조품 갈래를 연다.
+  const aidOutputs = new Set<string>(
+    LIFE_CRAFTING_RECIPES.filter((recipe) => recipe.kind === "aid").map((recipe) => recipe.outputId),
+  );
+  const crafted = ["2026-08-03", "2026-08-10", "2026-08-17", "2026-08-24"].flatMap((weeklyKey) => {
+    const board = lifeRequestsForPeriod(weeklyKey, weeklyKey);
+    return [...board.daily, ...board.weekly].filter((request) => request.lane === "crafting");
+  });
+  expect(crafted.length).toBeGreaterThan(0);
+  expect(crafted.filter((request) => !aidOutputs.has(request.itemId))).toEqual([]);
+});
 
 describe("하루 5회 의뢰 교체", () => {
   it("다른 분야의 변경을 보존하고 같은 분야도 다시 교체하며 6회째 거부한다", () => {

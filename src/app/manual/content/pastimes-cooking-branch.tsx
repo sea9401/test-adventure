@@ -84,7 +84,8 @@ export function CookingBranchManualSection() {
         <li>
           특화는 바꿀 수 있지만, 바꾼 뒤에는{" "}
           {COOKING_BRANCH_CHANGE_COOLDOWN_MS / 86_400_000}일 동안 다시 바꿀 수 없습니다. 쌓은 숙련은
-          특화마다 따로 남고, 보너스와 전용 요리 제작은 지금 고른 특화에만 적용됩니다.
+          특화마다 따로 남고, 보너스와 전용 요리 제작은 지금 고른 특화에만 적용됩니다. 쌓아 둔
+          특화 숙련은 전문 분야 탭의 분야별 특화 숙련에서 모두 볼 수 있습니다.
         </li>
       </UL>
       <Table

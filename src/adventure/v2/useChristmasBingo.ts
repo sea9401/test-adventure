@@ -20,7 +20,7 @@ const ERRORS: Record<string, string> = {
   milestone_locked: "아직 빙고 줄 수가 모자랍니다.",
   already_claimed: "이미 받은 보상입니다.",
   not_enough_coins: `${BINGO_COIN_NAME}이 모자랍니다.`,
-  limit_reached: "교환 한도를 모두 채웠습니다.",
+  limit_reached: "남은 교환 한도를 넘습니다.",
 };
 
 export type ChristmasBingoBusy =
@@ -131,11 +131,15 @@ export function useChristmasBingo() {
   );
 
   const buy = useCallback(
-    (itemId: string) =>
-      perform(`buy:${itemId}`, { action: "buy", itemId }, (body) => ({
-        tone: "success",
-        text: `${(body.item as { name: string }).name} 교환을 마쳤습니다.`,
-      })),
+    (itemId: string, quantity: number) =>
+      perform(`buy:${itemId}`, { action: "buy", itemId, quantity }, (body) => {
+        const { name } = body.item as { name: string };
+        const times = Number(body.quantity);
+        return {
+          tone: "success",
+          text: times > 1 ? `${name}, ${times}회 교환을 마쳤습니다.` : `${name} 교환을 마쳤습니다.`,
+        };
+      }),
     [perform],
   );
 

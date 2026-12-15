@@ -146,9 +146,37 @@ describe("크리스마스 빙고 화면", () => {
     const shop = screen.getByRole("list", { name: "크리스마스 교환소" });
     const items = within(shop).getAllByRole("listitem");
     fireEvent.click(within(items[0]!).getByRole("button", { name: "교환" }));
-    expect(handlers.onBuy).toHaveBeenCalledWith("stamina_potion");
+    expect(handlers.onBuy).toHaveBeenCalledWith("stamina_potion", 1);
     // 값이 모자란 품목은 누를 수 없다.
     expect(within(items[4]!).getByRole("button", { name: "교환" })).toHaveProperty("disabled", true);
+  });
+
+  it("교환 수량을 정하면 값이 함께 바뀌고 그 수만큼 요청한다", () => {
+    const handlers = renderContent({ ...started(), coins: 130 });
+    const shop = screen.getByRole("list", { name: "크리스마스 교환소" });
+    const potion = within(shop).getAllByRole("listitem")[0]!;
+
+    fireEvent.change(within(potion).getByLabelText("스태미나 회복약 1개 수량"), {
+      target: { value: "3" },
+    });
+    expect(potion.textContent).toContain("트리 장식 60개");
+    fireEvent.click(within(potion).getByRole("button", { name: "교환" }));
+    expect(handlers.onBuy).toHaveBeenLastCalledWith("stamina_potion", 3);
+
+    // 가진 트리 장식 130개로 20개짜리를 최대 6회.
+    fireEvent.click(within(potion).getByRole("button", { name: "최대 6회" }));
+    expect(potion.textContent).toContain("트리 장식 120개");
+    fireEvent.click(within(potion).getByRole("button", { name: "교환" }));
+    expect(handlers.onBuy).toHaveBeenLastCalledWith("stamina_potion", 6);
+  });
+
+  it("한 번만 받을 수 있는 칭호에는 수량 칸을 두지 않는다", () => {
+    renderContent({ ...started(), coins: 10_000 });
+    const shop = screen.getByRole("list", { name: "크리스마스 교환소" });
+    const title = within(shop).getAllByRole("listitem")[4]!;
+    expect(title.textContent).toContain("칭호");
+    expect(within(title).queryByRole("spinbutton")).toBeNull();
+    expect(within(title).queryByRole("button", { name: /최대/ })).toBeNull();
   });
 
   it("과제가 끝난 뒤에는 남은 보상과 교환소만 안내한다", () => {

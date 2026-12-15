@@ -16,12 +16,17 @@ import { ensureUser } from "@/lib/server/ensureUser";
 import { readSave } from "@/lib/server/savesKv";
 import {
   NOTIF_FETCH_LIMIT,
+  unreadV2Notifications,
   type V2NotificationEntry,
 } from "@/lib/v2-notification-config";
 
 // GET /api/v2/notifications — 내 알림.
 //   기본: { ok, notifications: V2NotificationEntry[](최근 NOTIF_FETCH_LIMIT), unreadCount }
 //   ?count=1: { ok, unreadCount } 만 — Bell 뱃지 폴링용 경량 경로.
+
+function asRead(entry: V2NotificationEntry | null, now: number): V2NotificationEntry | null {
+  return entry && { ...entry, readAt: now };
+}
 
 export async function GET(req: Request) {
   const userId = await ensureUser();
@@ -59,17 +64,15 @@ export async function GET(req: Request) {
       readSave(db, userId, PEDDLER_SAVE_KEY, {}),
       readSave(db, userId, PEDDLER_ARRIVAL_NOTIFICATION_SAVE_KEY, {}),
     ]);
-  const farmReadyNotification = createFarmReadyNotification(
-    farmRaw,
-    farmNotificationRaw,
-    now,
-  );
   // 저장된 행 없이 읽을 때 만드는 알림. 농장 수확과 행상 도착이 각각 최대 한 건이다.
+  // 확인했더라도 작물을 거두거나 수레를 받기 전까지는 읽은 알림으로 남긴다.
   const dynamicNotifications = [
-    farmReadyNotification,
-    createPeddlerArrivalNotification(peddlerRaw, peddlerNotificationRaw, now),
+    createFarmReadyNotification(farmRaw, farmNotificationRaw, now) ??
+      asRead(createFarmReadyNotification(farmRaw, null, now), now),
+    createPeddlerArrivalNotification(peddlerRaw, peddlerNotificationRaw, now) ??
+      asRead(createPeddlerArrivalNotification(peddlerRaw, null, now), now),
   ].filter((entry): entry is V2NotificationEntry => entry !== null);
-  const unreadCount = storedUnreadCount + dynamicNotifications.length;
+  const unreadCount = storedUnreadCount + unreadV2Notifications(dynamicNotifications).length;
   if (countOnly) {
     return Response.json({ ok: true, unreadCount });
   }

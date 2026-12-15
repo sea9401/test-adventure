@@ -397,7 +397,7 @@ export function NotificationBell() {
               </ul>
             ) : (
               <p className="px-4 py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                도착한 알림과 우편이 없습니다.
+                새 알림과 우편이 없습니다.
               </p>
             )}
           </div>

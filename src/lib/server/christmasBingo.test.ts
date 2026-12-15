@@ -316,7 +316,24 @@ describe("교환소", () => {
       expect.objectContaining({
         eventType: "reward.christmas_bingo.shop",
         itemId: "mastery_certificate_bundle",
-        detail: { cost: 100 },
+        detail: { cost: 100, count: 1 },
+      }),
+    );
+  });
+
+  it("여러 개를 한 번에 교환하면 보상과 기록도 수량만큼이다", async () => {
+    seedStarted([12], 500);
+    const result = ok(await buyChristmasBingoItem(USER, "mastery_certificate_bundle", DAY1, 3));
+
+    expect(result.coins).toBe(200);
+    expect(result.quantity).toBe(3);
+    expect(mocks.store.get("inventory.v2")).toMatchObject({ [MASTERY_CERTIFICATE_KEY]: 300 });
+    expect(mocks.recordEconomyEventSoon).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "reward.christmas_bingo.shop",
+        itemId: "mastery_certificate_bundle",
+        quantity: 300,
+        detail: { cost: 300, count: 3 },
       }),
     );
   });

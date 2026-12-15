@@ -29,11 +29,14 @@ export function ShopQuantityControl({
   max,
   disabled,
   control,
+  unit = "개",
 }: {
   name: string;
   max: number;
   disabled: boolean;
   control: ReturnType<typeof useShopQuantity>;
+  /** "최대 N개"의 단위. 이름에 이미 개수가 든 상품은 "회"로 센다. */
+  unit?: string;
 }) {
   if (max < 2) return null;
   return (
@@ -55,7 +58,7 @@ export function ShopQuantityControl({
         disabled={disabled}
         onClick={() => control.onReplace(max)}
       >
-        최대 {max}개
+        최대 {max}{unit}
       </Button>
     </div>
   );

@@ -1,8 +1,9 @@
 // GET  /api/v2/events/christmas-bingo — 빙고 상태(과제 집계 반영 포함)
 // POST /api/v2/events/christmas-bingo —
 //   { action: "claim_lines", board } | { action: "claim_board", board }
-//   | { action: "claim_milestone", lines } | { action: "buy", itemId }
+//   | { action: "claim_milestone", lines } | { action: "buy", itemId, quantity? }
 
+import { parseShopQuantity } from "@/adventure/v2/shopQuantity";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 import {
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return fail("bad_request", 400);
   }
-  const { action, board, lines, itemId } = body as Record<string, unknown>;
+  const { action, board, lines, itemId, quantity: rawQuantity } = body as Record<string, unknown>;
   const now = new Date();
 
   try {
@@ -73,7 +74,9 @@ export async function POST(req: Request) {
     }
     if (action === "buy") {
       if (typeof itemId !== "string" || !itemId) return fail("bad_request", 400);
-      return respond(await buyChristmasBingoItem(userId, itemId, now));
+      const quantity = parseShopQuantity(rawQuantity);
+      if (quantity === null) return fail("bad_request", 400);
+      return respond(await buyChristmasBingoItem(userId, itemId, now, quantity));
     }
     return fail("bad_request", 400);
   } catch (error) {

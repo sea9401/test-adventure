@@ -233,9 +233,22 @@ export type V2NotificationEntry = {
   createdAt: number; // epoch ms
 };
 
-/** 알림 종·알림 센터의 기본 목록은 아직 확인하지 않은 항목만 보여준다. */
+/** 상단 종의 미리보기는 아직 확인하지 않은 항목만 보여준다. */
 export function unreadV2Notifications(
   entries: readonly V2NotificationEntry[],
 ): V2NotificationEntry[] {
   return entries.filter((entry) => entry.readAt === null);
+}
+
+/** 알림 센터가 읽은 알림을 남겨 두는 시간. */
+export const READ_NOTIFICATION_KEEP_MS = 24 * 60 * 60 * 1000;
+
+/** 알림 센터의 목록. 하나를 처리하고 돌아와도 나머지가 보이도록 방금 읽은 알림도 남긴다. */
+export function listedV2Notifications(
+  entries: readonly V2NotificationEntry[],
+  now: number,
+): V2NotificationEntry[] {
+  return entries.filter(
+    (entry) => entry.readAt === null || now - entry.readAt < READ_NOTIFICATION_KEEP_MS,
+  );
 }

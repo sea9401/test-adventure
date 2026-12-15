@@ -73,7 +73,9 @@ describe("크리스마스 빙고 API", () => {
     expect((await post({ action: "claim_milestone", lines: 6 })).status).toBe(200);
     expect(mocks.claimChristmasBingoMilestone).toHaveBeenCalledWith("u-bingo", 6, expect.any(Date));
     expect((await post({ action: "buy", itemId: "emblem_box" })).status).toBe(200);
-    expect(mocks.buyChristmasBingoItem).toHaveBeenCalledWith("u-bingo", "emblem_box", expect.any(Date));
+    expect(mocks.buyChristmasBingoItem).toHaveBeenCalledWith("u-bingo", "emblem_box", expect.any(Date), 1);
+    expect((await post({ action: "buy", itemId: "emblem_box", quantity: 7 })).status).toBe(200);
+    expect(mocks.buyChristmasBingoItem).toHaveBeenLastCalledWith("u-bingo", "emblem_box", expect.any(Date), 7);
   });
 
   it("모양이 틀린 요청은 400이다", async () => {
@@ -84,6 +86,10 @@ describe("크리스마스 빙고 API", () => {
     expect((await post({ action: "claim_milestone", lines: "6" })).status).toBe(400);
     expect((await post({ action: "claim_milestone", lines: 1.5 })).status).toBe(400);
     expect((await post({ action: "buy", itemId: "" })).status).toBe(400);
+    for (const quantity of [0, -1, 1.5, "3", null, 1_000]) {
+      expect((await post({ action: "buy", itemId: "emblem_box", quantity })).status).toBe(400);
+    }
+    expect(mocks.buyChristmasBingoItem).not.toHaveBeenCalled();
     expect((await post({ action: "dance" })).status).toBe(400);
     expect(mocks.claimChristmasBingoLines).not.toHaveBeenCalled();
   });

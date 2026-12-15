@@ -32,6 +32,7 @@ import {
   WINTER_TILE_COIN_VALUES,
   WINTER_TILES,
 } from "@/adventure/data/v2/winterBoard";
+import { READ_NOTIFICATION_KEEP_MS } from "@/lib/v2-notification-config";
 import { H2, H3, P, UL, Em, Table, Note } from "./primitives";
 
 const winterDay = new Intl.DateTimeFormat("ko-KR", {
@@ -106,6 +107,7 @@ export function ControlsContent() {
         <li>
           <Em>알림</Em>: 일반 알림과 아직 수령하지 않은 우편을 합쳐 보여줍니다.
           종을 누르면 최근 항목을 확인하거나 전체 알림·우편함으로 이동할 수 있습니다.
+          확인한 알림도 전체 알림 화면에는 {READ_NOTIFICATION_KEEP_MS / 3_600_000}시간 동안 남습니다.
         </li>
         <li>
           <Em>채팅</Em>: 전체·길드·사용자 채팅방과 시스템 알림.
@@ -159,14 +161,15 @@ export function ControlsContent() {
         <li>
           <Em>은신 모드</Em>: 장면 배경과 화려한 프로필·닉네임 연출을 모두
           숨기고, 화면을 중립적인 스프레드시트 형태로 바꿉니다. 채팅·우편과 길드
-          목록·기록의 이름 앞 작은 프사도 숨깁니다. 기능을 구분하는 장비·음식 같은
+          목록·기록의 이름 앞 작은 프사, 주화 상점과 무슨 코인 상점의 상품 그림도 숨깁니다. 기능을 구분하는 장비·음식 같은
           아이콘은 그대로 유지됩니다.
         </li>
         <li>
           <Em>터미널 모드</Em>: 검은 배경과 모노스페이스 글꼴을 사용하고 이미지,
           그림자, 둥근 모서리와 애니메이션을 최소화해 업무용 콘솔처럼 표시합니다.
           기능에 필요한 아이콘과 이미지는 어둡고 단색에 가깝게 남겨 두고,
-          채팅·우편과 길드 목록·기록의 이름 앞 작은 프사는 숨깁니다.
+          채팅·우편과 길드 목록·기록의 이름 앞 작은 프사, 주화 상점과 무슨 코인 상점의 상품
+          그림은 숨깁니다.
         </li>
         <li>
           <Em>사냥터 그림</Em>: 화면 모드와 따로 사냥터 목록의 지역 그림만
@@ -307,7 +310,7 @@ export function ControlsContent() {
           `${item.cost}개`,
           item.limit === null ? "제한 없음" : `${item.limit}회`,
         ])}
-        caption={`한도는 이벤트 전체 기간 기준입니다. 남은 ${BINGO_COIN_NAME}은 교환소가 닫히면 쓸 수 없습니다.`}
+        caption={`여러 번을 한꺼번에 교환할 수 있습니다. 한도는 이벤트 전체 기간 기준입니다. 남은 ${BINGO_COIN_NAME}은 교환소가 닫히면 쓸 수 없습니다.`}
       />
 
       <H3>겨울 이벤트</H3>

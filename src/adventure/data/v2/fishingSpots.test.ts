@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FISH, type FishId, type FishTier } from "./fish";
+import { FISH, pickFishId, type FishId, type FishTier } from "./fish";
 import {
   DEFAULT_FISHING_SPOT_ID,
   FISHING_SPOTS,
@@ -7,8 +7,10 @@ import {
   getFishingSpot,
   fishIdsByTierForSpot,
   isFishingSpotId,
+  multtaeGuestForSpot,
   tierCountsForSpot,
 } from "./fishingSpots";
+import { MULTTAE_CONDITIONS } from "./multtae";
 
 describe("낚시터 카탈로그", () => {
   it("기본 6개 낚시터와 기본 낚시터를 제공한다", () => {
@@ -73,5 +75,38 @@ describe("낚시터 카탈로그", () => {
     expect(
       groups.find((group) => group.tier === "epic")?.fishIds,
     ).toContain("sunfish");
+  });
+});
+
+describe("낚시터별 물때 손님", () => {
+  it("지금 물때의 손님이 그 낚시터에 나오면 그 어종을 돌려준다", () => {
+    expect(multtaeGuestForSpot(FISHING_SPOTS.black_tideflat, "ebb")).toBe("ghost_eel");
+    expect(multtaeGuestForSpot(FISHING_SPOTS.reed_wetlands, "ebb")).toBe("ghost_eel");
+  });
+
+  it("손님이 그 낚시터에 나오지 않거나 손님 없는 물때면 null이다", () => {
+    expect(multtaeGuestForSpot(FISHING_SPOTS.village_pier, "ebb")).toBeNull();
+    for (const spot of Object.values(FISHING_SPOTS)) {
+      expect(multtaeGuestForSpot(spot, "still"), spot.id).toBeNull();
+    }
+  });
+
+  it("안내한 손님은 실제 입질 추첨에서 나오는 물때 어종과 같다", () => {
+    for (const spot of Object.values(FISHING_SPOTS)) {
+      for (const { id: conditionId } of MULTTAE_CONDITIONS) {
+        const drawn = new Set<FishId>();
+        for (let tierStep = 0; tierStep < 200; tierStep += 1) {
+          for (let speciesStep = 0; speciesStep < 20; speciesStep += 1) {
+            const rolls = [(tierStep + 0.5) / 200, (speciesStep + 0.5) / 20];
+            const fishId = pickFishId(() => rolls.shift() ?? 0, conditionId, {
+              allowedFishIds: spot.fishIds,
+            });
+            if (FISH[fishId].condition) drawn.add(fishId);
+          }
+        }
+        const guest = multtaeGuestForSpot(spot, conditionId);
+        expect([...drawn], `${spot.id}:${conditionId}`).toEqual(guest ? [guest] : []);
+      }
+    }
   });
 });

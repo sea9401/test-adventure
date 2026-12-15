@@ -14,9 +14,13 @@ import {
   fishIdsByTierForSpot,
   fishNames,
   isFishingSpotId,
+  multtaeGuestForSpot,
   tierCountsForSpot,
 } from "@/adventure/data/v2/fishingSpots";
-import { MULTTAE_BY_ID } from "@/adventure/data/v2/multtae";
+import {
+  MULTTAE_BY_ID,
+  type MulttaeConditionId,
+} from "@/adventure/data/v2/multtae";
 import {
   WOODCUTTING_MATERIALS,
   WOODCUTTING_SPOTS,
@@ -47,6 +51,8 @@ import {
   lifeFieldEnvironmentStatusFromFull,
   useFullLifeFieldStatus,
 } from "@/adventure/v2/LifeFieldPanels";
+import { MulttaeBadge } from "@/adventure/v2/MulttaeBadge";
+import { useCurrentMulttae } from "@/adventure/v2/useCurrentMulttae";
 import { lifeFieldRegionRecordId } from "@/adventure/v2/lifeFieldRecords";
 import {
   LIFE_FIELD_ENVIRONMENTS,
@@ -194,9 +200,12 @@ function FishingMissingBadge({ count }: { count: number | null }) {
 function FishingSpotMeta({
   id,
   discoveredIds,
+  conditionId,
 }: {
   id: string;
   discoveredIds: ReadonlySet<FishId> | null;
+  /** 지금 물때. */
+  conditionId: MulttaeConditionId;
 }) {
   if (!isFishingSpotId(id)) return null;
   const spot = FISHING_SPOTS[id];
@@ -236,16 +245,27 @@ function FishingSpotMeta({
           <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
             물때 손님
           </div>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {specialFish.map((fishId) => (
-              <span
-                key={fishId}
-                className="rounded bg-sky-100 px-2 py-1 text-xs font-medium text-sky-800 dark:bg-sky-900 dark:text-sky-200"
-              >
-                {FISH[fishId].name}
-              </span>
-            ))}
-          </div>
+          <ul aria-label="물때 손님" className="mt-1 flex flex-wrap gap-1">
+            {specialFish.map((fishId) => {
+              const { name, condition } = FISH[fishId];
+              const tide = condition ? MULTTAE_BY_ID.get(condition) : null;
+              const here = condition === conditionId;
+              return (
+                <li
+                  key={fishId}
+                  className={`rounded px-2 py-1 text-xs ${
+                    here
+                      ? "bg-sky-100 font-bold text-sky-800 dark:bg-zinc-800 dark:text-sky-300"
+                      : "bg-white font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                  }`}
+                >
+                  {name}
+                  {tide ? ` · ${tide.label}` : null}
+                  {here ? " · 지금" : null}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
       <details className="rounded border border-zinc-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-900">
@@ -382,6 +402,7 @@ export function WorldRumorMapView({
 }) {
   const fishingCodex = useFishingCodexContext();
   const { data: lifeFieldStatus } = useFullLifeFieldStatus();
+  const multtae = useCurrentMulttae();
   const discoveredFishIds =
     fishCodexDiscoveredIds ??
     (fishingCodex?.loaded ? fishingCodex.discoveredIds : null);
@@ -543,6 +564,12 @@ export function WorldRumorMapView({
               </div>
             </div>
 
+            {regionFilter === "fishing" ? (
+              <div className="mb-3">
+                <MulttaeBadge />
+              </div>
+            ) : null}
+
             <div className="space-y-2">
               {filteredRegions.length === 0 ? (
                 <div
@@ -559,6 +586,9 @@ export function WorldRumorMapView({
                   region.id,
                   discoveredFishIds,
                 );
+                const guestFishId = isFishingSpotId(region.id)
+                  ? multtaeGuestForSpot(FISHING_SPOTS[region.id], multtae.id)
+                  : null;
                 const environment =
                   lifeFieldStatus?.environments?.[region.kind]?.[region.id]
                     ?.current.environment;
@@ -603,8 +633,15 @@ export function WorldRumorMapView({
                           {String(index + 1).padStart(2, "0")}
                         </span>
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-zinc-500 dark:text-zinc-400">
-                        {regionSecondaryLabel(region)}
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="min-w-0 truncate">
+                          {regionSecondaryLabel(region)}
+                        </span>
+                        {guestFishId ? (
+                          <span className="font-bold text-sky-700 dark:text-sky-300">
+                            물때 손님 · {FISH[guestFishId].name}
+                          </span>
+                        ) : null}
                       </span>
                     </span>
                     <ArrowRight
@@ -686,6 +723,7 @@ export function WorldRumorMapView({
                 <FishingSpotMeta
                   id={selected.id}
                   discoveredIds={discoveredFishIds}
+                  conditionId={multtae.id}
                 />
                 <WoodcuttingSpotMeta
                   id={selected.id}

@@ -178,7 +178,7 @@ type OnceCastAttacker = {
 };
 
 /**
- * 첫 사용 뒤 두 번째를 쓸 수 있을 때의 재사용 대기. 첫 사용 효과가 끝난 뒤에 열린다.
+ * 첫 사용 뒤 두 번째를 쓸 수 있을 때의 재사용 대기. 스킬 원래 대기만 걸어 다음 행동부터 패턴 조건대로 나간다(건의 #969).
  *   두 번째 사용이 없으면 undefined(원래 전투당 한 번 대기).
  */
 export function skillSecretOnceCooldown(
@@ -187,8 +187,7 @@ export function skillSecretOnceCooldown(
 ): number | undefined {
   if (onceSkillSecondUseValue(def.id, attacker.skillSecrets) === undefined) return undefined;
   if (onceSkillUses(attacker.skillSecretRuntime, def.id) > 0) return undefined;
-  const turns = def.effects.map((effect) => ("turns" in effect ? Number(effect.turns) || 0 : 0));
-  return Math.max(1, ...turns) + 1;
+  return def.cooldown + 1;
 }
 
 /** 두 번째 사용 룬이 있으면 이번 사용을 센 다음 상태를 돌려준다. */

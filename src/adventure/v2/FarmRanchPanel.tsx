@@ -419,6 +419,7 @@ export function FarmRanchPanel({
                     busy={busyBreedSlotId === slotDefinition.id}
                     anyBusy={busyBreedSlotId !== null}
                     onBreed={() => onBreed(slotDefinition.id)}
+                    onMakeFeed={onOpenLifeWorkshop}
                   />
                 ) : null}
 

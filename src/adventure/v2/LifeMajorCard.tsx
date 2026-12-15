@@ -17,6 +17,7 @@ import {
   GATHERING_SITE_MASTER_STAGE,
 } from "./gatheringSiteUpkeep";
 import type { LifeMajorActivity, LifeMajorActivityView, LifeMajorView } from "./lifeMajor";
+import { LIFE_MAJOR_PRODUCT_ID, TEMPERING_CATALYST, TEMPERING_CATALYST_MAX_BATCH } from "./lifeMajorProducts";
 import {
   LIFE_MAJOR_CHANGE_COOLDOWN_MS,
   LIFE_MAJOR_GRAND_TITLE_GRADE,
@@ -30,6 +31,7 @@ import {
   lifeMajorErrorLabel,
   saveLifeMajors,
 } from "./lifeMajorClient";
+import { LifeWorkshopQuantityControls } from "./LifeWorkshopQuantityControls";
 
 const COOLDOWN_DAYS = LIFE_MAJOR_CHANGE_COOLDOWN_MS / 86_400_000;
 const CATALYST_RECIPE_TEXT = `1개당 명장 합금 2 + 명장 목재 1 · 강화 시 하락 확률을 최대 ${ENHANCE_CATALYST_DEMOTE_SHIFT}%p 낮춥니다.`;
@@ -268,21 +270,25 @@ function CatalystRow({
   onNotice: (notice: { tone: "success" | "error"; text: string }) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const canCraft = crafting.alloy >= 2 && crafting.wood >= 1;
-  const craft = async () => {
+  const maxQuantity = Math.min(
+    TEMPERING_CATALYST_MAX_BATCH,
+    Math.floor(crafting.alloy / TEMPERING_CATALYST.recipe[LIFE_MAJOR_PRODUCT_ID.mining]),
+    Math.floor(crafting.wood / TEMPERING_CATALYST.recipe[LIFE_MAJOR_PRODUCT_ID.woodcutting]),
+  );
+  const craft = async (quantity: number) => {
     setBusy(true);
-    const result = await craftTemperingCatalyst(1);
+    const result = await craftTemperingCatalyst(quantity);
     setBusy(false);
     if (result.ok) {
       onCrafted(result.view);
-      onNotice({ tone: "success", text: "단련 촉매를 만들었습니다." });
+      onNotice({ tone: "success", text: `단련 촉매 ${quantity}개를 만들었습니다.` });
     } else {
-      onNotice({ tone: "error", text: lifeMajorErrorLabel(result.error) });
+      onNotice({ tone: "error", text: lifeMajorErrorLabel(result.error, "단련 촉매를 만들지 못했습니다.") });
     }
   };
   return (
-    <div className={`${SURFACE_INSET} flex items-center gap-3 p-2.5`}>
-      <div className="min-w-0 flex-1">
+    <div className={`${SURFACE_INSET} flex flex-wrap items-center gap-3 p-2.5`}>
+      <div className="min-w-52 flex-1">
         <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">단련 촉매</p>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           명장 합금 {crafting.alloy} · 명장 목재 {crafting.wood} · 보유 촉매 {crafting.catalysts}
@@ -291,9 +297,14 @@ function CatalystRow({
           {CATALYST_RECIPE_TEXT}
         </p>
       </div>
-      <Button size="sm" className="shrink-0" disabled={!canCraft} loading={busy} onClick={() => void craft()}>
-        1개 만들기
-      </Button>
+      <LifeWorkshopQuantityControls
+        maxQuantity={maxQuantity}
+        unit="개"
+        actionLabel="제작"
+        inputLabel="단련 촉매 제작 수량"
+        busy={busy}
+        onSubmit={(quantity) => void craft(quantity)}
+      />
     </div>
   );
 }

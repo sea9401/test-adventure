@@ -24,6 +24,7 @@ vi.mock("@/lib/server/savesKv", () => ({
 
 import { GET, POST } from "@/app/api/v2/life-major/route";
 import { POST as CRAFT_CATALYST } from "@/app/api/v2/life-major/catalyst/route";
+import { TEMPERING_CATALYST_MAX_BATCH } from "@/adventure/v2/lifeMajorProducts";
 import { COOKING_SAVE_KEY, cookingLevelXpThreshold, emptyCookingState } from "@/adventure/v2/cooking/state";
 import { emptyFarmState, FARM_SAVE_KEY, farmingLevelXpThreshold } from "@/adventure/v2/farm";
 import {
@@ -168,6 +169,17 @@ describe("단련 촉매 제작", () => {
     expect(json.view.crafting).toMatchObject({ catalystUnlocked: true, alloy: 1, wood: 0, catalysts: 2 });
   });
 
+  it("한 번에 30개도 만든다(건의 #968)", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
+    seedLevels();
+    mocks.store.set(LIFE_MAJOR_SAVE_KEY, { ...major3, masteryXp: { mining: lifeMajorStageXp("mining", 3) } });
+    mocks.store.set("character.v2", { materials: { v2_master_alloy: 61, v2_master_wood: 30 } });
+    expect((await craft(30)).status).toBe(200);
+    expect(mocks.store.get("character.v2")).toEqual({
+      materials: { v2_master_alloy: 1, v2_tempering_catalyst: 30 },
+    });
+  });
+
   it("단계 미달·부전공·재료 부족·잘못된 수량을 거절한다", async () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW);
     seedLevels();
@@ -182,7 +194,7 @@ describe("단련 촉매 제작", () => {
     expect(short.status).toBe(409);
     expect(await short.json()).toMatchObject({ error: "not_enough_master_product" });
     expect((await craft(0)).status).toBe(400);
-    expect((await craft(21)).status).toBe(400);
+    expect((await craft(TEMPERING_CATALYST_MAX_BATCH + 1)).status).toBe(400);
     expect(mocks.store.get("character.v2")).toEqual({ materials: { v2_master_alloy: 3, v2_master_wood: 1 } });
   });
 });

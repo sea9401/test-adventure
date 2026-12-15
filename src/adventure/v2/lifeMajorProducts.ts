@@ -42,3 +42,6 @@ export const TEMPERING_CATALYST = {
   description: "강화 1회에 쓰면 하락할 확률 일부(최대 10%p)를 유지로 바꾼다. 강화석과 함께 쓸 수 있다.",
   recipe: { [LIFE_MAJOR_PRODUCT_ID.mining]: 2, [LIFE_MAJOR_PRODUCT_ID.woodcutting]: 1 } as Record<string, number>,
 } as const;
+
+/** 단련 촉매를 요청 한 번에 만들 수 있는 최대 개수. */
+export const TEMPERING_CATALYST_MAX_BATCH = 100;

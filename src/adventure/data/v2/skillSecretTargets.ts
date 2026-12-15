@@ -20,7 +20,7 @@ export const SKILL_SECRET_TARGETS: readonly SkillSecretTarget[] = [
   // 철갑 군단
   target("iron_legion", "극한일격", "v2c_ruinblade_limitstrike"),
   target("iron_legion", "철벽 태세", "v2c_ironknight_guard"),
-  target("iron_legion", "갑주 간파 계열", "v2c_veteran_armorinsight", "v2c_swordsaint_armorinsight3"),
+  target("iron_legion", "갑주 간파 계열", "v2c_veteran_armorinsight", "v2c_swordmaster_armorinsight2", "v2c_swordsaint_armorinsight3"),
   target("iron_legion", "방벽 계열", "v2c_shieldman_vitality", "v2c_guardian_bulwark3"),
   target("iron_legion", "충격 방벽", "v2c_warden_thorns"),
   target("iron_legion", "기사도", "v2c_paladin_might3"),
@@ -36,7 +36,7 @@ export const SKILL_SECRET_TARGETS: readonly SkillSecretTarget[] = [
   target("mana_barrier", "흉조 계열", "v2c_shaman_omen3", "v2c_archshaman_curse", "v2c_calamitycaller_omen", "v2c_doomprophet_revelation"),
   target("mana_barrier", "만법수호영역", "v2c_lawguardian_domain"),
   target("mana_barrier", "대마도 이론", "v2c_archmage_theory"),
-  target("mana_barrier", "마력 해체 계열", "v2c_sage_magicdismantle", "v2c_archmage_magicdismantle3"),
+  target("mana_barrier", "마력 해체 계열", "v2c_sage_magicdismantle", "v2c_arcanist_magicdismantle2", "v2c_archmage_magicdismantle3"),
   target("mana_barrier", "마나 실드", "v2c_caster_acumen"),
   target("mana_barrier", "봉마대법", "v2c_spellsealer_greatward"),
   target("mana_barrier", "비전 이론", "v2c_arcanist_theory"),

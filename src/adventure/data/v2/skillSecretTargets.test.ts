@@ -68,13 +68,30 @@ describe("룬 대상", () => {
   it("계열은 낮은 단계부터 높은 단계 순이다", () => {
     const armor = skillSecretTargetOfSkill("v2c_swordsaint_armorinsight3");
     expect(armor?.name).toBe("갑주 간파 계열");
-    expect(armor?.skillIds).toEqual(["v2c_veteran_armorinsight", "v2c_swordsaint_armorinsight3"]);
+    expect(armor?.skillIds).toEqual([
+      "v2c_veteran_armorinsight",
+      "v2c_swordmaster_armorinsight2",
+      "v2c_swordsaint_armorinsight3",
+    ]);
     expect(skillSecretTarget("v2c_warrior_might")?.skillIds).toEqual([
       "v2c_warrior_might",
       "v2c_squire_might",
       "v2c_sensei_ironbody",
     ]);
     expect(skillSecretTargetOfSkill("v2c_unknown")).toBeUndefined();
+  });
+
+  it("계열 대상에는 이름이 같은 단계가 빠짐없이 든다(건의 #965)", () => {
+    const baseName = (name: string) => name.replace(/ (?:I|II|III|IV|V)$/, "");
+    for (const target of SKILL_SECRET_TARGETS) {
+      if (!target.name.endsWith(" 계열")) continue;
+      const names = new Set(target.skillIds.map((skillId) => baseName(V2_SKILLS[skillId].name)));
+      const missing = Object.values(V2_SKILLS)
+        .filter((skill) => !skill.id.startsWith("mob_") && names.has(baseName(skill.name)))
+        .filter((skill) => !target.skillIds.includes(skill.id))
+        .map((skill) => skill.name);
+      expect(missing, target.name).toEqual([]);
+    }
   });
 });
 
@@ -98,6 +115,7 @@ describe("기존 36종의 대상", () => {
   it("계열로 넓어진 종류는 계열의 모든 단계에 걸린다", () => {
     expect(skillSecretKindSkillIds(skillSecretKind("ganpa")!)).toEqual([
       "v2c_veteran_armorinsight",
+      "v2c_swordmaster_armorinsight2",
       "v2c_swordsaint_armorinsight3",
     ]);
     expect(skillSecretKindSkillIds(skillSecretKind("heungeum")!)).toHaveLength(4);
@@ -128,6 +146,16 @@ describe("계열을 두 단계 장착했을 때", () => {
       "v2c_veteran_armorinsight",
     );
     expect(activeSkillSecretTargetSkill(ganpa, ["v2c_warrior_might"])).toBeUndefined();
+  });
+
+  it("마력 해체 II만 장착해도 걸리고, I과 함께 장착하면 II에만 걸린다(건의 #965)", () => {
+    const equipped = equipSkillSecret(saveWith(item("a", "gwanma")), 0, "a");
+    if (!equipped.ok) throw new Error("equip");
+    const onSecond = [{ kindId: "gwanma", value: 5, skillId: "v2c_arcanist_magicdismantle2" }];
+    expect(activeSkillSecretEffects(equipped.save, ["v2c_arcanist_magicdismantle2"])).toEqual(onSecond);
+    expect(
+      activeSkillSecretEffects(equipped.save, ["v2c_sage_magicdismantle", "v2c_arcanist_magicdismantle2"]),
+    ).toEqual(onSecond);
   });
 
   it("전투 효과에 실제로 걸린 스킬이 실린다", () => {

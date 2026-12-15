@@ -19,6 +19,7 @@ import {
   bingoPhase,
   buildBingoView,
   buyBingoShopItem,
+  maxBingoShopQuantity,
   claimBingoBoard,
   claimBingoLines,
   claimBingoMilestone,
@@ -385,6 +386,36 @@ describe("교환소", () => {
     expect(buyBingoShopItem(started(), "enchant_scroll")).toEqual({ error: "not_enough_coins" });
     const capped = { ...rich, purchases: { title_tree: 1 } };
     expect(buyBingoShopItem(capped, "title_tree")).toEqual({ error: "limit_reached" });
+  });
+
+  it("여러 개를 한 번에 사면 값과 산 수를 수량만큼 적는다", () => {
+    const bought = buyBingoShopItem(rich, "stamina_potion", 12);
+    if ("error" in bought) throw new Error(bought.error);
+    expect(bought.quantity).toBe(12);
+    expect(bought.reward).toEqual({ kind: "stamina_potion", count: 12 });
+    expect(bought.state.coins).toBe(10_000 - 12 * bought.item.cost);
+    expect(bought.state.purchases.stamina_potion).toBe(12);
+
+    const bundle = buyBingoShopItem(rich, "mastery_certificate_bundle", 3);
+    if ("error" in bundle) throw new Error(bundle.error);
+    expect(bundle.reward).toEqual({ kind: "mastery_certificate", count: 300 });
+  });
+
+  it("남은 한도나 잔액을 넘는 수량은 일부만 사지 않고 거절한다", () => {
+    const almost = { ...rich, purchases: { stamina_potion: 38 } };
+    expect(buyBingoShopItem(almost, "stamina_potion", 3)).toEqual({ error: "limit_reached" });
+    expect(buyBingoShopItem({ ...rich, coins: 100 }, "enchant_scroll", 2)).toEqual({
+      error: "not_enough_coins",
+    });
+    expect(buyBingoShopItem(rich, "title_tree", 2)).toEqual({ error: "limit_reached" });
+  });
+
+  it("한 번에 살 수 있는 수는 남은 한도와 가진 트리 장식 중 작은 쪽이다", () => {
+    const item = (id: string) => BINGO_SHOP_ITEMS.find((entry) => entry.id === id)!;
+    expect(maxBingoShopQuantity({ ...item("stamina_potion"), purchased: 38 }, 10_000)).toBe(2);
+    expect(maxBingoShopQuantity({ ...item("enchant_scroll"), purchased: 0 }, 130)).toBe(2);
+    expect(maxBingoShopQuantity({ ...item("mastery_certificate"), purchased: 7 }, 100)).toBe(6);
+    expect(maxBingoShopQuantity({ ...item("title_tree"), purchased: 1 }, 10_000)).toBe(0);
   });
 
   it("한도 품목을 모두 사면 4,700개가 든다", () => {

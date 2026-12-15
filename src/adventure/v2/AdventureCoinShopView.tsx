@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 import { PageShell } from "@/components/ui/PageShell";
+import { ROW_THUMB_CLASS } from "@/components/ui/PersonThumb";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import {
   SHOP_PRODUCT_GRID_CLASS,
@@ -412,20 +413,20 @@ export function AdventureCoinShopView({
           {earn ? (
             <ul aria-label="이번 주 주화" className="divide-y divide-zinc-200 dark:divide-zinc-700">
               {earnRows.map((row) => (
-                <li key={row.id} className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
+                <li key={row.id} className="flex min-h-16 items-center gap-3 py-2.5">
                   <span
                     aria-hidden
-                    className="relative block size-12 shrink-0 overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700"
+                    className={`${ROW_THUMB_CLASS} relative block size-12 shrink-0 overflow-hidden rounded-lg ring-1 ring-zinc-200 dark:ring-zinc-700`}
                   >
                     <Image src={row.image} alt="" fill sizes="48px" className="object-cover" />
                   </span>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{row.title}</span>
                     <span className="block break-keep text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                       {row.status}
                     </span>
                   </span>
-                  <span className="text-right">
+                  <span className="shrink-0 text-right">
                     <span className="block text-sm font-bold tabular-nums text-amber-700 dark:text-amber-300">
                       {row.amount}
                     </span>

@@ -303,16 +303,20 @@ export async function buyChristmasBingoItem(
   userId: string,
   itemId: string,
   now: Date,
-): Promise<(ChristmasBingoView & { item: { id: string; name: string } }) | ChristmasBingoFailure> {
+  quantity = 1,
+): Promise<
+  | (ChristmasBingoView & { item: { id: string; name: string }; quantity: number })
+  | ChristmasBingoFailure
+> {
   const phase = await gate(userId, now);
   if (typeof phase !== "string") return phase;
 
   const outcome = await db.transaction(async (tx) => {
     const locked = await lockBingoState(tx, userId);
-    const bought = buyBingoShopItem(locked, itemId);
+    const bought = buyBingoShopItem(locked, itemId, quantity);
     if ("error" in bought) return { error: bought.error };
     await upsertSave(tx, userId, CHRISTMAS_BINGO_SAVE_KEY, bought.state);
-    await grantReward(tx, userId, bought.item.reward, now.getTime());
+    await grantReward(tx, userId, bought.reward, now.getTime());
     return bought;
   });
 
@@ -322,12 +326,13 @@ export async function buyChristmasBingoItem(
   recordEconomyEventSoon({
     userId,
     eventType: "reward.christmas_bingo.shop",
-    ...rewardLog(outcome.item.reward),
+    ...rewardLog(outcome.reward),
     itemId: outcome.item.id,
-    detail: { cost: outcome.item.cost },
+    detail: { cost: outcome.item.cost * outcome.quantity, count: outcome.quantity },
   });
   return {
     ...buildBingoView(outcome.state, now.getTime()),
     item: { id: outcome.item.id, name: outcome.item.name },
+    quantity: outcome.quantity,
   };
 }

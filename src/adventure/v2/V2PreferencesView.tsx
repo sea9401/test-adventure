@@ -84,7 +84,7 @@ const DISPLAY_OPTIONS = [
   {
     id: "discreet",
     label: "은신 모드",
-    detail: "장면 배경, 화려한 장식, 채팅·목록의 작은 프사를 숨깁니다.",
+    detail: "장면 배경, 화려한 장식, 채팅·목록의 작은 프사, 주화·코인 상점의 상품 그림을 숨깁니다.",
     Icon: EyeSlash,
   },
   {

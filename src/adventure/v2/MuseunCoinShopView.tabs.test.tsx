@@ -47,6 +47,23 @@ describe("무슨 코인 상점 종류 탭", () => {
     expect(shownItemNames()).toEqual(SUPPORT_NAMES);
   });
 
+  it("은신 모드에서 숨길 수 있게 상품 그림에 모두 같은 표시를 단다", () => {
+    render(<MuseunCoinShopView />);
+    const unmarked = () =>
+      [...document.querySelectorAll("img")].filter((image) => !image.closest(".ui-row-thumb"));
+
+    for (const name of ["모험 지원", "꾸미기", "프로필·계정", "모험 주화"]) {
+      fireEvent.click(screen.getByRole("tab", { name }));
+      expect(document.querySelectorAll("img").length).toBeGreaterThan(0);
+      expect(unmarked()).toEqual([]);
+    }
+
+    const [first] = screen.getAllByRole("heading", { level: 3 });
+    fireEvent.click(first!.closest("button")!);
+    expect(screen.getByRole("dialog").querySelectorAll("img").length).toBeGreaterThan(0);
+    expect(unmarked()).toEqual([]);
+  });
+
   it("탭을 누르면 그 종류의 상품만 보여 준다", () => {
     render(<MuseunCoinShopView />);
 

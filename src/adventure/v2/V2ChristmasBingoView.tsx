@@ -10,6 +10,7 @@ import {
   BINGO_COIN_NAME,
   BINGO_LINE_COINS,
   BINGO_LINES,
+  maxBingoShopQuantity,
   type BingoBoardId,
   type BingoBoardView,
   type BingoCellId,
@@ -21,6 +22,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
+import { ShopQuantityControl, useShopQuantity } from "./ShopQuantityControl";
 import { useChristmasBingo, type ChristmasBingoBusy } from "./useChristmasBingo";
 
 const dayFormat = new Intl.DateTimeFormat("ko-KR", {
@@ -346,7 +348,7 @@ export function ChristmasBingoContent({
   onClaimLines: (board: BingoBoardId) => void;
   onClaimBoard: (board: BingoBoardId) => void;
   onClaimMilestone: (lines: number) => void;
-  onBuy: (itemId: string) => void;
+  onBuy: (itemId: string, quantity: number) => void | Promise<void>;
 }) {
   // 과제를 세는 판을 먼저 보여 준다. 과제가 끝난 뒤에는 마지막 판을 보여 준다.
   const [boardId, setBoardId] = useState<BingoBoardId>(view.activeBoard ?? "newyear");
@@ -357,7 +359,7 @@ export function ChristmasBingoContent({
   return (
     <>
       <Card padding="none" className="overflow-hidden">
-        <div className="relative aspect-[7/2] w-full">
+        <div className="game-scene-background relative aspect-[7/2] w-full">
           <Image
             src={BANNER_IMAGE}
             alt=""
@@ -459,37 +461,70 @@ export function ChristmasBingoContent({
       <Card padding="md" className="space-y-2">
         <SectionHeading title="크리스마스 교환소" />
         <ul aria-label="크리스마스 교환소" className="divide-y divide-zinc-200 dark:divide-zinc-700">
-          {view.shop.map((item) => {
-            const soldOut = item.limit !== null && item.purchased >= item.limit;
-            const affordable = view.coins >= item.cost;
-            return (
-              <li
-                key={item.id}
-                className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-2 text-sm"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{item.name}</span>
-                  <span className="block text-xs tabular-nums text-amber-700 dark:text-amber-300">
-                    {BINGO_COIN_NAME} {count(item.cost)}개
-                  </span>
-                </span>
-                <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                  {item.limit === null ? "제한 없음" : `${item.purchased}/${item.limit}`}
-                </span>
-                <Button
-                  size="sm"
-                  disabled={soldOut || !affordable || anyBusy}
-                  loading={busy === `buy:${item.id}`}
-                  onClick={() => onBuy(item.id)}
-                >
-                  {soldOut ? "완료" : "교환"}
-                </Button>
-              </li>
-            );
-          })}
+          {view.shop.map((item) => (
+            <BingoShopRow
+              key={item.id}
+              item={item}
+              coins={view.coins}
+              anyBusy={anyBusy}
+              buying={busy === `buy:${item.id}`}
+              onBuy={onBuy}
+            />
+          ))}
         </ul>
       </Card>
     </>
+  );
+}
+
+function BingoShopRow({
+  item,
+  coins,
+  anyBusy,
+  buying,
+  onBuy,
+}: {
+  item: ChristmasBingoView["shop"][number];
+  coins: number;
+  anyBusy: boolean;
+  buying: boolean;
+  onBuy: (itemId: string, quantity: number) => void | Promise<void>;
+}) {
+  const maxQuantity = maxBingoShopQuantity(item, coins);
+  const quantityControl = useShopQuantity(maxQuantity);
+  const { quantity } = quantityControl;
+  const soldOut = item.limit !== null && item.purchased >= item.limit;
+  const exchange = async () => {
+    await onBuy(item.id, quantity);
+    quantityControl.reset();
+  };
+  return (
+    <li className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-2 text-sm">
+      <div className="min-w-0">
+        <span className="block truncate font-medium">{item.name}</span>
+        <span className="block text-xs tabular-nums text-amber-700 dark:text-amber-300">
+          {BINGO_COIN_NAME} {count(item.cost * quantity)}개
+        </span>
+        <ShopQuantityControl
+          name={item.name}
+          max={maxQuantity}
+          disabled={anyBusy}
+          control={quantityControl}
+          unit="회"
+        />
+      </div>
+      <span className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+        {item.limit === null ? "제한 없음" : `${item.purchased}/${item.limit}`}
+      </span>
+      <Button
+        size="sm"
+        disabled={maxQuantity < 1 || anyBusy}
+        loading={buying}
+        onClick={() => void exchange()}
+      >
+        {soldOut ? "완료" : "교환"}
+      </Button>
+    </li>
   );
 }
 
@@ -507,7 +542,7 @@ export function V2ChristmasBingoView() {
           onClaimLines={(board) => void claimLines(board)}
           onClaimBoard={(board) => void claimBoard(board)}
           onClaimMilestone={(lines) => void claimMilestone(lines)}
-          onBuy={(itemId) => void buy(itemId)}
+          onBuy={buy}
         />
       ) : (
         <Card padding="md" className="space-y-3 text-sm">

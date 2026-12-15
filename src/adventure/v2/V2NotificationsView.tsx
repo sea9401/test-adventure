@@ -53,7 +53,7 @@ import {
   type AuctionWonNotificationPayload,
   type GuildDisbandedNotificationPayload,
   type GuildKickedNotificationPayload,
-  unreadV2Notifications,
+  listedV2Notifications,
   type V2NotificationEntry,
   type V2NotificationType,
 } from "@/lib/v2-notification-config";
@@ -442,11 +442,18 @@ function NotificationRow({
     >
       <span className="mt-0.5">{TYPE_ICON[item.type]}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm text-zinc-700 dark:text-zinc-200">
+        <span
+          className={`block text-sm ${
+            item.readAt === null
+              ? "text-zinc-800 dark:text-zinc-100"
+              : "text-zinc-500 dark:text-zinc-400"
+          }`}
+        >
           {entryText(item)}
         </span>
-        <span className="mt-0.5 block text-[11px] text-zinc-400 dark:text-zinc-500">
+        <span className="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">
           {formatRelative(item.createdAt)}
+          {item.readAt === null ? "" : " · 읽음"}
         </span>
       </span>
     </button>
@@ -481,6 +488,9 @@ function PrimaryTabButton({
     </button>
   );
 }
+
+/** 전체 탭에 한 번에 보여 주는 알림과 우편의 수. */
+const COMBINED_LIMIT = 30;
 
 type CombinedEntry =
   | { kind: "notification"; timestamp: number; item: V2NotificationEntry }
@@ -521,7 +531,7 @@ export function V2NotificationsView({
         };
         if (alive) {
           setNotifications(
-            json.ok ? unreadV2Notifications(json.notifications ?? []) : [],
+            json.ok ? listedV2Notifications(json.notifications ?? [], Date.now()) : [],
           );
         }
       } catch {
@@ -557,31 +567,15 @@ export function V2NotificationsView({
     readMarkedRef.current = true;
     void (async () => {
       try {
-        const hasFarmReady = notifications.some(
-          (item) => item.type === "farm_ready",
-        );
+        const hasUnread = (type: V2NotificationType) =>
+          notifications.some((item) => item.type === type && item.readAt === null);
         const res = await fetch("/api/v2/notifications/read", {
           method: "POST",
         });
         if (!res.ok) throw new Error("notification read failed");
-        const farmReadyRead = hasFarmReady
-          ? await acknowledgeFarmReadyNotification()
-          : false;
-        const peddlerArrivedRead = notifications.some(
-          (item) => item.type === "peddler_arrived",
-        )
-          ? await acknowledgePeddlerArrivalNotification()
-          : false;
-        const readAt = Date.now();
-        setNotifications((current) =>
-          current?.map((item) =>
-            item.readAt === null &&
-            (item.type !== "farm_ready" || farmReadyRead) &&
-            (item.type !== "peddler_arrived" || peddlerArrivedRead)
-              ? { ...item, readAt }
-              : item,
-          ) ?? [],
-        );
+        if (hasUnread("farm_ready")) await acknowledgeFarmReadyNotification();
+        if (hasUnread("peddler_arrived")) await acknowledgePeddlerArrivalNotification();
+        // 목록의 읽음 표시는 화면을 연 시점 그대로 둔다. 새로 온 알림이 바로 읽은 알림과 섞이지 않게 한다.
         window.dispatchEvent(new Event("v2notif:read"));
       } catch {
         readMarkedRef.current = false;
@@ -591,7 +585,8 @@ export function V2NotificationsView({
 
   const combined = useMemo<CombinedEntry[]>(() => {
     if (notifications === null || mail === null) return [];
-    return [
+    const newestFirst = (a: CombinedEntry, b: CombinedEntry) => b.timestamp - a.timestamp;
+    const entries: CombinedEntry[] = [
       ...notifications.map((item) => ({
         kind: "notification" as const,
         timestamp: item.createdAt,
@@ -602,9 +597,11 @@ export function V2NotificationsView({
         timestamp: Date.parse(item.createdAt),
         item,
       })),
-    ]
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, 30);
+    ].sort(newestFirst);
+    // 자리가 모자라면 읽은 알림부터 뺀다. 안 읽은 우편이 읽은 알림에 밀려나지 않게 한다.
+    const unread = entries.filter((entry) => entry.item.readAt === null);
+    const read = entries.filter((entry) => entry.item.readAt !== null);
+    return [...unread, ...read].slice(0, COMBINED_LIMIT).sort(newestFirst);
   }, [mail, notifications]);
 
   const loading = notifications === null || mail === null;

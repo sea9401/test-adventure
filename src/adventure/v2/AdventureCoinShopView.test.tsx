@@ -233,6 +233,21 @@ describe("주화 상점 화면", () => {
     expect(calls[2].body).toMatchObject({ action: "refresh", displayKey: "2027-01-05:1" });
   });
 
+  it("은신 모드에서 숨길 수 있게 상품과 얻는 곳의 그림에 모두 같은 표시를 단다", async () => {
+    reply(response());
+    const { container } = render(<AdventureCoinShopView />);
+    await screen.findByText("3,450");
+    const unmarked = () =>
+      [...container.querySelectorAll("img")].filter((image) => !image.closest(".ui-row-thumb"));
+
+    expect(container.querySelectorAll("img").length).toBeGreaterThan(1);
+    expect(unmarked()).toEqual([]);
+
+    fireEvent.click(screen.getByRole("tab", { name: "주화 얻는 곳" }));
+    expect(container.querySelectorAll('li img').length).toBe(5);
+    expect(unmarked()).toEqual([]);
+  });
+
   it("주화 얻는 곳 탭은 시즌 패스와 주간 콘텐츠의 진행을 보여 준다", async () => {
     reply(response());
     render(<AdventureCoinShopView />);

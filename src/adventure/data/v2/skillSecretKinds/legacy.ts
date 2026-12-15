@@ -24,7 +24,7 @@ export const LEGACY_SKILL_SECRET_KINDS = [
     (n) => `만법불침이 전투당 두 번 발동하고, 두 번째 보호막과 피해 저항은 원래의 ${n}%가 됩니다.`),
   kind("heungeum", "v2c_shaman_omen3", "흉음", "boost", CUSTOM,
     [one(1), one(3), one(5), [7, 9]],
-    (n) => `흉조의 마법취약이 중독·연소·출혈 피해에도 걸려 중첩마다 그 피해가 ${n}% 늘어납니다.`),
+    (n) => `흉조의 마법취약이 중독·연소·출혈 피해에도 걸려 중첩마다 그 피해가 ${n}% 늘어납니다(10중첩까지).`),
   // 재생 군체 · 화염
   kind("geobyeom", "v2c_firemage_inferno", "겁염", "convert", CUSTOM,
     [[65, 75], [85, 95], [105, 115], [135, 155]],

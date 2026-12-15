@@ -1235,7 +1235,7 @@ describe("흉조 마법취약 로그", () => {
 
     expect(cast.state.stacks.enemyMagicVulnStacks).toBe(1);
     expect(cast.state.log.some((entry) =>
-      entry.text.includes("[흉조] 적에게 마법취약 +1 (1/10)"),
+      entry.text.includes("[흉조] 적에게 마법취약 +1 (1/12)"),
     )).toBe(true);
   });
 
@@ -1268,14 +1268,14 @@ describe("흉조 마법취약 로그", () => {
     const capped = applyPlayerV2SkillCast(
       {
         ...base,
-        stacks: { ...base.stacks, enemyMagicVulnStacks: 10 },
+        stacks: { ...base.stacks, enemyMagicVulnStacks: 12 },
       },
       { ...player, enemyMagicVulnApplyChancePct: 100 },
       { selfBuffs: {}, selfDebuffs: {}, enemyDebuffs: {} },
     ).state;
 
     expect(failed.log.some((entry) => entry.text.includes("[흉조]"))).toBe(false);
-    expect(capped.stacks.enemyMagicVulnStacks).toBe(10);
+    expect(capped.stacks.enemyMagicVulnStacks).toBe(12);
     expect(capped.log.some((entry) => entry.text.includes("[흉조]"))).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { H2, P, UL, Em, Note } from "./primitives";
 import { V2_LEVEL_CAP } from "@/adventure/data/v2/coreLoopConfig";
+import { MAGIC_VULN_SHARED_STACKS, MAGIC_VULN_STACK_CAP } from "@/adventure/data/v2/v2CombatConstants";
 import {
   FINAL_BOSS_FRUIT_BASE_PCT,
   FINAL_BOSS_FRUIT_PITY,
@@ -163,8 +164,9 @@ export function SkillsContent() {
       </P>
       <UL>
         <li>
-          <Em>중첩과 상한</Em>: 출혈·중독, 마법 취약, 주문 중첩은 각각 최대
-          10중첩입니다. 같은 시전에 중독을 부여하고 중독 중첩을 소모하는 효과가 함께
+          <Em>중첩과 상한</Em>: 출혈·중독, 주문 중첩은 각각 최대 10중첩, 마법
+          취약은 최대 {MAGIC_VULN_STACK_CAP}중첩입니다. 마법 취약에서{" "}
+          {MAGIC_VULN_SHARED_STACKS}중첩을 넘긴 몫은 마법 피해에만 적용됩니다. 같은 시전에 중독을 부여하고 중독 중첩을 소모하는 효과가 함께
           있으면 새로 부여한 중첩도 그 시전의 계산에 포함됩니다.
         </li>
         <li>

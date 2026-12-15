@@ -52,6 +52,7 @@ import { holyJudgmentCoefficient, normalizeHolyPower, type HolyPowerState } from
 import { canReleaseLawInscriptions, emptyLawInscriptionState, lawInscriptionGainForCast, lawInscriptionRelease, lawInscriptionTotal, normalizeLawInscriptionState, type LawInscriptionState } from "./lawInscription";
 import { clampMutationResource, equippedWeightCyclePassives, mutationCastTransition, resolveWeightCycleCast, weightPhysicalSkillMultiplier, type MutationCastTransition } from "./mutationCombat";
 import { type TripleWardState } from "./tripleWard";
+import { countedMagicVulnStacks } from "./magicVulnStacks";
 
 // 기본 명중 상수는 v2CombatConstants 로 이관(UI StatsPanel 이 무거운 combatShared 를 끌어오지
 // 않고 가벼운 상수 파일에서 읽도록). 두 엔진은 여전히 combatShared 에서 import 하므로 재노출.
@@ -1768,7 +1769,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       const existingStacks =
         effect.tag === "bleed" ? input.target.bleedStacks ?? 0
         : effect.tag === "poison" ? input.target.poisonStacks ?? 0
-        : input.target.magicVulnStacks ?? 0;
+        : countedMagicVulnStacks(input.target.magicVulnStacks ?? 0, effect.scaling === "magic" || effect.scaling === "spi");
       const addedStacks =
         effect.tag === "poison" ? sameCastDotStacks(effect.tag) : 0;
       const stackCap =

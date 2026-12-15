@@ -14,7 +14,7 @@ export const EUNGYEOK_STABILITY_CAP = 2;
 /** 정좌: 이 비율 이하의 MP에서 명상 회복량이 바뀐다. */
 export const JEONGJWA_MP_RATIO = 0.5;
 
-/** 심흉: 마법취약 상한 10 → 5. */
+/** 심흉: 마법취약 상한 12 → 5. */
 export function magicVulnStackCap(secrets: Secrets): number {
   return skillSecretValue(secrets, "simhyung") !== undefined ? SIMHYUNG_STACK_CAP : MAGIC_VULN_STACK_CAP;
 }

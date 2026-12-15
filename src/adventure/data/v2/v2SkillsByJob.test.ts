@@ -697,7 +697,7 @@ describe("직업 킷 — 스킬셋", () => {
     expect(V2_SKILLS.v2c_shaman_omen3.passive?.enemyMagicVulnPctPerStack).toBe(5);
     expect(V2_SKILLS.v2c_shaman_omen3.passive?.enemyMagicVulnApplyChancePct).toBe(70);
     expect(V2_SKILLS.v2c_shaman_omen3.description).toBe(
-      "장착 중 직접 피해 스킬 적중 시 70% 확률로 마법취약 +1스택(최대 10). 스택당 대상이 받는 스킬 피해 +5%.",
+      "장착 중 직접 피해 스킬 적중 시 70% 확률로 마법취약 +1스택(최대 12). 스택당 대상이 받는 스킬 피해 +5%. 10스택을 넘긴 몫은 마법 피해에만 적용된다.",
     );
     expect(V2_SKILLS.v2c_ranger_finesse3.passive?.statPct?.dex).toBe(20);
     expect(V2_SKILLS.v2c_ranger_finesse3.passive?.accuracyPct).toBeUndefined();

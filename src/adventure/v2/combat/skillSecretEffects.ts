@@ -13,6 +13,7 @@ import { hybridSecretStats } from "./skillSecretCustom/runaway_machines";
 import { triadSecretStats } from "./skillSecretCustom/shadow_stalkers";
 import { secretFlagsAfterDodge } from "./skillSecretModifiers";
 import type { SecretFlag } from "@/adventure/data/v2/skillSecretFrames";
+import { countedMagicVulnStacks } from "./magicVulnStacks";
 
 export function skillSecretValue(
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -210,7 +211,7 @@ export function skillSecretCastRuntime(
   return runtime === attacker.skillSecretRuntime ? {} : { skillSecretRuntime: runtime };
 }
 
-/** 흉음: 마법 취약 중첩마다 중독·화상·출혈 피해 +n%. */
+/** 흉음: 마법 취약 중첩마다 중독·화상·출혈 피해 +n%. 마법 피해가 아니라 10중첩까지만 센다. */
 export function omenDotDamage(
   damage: number,
   effects: readonly SkillSecretCombatEffect[] | undefined,
@@ -218,7 +219,7 @@ export function omenDotDamage(
 ): number {
   const pct = skillSecretValue(effects, "heungeum");
   if (pct === undefined || damage <= 0 || magicVulnStacks <= 0) return damage;
-  return Math.floor(damage * (1 + (magicVulnStacks * pct) / 100));
+  return Math.floor(damage * (1 + (countedMagicVulnStacks(magicVulnStacks, false) * pct) / 100));
 }
 
 /** 회피 지점(PvE 적 공격 회피·PvP 회피)에서 부른다. 바뀐 게 없으면 같은 객체. */

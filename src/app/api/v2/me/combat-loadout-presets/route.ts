@@ -20,6 +20,12 @@ import {
   type CombatLoadoutPresetSlots,
 } from "@/adventure/data/v2/combatLoadoutPresets";
 import {
+  brokenCombatPresetLinks,
+  linkCombatPreset,
+  overwriteCombatPresetContent,
+  type CombatPresetLinkChoice,
+} from "@/adventure/data/v2/combatPresetLinks";
+import {
   emptyV2SkillsState,
   parseV2SkillsState,
   type V2SkillsState,
@@ -123,6 +129,20 @@ function stateResponse(
     activeSlot: activeIndex >= 0 ? activeIndex : null,
     current,
     sp: spSummary(presets, skills, spBudget),
+    // 연결할 수 있는 스킬·패턴 프리셋. count는 스킬 수와 패턴 블록 수.
+    library: {
+      skills: (skills.loadoutPresets ?? [])
+        .filter((entry) => entry.name)
+        .map((entry) => ({ name: entry.name, count: entry.skills.length })),
+      patterns: (skills.presets ?? []).map((entry) => ({
+        name: entry.name,
+        count: entry.pattern.blocks.length,
+      })),
+    },
+    // 지금 세팅으로 덮어쓰면 풀리는 연결. 확인 창에서 미리 알린다.
+    linkBreaks: presets.map((preset) =>
+      preset?.links ? brokenCombatPresetLinks(preset, current) : null,
+    ),
   };
 }
 
@@ -162,6 +182,8 @@ type MutationBody = {
   name?: unknown;
   /** move 전용: "up" | "down". */
   direction?: unknown;
+  /** link 전용: { skills, pattern }. 값은 프리셋 이름, 직접 저장은 null. */
+  links?: unknown;
   /** 화면이 그 칸에서 본 프리셋의 저장 시각. 빈 칸으로 봤으면 null. 예전 화면은 보내지 않는다. */
   savedAt?: unknown;
 };
@@ -172,6 +194,14 @@ function validSlot(value: unknown): value is number {
     Number(value) >= 0 &&
     Number(value) < COMBAT_LOADOUT_PRESET_STORED_SLOTS
   );
+}
+
+function parseLinkChoice(value: unknown): CombatPresetLinkChoice | null {
+  if (!value || typeof value !== "object") return null;
+  const { skills, pattern } = value as Record<string, unknown>;
+  const valid = (name: unknown): name is string | null =>
+    name === null || (typeof name === "string" && name !== "");
+  return valid(skills) && valid(pattern) ? { skills, pattern } : null;
 }
 
 function presetName(
@@ -201,7 +231,7 @@ export async function POST(req: Request) {
   if (!validSlot(body.slot)) {
     return Response.json({ ok: false, error: "bad_slot" }, { status: 400 });
   }
-  if (!new Set(["save", "apply", "delete", "rename", "move"]).has(String(body.action))) {
+  if (!new Set(["save", "apply", "delete", "rename", "move", "link"]).has(String(body.action))) {
     return Response.json({ ok: false, error: "bad_action" }, { status: 400 });
   }
   const slot = body.slot;
@@ -219,6 +249,10 @@ export async function POST(req: Request) {
       : null;
   if (body.action === "move" && !moveDirection) {
     return Response.json({ ok: false, error: "bad_direction" }, { status: 400 });
+  }
+  const linkChoice = body.action === "link" ? parseLinkChoice(body.links) : null;
+  if (body.action === "link" && !linkChoice) {
+    return Response.json({ ok: false, error: "bad_links" }, { status: 400 });
   }
 
   const result = await db.transaction(async (tx) => {
@@ -272,8 +306,10 @@ export async function POST(req: Request) {
       next[slot] = {
         name: presetName(body.name, presets[slot], slot),
         savedAt: new Date().toISOString(),
-        skills: skills.equipped,
-        pattern: skills.pattern ?? null,
+        ...overwriteCombatPresetContent(presets[slot], {
+          skills: skills.equipped,
+          pattern: skills.pattern ?? null,
+        }),
         equipment: equipped,
         skillSecrets: [...secrets.slots],
       };
@@ -325,6 +361,34 @@ export async function POST(req: Request) {
           );
       await upsertSave(tx, userId, COMBAT_LOADOUT_PRESETS_KEY, next);
       const current = await readCurrent(tx, userId);
+      return {
+        status: 200,
+        body: stateResponse(
+          next,
+          current.skillsRaw,
+          current.equipmentRaw,
+          await readSpBudget(tx, userId),
+          slotLimit,
+        ),
+      };
+    }
+
+    // 프리셋 키를 잠근 동안에는 스킬·패턴 프리셋도 바뀌지 않는다(savePresetLibrary가 같은 키를 먼저 잠근다).
+    if (linkChoice) {
+      const current = await readCurrent(tx, userId);
+      const linked = linkCombatPreset(
+        preset,
+        linkChoice,
+        parseV2SkillsState(current.skillsRaw),
+      );
+      if (!linked) {
+        return {
+          status: 409,
+          body: { ok: false as const, error: "link_missing" as const },
+        };
+      }
+      const next = presets.map((entry, index) => (index === slot ? linked : entry));
+      await upsertSave(tx, userId, COMBAT_LOADOUT_PRESETS_KEY, next);
       return {
         status: 200,
         body: stateResponse(

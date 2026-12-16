@@ -691,6 +691,81 @@ describe("통합 전투 프리셋 API", () => {
     expect(mocks.saves.get("equipment.v2")).toEqual(currentEquipment);
   });
 
+  describe("스킬·패턴 프리셋 연결", () => {
+    const base = {
+      name: "보스",
+      savedAt: "2026-12-16T00:00:00.000Z",
+      skills: [],
+      pattern: null,
+      equipment: { weapon: weapon.iid },
+    };
+    const saved = (slot = 0) =>
+      (mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY) as Array<Record<string, unknown>>)[slot];
+    const link = (links: unknown, slot = 0) =>
+      POST(request({ action: "link", slot, savedAt: base.savedAt, links }));
+
+    beforeEach(() => mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [base]));
+
+    it("고른 프리셋의 내용으로 바꾸고 장비와 지금 장착한 세팅은 그대로 둔다", async () => {
+      const before = structuredClone(mocks.saves.get("skills.v2"));
+      const response = await link({ skills: "기존 스킬", pattern: "기존 패턴" });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        library: {
+          skills: [{ name: "기존 스킬", count: 1 }],
+          patterns: [{ name: "기존 패턴", count: 0 }],
+        },
+        // 지금 패턴은 '기존 패턴'과 달라 덮어쓰면 패턴 연결만 풀린다.
+        linkBreaks: [{ skills: false, pattern: true }, ...Array(19).fill(null)],
+      });
+      expect(saved()).toEqual({
+        ...base,
+        skills: [STRIKE],
+        pattern: { blocks: [] },
+        links: { skills: "기존 스킬", pattern: "기존 패턴" },
+      });
+      expect(mocks.saves.get("skills.v2")).toEqual(before);
+    });
+
+    it("없는 프리셋, 잘못된 값, 빈 칸, 잠긴 칸은 바꾸지 않는다", async () => {
+      const missing = await link({ skills: "지운 프리셋", pattern: null });
+      expect(missing.status).toBe(409);
+      expect(await missing.json()).toEqual({ ok: false, error: "link_missing" });
+      for (const bad of [undefined, null, "기존 스킬", {}, { skills: "", pattern: null }, { skills: 1, pattern: null }]) {
+        expect((await link(bad)).status).toBe(400);
+      }
+      expect((await POST(request({ action: "link", slot: 3, links: { skills: null, pattern: null } }))).status).toBe(404);
+      expect((await POST(request({ action: "link", slot: 12, links: { skills: null, pattern: null } }))).status).toBe(403);
+      expect(mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY)).toEqual([base]);
+    });
+
+    it("덮어쓰면 지금 세팅과 같은 연결은 유지하고 다른 연결은 푼다", async () => {
+      await link({ skills: "기존 스킬", pattern: "기존 패턴" });
+      await POST(request({ action: "save", slot: 0, name: "보스" }));
+
+      expect(saved()).toMatchObject({ skills: [STRIKE], links: { skills: "기존 스킬" } });
+      expect(saved().links).not.toHaveProperty("pattern");
+      expect(saved().pattern).toEqual(
+        (mocks.saves.get("skills.v2") as { pattern: unknown }).pattern,
+      );
+    });
+
+    it("적용하면 연결한 프리셋의 내용을 장착하고 연결은 남는다", async () => {
+      await link({ skills: "기존 스킬", pattern: "기존 패턴" });
+      const response = await POST(request({ action: "apply", slot: 0 }));
+
+      expect(response.status).toBe(200);
+      expect(mocks.saves.get("skills.v2")).toMatchObject({
+        equipped: [STRIKE],
+        pattern: { blocks: [] },
+        loadoutPresets: [{ name: "기존 스킬", skills: [STRIKE] }],
+      });
+      expect((await response.json()).activeSlot).toBe(0);
+      expect(saved()).toHaveProperty("links");
+    });
+  });
+
   it("저장할 때 지금 낀 룬 칸을 함께 넣는다", async () => {
     mocks.saves.set("skill-secrets.v1", {
       items: [secretItem("s1")],

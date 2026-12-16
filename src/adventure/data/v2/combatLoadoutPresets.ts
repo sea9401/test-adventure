@@ -57,7 +57,14 @@ export type CombatLoadoutPreset = {
   equipment: Partial<Record<V2EquipSlot, string>>;
   /** 룬 칸 3개(iid). 룬 전에 저장한 프리셋에는 없고, 그때는 불러와도 칸을 건드리지 않는다. */
   skillSecrets?: (string | null)[];
+  /**
+   * 연결한 스킬·패턴 프리셋의 이름. 없으면 이 칸에 직접 저장한 내용이다.
+   * 위의 skills·pattern은 연결한 프리셋과 늘 같은 내용을 담는다(combatPresetLinks.ts).
+   */
+  links?: CombatPresetLinks;
 };
+
+export type CombatPresetLinks = { skills?: string; pattern?: string };
 
 export type CombatLoadoutPresetSlots = Array<CombatLoadoutPreset | null>;
 
@@ -65,6 +72,17 @@ type CurrentCombatLoadout = Pick<
   CombatLoadoutPreset,
   "skills" | "pattern" | "equipment"
 >;
+
+function parseLinks(value: unknown): CombatPresetLinks | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const links: CombatPresetLinks = {};
+  for (const kind of ["skills", "pattern"] as const) {
+    const name = raw[kind];
+    if (typeof name === "string" && name.trim()) links[kind] = name.trim();
+  }
+  return Object.keys(links).length > 0 ? links : null;
+}
 
 function parseOne(value: unknown, slotIndex: number): CombatLoadoutPreset | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -91,6 +109,7 @@ function parseOne(value: unknown, slotIndex: number): CombatLoadoutPreset | null
       if (typeof iid === "string" && iid.length > 0) equipment[slot] = iid;
     }
   }
+  const links = parseLinks(raw.links);
   return {
     name,
     savedAt: typeof raw.savedAt === "string" ? raw.savedAt : "",
@@ -105,6 +124,7 @@ function parseOne(value: unknown, slotIndex: number): CombatLoadoutPreset | null
           }),
         }
       : {}),
+    ...(links ? { links } : {}),
   };
 }
 

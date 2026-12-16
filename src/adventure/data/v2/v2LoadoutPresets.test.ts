@@ -54,6 +54,28 @@ describe("parseV2SkillsState — 로드아웃 프리셋", () => {
     expect(parsed.loadoutPresets![0].skills).toEqual(["v2c_warrior_might"]); // 중복·무효 제거
   });
 
+  it("같은 이름은 뒤의 것에 번호를 붙여 구분하고, 다시 읽어도 바뀌지 않는다", () => {
+    const longName = "가".repeat(24);
+    const parsed = parseV2SkillsState({
+      learned: [],
+      equipped: [],
+      loadoutPresets: ["사냥", "사냥 (2)", "사냥", " 사냥 ", longName, longName].map((name) => ({
+        name,
+        skills: ["v2c_warrior_strike"],
+      })),
+    });
+    const names = parsed.loadoutPresets!.map((preset) => preset.name);
+    expect(names).toEqual([
+      "사냥",
+      "사냥 (2)",
+      "사냥 (3)",
+      "사냥 (4)",
+      longName,
+      `${"가".repeat(20)} (2)`,
+    ]);
+    expect(parseV2SkillsState(parsed).loadoutPresets!.map((preset) => preset.name)).toEqual(names);
+  });
+
   it("고정 슬롯(10) 초과분은 drop", () => {
     const many = Array.from({ length: PRESET_SLOTS + 3 }, (_, i) => ({
       name: `p${i}`,

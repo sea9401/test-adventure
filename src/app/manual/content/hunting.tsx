@@ -71,6 +71,7 @@ import {
   type RareMapKind,
   type RareMapKindId,
 } from "@/adventure/data/v2/rareMaps";
+import { TORN_MAP_FRAGMENT_COMBINE_COST } from "@/adventure/data/v2/scavengedCrafting";
 import {
   STORM_EXPEDITION_DAILY_ATTEMPTS,
   STORM_EXPEDITION_STAGE_COUNT,
@@ -418,9 +419,11 @@ export function HuntingContent() {
         복구되지 않습니다.
       </P>
       <P>
-        찢어진 지도 조각을 복원할 때는 이미 정복한 사냥 단계 중 지도 깊이를 직접
-        선택합니다. 기본으로 선택된 단계가 현재 빌드에 너무 어렵다면 더 낮은
-        단계를 고를 수 있습니다.
+        찢어진 지도 조각은 대장간의 조합이나 사냥 화면에서 희귀 지도로 복원합니다.
+        들어갈 희귀 탐사 지도가 없고 조각이 {TORN_MAP_FRAGMENT_COMBINE_COST}개 이상이면
+        사냥 버튼 옆에 <Em>지도 조합 단추</Em>가 나옵니다. 지도 깊이는 이미 정복한 사냥
+        단계 중에서 직접 선택합니다. 기본으로 선택된 단계가 현재 빌드에 너무 어렵다면
+        더 낮은 단계를 고를 수 있습니다.
       </P>
       <H2>미개척지 입장</H2>
       <P>

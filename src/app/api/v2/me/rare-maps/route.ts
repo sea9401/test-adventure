@@ -6,6 +6,8 @@ import {
 } from "@/lib/server/savesKv";
 import { db } from "@/db";
 import { parseRareMaps } from "@/adventure/data/v2/rareMaps";
+import { TORN_MAP_FRAGMENT_MATERIAL_ID } from "@/adventure/data/v2/scavengedCrafting";
+import { V2_CORE_LOOP_V2 } from "@/adventure/data/v2/coreLoopConfig";
 import { parseMuseunCashItems } from "@/adventure/data/v2/museunCashItems";
 import { parseMuseunCosmetics } from "@/adventure/data/v2/museunCosmetics";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
@@ -13,6 +15,11 @@ import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 // GET /api/v2/me/rare-maps — 보유 레어맵/테스트용 utility 목록.
 // 사냥터 목록 "열린 레어맵" 섹션 + 인벤토리 테스트 소모품 탭이 읽는 스냅샷
 // (만료/완료 purge 는 파싱 단계 lazy — 영속 정리는 hunt 가 기록할 때).
+// 사냥 화면의 지도 조합 단추가 쓰는 지도 조각 수·조합비로 쓸 수 있는 골드도 함께 준다.
+
+function ownedAmount(value: unknown): number {
+  return Math.max(0, Math.floor(Number(value) || 0));
+}
 
 export async function GET() {
   const userId = await ensureUser();
@@ -20,7 +27,14 @@ export async function GET() {
     return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
   const save = await readSave<
-    { rareMaps?: unknown; cashItems?: unknown; museunCosmetics?: unknown } | null
+    {
+      rareMaps?: unknown;
+      cashItems?: unknown;
+      museunCosmetics?: unknown;
+      materials?: Record<string, unknown>;
+      gold?: unknown;
+      bankedGold?: unknown;
+    } | null
   >(
     db,
     userId,
@@ -34,6 +48,13 @@ export async function GET() {
     rareMaps: parseRareMaps(save?.rareMaps, now),
     cashItems: parseMuseunCashItems(save?.cashItems),
     cosmetics: parseMuseunCosmetics(save?.museunCosmetics),
+    combine: {
+      fragments: ownedAmount(save?.materials?.[TORN_MAP_FRAGMENT_MATERIAL_ID]),
+      // 조합비는 spendGold 규칙을 따른다. 코어루프에서는 은행 골드도 쓴다.
+      spendableGold:
+        ownedAmount(save?.gold) +
+        (V2_CORE_LOOP_V2 ? ownedAmount(save?.bankedGold) : 0),
+    },
   });
 }
 

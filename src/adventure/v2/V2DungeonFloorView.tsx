@@ -77,6 +77,20 @@ import {
 } from "@/adventure/v2/RareMapQuickEntry";
 import { useRareMapEntryMode } from "@/adventure/v2/rareMapEntryMode";
 import {
+  RareMapCombineButton,
+  RareMapCombinePanel,
+  canCombineRareMaps,
+  combinedRareMapsText,
+  type RareMapCombineResult,
+  type RareMapCombineStock,
+} from "@/adventure/v2/RareMapCombine";
+import {
+  TORN_MAP_FRAGMENT_MATERIAL_ID,
+  craftedRareMapDepthOptions,
+  defaultCraftedRareMapDepth,
+} from "@/adventure/data/v2/scavengedCrafting";
+import { useSystemToast } from "@/adventure/v2/RewardToastProvider";
+import {
   AUTO_HUNT_LEVEL_TARGET,
   getAutoHuntStopReason,
   useAutoHuntStopConfig,
@@ -472,6 +486,12 @@ export function V2DungeonFloorView({
   const [rareMapClockOffset, setRareMapClockOffset] = useState<number | null>(null);
   const [rareMapListOpen, setRareMapListOpen] = useState(false);
   const [rareMapEntryMode, setRareMapEntryMode] = useRareMapEntryMode();
+  // 지도 조합 — 가진 지도 조각과 조합비로 쓸 골드. 조합 칸을 열 때마다 다시 불러온다.
+  const { notifySystem } = useSystemToast();
+  const [combineStock, setCombineStock] = useState<RareMapCombineStock | null>(null);
+  const [combineOpen, setCombineOpen] = useState(false);
+  const [rareMapReloadKey, setRareMapReloadKey] = useState(0);
+  const rareMapLoadIdRef = useRef(0);
   const [rareMapRunsLeft, setRareMapRunsLeft] = useState<number | null>(null);
   const [rareMapSnapshot, setRareMapSnapshot] = useState<{
     map: RareMapInstance;
@@ -493,6 +513,8 @@ export function V2DungeonFloorView({
     const rareMapIid = activeRareMapIid;
     if (!rareMapIid && !rareMapEntryEnabled) return;
     let alive = true;
+    // 조합이 끝난 뒤 도착한 조합 전 목록이 새 지도를 지우지 않게 요청 번호로 가린다.
+    const loadId = ++rareMapLoadIdRef.current;
     fetch("/api/v2/me/rare-maps")
       .then((response) => (response.ok ? response.json() : null))
       .then(
@@ -500,10 +522,12 @@ export function V2DungeonFloorView({
           ok?: boolean;
           rareMaps?: RareMapInstance[];
           serverNow?: number;
+          combine?: RareMapCombineStock;
         } | null) => {
-          if (!alive || !data?.ok) return;
+          if (!alive || loadId !== rareMapLoadIdRef.current || !data?.ok) return;
           const maps = data.rareMaps ?? [];
           setHeldRareMaps(maps);
+          setCombineStock(data.combine ?? null);
           if (
             typeof data.serverNow === "number" &&
             Number.isFinite(data.serverNow)
@@ -532,7 +556,41 @@ export function V2DungeonFloorView({
     return () => {
       alive = false;
     };
-  }, [activeRareMapIid, rareMapEntryEnabled]);
+  }, [activeRareMapIid, rareMapEntryEnabled, rareMapReloadKey]);
+  // 사냥에서 얻은 지도 조각을 더한다. 열 개가 되는 순간 조합 단추가 나온다.
+  const addMapFragments = (drops: HuntResultPayload["drops"] | undefined) => {
+    const gained = drops?.[TORN_MAP_FRAGMENT_MATERIAL_ID] ?? 0;
+    if (gained <= 0) return;
+    setCombineStock((stock) =>
+      stock && { ...stock, fragments: stock.fragments + gained },
+    );
+  };
+  const toggleCombine = () => {
+    setSettingsOpen(false);
+    if (!combineOpen) setRareMapReloadKey((key) => key + 1);
+    setCombineOpen(!combineOpen);
+  };
+  const onRareMapsCombined = (result: RareMapCombineResult) => {
+    rareMapLoadIdRef.current += 1;
+    setHeldRareMaps((current) => [...current, ...result.rareMaps]);
+    setCombineStock((stock) => ({
+      fragments: result.fragmentsLeft,
+      spendableGold: Math.max(0, (stock?.spendableGold ?? 0) - result.goldCost),
+    }));
+    setCombineOpen(false);
+    // 목록에서 고르기를 쓰면 나온 지도를 같은 자리에서 바로 고르게 한다.
+    setRareMapListOpen(rareMapEntryMode === "list");
+    const hasLocation = result.rareMaps.some(
+      (map) => RARE_MAP_KINDS[map.kind]?.category === "location",
+    );
+    notifySystem(
+      `지도 조합: ${combinedRareMapsText(result.rareMaps)} (−${result.goldCost.toLocaleString()} G)${
+        hasLocation ? ". 비밀 상점은 사냥터 목록의 열린 레어맵에서 들어갑니다." : ""
+      }`,
+      "success",
+    );
+    void onRefresh?.();
+  };
   // 일괄 사냥 상태.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [batchRunning, setBatchRunning] = useState(false);
@@ -795,7 +853,13 @@ export function V2DungeonFloorView({
     rareMapEntryMode === "list" &&
     rareMapListOpen &&
     sortHuntRareMaps(heldRareMaps).length > 0;
-  useFixedBarHeightVar("[data-hunt-action-bar]", !settingsOpen && !rareMapListShown);
+  const combineShown =
+    rareMapEntryShown &&
+    combineStock != null &&
+    canCombineRareMaps({ fragments: combineStock.fragments, heldMaps: heldRareMaps });
+  const combinePanelShown = combineShown && combineOpen;
+  const huntPanelShown = settingsOpen || rareMapListShown || combinePanelShown;
+  useFixedBarHeightVar("[data-hunt-action-bar]", !huntPanelShown);
 
   const showLevelupModal = !!lastResult && shouldShowLevelUpGuide({
     levelsGained: lastResult.levelsGained,
@@ -857,6 +921,7 @@ export function V2DungeonFloorView({
         skillSecretDrops: b.unexploredSummary?.skillSecrets,
       };
       setBatchSummary(summary);
+      addMapFragments(b.drops);
       setLatestPresentedResult({ kind: "batch", summary });
       setShowReplay(false);
       if (b.rareMapDropInstances?.length) {
@@ -1094,6 +1159,7 @@ export function V2DungeonFloorView({
         if (r) {
           setLatestPresentedResult({ kind: "single", result: r });
           setShowReplay(false);
+          addMapFragments(r.drops);
           if (
             typeof r.expAfter === "number" &&
             typeof r.maxExpAfter === "number"
@@ -1503,7 +1569,7 @@ export function V2DungeonFloorView({
         // 설정을 펼친 동안에는 떠 있는 채팅 버튼(z-44)이 설정 칸을 가리지 않게 그 위로 올린다.
         // max-sm:m-0 — 부모의 space-y 여백이 남으면 고정된 줄이 그만큼 떠서 하단 바와의 사이로 뒤 내용이 비친다.
         className={`max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[calc(var(--safe-area-bottom)+var(--game-bottom-nav,0px))] max-sm:m-0 max-sm:max-h-[70dvh] max-sm:overflow-y-auto max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:shadow-[0_-4px_12px_rgba(0,0,0,0.08)] ${
-          settingsOpen || rareMapListShown ? "max-sm:z-[45]" : "max-sm:z-20"
+          huntPanelShown ? "max-sm:z-[45]" : "max-sm:z-20"
         }`}
       >
         {rareMapListShown && onEnterRareMap && (
@@ -1514,6 +1580,20 @@ export function V2DungeonFloorView({
               setRareMapListOpen(false);
               onEnterRareMap(map);
             }}
+          />
+        )}
+        {combinePanelShown && (
+          <RareMapCombinePanel
+            fragments={combineStock.fragments}
+            spendableGold={combineStock.spendableGold}
+            capacity={RARE_MAP_CAP - heldRareMaps.length}
+            frontierDepth={frontierDepth}
+            defaultDepth={
+              !isUnexplored && craftedRareMapDepthOptions(frontierDepth).includes(depth)
+                ? depth
+                : defaultCraftedRareMapDepth(frontierDepth, playerCombat?.power)
+            }
+            onCombined={onRareMapsCombined}
           />
         )}
         <div
@@ -1555,8 +1635,17 @@ export function V2DungeonFloorView({
           >
             <HuntButtonLabel text={huntButtonText} />
           </button>
-          {/* 희귀 탐사 단추는 설정 버튼과 같은 칸에 나란히 둔다. 지도가 있어도 버튼 줄 높이가 그대로다. */}
+          {/* 희귀 탐사 단추는 설정 버튼과 같은 칸에 나란히 둔다. 지도가 있어도 버튼 줄 높이가 그대로다.
+              지도가 없고 조각이 모였으면 같은 자리에 지도 조합 단추가 나온다. */}
           <div className="flex items-center gap-2">
+            {combineShown && (
+              <RareMapCombineButton
+                fragments={combineStock.fragments}
+                open={combineOpen}
+                disabled={oneActionDisabled || autoHunt || offlineLocked}
+                onToggle={toggleCombine}
+              />
+            )}
             {rareMapEntryShown && (
               <RareMapEntryButton
                 maps={heldRareMaps}
@@ -1579,6 +1668,7 @@ export function V2DungeonFloorView({
               type="button"
               onClick={() => {
                 setRareMapListOpen(false);
+                setCombineOpen(false);
                 setSettingsOpen((o) => !o);
               }}
               disabled={batchRunning}

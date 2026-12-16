@@ -43,10 +43,12 @@ import {
 } from "@/lib/storage-keys";
 import {
   loadoutEquipmentForApply,
+  loadoutSkillSecretsForApply,
   loadoutSkillsForApply,
   parseActiveArenaLoadout,
   type ArenaLoadout,
 } from "@/adventure/data/v2/arenaLoadout";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 import {
   parseEquipmentSave,
   type EquipmentSave,
@@ -300,12 +302,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. 본인 derive. 아레나 템플릿이 있으면 장비/스킬/패턴은 템플릿을 사용하고, 직업/스탯/레벨은 현재값.
+    // 4. 본인 derive. 아레나 템플릿이 있으면 장비/스킬/패턴/룬은 템플릿을 사용하고, 직업/스탯/레벨은 현재값.
     const viewerCombat = await derivePlayerCombatV2(userId, tx, {
       character: charSave,
       equipmentSave: equipmentSaveForArena(myEquipmentRaw, viewerArenaLoadout),
       proficiencyRaw: myProfRaw,
       skillsRaw: mySkills,
+      skillSecretsRaw: loadoutSkillSecretsForApply(
+        viewerArenaLoadout,
+        await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
+      ),
       includeCookingBuff: false,
     });
     if (!viewerCombat) {
@@ -455,6 +461,7 @@ export async function POST(req: Request) {
               "proficiency.v2",
               "fishing-codex.v1",
               ARENA_LOADOUTS_KEY,
+              SKILL_SECRETS_SAVE_KEY,
             ]),
           ),
         );
@@ -480,6 +487,7 @@ export async function POST(req: Request) {
         equipmentSave: equipmentSaveForArena(oppRow("equipment.v2"), oppLoadout),
         proficiencyRaw: oppRow("proficiency.v2"),
         skillsRaw: oppSkills,
+        skillSecretsRaw: loadoutSkillSecretsForApply(oppLoadout, oppRow(SKILL_SECRETS_SAVE_KEY)),
         includeCookingBuff: false,
       });
     }

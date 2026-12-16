@@ -1,5 +1,5 @@
 // 아레나 전투 세팅 스냅샷 — 직업/스탯은 저장하지 않고 장착 스킬 + 활성 전투 패턴(겜빗) +
-// 장착 장비(슬롯→개체 iid)만 저장한다. 아레나 매치는 공격/수비 양쪽 모두 이 활성 스냅샷을
+// 장착 장비(슬롯→개체 iid) + 끼운 룬(칸→개체 iid)만 저장한다. 아레나 매치는 공격/수비 양쪽 모두 이 활성 스냅샷을
 // 전투 입력에 오버레이한다. 캐릭터의 현재 장착 상태를 직접 바꾸지 않는다.
 //
 // 저장 위치 = save key `arena-loadouts.v2`. 과거에는 목록이었으므로 파서는 배열의 첫 항목을
@@ -10,6 +10,12 @@ import {
   type V2SkillId,
 } from "@/adventure/data/v2/v2Skills";
 import { resolveElementalResonanceLoadout } from "@/adventure/data/v2/elementalResonance";
+import {
+  applyPresetSkillSecrets,
+  skillSecretSlotStatus,
+} from "@/adventure/data/v2/skillSecretLoadout";
+import { parseSkillSecretSave, type SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
+import { SKILL_SECRET_SLOT_COUNT } from "@/adventure/data/v2/skillSecrets";
 import { STAT_LABELS } from "@/adventure/data/stats";
 import { WEAPON_TYPE_LABELS, type V2EquipSlot } from "@/adventure/data/v2/v2Equipment";
 import {
@@ -45,6 +51,8 @@ export type ArenaLoadout = {
   pattern: V2CombatPattern | null;
   /** 장착 장비 스냅샷(슬롯 → 개체 iid). 적용 시 현재 보유(iid)인 것만 복원. */
   equipment: Partial<Record<V2EquipSlot, string>>;
+  /** 룬 칸 3개(iid). 룬을 저장하기 전에 만든 템플릿에는 없고, 그때는 전투할 때 낀 룬을 쓴다. */
+  skillSecrets?: (string | null)[];
 };
 
 export type ArenaPatternActionSummary = {
@@ -57,6 +65,15 @@ export type ArenaLoadoutIssueSummary = {
   emptyEquipmentSlots: V2EquipSlot[];
   unavailableEquipmentSlots: V2EquipSlot[];
   uncoveredActiveSkills: { id: V2SkillId; name: string }[];
+};
+
+export type ArenaRuneSummary = {
+  /** false면 룬을 저장하기 전에 만든 템플릿이라 items는 지금 낀 룬이다. */
+  saved: boolean;
+  /** 저장한 뒤 분해·합성해서 없어진 룬 수. */
+  missing: number;
+  /** active: 템플릿 스킬에 대상 스킬이 있어 아레나에서 실제로 효과가 나는지. */
+  items: (Pick<SkillSecretItem, "iid" | "kindId" | "grade" | "value"> & { active: boolean })[];
 };
 
 const ROLE_LABEL: Record<V2CombatRole, string> = {
@@ -270,6 +287,27 @@ export function arenaLoadoutIssueSummary(
   };
 }
 
+/** 아레나에 적용되는 룬. 전투와 같은 룬 칸을 템플릿 스킬로 판정한다. */
+export function arenaRuneSummary(
+  loadout: ArenaLoadout,
+  skillSecretsRaw: unknown,
+  skillIds: readonly string[],
+): ArenaRuneSummary {
+  const save = parseSkillSecretSave(loadoutSkillSecretsForApply(loadout, skillSecretsRaw));
+  const items = skillSecretSlotStatus(save, skillIds).flatMap(({ iid, active }) => {
+    const item = save.items.find((entry) => entry.iid === iid);
+    return item
+      ? [{ iid: item.iid, kindId: item.kindId, grade: item.grade, value: item.value, active }]
+      : [];
+  });
+  const savedCount = loadout.skillSecrets?.filter((iid) => iid !== null).length;
+  return {
+    saved: savedCount !== undefined,
+    missing: savedCount === undefined ? 0 : savedCount - items.length,
+    items,
+  };
+}
+
 // 방어적 파싱 — 배열 + 필수 필드(id·name) 있는 엔트리만, 저장순 ≤ MAX. pattern 은 parseCombatPattern
 // 으로 재검증(손상 블록 drop). 슬롯/스킬 값은 타입만 거르고 보유 검증은 적용 시점(라우트)에서.
 export function parseArenaLoadouts(value: unknown): ArenaLoadout[] {
@@ -297,6 +335,14 @@ export function parseArenaLoadouts(value: unknown): ArenaLoadout[] {
       skills,
       pattern: o.pattern != null ? parseCombatPattern(o.pattern) : null,
       equipment,
+      ...(Array.isArray(o.skillSecrets)
+        ? {
+            skillSecrets: Array.from({ length: SKILL_SECRET_SLOT_COUNT }, (_, index) => {
+              const iid = (o.skillSecrets as unknown[])[index];
+              return typeof iid === "string" && iid.length > 0 ? iid : null;
+            }),
+          }
+        : {}),
     });
     if (out.length >= ARENA_LOADOUT_MAX) break;
   }
@@ -333,4 +379,15 @@ export function loadoutEquipmentForApply(
     if (iid && ownedIids.has(iid)) out[slot] = iid;
   }
   return out;
+}
+
+// 적용 — 저장한 룬 칸을 끼운 룬 저장값(`skill-secrets.v1`). 없어진 룬 칸은 비운다. 템플릿이 없거나
+// 룬을 저장하기 전에 만든 템플릿이면 지금 낀 룬을 그대로 쓴다.
+export function loadoutSkillSecretsForApply(
+  loadout: ArenaLoadout | null,
+  skillSecretsRaw: unknown,
+): unknown {
+  return loadout?.skillSecrets
+    ? applyPresetSkillSecrets(parseSkillSecretSave(skillSecretsRaw), loadout.skillSecrets)
+    : skillSecretsRaw;
 }

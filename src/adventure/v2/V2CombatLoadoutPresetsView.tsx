@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   CheckCircle,
   FloppyDisk,
   Lightning,
+  Link as LinkIcon,
   Lock,
   PencilSimple,
   Trash,
@@ -14,8 +17,10 @@ import { ADVENTURE_SUPPORT_PASS } from "@/adventure/data/v2/adventureSupport";
 import { V2_UNEXPLORED } from "@/adventure/data/v2/coreLoopConfig";
 import type {
   CombatLoadoutPreset,
+  CombatLoadoutPresetMoveDirection,
   CombatLoadoutPresetSlots as CombatLoadoutPresetSlotData,
 } from "@/adventure/data/v2/combatLoadoutPresets";
+import type { CombatPresetLinkChoice } from "@/adventure/data/v2/combatPresetLinks";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
@@ -24,6 +29,11 @@ import { SURFACE_ACCENT, SURFACE_CARD } from "@/components/ui/surfaces";
 import { TextInput } from "@/components/ui/TextInput";
 import { skillSecretDisplayName } from "@/adventure/data/v2/skillSecrets";
 import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
+import {
+  CombatPresetLinkEditor,
+  combatPresetLinkText,
+  type CombatPresetLibrary,
+} from "./CombatPresetLinkEditor";
 import { useSystemMessageState } from "./RewardToastProvider";
 import {
   confirmPresetDelete,
@@ -66,8 +76,15 @@ type PresetResponse = {
   baseSlots?: number;
   activeSlot: number | null;
   sp?: CombatLoadoutSpSummary;
+  library?: CombatPresetLibrary;
+  linkBreaks?: Array<CombatPresetLinkBreaks | null>;
   excluded?: ExcludedPresetItems;
 };
+
+/** 지금 세팅으로 덮어쓰면 풀리는 연결. */
+type CombatPresetLinkBreaks = { skills: boolean; pattern: boolean };
+
+const EMPTY_LIBRARY: CombatPresetLibrary = { skills: [], patterns: [] };
 
 type PresetErrorResponse = { ok: false; error?: string };
 
@@ -94,6 +111,19 @@ export function applyResultMessage(
   const excludedText = excludedItemsText(excluded);
   if (!excludedText) return `'${name}' 프리셋의 스킬·전투패턴·장비·룬을 적용했어요.`;
   return `'${name}' 프리셋을 적용했어요. 사용할 수 없는 ${excludedText}는 제외했어요.`;
+}
+
+/** 덮어쓰기 확인 창에 덧붙이는 연결 안내. 풀리는 연결이 없으면 undefined. */
+export function linkBreakNote(
+  links: CombatLoadoutPreset["links"],
+  breaks: CombatPresetLinkBreaks | null | undefined,
+): string | undefined {
+  const broken = combatPresetLinkText({
+    ...(breaks?.skills ? { skills: links?.skills } : {}),
+    ...(breaks?.pattern ? { pattern: links?.pattern } : {}),
+  });
+  if (!broken) return undefined;
+  return `지금 세팅이 연결한 프리셋과 달라 연결이 풀립니다: ${broken}\n연결을 유지하려면 스킬 화면에서 그 프리셋을 덮어쓰세요.`;
 }
 
 export function firstEmptyPresetSlot(
@@ -137,6 +167,9 @@ export function CombatLoadoutPresetList({
   onDelete,
   onOverwrite,
   onRename,
+  onMove,
+  onLink,
+  library = EMPTY_LIBRARY,
   skillSecretItems,
 }: {
   presets: CombatLoadoutPresetSlotData;
@@ -152,11 +185,15 @@ export function CombatLoadoutPresetList({
   onDelete: (slot: number) => void;
   onOverwrite: (slot: number) => void;
   onRename: (slot: number, name: string) => void;
+  onMove: (slot: number, direction: CombatLoadoutPresetMoveDirection) => void;
+  onLink: (slot: number, choice: CombatPresetLinkChoice) => void;
+  library?: CombatPresetLibrary;
   /** 가진 룬. 주면 프리셋마다 저장한 룬 칸을 이름으로 보인다. */
   skillSecretItems?: readonly SkillSecretItem[];
 }) {
   const [renamingSlot, setRenamingSlot] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [linkingSlot, setLinkingSlot] = useState<number | null>(null);
   const disabled = busySlot !== null;
   const emptySlot = firstEmptyPresetSlot(presets, slotLimit);
   const supportActive = slotLimit > baseSlots;
@@ -167,8 +204,11 @@ export function CombatLoadoutPresetList({
     (entry): entry is { slot: number; preset: CombatLoadoutPreset } =>
       entry.preset !== null,
   );
-  const emptyCount =
-    slotLimit - saved.filter((entry) => entry.slot < slotLimit).length;
+  // saved는 칸 순서라서 잠긴 칸은 늘 뒤에 모인다. 앞의 movableCount개끼리만 자리를 바꾼다.
+  const movableCount = saved.filter((entry) => entry.slot < slotLimit).length;
+  const emptyCount = slotLimit - movableCount;
+  // 이름 입력칸과 연결 설정은 칸 번호에 붙어 있어서, 여는 동안 순서를 바꾸면 다른 프리셋을 고치게 된다.
+  const moveDisabled = disabled || renamingSlot !== null || linkingSlot !== null;
 
   return (
     <div className="space-y-4">
@@ -222,12 +262,13 @@ export function CombatLoadoutPresetList({
           className={`${SURFACE_CARD} divide-y divide-zinc-200 dark:divide-zinc-700`}
           aria-label="저장한 프리셋"
         >
-          {saved.map(({ slot, preset }) => {
+          {saved.map(({ slot, preset }, index) => {
             const locked = slot >= slotLimit;
             const equipmentCount = Object.values(preset.equipment).filter(Boolean).length;
             const spUsed = sp?.presetUsed[slot] ?? null;
             const spOver = sp && spUsed !== null ? spUsed - sp.budget : 0;
             const renaming = renamingSlot === slot;
+            const linkText = combatPresetLinkText(preset.links);
             const nextName = renameDraft.trim();
             const canRename = !disabled && nextName !== "" && nextName !== preset.name;
             const submitRename = () => {
@@ -299,6 +340,11 @@ export function CombatLoadoutPresetList({
                       <span className="mx-1">·</span>
                       {formatSavedAt(preset.savedAt)} 저장
                     </p>
+                    {linkText ? (
+                      <p className="mt-0.5 break-words text-xs text-zinc-600 dark:text-zinc-300">
+                        연결: {linkText}
+                      </p>
+                    ) : null}
                     {skillSecretItems && preset.skillSecrets ? (
                       <p className="mt-0.5 truncate text-xs text-zinc-600 dark:text-zinc-300">
                         룬 {skillSecretPresetText(preset.skillSecrets, skillSecretItems)}
@@ -347,6 +393,7 @@ export function CombatLoadoutPresetList({
                         size="sm"
                         disabled={disabled}
                         onClick={() => {
+                          setLinkingSlot(null);
                           setRenameDraft(preset.name);
                           setRenamingSlot(slot);
                         }}
@@ -354,19 +401,71 @@ export function CombatLoadoutPresetList({
                       >
                         <PencilSimple size={14} aria-hidden /> 이름 변경
                       </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={disabled}
+                        onClick={() => {
+                          setRenamingSlot(null);
+                          setLinkingSlot(linkingSlot === slot ? null : slot);
+                        }}
+                        aria-expanded={linkingSlot === slot}
+                        aria-label={`${preset.name} 프리셋 연결`}
+                      >
+                        <LinkIcon size={14} aria-hidden /> 연결
+                      </Button>
+                      {movableCount > 1 ? (
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={moveDisabled || index === 0}
+                            onClick={() => onMove(slot, "up")}
+                            aria-label={`${preset.name} 프리셋 위로 이동`}
+                            className="sm:size-8"
+                          >
+                            <ArrowUp size={18} aria-hidden />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={moveDisabled || index === movableCount - 1}
+                            onClick={() => onMove(slot, "down")}
+                            aria-label={`${preset.name} 프리셋 아래로 이동`}
+                            className="sm:size-8"
+                          >
+                            <ArrowDown size={18} aria-hidden />
+                          </Button>
+                        </div>
+                      ) : null}
                     </>
                   )}
                   <Button
                     variant="ghost"
                     size="sm"
                     disabled={disabled}
-                    onClick={() => onDelete(slot)}
+                    onClick={() => {
+                      setLinkingSlot(null);
+                      onDelete(slot);
+                    }}
                     aria-label={`${preset.name} 프리셋 삭제`}
                     className="ml-auto"
                   >
                     <Trash size={14} aria-hidden /> 삭제
                   </Button>
                 </div>
+                {linkingSlot === slot && !locked ? (
+                  <CombatPresetLinkEditor
+                    links={preset.links}
+                    library={library}
+                    disabled={disabled}
+                    onSave={(choice) => {
+                      setLinkingSlot(null);
+                      onLink(slot, choice);
+                    }}
+                    onCancel={() => setLinkingSlot(null)}
+                  />
+                ) : null}
               </article>
             );
           })}
@@ -393,6 +492,8 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
   });
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
   const [sp, setSp] = useState<CombatLoadoutSpSummary | null>(null);
+  const [library, setLibrary] = useState<CombatPresetLibrary>(EMPTY_LIBRARY);
+  const [linkBreaks, setLinkBreaks] = useState<Array<CombatPresetLinkBreaks | null>>([]);
   const [draftName, setDraftName] = useState("");
   const [busySlot, setBusySlot] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -409,6 +510,8 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
     });
     setActiveSlot(response.activeSlot);
     setSp(response.sp ?? null);
+    setLibrary(response.library ?? EMPTY_LIBRARY);
+    setLinkBreaks(response.linkBreaks ?? []);
   }, []);
 
   const load = useCallback(async () => {
@@ -447,8 +550,12 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
   const mutate = useCallback(
     async (
       slot: number,
-      action: "save" | "apply" | "delete" | "rename",
-      name?: string,
+      action: "save" | "apply" | "delete" | "rename" | "move" | "link",
+      extra: {
+        name?: string;
+        direction?: CombatLoadoutPresetMoveDirection;
+        links?: CombatPresetLinkChoice;
+      } = {},
     ): Promise<PresetResponse | null> => {
       if (busySlot !== null) return null;
       setBusySlot(slot);
@@ -457,7 +564,13 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         const response = await fetch("/api/v2/me/combat-loadout-presets", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action, slot, name }),
+          // savedAt: 이 화면이 그 칸에서 본 프리셋. 다른 탭이나 기기에서 바뀌었으면 서버가 거절한다.
+          body: JSON.stringify({
+            action,
+            slot,
+            ...extra,
+            savedAt: presets[slot]?.savedAt ?? null,
+          }),
         });
         const json = (await response.json().catch(() => null)) as
           | PresetResponse
@@ -466,6 +579,16 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         if (json && !json.ok && json.error === "slot_locked") {
           // 화면을 열어 둔 사이 지원권이 끝난 경우. 잠긴 칸이 보이도록 목록을 다시 받는다.
           setMessage("✗ 모험 지원권 이용 중에만 쓸 수 있는 칸이에요.");
+          void load();
+          return null;
+        }
+        if (json && !json.ok && json.error === "link_missing") {
+          setMessage("✗ 고른 프리셋이 지워져 목록을 새로 불러왔어요. 다시 골라 주세요.");
+          void load();
+          return null;
+        }
+        if (json && !json.ok && json.error === "preset_changed") {
+          setMessage("✗ 다른 화면에서 프리셋이 바뀌어 목록을 새로 불러왔어요. 다시 시도해 주세요.");
           void load();
           return null;
         }
@@ -479,13 +602,13 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         setBusySlot(null);
       }
     },
-    [acceptResponse, busySlot, load, setMessage],
+    [acceptResponse, busySlot, load, presets, setMessage],
   );
 
   const save = useCallback(async () => {
     const slot = firstEmptyPresetSlot(presets, slots.limit);
     if (slot === null) return;
-    const result = await mutate(slot, "save", draftName);
+    const result = await mutate(slot, "save", { name: draftName });
     if (!result) return;
     const name = result.presets[slot]?.name ?? `프리셋 ${slot + 1}`;
     setDraftName("");
@@ -498,20 +621,36 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
       if (!current) return;
       await confirmPresetOverwrite({
         name: current.name,
+        note: linkBreakNote(current.links, linkBreaks[slot]),
         onConfirm: async () => {
-          const result = await mutate(slot, "save", current.name);
+          const result = await mutate(slot, "save", { name: current.name });
           if (result) {
             setMessage(`✓ '${current.name}' 프리셋을 현재 세팅으로 덮어썼어요.`);
           }
         },
       });
     },
-    [mutate, presets, setMessage],
+    [linkBreaks, mutate, presets, setMessage],
+  );
+
+  const link = useCallback(
+    async (slot: number, links: CombatPresetLinkChoice) => {
+      const result = await mutate(slot, "link", { links });
+      const preset = result?.presets[slot];
+      if (!preset) return;
+      const linkText = combatPresetLinkText(preset.links);
+      setMessage(
+        linkText
+          ? `✓ '${preset.name}' 프리셋에 연결했어요: ${linkText}`
+          : `✓ '${preset.name}' 프리셋의 연결을 풀었어요. 내용은 그대로예요.`,
+      );
+    },
+    [mutate, setMessage],
   );
 
   const rename = useCallback(
     async (slot: number, name: string) => {
-      const result = await mutate(slot, "rename", name);
+      const result = await mutate(slot, "rename", { name });
       if (!result) return;
       const renamed = result.presets[slot]?.name ?? name;
       setMessage(`✓ '${renamed}' 프리셋으로 이름을 바꿨어요.`);
@@ -555,8 +694,9 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         help={
           <p>
             현재 장착한 스킬, 전투패턴, 장비를 한 칸에 함께 저장하고 한 번에 바꿀 수 있습니다.
-            스킬 전용 프리셋과 아레나 전투 템플릿은 별도로 유지됩니다. 기본 {slots.base}칸이며{" "}
-            {SUPPORT_SLOT_HINT}
+            연결에서 스킬 화면의 스킬 프리셋과 패턴 프리셋을 골라 두면, 그 프리셋을 덮어쓸 때
+            전투 프리셋도 함께 바뀝니다. 아레나 전투 템플릿은 별도로 유지됩니다. 기본 {slots.base}
+            칸이며 {SUPPORT_SLOT_HINT}
           </p>
         }
       />
@@ -589,6 +729,9 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
           onDelete={(slot) => void remove(slot)}
           onOverwrite={(slot) => void overwrite(slot)}
           onRename={(slot, name) => void rename(slot, name)}
+          onMove={(slot, direction) => void mutate(slot, "move", { direction })}
+          onLink={(slot, choice) => void link(slot, choice)}
+          library={library}
           skillSecretItems={skillSecretItems}
         />
       )}

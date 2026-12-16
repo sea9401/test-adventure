@@ -3251,6 +3251,16 @@ export function parseV2SkillsState(raw: unknown): V2SkillsState {
   return base;
 }
 
+/** 전투 프리셋이 이름으로 연결하므로 같은 이름은 " (2)"처럼 번호를 붙여 구분한다. 빈 이름은 그대로 둔다. */
+function uniquePresetName(name: string, taken: ReadonlySet<string>): string {
+  if (!name || !taken.has(name)) return name;
+  for (let n = 2; ; n += 1) {
+    const suffix = ` (${n})`;
+    const candidate = `${name.slice(0, PRESET_NAME_MAX - suffix.length).trimEnd()}${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
 // 로드아웃 프리셋 raw 검증 파싱(항목 단위 drop) — 이름 trim·길이 상한, skills 는 유효 id·중복
 //   제거, 프리셋 개수는 maxSlots 로 상한. 손상 입력 안전(빈 배열 폴백).
 function parseLoadoutPresetsRaw(
@@ -3259,12 +3269,16 @@ function parseLoadoutPresetsRaw(
 ): V2LoadoutPreset[] {
   if (!Array.isArray(raw)) return [];
   const out: V2LoadoutPreset[] = [];
+  const names = new Set<string>();
   for (const item of raw) {
     if (out.length >= maxSlots) break;
     if (!item || typeof item !== "object") continue;
     const r = item as { name?: unknown; skills?: unknown };
-    const name =
-      typeof r.name === "string" ? r.name.trim().slice(0, PRESET_NAME_MAX) : "";
+    const name = uniquePresetName(
+      typeof r.name === "string" ? r.name.trim().slice(0, PRESET_NAME_MAX) : "",
+      names,
+    );
+    names.add(name);
     const skills: V2SkillId[] = [];
     const seen = new Set<string>();
     const skillsRaw = Array.isArray(r.skills) ? r.skills : [];

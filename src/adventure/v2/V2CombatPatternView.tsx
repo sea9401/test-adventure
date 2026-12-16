@@ -54,6 +54,7 @@ import {
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useModalA11y } from "@/lib/useModalA11y";
 import { useSystemMessageState } from "./RewardToastProvider";
+import { linkedPresetNote, type LinkedCombatPresetChanges } from "./linkedPresetNote";
 import { confirmPresetOverwrite } from "./presetConfirmation";
 
 // "전투 패턴"(갬빗) 에디터 — 우선순위 {조건→행동} 블록을 배열하면 전투에서 위에서부터 조건 맞는
@@ -1094,6 +1095,8 @@ export function V2CombatPatternView({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useSystemMessageState();
+  // 프리셋 저장·불러오기 결과. 블록 목록 위의 프리셋 칸 안에 띄운다(msg 는 블록 목록 아래).
+  const [presetMsg, setPresetMsg] = useSystemMessageState();
   // 자동 저장 상태 — idle(아직 편집 없음) → pending(편집됨, 디바운스 대기) → saving → saved/error.
   const [saveState, setSaveState] = useState<
     "idle" | "pending" | "saving" | "saved" | "error"
@@ -1149,7 +1152,8 @@ export function V2CombatPatternView({
   const markEdited = useCallback(() => {
     setSaveState("pending");
     setMsg(null);
-  }, [setMsg]);
+    setPresetMsg(null);
+  }, [setMsg, setPresetMsg]);
 
   const update = useCallback(
     (i: number, next: Partial<V2CombatBlock>) => {
@@ -1245,11 +1249,12 @@ export function V2CombatPatternView({
     [],
   );
 
-  // 프리셋 라이브러리 전체를 서버에 영속(항목 추가/삭제 후 호출). 성공 시 정규화된 결과로 동기화.
+  // 프리셋 라이브러리 전체를 서버에 영속(항목 추가/삭제 후 호출). 성공 시 정규화된 결과로 동기화하고
+  //   done 문구로 알린다. 연결한 전투 프리셋이 함께 바뀌었으면 그 수도 덧붙인다.
   const persistPresets = useCallback(
-    async (next: V2CombatPreset[]): Promise<boolean> => {
+    async (next: V2CombatPreset[], done: string): Promise<boolean> => {
       setBusy(true);
-      setMsg(null);
+      setPresetMsg(null);
       try {
         const res = await fetch("/api/v2/me/combat-pattern/presets", {
           method: "POST",
@@ -1259,44 +1264,44 @@ export function V2CombatPatternView({
         const j = (await res.json().catch(() => null)) as {
           ok?: boolean;
           presets?: V2CombatPreset[];
+          linked?: LinkedCombatPresetChanges;
         } | null;
         if (j?.ok) {
           setPresets(j.presets ?? next);
+          const note = linkedPresetNote(j.linked);
+          setPresetMsg(`✓ ${done}${note ? `. ${note}` : ""}`);
           return true;
         }
-        setMsg("✗ 프리셋 저장 실패");
+        setPresetMsg("✗ 프리셋 저장 실패");
         return false;
       } catch (err) {
-        setMsg(`✗ ${(err as Error).message}`);
+        setPresetMsg(`✗ ${(err as Error).message}`);
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [setMsg],
+    [setPresetMsg],
   );
 
   // 현재 편집 중인 블록을 이름 붙여 프리셋으로 저장(같은 이름 = 덮어쓰기).
   const savePreset = useCallback(async () => {
     const name = presetName.trim().slice(0, V2_COMBAT_PRESET_NAME_MAXLEN);
     if (!name) {
-      setMsg("✗ 프리셋 이름을 입력하세요");
+      setPresetMsg("✗ 프리셋 이름을 입력하세요");
       return;
     }
     const exists = presets.some((p) => p.name === name);
     if (!exists && presets.length >= V2_COMBAT_PATTERN_MAX_PRESETS) {
-      setMsg(`✗ 프리셋은 최대 ${V2_COMBAT_PATTERN_MAX_PRESETS}개`);
+      setPresetMsg(`✗ 프리셋은 최대 ${V2_COMBAT_PATTERN_MAX_PRESETS}개`);
       return;
     }
     const entry: V2CombatPreset = { name, pattern: { blocks } };
     const next = exists
       ? presets.map((p) => (p.name === name ? entry : p))
       : [...presets, entry];
-    if (await persistPresets(next)) {
-      setPresetName("");
-      setMsg(`✓ 프리셋 '${name}' 저장`);
-    }
-  }, [blocks, presetName, presets, persistPresets, setMsg]);
+    if (await persistPresets(next, `프리셋 '${name}' 저장`)) setPresetName("");
+  }, [blocks, presetName, presets, persistPresets, setPresetMsg]);
 
   const overwritePreset = useCallback(
     async (preset: V2CombatPreset) => {
@@ -1310,13 +1315,11 @@ export function V2CombatPatternView({
           const next = presets.map((candidate) =>
             candidate.name === preset.name ? entry : candidate,
           );
-          if (await persistPresets(next)) {
-            setMsg(`✓ 프리셋 '${preset.name}' 덮어쓰기 완료`);
-          }
+          await persistPresets(next, `프리셋 '${preset.name}' 덮어쓰기 완료`);
         },
       });
     },
-    [blocks, persistPresets, presets, setMsg],
+    [blocks, persistPresets, presets],
   );
 
   // 프리셋 불러오기 = 그 블록을 에디터에 싣고 활성 패턴으로 즉시 적용(빠른 스왑).
@@ -1328,6 +1331,7 @@ export function V2CombatPatternView({
       // 프리셋 적용은 그 자체로 영속(POST)이므로 자동 저장 디바운스를 깨우지 않는다(saving 으로 고정).
       setSaveState("saving");
       setMsg(null);
+      setPresetMsg(null);
       try {
         const res = await fetch("/api/v2/me/combat-pattern", {
           method: "POST",
@@ -1341,27 +1345,27 @@ export function V2CombatPatternView({
         if (j?.ok) {
           if (j.pattern?.blocks) setBlocks(j.pattern.blocks);
           setSaveState("saved");
-          setMsg(`✓ '${p.name}' 적용됨`);
+          setPresetMsg(`✓ '${p.name}' 적용됨`);
         } else {
           setSaveState("error");
-          setMsg("✗ 적용 실패");
+          setPresetMsg("✗ 적용 실패");
         }
       } catch (err) {
         setSaveState("error");
-        setMsg(`✗ ${(err as Error).message}`);
+        setPresetMsg(`✗ ${(err as Error).message}`);
       } finally {
         setBusy(false);
       }
     },
-    [setMsg],
+    [setMsg, setPresetMsg],
   );
 
   const deletePreset = useCallback(
     async (name: string) => {
       const next = presets.filter((p) => p.name !== name);
-      if (await persistPresets(next)) setMsg(`✓ 프리셋 '${name}' 삭제`);
+      await persistPresets(next, `프리셋 '${name}' 삭제`);
     },
-    [presets, persistPresets, setMsg],
+    [presets, persistPresets],
   );
 
   const Wrapper = embedded ? "div" : "main";
@@ -1404,6 +1408,67 @@ export function V2CombatPatternView({
         <p className="text-sm text-zinc-500">불러오는 중…</p>
       ) : (
         <>
+          {/* 스킬 탭의 스킬 프리셋처럼 편집 영역보다 위에 펼쳐 둔다. 접을 수는 있다. */}
+          <details open className={`${SURFACE_INSET} group p-3`}>
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              패턴 프리셋 ({presets.length}/{V2_COMBAT_PATTERN_MAX_PRESETS})
+              <CaretDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">불러오면 바로 적용됩니다.</p>
+            {presets.length === 0 ? (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                저장된 프리셋이 없습니다. 아래에서 현재 패턴을 이름 붙여 저장하면 빠르게 바꿔 끼울 수 있습니다.
+              </p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {presets.map((p) => (
+                  <li
+                    key={p.name}
+                    className="flex max-w-full items-center gap-1 rounded-md border border-zinc-300 bg-white py-1 pl-2 pr-1 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                  >
+                    <span className="max-w-[140px] truncate font-medium">{p.name}</span>
+                    <button type="button" onClick={() => loadPreset(p)} disabled={busy}
+                      className="shrink-0 rounded px-1.5 text-selected hover:bg-primary/10 disabled:opacity-40">불러오기</button>
+                    <button
+                      type="button"
+                      onClick={() => void overwritePreset(p)}
+                      disabled={busy}
+                      aria-label={`${p.name} 프리셋을 현재 패턴으로 덮어쓰기`}
+                      title="현재 패턴으로 덮어쓰기"
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-amber-500 text-amber-700 transition hover:bg-amber-50 active:scale-90 disabled:opacity-40 dark:border-amber-600 dark:text-amber-300 dark:hover:bg-amber-950"
+                    >
+                      <ArrowClockwise size={16} weight="bold" aria-hidden />
+                    </button>
+                    <button type="button" onClick={() => deletePreset(p.name)} disabled={busy}
+                      className="rounded px-1.5 text-rose-500 hover:bg-rose-100 disabled:opacity-40 dark:hover:bg-rose-950">✕</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="text"
+                value={presetName}
+                maxLength={V2_COMBAT_PRESET_NAME_MAXLEN}
+                onChange={(e) => setPresetName(e.target.value)}
+                placeholder="현재 패턴 이름 (예: 보스용)"
+                className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              />
+              <button type="button" onClick={savePreset} disabled={busy}
+                className="shrink-0 rounded-md border border-zinc-300 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
+                프리셋으로 저장
+              </button>
+            </div>
+            {presetMsg && (
+              <StatusBanner
+                role={presetMsg.startsWith("✓") ? "status" : "alert"}
+                tone={presetMsg.startsWith("✓") ? "success" : "error"}
+                className="mt-2"
+              >
+                {presetMsg}
+              </StatusBanner>
+            )}
+          </details>
 
           {resonanceMaterialIds.size > 0 && (
             <div className={`${SURFACE_ACCENT} p-3 text-sm text-violet-800 dark:text-violet-200`}>
@@ -1656,58 +1721,6 @@ export function V2CombatPatternView({
               {msg}
             </StatusBanner>
           )}
-
-          <details className={`${SURFACE_INSET} group p-3`}>
-            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-              패턴 프리셋 ({presets.length}/{V2_COMBAT_PATTERN_MAX_PRESETS})
-              <CaretDown size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
-            </summary>
-            <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">불러오면 바로 적용됩니다.</p>
-            {presets.length === 0 ? (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                저장된 프리셋이 없습니다. 아래에서 현재 패턴을 이름 붙여 저장하면 빠르게 바꿔 끼울 수 있습니다.
-              </p>
-            ) : (
-              <ul className="flex flex-wrap gap-2">
-                {presets.map((p) => (
-                  <li
-                    key={p.name}
-                    className="flex items-center gap-1 rounded-md border border-zinc-300 bg-white py-1 pl-2 pr-1 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-                  >
-                    <span className="max-w-[140px] truncate font-medium">{p.name}</span>
-                    <button type="button" onClick={() => loadPreset(p)} disabled={busy}
-                      className="rounded px-1.5 text-selected hover:bg-primary/10 disabled:opacity-40">불러오기</button>
-                    <button
-                      type="button"
-                      onClick={() => void overwritePreset(p)}
-                      disabled={busy}
-                      aria-label={`${p.name} 프리셋을 현재 패턴으로 덮어쓰기`}
-                      title="현재 패턴으로 덮어쓰기"
-                      className="inline-flex size-8 items-center justify-center rounded-md border border-amber-500 text-amber-700 transition hover:bg-amber-50 active:scale-90 disabled:opacity-40 dark:border-amber-600 dark:text-amber-300 dark:hover:bg-amber-950"
-                    >
-                      <ArrowClockwise size={16} weight="bold" aria-hidden />
-                    </button>
-                    <button type="button" onClick={() => deletePreset(p.name)} disabled={busy}
-                      className="rounded px-1.5 text-rose-500 hover:bg-rose-100 disabled:opacity-40 dark:hover:bg-rose-950">✕</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-2 flex items-center gap-2">
-              <input
-                type="text"
-                value={presetName}
-                maxLength={V2_COMBAT_PRESET_NAME_MAXLEN}
-                onChange={(e) => setPresetName(e.target.value)}
-                placeholder="현재 패턴 이름 (예: 보스용)"
-                className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-              />
-              <button type="button" onClick={savePreset} disabled={busy}
-                className="shrink-0 rounded-md border border-zinc-300 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">
-                프리셋으로 저장
-              </button>
-            </div>
-          </details>
         </>
       )}
     </Wrapper>

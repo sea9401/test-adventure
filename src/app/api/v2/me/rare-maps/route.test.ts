@@ -32,7 +32,9 @@ vi.mock("@/lib/server/savesKv", () => ({
 }));
 
 import { DELETE, GET } from "./route";
+import { V2_CORE_LOOP_V2 } from "@/adventure/data/v2/coreLoopConfig";
 import { newRareMapInstance } from "@/adventure/data/v2/rareMaps";
+import { TORN_MAP_FRAGMENT_MATERIAL_ID } from "@/adventure/data/v2/scavengedCrafting";
 
 function request(iid: unknown) {
   return new Request("http://localhost/api/v2/me/rare-maps", {
@@ -67,6 +69,28 @@ describe("GET /api/v2/me/rare-maps", () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it("사냥 화면에서 지도를 조합할 수 있게 지도 조각 수와 조합비로 쓸 골드를 함께 반환한다", async () => {
+    // Break caught: 사냥 화면이 조각 수를 몰라 조합 단추를 띄우지 못하거나, 은행 골드를 빼고 세어 조합을 막는다.
+    mocks.saves.set("character.v2", {
+      gold: 400_000,
+      bankedGold: 900_000,
+      materials: { [TORN_MAP_FRAGMENT_MATERIAL_ID]: 37 },
+    });
+
+    const json = await (await GET()).json();
+
+    expect(json.combine).toEqual({
+      fragments: 37,
+      spendableGold: V2_CORE_LOOP_V2 ? 1_300_000 : 400_000,
+    });
+  });
+
+  it("지도 조각이 없는 모험가에게는 0으로 반환한다", async () => {
+    mocks.saves.set("character.v2", {});
+    const json = await (await GET()).json();
+    expect(json.combine).toEqual({ fragments: 0, spendableGold: 0 });
   });
 });
 

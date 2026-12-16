@@ -16,6 +16,7 @@ import {
   type LoadoutPresetDiagnosis,
   type LoadoutPresetSkillMeta,
 } from "./loadoutPresetDiagnostics";
+import { linkedPresetNote, type LinkedCombatPresetChanges } from "./linkedPresetNote";
 import { useSystemToast } from "./RewardToastProvider";
 import {
   confirmPresetDelete,
@@ -30,6 +31,8 @@ type PresetItem = { name: string; skills: string[] };
 type PresetState = {
   presets: PresetItem[];
   totalSlots: number;
+  /** 저장 응답에만 있다. 이 저장으로 내용이 바뀌거나 연결이 풀린 전투 프리셋. */
+  linked?: LinkedCombatPresetChanges;
 };
 type Feedback = { tone: "success" | "error"; text: string };
 type LoadoutApplyResponse = {
@@ -92,7 +95,7 @@ export function V2LoadoutPresetsPanel({
 
   async function postPresets(
     presets: PresetItem[],
-    successMessage: string,
+    successMessage: (saved: PresetState) => string,
   ) {
     setBusy(true);
     setFeedback(null);
@@ -107,7 +110,7 @@ export function V2LoadoutPresetsPanel({
         | null;
       if (j?.ok) {
         setState(j);
-        showFeedback(successMessage, "success");
+        showFeedback(`${successMessage(j)} ${linkedPresetNote(j.linked)}`.trim(), "success");
       } else {
         showFeedback("저장하지 못했어요.", "error");
       }
@@ -141,7 +144,11 @@ export function V2LoadoutPresetsPanel({
       },
     ];
     setName("");
-    await postPresets(next, `'${presetName}' 프리셋을 저장했어요.`);
+    // 같은 이름이 있으면 서버가 번호를 붙이므로 저장된 이름으로 알린다.
+    await postPresets(
+      next,
+      (saved) => `'${saved.presets.at(-1)?.name ?? presetName}' 프리셋을 저장했어요.`,
+    );
   }
 
   async function deletePreset(idx: number) {
@@ -153,7 +160,7 @@ export function V2LoadoutPresetsPanel({
       onConfirm: () =>
         postPresets(
           state.presets.filter((_, i) => i !== idx),
-          `'${preset.name}' 프리셋을 삭제했어요.`,
+          () => `'${preset.name}' 프리셋을 삭제했어요.`,
         ),
     });
   }
@@ -173,7 +180,7 @@ export function V2LoadoutPresetsPanel({
           state.presets.map((item, i) =>
             i === idx ? { ...item, skills: [...currentEquipped] } : item,
           ),
-          `'${preset.name}' 프리셋을 현재 스킬로 덮어썼어요.`,
+          () => `'${preset.name}' 프리셋을 현재 스킬로 덮어썼어요.`,
         ),
     });
   }
@@ -293,7 +300,10 @@ export function V2LoadoutPresetsPanel({
         return;
       }
       setState(saved);
-      showFeedback(`'${preset.name}' 조정 구성을 적용하고 저장했어요.`, "success");
+      showFeedback(
+        `'${preset.name}' 조정 구성을 적용하고 저장했어요. ${linkedPresetNote(saved.linked)}`.trim(),
+        "success",
+      );
       closeAdjustment();
     } catch {
       showFeedback("오류가 발생했어요.", "error");

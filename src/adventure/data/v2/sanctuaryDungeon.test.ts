@@ -94,6 +94,16 @@ describe("sanctuary difficulty", () => {
   });
 });
 
+describe("성소 연습", () => {
+  it("진행 중인 연습을 읽고, 저장에 문장이 섞여 있어도 버린다", () => {
+    const active = { ...createSanctuaryActive(1000, 300), mode: "practice" as const };
+    const state = parseSanctuaryState({ active, difficulty: "hard", pendingEmblems: [{ iid: "drop", kind: "hp", grade: 1 }] });
+    expect(state.active?.mode).toBe("practice");
+    expect(state.difficulty).toBe("hard");
+    expect(state.pendingEmblems).toEqual([]);
+  });
+});
+
 describe("성소 심층 단계", () => {
   it("최고 완주 단계와 진행 중 탐험의 단계를 읽는다", () => {
     const active = { ...createSanctuaryActive(1_000, 500), deepStage: 3 };

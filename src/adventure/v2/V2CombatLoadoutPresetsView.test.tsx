@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
@@ -16,6 +16,7 @@ import {
   V2CombatLoadoutPresetsView,
   applyResultMessage,
   firstEmptyPresetSlot,
+  linkBreakNote,
 } from "./V2CombatLoadoutPresetsView";
 
 const saved: CombatLoadoutPreset = {
@@ -71,6 +72,8 @@ function renderList(
       onDelete={noop}
       onOverwrite={noop}
       onRename={noop}
+      onMove={noop}
+      onLink={noop}
     />,
   );
 }
@@ -199,6 +202,8 @@ describe("프리셋 이름 변경", () => {
         onDelete={noop}
         onOverwrite={noop}
         onRename={onRename}
+        onMove={noop}
+        onLink={noop}
       />,
     );
     return onRename;
@@ -246,6 +251,251 @@ describe("프리셋 이름 변경", () => {
       target: { value: "   " },
     });
     expect(submit.disabled).toBe(true);
+  });
+});
+
+describe("프리셋 순서 바꾸기", () => {
+  const named = (name: string): CombatLoadoutPreset => ({ ...saved, name });
+
+  function renderMovable(presets: Array<CombatLoadoutPreset | null>) {
+    const onMove = vi.fn();
+    render(
+      <CombatLoadoutPresetList
+        presets={presets}
+        activeSlot={null}
+        sp={null}
+        busySlot={null}
+        draftName=""
+        onDraftNameChange={noop}
+        onSave={noop}
+        onApply={noop}
+        onDelete={noop}
+        onOverwrite={noop}
+        onRename={noop}
+        onMove={onMove}
+        onLink={noop}
+      />,
+    );
+    return onMove;
+  }
+  const button = (name: string) =>
+    screen.getByRole("button", { name }) as HTMLButtonElement;
+
+  it("위·아래 버튼이 칸 번호와 방향을 넘기고 양 끝에서는 막힌다", () => {
+    const onMove = renderMovable([null, named("첫째"), null, named("둘째"), named("셋째")]);
+
+    expect(button("첫째 프리셋 위로 이동").disabled).toBe(true);
+    expect(button("셋째 프리셋 아래로 이동").disabled).toBe(true);
+    fireEvent.click(button("둘째 프리셋 위로 이동"));
+    fireEvent.click(button("첫째 프리셋 아래로 이동"));
+
+    expect(onMove.mock.calls).toEqual([
+      [3, "up"],
+      [1, "down"],
+    ]);
+  });
+
+  it("옮길 상대가 없는 프리셋 하나와 잠긴 프리셋에는 버튼을 두지 않는다", () => {
+    const presets: Array<CombatLoadoutPreset | null> = Array.from({ length: 20 }, () => null);
+    presets[0] = named("하나");
+    presets[12] = named("잠긴 세팅");
+    renderMovable(presets);
+
+    expect(screen.queryByRole("button", { name: /이동$/ })).toBeNull();
+  });
+
+  it("쓸 수 있는 마지막 프리셋은 잠긴 프리셋이 아래에 있어도 더 내려가지 않는다", () => {
+    const presets: Array<CombatLoadoutPreset | null> = Array.from({ length: 20 }, () => null);
+    presets[0] = named("하나");
+    presets[1] = named("둘");
+    presets[12] = named("잠긴 세팅");
+    renderMovable(presets);
+
+    expect(button("둘 프리셋 아래로 이동").disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "잠긴 세팅 프리셋 위로 이동" })).toBeNull();
+  });
+
+  it("이름을 바꾸는 동안에는 입력칸이 다른 프리셋에 붙지 않게 순서를 막는다", () => {
+    renderMovable([named("첫째"), named("둘째")]);
+
+    fireEvent.click(button("첫째 프리셋 이름 변경"));
+    expect(button("둘째 프리셋 위로 이동").disabled).toBe(true);
+
+    fireEvent.click(button("취소"));
+    expect(button("둘째 프리셋 위로 이동").disabled).toBe(false);
+  });
+});
+
+describe("스킬·패턴 프리셋 연결", () => {
+  const library = {
+    skills: [{ name: "사냥", count: 41 }, { name: "보스", count: 38 }],
+    patterns: [{ name: "보스 패턴", count: 8 }],
+  };
+
+  function renderLinkable(
+    presets: Array<CombatLoadoutPreset | null>,
+    options: { library?: typeof library } = {},
+  ) {
+    const onLink = vi.fn();
+    render(
+      <CombatLoadoutPresetList
+        presets={presets}
+        activeSlot={null}
+        sp={null}
+        busySlot={null}
+        draftName=""
+        onDraftNameChange={noop}
+        onSave={noop}
+        onApply={noop}
+        onDelete={noop}
+        onOverwrite={noop}
+        onRename={noop}
+        onMove={noop}
+        onLink={onLink}
+        library={options.library}
+      />,
+    );
+    return onLink;
+  }
+  const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+
+  it("고른 스킬·패턴 프리셋을 칸 번호와 함께 넘기고 닫는다", () => {
+    const onLink = renderLinkable([null, saved], { library });
+    expect(screen.queryByText(/^연결: /)).toBeNull();
+
+    fireEvent.click(button("보스 사냥 프리셋 연결"));
+    expect(button("연결 저장").disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("스킬 프리셋"), { target: { value: "사냥" } });
+    fireEvent.click(button("연결 저장"));
+
+    expect(onLink).toHaveBeenCalledWith(1, { skills: "사냥", pattern: null });
+    expect(screen.queryByLabelText("스킬 프리셋")).toBeNull();
+  });
+
+  it("연결 상태를 보여 주고, 지금 연결을 고른 채로 열어 풀 수 있다", () => {
+    const onLink = renderLinkable(
+      [{ ...saved, links: { skills: "사냥", pattern: "보스 패턴" } }],
+      { library },
+    );
+    expect(screen.getByText("연결: 스킬 '사냥' · 패턴 '보스 패턴'")).toBeTruthy();
+
+    fireEvent.click(button("보스 사냥 프리셋 연결"));
+    const pattern = screen.getByLabelText("패턴 프리셋") as HTMLSelectElement;
+    expect(pattern.value).toBe("보스 패턴");
+    fireEvent.change(pattern, { target: { value: "" } });
+    fireEvent.click(button("연결 저장"));
+
+    expect(onLink).toHaveBeenCalledWith(0, { skills: "사냥", pattern: null });
+  });
+
+  it("고를 프리셋이 없으면 먼저 만들 곳을 알린다", () => {
+    renderLinkable([saved]);
+    fireEvent.click(button("보스 사냥 프리셋 연결"));
+
+    expect(screen.getByText(/스킬 화면에서 스킬 프리셋이나 패턴 프리셋을 먼저 저장하세요/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "연결 저장" })).toBeNull();
+  });
+
+  it("한 번에 한 줄만 열고, 여는 동안 순서를 막고, 잠긴 칸에는 버튼을 두지 않는다", () => {
+    const presets: Array<CombatLoadoutPreset | null> = Array.from({ length: 20 }, () => null);
+    presets[0] = { ...saved, name: "첫째" };
+    presets[1] = { ...saved, name: "둘째" };
+    presets[12] = { ...saved, name: "잠긴 세팅", links: { skills: "사냥" } };
+    renderLinkable(presets, { library });
+
+    fireEvent.click(button("첫째 프리셋 연결"));
+    fireEvent.click(button("둘째 프리셋 연결"));
+    expect(screen.getAllByLabelText("스킬 프리셋")).toHaveLength(1);
+    expect(button("둘째 프리셋 위로 이동").disabled).toBe(true);
+    fireEvent.click(button("둘째 프리셋 이름 변경"));
+    expect(screen.queryByLabelText("스킬 프리셋")).toBeNull();
+
+    expect(screen.queryByRole("button", { name: "잠긴 세팅 프리셋 연결" })).toBeNull();
+    expect(screen.getByText("연결: 스킬 '사냥'")).toBeTruthy();
+  });
+
+  it("덮어쓰면 풀리는 연결만 확인 창에 적는다", () => {
+    const links = { skills: "사냥", pattern: "보스 패턴" };
+    expect(linkBreakNote(links, { skills: true, pattern: false })).toBe(
+      "지금 세팅이 연결한 프리셋과 달라 연결이 풀립니다: 스킬 '사냥'\n연결을 유지하려면 스킬 화면에서 그 프리셋을 덮어쓰세요.",
+    );
+    expect(linkBreakNote(links, { skills: false, pattern: false })).toBeUndefined();
+    expect(linkBreakNote(undefined, null)).toBeUndefined();
+  });
+});
+
+describe("프리셋 화면의 변경 요청", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const first = { ...saved, name: "첫째", savedAt: "2026-12-01T00:00:00.000Z" };
+  const second = { ...saved, name: "둘째", savedAt: "2026-12-02T00:00:00.000Z" };
+
+  function stubServer(post: () => { ok: boolean; json: unknown }) {
+    const bodies: unknown[] = [];
+    let reads = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("skill-secrets")) return { ok: false, json: async () => ({ ok: false }) };
+      if (init?.method === "POST") {
+        bodies.push(JSON.parse(String(init.body)));
+        const result = post();
+        return { ok: result.ok, json: async () => result.json };
+      }
+      reads += 1;
+      return { ok: true, json: async () => ({ ok: true, presets: [first, second], activeSlot: null, library: { skills: [{ name: "사냥", count: 2 }], patterns: [] } }) };
+    }));
+    return { bodies, reads: () => reads };
+  }
+  const shownNames = () =>
+    screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+
+  it("화살표를 누르면 본 프리셋의 저장 시각과 방향을 보내고 바뀐 순서를 보여 준다", async () => {
+    const server = stubServer(() => ({
+      ok: true,
+      json: { ok: true, presets: [second, first], activeSlot: null },
+    }));
+    render(<V2CombatLoadoutPresetsView onBack={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "둘째 프리셋 위로 이동" }));
+
+    await waitFor(() => expect(shownNames()).toEqual(["둘째", "첫째"]));
+    expect(server.bodies).toEqual([
+      { action: "move", slot: 1, direction: "up", savedAt: second.savedAt },
+    ]);
+  });
+
+  it.each([
+    ["고른 프리셋에 연결한다", true, { ok: true, presets: [{ ...first, links: { skills: "사냥" } }, second], activeSlot: null }, 1],
+    ["고른 프리셋이 지워졌으면 목록을 다시 불러온다", false, { ok: false, error: "link_missing" }, 2],
+  ])("%s", async (_title, ok, json, reads) => {
+    const server = stubServer(() => ({ ok, json }));
+    render(<V2CombatLoadoutPresetsView onBack={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "첫째 프리셋 연결" }));
+    fireEvent.change(screen.getByLabelText("스킬 프리셋"), { target: { value: "사냥" } });
+    fireEvent.click(screen.getByRole("button", { name: "연결 저장" }));
+
+    await waitFor(() => expect(server.bodies).toHaveLength(1));
+    expect(server.bodies).toEqual([
+      { action: "link", slot: 0, links: { skills: "사냥", pattern: null }, savedAt: first.savedAt },
+    ]);
+    await waitFor(() => expect(server.reads()).toBe(reads));
+    expect(Boolean(await screen.findByText("첫째"))).toBe(true);
+    if (ok) expect(await screen.findByText("연결: 스킬 '사냥'")).toBeTruthy();
+  });
+
+  it("다른 화면에서 프리셋이 바뀌었으면 목록을 다시 불러온다", async () => {
+    const server = stubServer(() => ({
+      ok: false,
+      json: { ok: false, error: "preset_changed" },
+    }));
+    render(<V2CombatLoadoutPresetsView onBack={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "첫째 프리셋 적용" }));
+
+    await waitFor(() => expect(server.reads()).toBe(2));
+    expect(server.bodies).toEqual([
+      { action: "apply", slot: 0, savedAt: first.savedAt },
+    ]);
   });
 });
 

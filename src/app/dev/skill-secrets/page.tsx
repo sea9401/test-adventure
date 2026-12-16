@@ -212,6 +212,8 @@ function OtherSurfaces() {
         onDelete={() => undefined}
         onOverwrite={() => undefined}
         onRename={() => undefined}
+        onMove={() => undefined}
+        onLink={() => undefined}
         skillSecretItems={SAMPLE.items}
       />
 

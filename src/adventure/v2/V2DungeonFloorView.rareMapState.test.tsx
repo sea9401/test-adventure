@@ -292,6 +292,105 @@ describe("희귀 탐사 지도 전환", () => {
     expect(screen.queryByRole("button", { name: "낡은 탐사로 입장" })).toBeNull();
   });
 
+  it.each([
+    { label: "일반 사냥터", floorId: 10, huntMode: "normal" as const, depth: 10 },
+    // 미개척지 난이도는 지도 단계가 아니다. 대장간과 같은 추천 단계를 쓴다.
+    { label: "미개척지", floorId: 105, huntMode: "unexplored" as const, depth: 12 },
+  ])("$label: 지도가 없으면 같은 자리에서 조각으로 지도를 조합하고 바로 들어갈 수 있다", async ({ floorId, huntMode, depth }) => {
+    // Break caught: 지도를 다 쓸 때마다 대장간까지 다녀와야 한다(건의 #972).
+    const now = Date.now();
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/v2/me/scavenged-crafting"
+        ? response({
+            ok: true,
+            rareMaps: [
+              { iid: "crafted-map", kind: "worn_map", depth, runsLeft: 30, foundAt: now },
+            ],
+            materialLeft: 3,
+            goldCost: 300_000,
+          })
+        : response({
+            ok: true,
+            rareMaps: [],
+            serverNow: now,
+            combine: { fragments: 13, spendableGold: 5_000_000 },
+          }),
+    );
+
+    const onEnterRareMap = vi.fn();
+    const onRefresh = vi.fn();
+    render(
+      <V2DungeonFloorView
+        floorId={floorId}
+        huntMode={huntMode}
+        outpostId="outpost-1"
+        playerName="모험가"
+        playerGender="male"
+        stamina={{ current: 100, lastUpdatedAt: 0 }}
+        setStamina={vi.fn()}
+        onBack={vi.fn()}
+        frontierDepth={12}
+        onEnterRareMap={onEnterRareMap}
+        onRefresh={onRefresh}
+      />,
+    );
+
+    const combineButton = await screen.findByRole("button", {
+      name: "지도 조합, 찢어진 지도 조각 13개",
+    });
+    const settingsButton = screen.getByRole("button", { name: "전투 설정" });
+    expect(combineButton.parentElement).toBe(settingsButton.parentElement);
+
+    fireEvent.click(combineButton);
+    fireEvent.click(settingsButton);
+    expect(screen.queryByLabelText("지도 단계")).toBeNull();
+    fireEvent.click(combineButton);
+    expect(settingsButton.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: /^1장 조합/ }));
+    const entry = await screen.findByRole("button", { name: /^희귀 탐사 입장: 낡은 탐사로/ });
+    const craftCall = fetchMock.mock.calls.find(([url]) => url === "/api/v2/me/scavenged-crafting");
+    expect(JSON.parse(craftCall![1].body)).toEqual({ recipe: "rare_map", quantity: 1, depth });
+    // 조합비가 빠진 골드를 화면 위쪽 보유 골드에도 맞춘다.
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText("지도 단계")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^지도 조합/ })).toBeNull();
+
+    fireEvent.click(entry);
+    expect(onEnterRareMap).toHaveBeenCalledWith(
+      expect.objectContaining({ iid: "crafted-map" }),
+    );
+  });
+
+  it("희귀 탐사를 진행하는 동안에는 지도 조합 단추를 보이지 않는다", async () => {
+    const now = Date.now();
+    fetchMock.mockResolvedValueOnce(
+      response({
+        ok: true,
+        rareMaps: [
+          { iid: "active-map", kind: "worn_map", depth: 10, runsLeft: 30, foundAt: now },
+        ],
+        serverNow: now,
+        combine: { fragments: 500, spendableGold: 5_000_000 },
+      }),
+    );
+    render(
+      <V2DungeonFloorView
+        floorId={10}
+        outpostId="outpost-1"
+        playerName="모험가"
+        playerGender="male"
+        stamina={{ current: 100, lastUpdatedAt: 0 }}
+        setStamina={vi.fn()}
+        onBack={vi.fn()}
+        rareMapIid="active-map"
+        onEnterRareMap={vi.fn()}
+      />,
+    );
+    await screen.findByText(/희귀 탐사 진행 중 · 1회 전투/);
+    expect(screen.queryByRole("button", { name: /^지도 조합/ })).toBeNull();
+  });
+
   it("부모가 탐사 콜백을 새로 만들어도 희귀 지도 목록을 다시 요청하지 않는다", async () => {
     const now = Date.now();
     fetchMock.mockResolvedValue(

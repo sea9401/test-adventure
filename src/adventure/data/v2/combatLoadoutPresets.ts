@@ -57,7 +57,14 @@ export type CombatLoadoutPreset = {
   equipment: Partial<Record<V2EquipSlot, string>>;
   /** 룬 칸 3개(iid). 룬 전에 저장한 프리셋에는 없고, 그때는 불러와도 칸을 건드리지 않는다. */
   skillSecrets?: (string | null)[];
+  /**
+   * 연결한 스킬·패턴 프리셋의 이름. 없으면 이 칸에 직접 저장한 내용이다.
+   * 위의 skills·pattern은 연결한 프리셋과 늘 같은 내용을 담는다(combatPresetLinks.ts).
+   */
+  links?: CombatPresetLinks;
 };
+
+export type CombatPresetLinks = { skills?: string; pattern?: string };
 
 export type CombatLoadoutPresetSlots = Array<CombatLoadoutPreset | null>;
 
@@ -65,6 +72,17 @@ type CurrentCombatLoadout = Pick<
   CombatLoadoutPreset,
   "skills" | "pattern" | "equipment"
 >;
+
+function parseLinks(value: unknown): CombatPresetLinks | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const links: CombatPresetLinks = {};
+  for (const kind of ["skills", "pattern"] as const) {
+    const name = raw[kind];
+    if (typeof name === "string" && name.trim()) links[kind] = name.trim();
+  }
+  return Object.keys(links).length > 0 ? links : null;
+}
 
 function parseOne(value: unknown, slotIndex: number): CombatLoadoutPreset | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -91,6 +109,7 @@ function parseOne(value: unknown, slotIndex: number): CombatLoadoutPreset | null
       if (typeof iid === "string" && iid.length > 0) equipment[slot] = iid;
     }
   }
+  const links = parseLinks(raw.links);
   return {
     name,
     savedAt: typeof raw.savedAt === "string" ? raw.savedAt : "",
@@ -105,6 +124,7 @@ function parseOne(value: unknown, slotIndex: number): CombatLoadoutPreset | null
           }),
         }
       : {}),
+    ...(links ? { links } : {}),
   };
 }
 
@@ -115,6 +135,33 @@ export function parseCombatLoadoutPresets(
   return Array.from(
     { length: COMBAT_LOADOUT_PRESET_STORED_SLOTS },
     (_, slotIndex) => parseOne(rawSlots[slotIndex], slotIndex),
+  );
+}
+
+export type CombatLoadoutPresetMoveDirection = "up" | "down";
+
+/**
+ * 저장한 프리셋을 목록에서 한 줄 위나 아래로 옮긴다. 옮길 곳이 없으면 받은 값을 그대로 돌려준다.
+ *
+ * 화면은 빈 칸을 보여 주지 않으므로 빈 칸은 건너뛰고 앞 칸부터 채운다. 지원권이 끝나면 뒤쪽 칸부터
+ * 잠기는데, 이렇게 하면 앞에 빈 칸이 있는데도 아래로 옮긴 프리셋이 잠기는 칸으로 가지 않는다.
+ * slotLimit 번째부터의 잠긴 칸은 건드리지 않는다.
+ */
+export function moveCombatLoadoutPreset(
+  presets: CombatLoadoutPresetSlots,
+  slot: number,
+  direction: CombatLoadoutPresetMoveDirection,
+  slotLimit: number,
+): CombatLoadoutPresetSlots {
+  const order = presets.flatMap((preset, index) =>
+    preset && index < slotLimit ? [index] : [],
+  );
+  const from = order.indexOf(slot);
+  const to = direction === "up" ? from - 1 : from + 1;
+  if (from < 0 || to < 0 || to >= order.length) return presets;
+  [order[from], order[to]] = [order[to], order[from]];
+  return presets.map((preset, index) =>
+    index < slotLimit ? (presets[order[index]] ?? null) : preset,
   );
 }
 

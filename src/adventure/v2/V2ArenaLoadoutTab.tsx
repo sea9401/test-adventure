@@ -18,6 +18,7 @@ import {
   type V2EquipInstance,
   type V2EquipSlot,
 } from "@/adventure/data/v2/v2Equipment";
+import type { ArenaRuneSummary } from "@/adventure/data/v2/arenaLoadout";
 import {
   V2ItemCard,
   anchorOf,
@@ -25,6 +26,7 @@ import {
   type ItemCardAnchor,
 } from "@/adventure/v2/V2ItemCard";
 import { useSystemMessageState } from "./RewardToastProvider";
+import { SKILL_SECRET_GRADE_TONE, skillSecretText } from "./skillSecrets/skillSecretViewModel";
 import {
   SURFACE_ACCENT,
   SURFACE_CARD,
@@ -48,6 +50,7 @@ type Loadout = {
       inst: V2EquipInstance | null;
     }[];
     patternActions: { key: string; name: string; condition: string }[];
+    runes: ArenaRuneSummary[];
     issues: {
       emptyEquipmentSlots: V2EquipSlot[];
       unavailableEquipmentSlots: V2EquipSlot[];
@@ -103,6 +106,47 @@ function Section({
       </h3>
       {children}
     </section>
+  );
+}
+
+/** 지금 낀 룬. 템플릿에 저장된 값이 아니라 아레나 전투가 그때 읽는 값이라 그 점을 함께 적는다. */
+export function ArenaLoadoutRunes({ runes }: { runes: readonly ArenaRuneSummary[] }) {
+  return (
+    <Section title="룬">
+      {runes.length === 0 ? (
+        <div className="text-sm text-zinc-500">끼운 룬이 없습니다.</div>
+      ) : (
+        <ul className="space-y-2 text-sm">
+          {runes.map((rune) => {
+            const text = skillSecretText(rune);
+            return (
+              <li key={rune.iid} className="flex items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block font-semibold">{text.name}</span>
+                  <span className="mt-0.5 block text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                    {text.effect}
+                  </span>
+                  {rune.active ? null : (
+                    <span className="block text-xs font-medium leading-5 text-amber-700 dark:text-amber-300">
+                      템플릿에 없는 스킬: {text.skillName}. 이 룬은 적용되지 않습니다.
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={`shrink-0 text-xs font-bold tabular-nums ${SKILL_SECRET_GRADE_TONE[rune.grade]}`}
+                >
+                  {text.gradeLabel} {text.valueText}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+        룬은 템플릿에 저장되지 않습니다. 아레나에서는 전투할 때 끼고 있는 룬이, 본선에서는 일요일
+        12:00에 끼고 있던 룬이 적용됩니다.
+      </p>
+    </Section>
   );
 }
 
@@ -379,6 +423,8 @@ export function V2ArenaLoadoutTab() {
               })}
             </div>
           </Section>
+
+          <ArenaLoadoutRunes runes={loadout.summary?.runes ?? []} />
         </>
       )}
       {card &&

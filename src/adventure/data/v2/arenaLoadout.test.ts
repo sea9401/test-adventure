@@ -4,6 +4,7 @@ import {
   arenaLoadoutIssueSummary,
   arenaPatternActionSummary,
   arenaPatternConditionSummary,
+  arenaRuneSummary,
   parseArenaLoadouts,
   parseActiveArenaLoadout,
   serializeActiveArenaLoadout,
@@ -11,6 +12,8 @@ import {
   loadoutEquipmentForApply,
   type ArenaLoadout,
 } from "./arenaLoadout";
+import { parseSkillSecretSave } from "./skillSecretSave";
+import { skillSecretKind, skillSecretKindSkillIds } from "./skillSecrets";
 import type { V2SkillId } from "./v2Skills";
 
 const mk = (id: string, over: Partial<ArenaLoadout> = {}): ArenaLoadout => ({
@@ -544,5 +547,28 @@ describe("아레나 수정 집속 조건 요약", () => {
     expect(arenaPatternConditionSummary({
       kind: "self_resource", resource: "crystalFocus", op: "atLeast", value: 2,
     })).toBe("내 수정 집속 2 이상");
+  });
+});
+
+describe("arenaRuneSummary — 아레나에 적용되는 룬 (#970)", () => {
+  const samchimSkill = skillSecretKindSkillIds(skillSecretKind("samchim")!)[0]!;
+  const save = parseSkillSecretSave({
+    items: [
+      { iid: "r1", kindId: "samchim", grade: "low", value: 27 },
+      { iid: "r2", kindId: "tamsik", grade: "low", value: 100 },
+      { iid: "spare", kindId: "ganpa", grade: "low", value: 3 },
+    ],
+    slots: ["r2", null, "r1"],
+  });
+
+  it("끼운 룬만 칸 순서대로 담고, 템플릿에 대상 스킬이 있는지 표시한다", () => {
+    expect(arenaRuneSummary(save, [samchimSkill])).toEqual([
+      { iid: "r2", kindId: "tamsik", grade: "low", value: 100, active: false },
+      { iid: "r1", kindId: "samchim", grade: "low", value: 27, active: true },
+    ]);
+  });
+
+  it("끼운 룬이 없으면 빈 목록이다", () => {
+    expect(arenaRuneSummary(parseSkillSecretSave({}), [samchimSkill])).toEqual([]);
   });
 });

@@ -10,6 +10,8 @@ import {
   type V2SkillId,
 } from "@/adventure/data/v2/v2Skills";
 import { resolveElementalResonanceLoadout } from "@/adventure/data/v2/elementalResonance";
+import { skillSecretSlotStatus } from "@/adventure/data/v2/skillSecretLoadout";
+import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { STAT_LABELS } from "@/adventure/data/stats";
 import { WEAPON_TYPE_LABELS, type V2EquipSlot } from "@/adventure/data/v2/v2Equipment";
 import {
@@ -57,6 +59,11 @@ export type ArenaLoadoutIssueSummary = {
   emptyEquipmentSlots: V2EquipSlot[];
   unavailableEquipmentSlots: V2EquipSlot[];
   uncoveredActiveSkills: { id: V2SkillId; name: string }[];
+};
+
+/** active: 템플릿 스킬에 대상 스킬이 있어 아레나에서 실제로 효과가 나는지. */
+export type ArenaRuneSummary = Pick<SkillSecretItem, "iid" | "kindId" | "grade" | "value"> & {
+  active: boolean;
 };
 
 const ROLE_LABEL: Record<V2CombatRole, string> = {
@@ -268,6 +275,22 @@ export function arenaLoadoutIssueSummary(
     unavailableEquipmentSlots,
     uncoveredActiveSkills,
   };
+}
+
+/**
+ * 아레나에 적용되는 룬. 템플릿은 룬을 저장하지 않고 전투가 그때 끼고 있는 룬을 읽으므로,
+ * 지금 낀 룬을 템플릿 스킬로 판정해 보여 준다.
+ */
+export function arenaRuneSummary(
+  save: SkillSecretSave,
+  skillIds: readonly string[],
+): ArenaRuneSummary[] {
+  return skillSecretSlotStatus(save, skillIds).flatMap(({ iid, active }) => {
+    const item = save.items.find((entry) => entry.iid === iid);
+    return item
+      ? [{ iid: item.iid, kindId: item.kindId, grade: item.grade, value: item.value, active }]
+      : [];
+  });
 }
 
 // 방어적 파싱 — 배열 + 필수 필드(id·name) 있는 엔트리만, 저장순 ≤ MAX. pattern 은 parseCombatPattern

@@ -90,6 +90,46 @@ describe("스킬 패턴 프리셋 덮어쓰기", () => {
   });
 });
 
+describe("연결한 전투 프리셋 안내 (#971)", () => {
+  it("프리셋을 덮어쓰거나 지우면 함께 바뀐 전투 프리셋 수를 알린다", async () => {
+    const linked = [
+      { updated: ["협동보스", "숙탑"], unlinked: [] },
+      { updated: [], unlinked: ["협동보스"] },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            presets: [{ name: "보스용", pattern: { blocks: currentBlocks } }],
+            linked: linked.shift(),
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    render(<V2CombatPatternView onBack={vi.fn()} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "보스용 프리셋을 현재 패턴으로 덮어쓰기" }),
+    );
+    expect(
+      await screen.findByText(
+        "✓ 프리셋 '보스용' 덮어쓰기 완료. 연결한 전투 프리셋 2개에도 반영했어요.",
+      ),
+    ).toBeTruthy();
+
+    const row = screen.getByText("보스용").closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "✕" }));
+    expect(
+      await screen.findByText(
+        "✓ 프리셋 '보스용' 삭제. 전투 프리셋 1개는 연결만 풀리고 내용은 그대로예요.",
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe("스킬 패턴 프리셋 위치 (#971)", () => {
   it.each([false, true])(
     "블록 목록보다 위에 펼친 채로 보여 준다 (embedded=%s)",

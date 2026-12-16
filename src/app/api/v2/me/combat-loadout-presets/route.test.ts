@@ -66,6 +66,7 @@ import {
   GET,
   POST,
 } from "./route";
+import { POST as saveSkillPresets } from "../loadout-presets/route";
 import {
   V2_JOB_LIST,
   jobUnlockSpBonus,
@@ -749,6 +750,26 @@ describe("통합 전투 프리셋 API", () => {
       expect(saved().pattern).toEqual(
         (mocks.saves.get("skills.v2") as { pattern: unknown }).pattern,
       );
+    });
+
+    it("연결한 스킬 프리셋을 덮어쓴 뒤 전투 프리셋을 다시 저장하지 않고 적용해도 새 스킬을 장착한다", async () => {
+      mocks.saves.set("skills.v2", {
+        ...(mocks.saves.get("skills.v2") as object),
+        learned: [STRIKE, MIGHT],
+      });
+      await link({ skills: "기존 스킬", pattern: null });
+      const overwritten = await saveSkillPresets(
+        request({ action: "save", presets: [{ name: "기존 스킬", skills: [MIGHT, STRIKE] }] }),
+      );
+      expect((await overwritten.json()).linked).toEqual({ updated: ["보스"], unlinked: [] });
+
+      const response = await POST(request({ action: "apply", slot: 0 }));
+
+      expect(mocks.saves.get("skills.v2")).toMatchObject({ equipped: [MIGHT, STRIKE] });
+      expect(await response.json()).toMatchObject({
+        activeSlot: 0,
+        linkBreaks: [{ skills: false, pattern: false }, ...Array(19).fill(null)],
+      });
     });
 
     it("적용하면 연결한 프리셋의 내용을 장착하고 연결은 남는다", async () => {

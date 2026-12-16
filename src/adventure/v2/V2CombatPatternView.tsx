@@ -54,6 +54,7 @@ import {
 import { useEscapeKey } from "@/lib/useEscapeKey";
 import { useModalA11y } from "@/lib/useModalA11y";
 import { useSystemMessageState } from "./RewardToastProvider";
+import { linkedPresetNote, type LinkedCombatPresetChanges } from "./linkedPresetNote";
 import { confirmPresetOverwrite } from "./presetConfirmation";
 
 // "전투 패턴"(갬빗) 에디터 — 우선순위 {조건→행동} 블록을 배열하면 전투에서 위에서부터 조건 맞는
@@ -1248,9 +1249,10 @@ export function V2CombatPatternView({
     [],
   );
 
-  // 프리셋 라이브러리 전체를 서버에 영속(항목 추가/삭제 후 호출). 성공 시 정규화된 결과로 동기화.
+  // 프리셋 라이브러리 전체를 서버에 영속(항목 추가/삭제 후 호출). 성공 시 정규화된 결과로 동기화하고
+  //   done 문구로 알린다. 연결한 전투 프리셋이 함께 바뀌었으면 그 수도 덧붙인다.
   const persistPresets = useCallback(
-    async (next: V2CombatPreset[]): Promise<boolean> => {
+    async (next: V2CombatPreset[], done: string): Promise<boolean> => {
       setBusy(true);
       setPresetMsg(null);
       try {
@@ -1262,9 +1264,12 @@ export function V2CombatPatternView({
         const j = (await res.json().catch(() => null)) as {
           ok?: boolean;
           presets?: V2CombatPreset[];
+          linked?: LinkedCombatPresetChanges;
         } | null;
         if (j?.ok) {
           setPresets(j.presets ?? next);
+          const note = linkedPresetNote(j.linked);
+          setPresetMsg(`✓ ${done}${note ? `. ${note}` : ""}`);
           return true;
         }
         setPresetMsg("✗ 프리셋 저장 실패");
@@ -1295,10 +1300,7 @@ export function V2CombatPatternView({
     const next = exists
       ? presets.map((p) => (p.name === name ? entry : p))
       : [...presets, entry];
-    if (await persistPresets(next)) {
-      setPresetName("");
-      setPresetMsg(`✓ 프리셋 '${name}' 저장`);
-    }
+    if (await persistPresets(next, `프리셋 '${name}' 저장`)) setPresetName("");
   }, [blocks, presetName, presets, persistPresets, setPresetMsg]);
 
   const overwritePreset = useCallback(
@@ -1313,13 +1315,11 @@ export function V2CombatPatternView({
           const next = presets.map((candidate) =>
             candidate.name === preset.name ? entry : candidate,
           );
-          if (await persistPresets(next)) {
-            setPresetMsg(`✓ 프리셋 '${preset.name}' 덮어쓰기 완료`);
-          }
+          await persistPresets(next, `프리셋 '${preset.name}' 덮어쓰기 완료`);
         },
       });
     },
-    [blocks, persistPresets, presets, setPresetMsg],
+    [blocks, persistPresets, presets],
   );
 
   // 프리셋 불러오기 = 그 블록을 에디터에 싣고 활성 패턴으로 즉시 적용(빠른 스왑).
@@ -1363,9 +1363,9 @@ export function V2CombatPatternView({
   const deletePreset = useCallback(
     async (name: string) => {
       const next = presets.filter((p) => p.name !== name);
-      if (await persistPresets(next)) setPresetMsg(`✓ 프리셋 '${name}' 삭제`);
+      await persistPresets(next, `프리셋 '${name}' 삭제`);
     },
-    [presets, persistPresets, setPresetMsg],
+    [presets, persistPresets],
   );
 
   const Wrapper = embedded ? "div" : "main";

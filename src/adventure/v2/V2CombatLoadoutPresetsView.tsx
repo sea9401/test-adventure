@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   CheckCircle,
   FloppyDisk,
   Lightning,
@@ -14,6 +16,7 @@ import { ADVENTURE_SUPPORT_PASS } from "@/adventure/data/v2/adventureSupport";
 import { V2_UNEXPLORED } from "@/adventure/data/v2/coreLoopConfig";
 import type {
   CombatLoadoutPreset,
+  CombatLoadoutPresetMoveDirection,
   CombatLoadoutPresetSlots as CombatLoadoutPresetSlotData,
 } from "@/adventure/data/v2/combatLoadoutPresets";
 import { Button } from "@/components/ui/Button";
@@ -137,6 +140,7 @@ export function CombatLoadoutPresetList({
   onDelete,
   onOverwrite,
   onRename,
+  onMove,
   skillSecretItems,
 }: {
   presets: CombatLoadoutPresetSlotData;
@@ -152,6 +156,7 @@ export function CombatLoadoutPresetList({
   onDelete: (slot: number) => void;
   onOverwrite: (slot: number) => void;
   onRename: (slot: number, name: string) => void;
+  onMove: (slot: number, direction: CombatLoadoutPresetMoveDirection) => void;
   /** 가진 룬. 주면 프리셋마다 저장한 룬 칸을 이름으로 보인다. */
   skillSecretItems?: readonly SkillSecretItem[];
 }) {
@@ -167,8 +172,11 @@ export function CombatLoadoutPresetList({
     (entry): entry is { slot: number; preset: CombatLoadoutPreset } =>
       entry.preset !== null,
   );
-  const emptyCount =
-    slotLimit - saved.filter((entry) => entry.slot < slotLimit).length;
+  // saved는 칸 순서라서 잠긴 칸은 늘 뒤에 모인다. 앞의 movableCount개끼리만 자리를 바꾼다.
+  const movableCount = saved.filter((entry) => entry.slot < slotLimit).length;
+  const emptyCount = slotLimit - movableCount;
+  // 이름 입력칸은 칸 번호에 붙어 있어서, 여는 동안 순서를 바꾸면 다른 프리셋의 이름을 고치게 된다.
+  const moveDisabled = disabled || renamingSlot !== null;
 
   return (
     <div className="space-y-4">
@@ -222,7 +230,7 @@ export function CombatLoadoutPresetList({
           className={`${SURFACE_CARD} divide-y divide-zinc-200 dark:divide-zinc-700`}
           aria-label="저장한 프리셋"
         >
-          {saved.map(({ slot, preset }) => {
+          {saved.map(({ slot, preset }, index) => {
             const locked = slot >= slotLimit;
             const equipmentCount = Object.values(preset.equipment).filter(Boolean).length;
             const spUsed = sp?.presetUsed[slot] ?? null;
@@ -354,6 +362,30 @@ export function CombatLoadoutPresetList({
                       >
                         <PencilSimple size={14} aria-hidden /> 이름 변경
                       </Button>
+                      {movableCount > 1 ? (
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={moveDisabled || index === 0}
+                            onClick={() => onMove(slot, "up")}
+                            aria-label={`${preset.name} 프리셋 위로 이동`}
+                            className="sm:size-8"
+                          >
+                            <ArrowUp size={18} aria-hidden />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={moveDisabled || index === movableCount - 1}
+                            onClick={() => onMove(slot, "down")}
+                            aria-label={`${preset.name} 프리셋 아래로 이동`}
+                            className="sm:size-8"
+                          >
+                            <ArrowDown size={18} aria-hidden />
+                          </Button>
+                        </div>
+                      ) : null}
                     </>
                   )}
                   <Button
@@ -447,8 +479,8 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
   const mutate = useCallback(
     async (
       slot: number,
-      action: "save" | "apply" | "delete" | "rename",
-      name?: string,
+      action: "save" | "apply" | "delete" | "rename" | "move",
+      extra: { name?: string; direction?: CombatLoadoutPresetMoveDirection } = {},
     ): Promise<PresetResponse | null> => {
       if (busySlot !== null) return null;
       setBusySlot(slot);
@@ -457,7 +489,13 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         const response = await fetch("/api/v2/me/combat-loadout-presets", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action, slot, name }),
+          // savedAt: 이 화면이 그 칸에서 본 프리셋. 다른 탭이나 기기에서 바뀌었으면 서버가 거절한다.
+          body: JSON.stringify({
+            action,
+            slot,
+            ...extra,
+            savedAt: presets[slot]?.savedAt ?? null,
+          }),
         });
         const json = (await response.json().catch(() => null)) as
           | PresetResponse
@@ -466,6 +504,11 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         if (json && !json.ok && json.error === "slot_locked") {
           // 화면을 열어 둔 사이 지원권이 끝난 경우. 잠긴 칸이 보이도록 목록을 다시 받는다.
           setMessage("✗ 모험 지원권 이용 중에만 쓸 수 있는 칸이에요.");
+          void load();
+          return null;
+        }
+        if (json && !json.ok && json.error === "preset_changed") {
+          setMessage("✗ 다른 화면에서 프리셋이 바뀌어 목록을 새로 불러왔어요. 다시 시도해 주세요.");
           void load();
           return null;
         }
@@ -479,13 +522,13 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         setBusySlot(null);
       }
     },
-    [acceptResponse, busySlot, load, setMessage],
+    [acceptResponse, busySlot, load, presets, setMessage],
   );
 
   const save = useCallback(async () => {
     const slot = firstEmptyPresetSlot(presets, slots.limit);
     if (slot === null) return;
-    const result = await mutate(slot, "save", draftName);
+    const result = await mutate(slot, "save", { name: draftName });
     if (!result) return;
     const name = result.presets[slot]?.name ?? `프리셋 ${slot + 1}`;
     setDraftName("");
@@ -499,7 +542,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
       await confirmPresetOverwrite({
         name: current.name,
         onConfirm: async () => {
-          const result = await mutate(slot, "save", current.name);
+          const result = await mutate(slot, "save", { name: current.name });
           if (result) {
             setMessage(`✓ '${current.name}' 프리셋을 현재 세팅으로 덮어썼어요.`);
           }
@@ -511,7 +554,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
 
   const rename = useCallback(
     async (slot: number, name: string) => {
-      const result = await mutate(slot, "rename", name);
+      const result = await mutate(slot, "rename", { name });
       if (!result) return;
       const renamed = result.presets[slot]?.name ?? name;
       setMessage(`✓ '${renamed}' 프리셋으로 이름을 바꿨어요.`);
@@ -589,6 +632,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
           onDelete={(slot) => void remove(slot)}
           onOverwrite={(slot) => void overwrite(slot)}
           onRename={(slot, name) => void rename(slot, name)}
+          onMove={(slot, direction) => void mutate(slot, "move", { direction })}
           skillSecretItems={skillSecretItems}
         />
       )}

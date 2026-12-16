@@ -7,6 +7,7 @@ import {
   combatLoadoutPresetSlotLimit,
   eligiblePresetEquipment,
   eligiblePresetSkills,
+  moveCombatLoadoutPreset,
   parseCombatLoadoutPresets,
   type CombatLoadoutPreset,
 } from "./combatLoadoutPresets";
@@ -158,5 +159,49 @@ describe("전투 프리셋 룬 칸", () => {
     ]);
     expect(withSecrets?.skillSecrets).toEqual(["s1", null, null]);
     expect(legacy).not.toHaveProperty("skillSecrets");
+  });
+});
+
+describe("전투 프리셋 순서 바꾸기", () => {
+  const named = (name: string): CombatLoadoutPreset => ({ ...preset, name });
+  const names = (slots: ReturnType<typeof parseCombatLoadoutPresets>) =>
+    slots.map((slot) => slot?.name ?? null);
+  const stored = (entries: Record<number, string>) =>
+    parseCombatLoadoutPresets(
+      Array.from({ length: COMBAT_LOADOUT_PRESET_STORED_SLOTS }, (_, slot) =>
+        entries[slot] ? named(entries[slot]) : null,
+      ),
+    );
+
+  it("목록에서 바로 위·아래 프리셋과 자리를 바꾼다", () => {
+    const slots = stored({ 0: "a", 1: "b", 2: "c" });
+
+    expect(names(moveCombatLoadoutPreset(slots, 2, "up", 10)).slice(0, 3)).toEqual(["a", "c", "b"]);
+    expect(names(moveCombatLoadoutPreset(slots, 0, "down", 10)).slice(0, 3)).toEqual(["b", "a", "c"]);
+    expect(names(slots).slice(0, 3)).toEqual(["a", "b", "c"]);
+  });
+
+  it("사이의 빈 칸은 건너뛰고 앞 칸부터 채운다", () => {
+    const moved = moveCombatLoadoutPreset(stored({ 1: "a", 4: "b", 12: "c" }), 12, "up", 20);
+
+    expect(names(moved).slice(0, 5)).toEqual(["a", "c", "b", null, null]);
+    expect(moved[12]).toBeNull();
+    expect(moved).toHaveLength(COMBAT_LOADOUT_PRESET_STORED_SLOTS);
+  });
+
+  it("맨 위에서 위로, 맨 아래에서 아래로, 빈 칸은 그대로 둔다", () => {
+    const slots = stored({ 0: "a", 2: "b" });
+
+    expect(moveCombatLoadoutPreset(slots, 0, "up", 10)).toBe(slots);
+    expect(moveCombatLoadoutPreset(slots, 2, "down", 10)).toBe(slots);
+    expect(moveCombatLoadoutPreset(slots, 1, "up", 10)).toBe(slots);
+  });
+
+  it("지원권이 끝나 잠긴 칸은 움직이지도, 자리를 바꾸지도 않는다", () => {
+    const slots = stored({ 0: "a", 1: "b", 14: "locked" });
+
+    expect(moveCombatLoadoutPreset(slots, 1, "down", 10)).toBe(slots);
+    expect(moveCombatLoadoutPreset(slots, 14, "up", 10)).toBe(slots);
+    expect(names(moveCombatLoadoutPreset(slots, 1, "up", 10))[14]).toBe("locked");
   });
 });

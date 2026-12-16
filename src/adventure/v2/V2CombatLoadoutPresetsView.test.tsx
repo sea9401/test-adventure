@@ -361,7 +361,7 @@ describe("스킬·패턴 프리셋 연결", () => {
 
   it("고른 스킬·패턴 프리셋을 칸 번호와 함께 넘기고 닫는다", () => {
     const onLink = renderLinkable([null, saved], { library });
-    expect(screen.queryByText(/^연결 /)).toBeNull();
+    expect(screen.queryByText(/^연결: /)).toBeNull();
 
     fireEvent.click(button("보스 사냥 프리셋 연결"));
     expect(button("연결 저장").disabled).toBe(true);
@@ -377,7 +377,7 @@ describe("스킬·패턴 프리셋 연결", () => {
       [{ ...saved, links: { skills: "사냥", pattern: "보스 패턴" } }],
       { library },
     );
-    expect(screen.getByText("연결 스킬 '사냥' · 패턴 '보스 패턴'")).toBeTruthy();
+    expect(screen.getByText("연결: 스킬 '사냥' · 패턴 '보스 패턴'")).toBeTruthy();
 
     fireEvent.click(button("보스 사냥 프리셋 연결"));
     const pattern = screen.getByLabelText("패턴 프리셋") as HTMLSelectElement;
@@ -411,7 +411,7 @@ describe("스킬·패턴 프리셋 연결", () => {
     expect(screen.queryByLabelText("스킬 프리셋")).toBeNull();
 
     expect(screen.queryByRole("button", { name: "잠긴 세팅 프리셋 연결" })).toBeNull();
-    expect(screen.getByText("연결 스킬 '사냥'")).toBeTruthy();
+    expect(screen.getByText("연결: 스킬 '사냥'")).toBeTruthy();
   });
 
   it("덮어쓰면 풀리는 연결만 확인 창에 적는다", () => {
@@ -480,7 +480,7 @@ describe("프리셋 화면의 변경 요청", () => {
     ]);
     await waitFor(() => expect(server.reads()).toBe(reads));
     expect(Boolean(await screen.findByText("첫째"))).toBe(true);
-    if (ok) expect(await screen.findByText("연결 스킬 '사냥'")).toBeTruthy();
+    if (ok) expect(await screen.findByText("연결: 스킬 '사냥'")).toBeTruthy();
   });
 
   it("다른 화면에서 프리셋이 바뀌었으면 목록을 다시 불러온다", async () => {

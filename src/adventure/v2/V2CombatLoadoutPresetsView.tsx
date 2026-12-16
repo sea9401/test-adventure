@@ -341,9 +341,8 @@ export function CombatLoadoutPresetList({
                       {formatSavedAt(preset.savedAt)} 저장
                     </p>
                     {linkText ? (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-300">
-                        <LinkIcon size={14} className="shrink-0" aria-hidden />
-                        <span className="min-w-0 truncate">연결 {linkText}</span>
+                      <p className="mt-0.5 break-words text-xs text-zinc-600 dark:text-zinc-300">
+                        연결: {linkText}
                       </p>
                     ) : null}
                     {skillSecretItems && preset.skillSecrets ? (
@@ -413,7 +412,7 @@ export function CombatLoadoutPresetList({
                         aria-expanded={linkingSlot === slot}
                         aria-label={`${preset.name} 프리셋 연결`}
                       >
-                        <LinkIcon size={14} aria-hidden /> 프리셋 연결
+                        <LinkIcon size={14} aria-hidden /> 연결
                       </Button>
                       {movableCount > 1 ? (
                         <div className="flex gap-1">
@@ -695,7 +694,7 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         help={
           <p>
             현재 장착한 스킬, 전투패턴, 장비를 한 칸에 함께 저장하고 한 번에 바꿀 수 있습니다.
-            프리셋 연결로 스킬 화면의 스킬 프리셋과 패턴 프리셋을 골라 두면, 그 프리셋을 덮어쓸 때
+            연결에서 스킬 화면의 스킬 프리셋과 패턴 프리셋을 골라 두면, 그 프리셋을 덮어쓸 때
             전투 프리셋도 함께 바뀝니다. 아레나 전투 템플릿은 별도로 유지됩니다. 기본 {slots.base}
             칸이며 {SUPPORT_SLOT_HINT}
           </p>

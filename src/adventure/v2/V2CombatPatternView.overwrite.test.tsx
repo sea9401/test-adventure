@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const currentBlocks = [
@@ -87,5 +87,42 @@ describe("스킬 패턴 프리셋 덮어쓰기", () => {
       }),
     );
     expect(await screen.findByText("✓ 프리셋 '보스용' 덮어쓰기 완료")).toBeTruthy();
+  });
+});
+
+describe("스킬 패턴 프리셋 위치 (#971)", () => {
+  it.each([false, true])(
+    "블록 목록보다 위에 펼친 채로 보여 준다 (embedded=%s)",
+    async (embedded) => {
+      render(<V2CombatPatternView onBack={vi.fn()} embedded={embedded} />);
+
+      const panel = (await screen.findByText(/^패턴 프리셋/)).closest("details")!;
+      expect(panel.open).toBe(true);
+      expect(within(panel).getByRole("button", { name: "불러오기" })).toBeTruthy();
+      expect(within(panel).getByRole("button", { name: "프리셋으로 저장" })).toBeTruthy();
+      const firstBlock = screen.getByText(/^우선순위 1/);
+      expect(
+        panel.compareDocumentPosition(firstBlock) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+
+  it("불러온 결과를 프리셋 칸 안에서 알리고, 패턴을 고치면 지운다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ ok: true }), {
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+    render(<V2CombatPatternView onBack={vi.fn()} />);
+    const panel = (await screen.findByText(/^패턴 프리셋/)).closest("details")!;
+
+    fireEvent.click(within(panel).getByRole("button", { name: "불러오기" }));
+    expect(await within(panel).findByText("✓ '보스용' 적용됨")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "+ 블록 추가" }));
+    expect(screen.queryByText("✓ '보스용' 적용됨")).toBeNull();
   });
 });

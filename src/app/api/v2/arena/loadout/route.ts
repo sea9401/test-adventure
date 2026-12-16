@@ -99,7 +99,8 @@ function presentLoadout(
       equipment,
       patternActions: arenaPatternActionSummary(loadout),
       runes: arenaRuneSummary(
-        parseSkillSecretSave(saves.skillSecretsRaw),
+        loadout,
+        saves.skillSecretsRaw,
         loadoutSkillsForApply(loadout, parseV2SkillsState(saves.skillsRaw).learned),
       ),
       issues: arenaLoadoutIssueSummary(loadout, new Set(ownedByIid.keys())),
@@ -109,10 +110,9 @@ function presentLoadout(
 
 // 아레나 설정 — 활성 템플릿 1개.
 // GET  → 현재 저장된 아레나 템플릿.
-// POST { action: "save", name? } → 현재 장착 스킬·전투 패턴·장비를 아레나 템플릿으로 저장.
+// POST { action: "save", name? } → 현재 장착 스킬·전투 패턴·장비·룬을 아레나 템플릿으로 저장.
 //      { action: "delete" } → 저장된 템플릿 삭제.
 //
-// 룬은 템플릿에 저장하지 않는다. 전투가 그때 낀 룬을 읽으므로 응답에도 지금 낀 룬을 싣는다.
 // 저장된 템플릿은 캐릭터의 현재 장착을 바꾸지 않는다. /arena/match 가 공격/수비 양쪽 전투 입력에
 // 오버레이해서 사용한다.
 
@@ -176,6 +176,7 @@ export async function POST(req: Request) {
         skills: skills.equipped,
         pattern: skills.pattern ?? null,
         equipment: equipped,
+        skillSecrets: [...parseSkillSecretSave(skillSecretsRaw).slots],
       };
       await upsertSave(
         tx,

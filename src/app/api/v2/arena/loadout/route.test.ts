@@ -31,7 +31,7 @@ const skillOf = (kindId: string) => skillSecretKindSkillIds(skillSecretKind(kind
 const samchimSkill = skillOf("samchim");
 const tamsikSkill = skillOf("tamsik");
 
-function template(skills: string[]) {
+function template(skills: string[], skillSecrets?: (string | null)[]) {
   return [
     {
       id: "arena-template",
@@ -40,6 +40,7 @@ function template(skills: string[]) {
       skills,
       pattern: null,
       equipment: {},
+      ...(skillSecrets ? { skillSecrets } : {}),
     },
   ];
 }
@@ -60,34 +61,55 @@ describe("/api/v2/arena/loadout 룬 (#970)", () => {
   });
 
   it("지금 장착한 스킬이 아니라 템플릿 스킬로 룬 적용 여부를 판정한다", async () => {
-    mocks.saves[ARENA_LOADOUTS_KEY] = template([samchimSkill]);
+    mocks.saves[ARENA_LOADOUTS_KEY] = template([samchimSkill], ["r2", "r1", null]);
     const body = await (await GET()).json();
-    expect(body.loadout.summary.runes).toMatchObject([
-      { kindId: "samchim", active: true },
-      { kindId: "tamsik", active: false },
-    ]);
+    expect(body.loadout.summary.runes).toMatchObject({
+      saved: true,
+      items: [
+        { kindId: "tamsik", active: false },
+        { kindId: "samchim", active: true },
+      ],
+    });
   });
 
   it("템플릿에 있어도 더는 배우지 않은 스킬이면 룬이 적용되지 않는다", async () => {
-    mocks.saves[ARENA_LOADOUTS_KEY] = template([samchimSkill]);
+    mocks.saves[ARENA_LOADOUTS_KEY] = template([samchimSkill], ["r1", null, null]);
     mocks.saves["skills.v2"] = { learned: [tamsikSkill], equipped: [tamsikSkill] };
     const body = await (await GET()).json();
-    expect(body.loadout.summary.runes[0]).toMatchObject({ kindId: "samchim", active: false });
+    expect(body.loadout.summary.runes.items).toMatchObject([{ kindId: "samchim", active: false }]);
   });
 
-  it("저장 응답에도 끼운 룬을 담고, 템플릿 저장값에는 룬을 넣지 않는다", async () => {
+  it("룬 저장 전에 만든 템플릿은 지금 낀 룬을 보여 주고 저장되지 않았다고 알린다", async () => {
+    mocks.saves[ARENA_LOADOUTS_KEY] = template([samchimSkill]);
+    const body = await (await GET()).json();
+    expect(body.loadout.summary.runes).toMatchObject({
+      saved: false,
+      items: [{ kindId: "samchim" }, { kindId: "tamsik" }],
+    });
+  });
+
+  it("저장하면 지금 낀 룬이 템플릿에 남고, 나중에 룬을 바꿔 끼워도 그대로다", async () => {
     const response = await POST(
       new Request("http://local/api/v2/arena/loadout", {
         method: "POST",
         body: JSON.stringify({ action: "save" }),
       }),
     );
-    const body = await response.json();
-    expect(body.loadout.summary.runes).toMatchObject([
-      { kindId: "samchim", active: false },
-      { kindId: "tamsik", active: true },
-    ]);
-    expect(JSON.stringify(mocks.saves[ARENA_LOADOUTS_KEY])).not.toContain("samchim");
+    expect((await response.json()).loadout.summary.runes).toMatchObject({
+      saved: true,
+      items: [
+        { kindId: "samchim", active: false },
+        { kindId: "tamsik", active: true },
+      ],
+    });
+    expect(mocks.saves[ARENA_LOADOUTS_KEY]).toMatchObject([{ skillSecrets: ["r1", "r2", null] }]);
+
+    mocks.saves[SKILL_SECRETS_SAVE_KEY] = {
+      ...(mocks.saves[SKILL_SECRETS_SAVE_KEY] as object),
+      slots: [null, null, null],
+    };
+    const body = await (await GET()).json();
+    expect(body.loadout.summary.runes.items).toHaveLength(2);
   });
 
   it("저장된 템플릿이 없으면 loadout은 null이다", async () => {

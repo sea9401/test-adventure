@@ -50,7 +50,7 @@ type Loadout = {
       inst: V2EquipInstance | null;
     }[];
     patternActions: { key: string; name: string; condition: string }[];
-    runes: ArenaRuneSummary[];
+    runes: ArenaRuneSummary;
     issues: {
       emptyEquipmentSlots: V2EquipSlot[];
       unavailableEquipmentSlots: V2EquipSlot[];
@@ -109,15 +109,17 @@ function Section({
   );
 }
 
-/** 지금 낀 룬. 템플릿에 저장된 값이 아니라 아레나 전투가 그때 읽는 값이라 그 점을 함께 적는다. */
-export function ArenaLoadoutRunes({ runes }: { runes: readonly ArenaRuneSummary[] }) {
+/** 아레나에 적용되는 룬. 룬을 저장하기 전에 만든 템플릿이면 지금 낀 룬이 적용된다는 것도 적는다. */
+export function ArenaLoadoutRunes({ runes }: { runes: ArenaRuneSummary }) {
   return (
     <Section title="룬">
-      {runes.length === 0 ? (
-        <div className="text-sm text-zinc-500">끼운 룬이 없습니다.</div>
+      {runes.items.length === 0 ? (
+        <div className="text-sm text-zinc-500">
+          {runes.saved ? "저장된 룬이 없습니다." : "끼운 룬이 없습니다."}
+        </div>
       ) : (
         <ul className="space-y-2 text-sm">
-          {runes.map((rune) => {
+          {runes.items.map((rune) => {
             const text = skillSecretText(rune);
             return (
               <li key={rune.iid} className="flex items-start justify-between gap-3">
@@ -142,10 +144,12 @@ export function ArenaLoadoutRunes({ runes }: { runes: readonly ArenaRuneSummary[
           })}
         </ul>
       )}
-      <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-        룬은 템플릿에 저장되지 않습니다. 아레나에서는 전투할 때 끼고 있는 룬이, 본선에서는 일요일
-        12:00에 끼고 있던 룬이 적용됩니다.
-      </p>
+      {runes.saved ? null : (
+        <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+          이 템플릿에는 룬이 저장되어 있지 않아 전투할 때 끼고 있는 룬이 적용됩니다. 현재 세팅으로 다시
+          저장하면 룬도 함께 저장됩니다.
+        </p>
+      )}
     </Section>
   );
 }
@@ -232,9 +236,11 @@ export function V2ArenaLoadoutTab() {
     (loadout?.summary?.equipment ?? []).map((item) => [item.slot, item]),
   );
   const issues = loadout?.summary?.issues;
+  const missingRunes = loadout?.summary?.runes.missing ?? 0;
   const hasIssues = Boolean(
     issues &&
-      (issues.emptyEquipmentSlots.length > 0 ||
+      (missingRunes > 0 ||
+        issues.emptyEquipmentSlots.length > 0 ||
         issues.unavailableEquipmentSlots.length > 0 ||
         issues.uncoveredActiveSkills.length > 0),
   );
@@ -243,7 +249,7 @@ export function V2ArenaLoadoutTab() {
     <section className="space-y-4">
       <div className="space-y-3">
         <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-          현재 장착된 스킬, 전투패턴, 장비를 아레나 전투용 템플릿으로 저장합니다. 아레나에서는
+          현재 장착된 스킬, 전투패턴, 장비, 룬을 아레나 전투용 템플릿으로 저장합니다. 아레나에서는
           공격할 때도, 다른 모험가가 나를 상대할 때도 이 템플릿이 사용됩니다. 본선 전투 세팅은
           일요일 12:00에 최종 확정되므로 그 전까지 다시 저장할 수 있습니다.
         </p>
@@ -304,6 +310,9 @@ export function V2ArenaLoadoutTab() {
                       저장 후 판매·분해된 장비가 {issues.unavailableEquipmentSlots.length}부위 있어
                       해당 슬롯은 빈 상태로 적용됩니다.
                     </p>
+                  ) : null}
+                  {missingRunes > 0 ? (
+                    <p>저장 후 분해·합성한 룬이 {missingRunes}개 있어 그 룬은 빠진 채로 적용됩니다.</p>
                   ) : null}
                   {issues.emptyEquipmentSlots.length > 0 ? (
                     <p>비어 있는 장비 슬롯이 {issues.emptyEquipmentSlots.length}개 있습니다.</p>
@@ -424,7 +433,7 @@ export function V2ArenaLoadoutTab() {
             </div>
           </Section>
 
-          <ArenaLoadoutRunes runes={loadout.summary?.runes ?? []} />
+          {loadout.summary ? <ArenaLoadoutRunes runes={loadout.summary.runes} /> : null}
         </>
       )}
       {card &&

@@ -225,7 +225,7 @@ remark-stringify@11.0.0 | MIT | https://www.npmjs.com/package/remark-stringify |
 safe-buffer@5.2.1 | MIT | https://www.npmjs.com/package/safe-buffer | texts: c7cc929b5708
 safer-buffer@2.1.2 | MIT | https://www.npmjs.com/package/safer-buffer | texts: 4bc935e71be1
 scheduler@0.27.0 | MIT | https://www.npmjs.com/package/scheduler | texts: da6d3703ed11
-semver@7.8.5 | ISC | https://www.npmjs.com/package/semver | texts: 4ec3d4c66cd8
+semver@7.8.6 | ISC | https://www.npmjs.com/package/semver | texts: 4ec3d4c66cd8
 sharp@0.35.5 | Apache-2.0 | https://www.npmjs.com/package/sharp | texts: 73ba74dfaa52
 source-map-js@1.2.2 | BSD-3-Clause | https://www.npmjs.com/package/source-map-js | texts: 6cb0631f71c7
 space-separated-tokens@2.0.2 | MIT | https://www.npmjs.com/package/space-separated-tokens | texts: ca4662cb5d1b
@@ -2543,7 +2543,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ==============================================================================
 TEXT 4ec3d4c66cd8 (semver/LICENSE)
-Applies to: next@16.4.5, semver@7.8.5
+Applies to: next@16.4.5, semver@7.8.6
 ------------------------------------------------------------------------------
 The ISC License
 

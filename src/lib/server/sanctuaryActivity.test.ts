@@ -11,4 +11,10 @@ describe("sanctuary daily activity", () => {
     saves[SANCTUARY_SAVE_KEY] = { date: "2026-09-16", attemptsUsed: 3, active: createSanctuaryActive(1000, 300) };
     expect(resolveAdventureActivities(saves, now).find((entry) => entry.id === "sanctuary_daily")?.state).toBe("actionable");
   });
+  it("does not reopen the daily entry for a practice run that spends no attempts", () => {
+    const now = Date.UTC(2026, 8, 16, 3);
+    const saves: Record<string, unknown> = { ...ADVENTURE_DASHBOARD_SAVE_FALLBACKS, "character.v2": { level: 1, unexplored: { xpPoints: 1 } },
+      [SANCTUARY_SAVE_KEY]: { date: "2026-09-16", attemptsUsed: 3, active: { ...createSanctuaryActive(1000, 300), mode: "practice" } } };
+    expect(resolveAdventureActivities(saves, now).find((entry) => entry.id === "sanctuary_daily")).toMatchObject({ state: "completed", detail: "3 / 3" });
+  });
 });

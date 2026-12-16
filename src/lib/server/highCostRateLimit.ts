@@ -26,6 +26,11 @@ export const HIGH_COST_RATE_LIMITS = {
     userLimit: 20,
     ipLimit: 80,
   },
+  sanctuaryPractice: {
+    action: "v2:sanctuary-dungeon:practice",
+    userLimit: 20,
+    ipLimit: 80,
+  },
   friendlySparring: {
     action: "v2:training:friendly",
     userLimit: 20,

@@ -492,6 +492,8 @@ export function resolveAdventureActivities(
   );
   const expeditionUnlocked = frontierDepth >= STORM_EXPEDITION_UNLOCK_DEPTH;
   const sanctuary = parseSanctuaryState(saves[SANCTUARY_SAVE_KEY], stormExpeditionDateKey(now));
+  // 입장 횟수를 쓰지 않는 연습은 오늘 할 일로 세지 않는다.
+  const sanctuaryRunning = sanctuary.active !== null && sanctuary.active.mode !== "practice";
   const sanctuaryUnlocked = V2_UNEXPLORED && canEnterSanctuary(character ?? {});
   const arena = parseArenaState(saves[ARENA_STATE_KEY]);
   const arenaCount = arenaDailyMatchCount(arena, now);
@@ -666,9 +668,9 @@ export function resolveAdventureActivities(
       group: "daily",
       tab: "battle",
       title: "태초의 성소",
-      detail: sanctuary.active ? "진행 중인 던전 계속하기" : `${sanctuary.attemptsUsed} / ${SANCTUARY_DAILY_ATTEMPTS}`,
+      detail: sanctuaryRunning ? "진행 중인 던전 계속하기" : `${sanctuary.attemptsUsed} / ${SANCTUARY_DAILY_ATTEMPTS}`,
       href: "/battle/sanctuary",
-      state: !sanctuaryUnlocked ? "unavailable" : sanctuary.active || sanctuary.attemptsUsed < SANCTUARY_DAILY_ATTEMPTS ? "actionable" : "completed",
+      state: !sanctuaryUnlocked ? "unavailable" : sanctuaryRunning || sanctuary.attemptsUsed < SANCTUARY_DAILY_ATTEMPTS ? "actionable" : "completed",
       current: sanctuary.attemptsUsed,
       target: SANCTUARY_DAILY_ATTEMPTS,
       defaultEnabled: true,

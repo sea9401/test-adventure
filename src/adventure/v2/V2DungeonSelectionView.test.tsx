@@ -49,4 +49,18 @@ describe("던전 선택 잠금 표시", () => {
     expect(screen.getByText("심층 1단계 도전 가능")).toBeTruthy();
     expect(screen.getByRole("button", { name: "심층 교환소 열기" })).toBeTruthy();
   });
+
+  it("오늘 입장을 다 쓴 던전도 연습하러 들어갈 수 있다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ ok: true, unlocked: true, attemptsLeft: 0 })),
+    );
+    render(<V2DungeonSelectionView />);
+
+    for (const name of ["폭풍 원정 입장", "태초의 성소 입장"]) {
+      const button = (await screen.findByRole("button", { name })) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+      expect(button.textContent).toBe("연습 모드 이용");
+    }
+  });
 });

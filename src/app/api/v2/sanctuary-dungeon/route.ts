@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "@/db";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
+import { enforceHighCostRateLimit } from "@/lib/server/highCostRateLimit";
 import { lockSaveForUpdate, readSave, upsertSave } from "@/lib/server/savesKv";
 import { prepareV2BattleActor } from "@/lib/server/v2BattlePrep";
 import { applyBattleBonuses, applyChoice, consumeBattleEffects, stormEffectiveMaxMp } from "@/lib/server/expeditionEffects";
@@ -16,9 +17,9 @@ import {
   canEnterSanctuary, parseSanctuaryState, createSanctuaryActive,
   advanceSanctuary, sanctuaryNode, sanctuaryChoices, sanctuaryEnemy, type SanctuaryState,
   parseSanctuaryAutoPreferences, pickSanctuaryAutoChoice, type SanctuaryAutoRun,
-  parseSanctuaryDifficulty, type SanctuaryDifficulty,
+  parseSanctuaryDifficulty, parseSanctuaryMode, type SanctuaryDifficulty,
 } from "@/adventure/data/v2/sanctuaryDungeon";
-import type { StormExpeditionActive, StormExpeditionChoiceKind, StormExpeditionEncounterKind } from "@/adventure/data/v2/stormExpedition";
+import type { StormExpeditionActive, StormExpeditionChoiceKind, StormExpeditionEncounterKind, StormExpeditionMode } from "@/adventure/data/v2/stormExpedition";
 import { deepStageRequestError, maxSelectableDeepStage, parseDeepStageRequest } from "@/adventure/data/v2/dungeonDeepStage";
 import { grantDeepStageClear } from "@/lib/server/deepStageRewards";
 
@@ -50,6 +51,11 @@ export async function POST(req: Request) {
   const body: unknown = await req.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ ok: false, error: "invalid_input" }, { status: 400 });
   const input = body as Record<string, unknown>;
+  // 연습은 하루 횟수 제한이 없고 자동 진행 한 번에 전투를 모두 계산하므로 다른 연습 전투와 같은 호출 한도를 따로 둔다.
+  if (input.mode === "practice") {
+    const practiceLimited = enforceHighCostRateLimit(req, userId, "sanctuaryPractice");
+    if (practiceLimited) return practiceLimited;
+  }
   return db.transaction(async (tx) => {
     // Serializes with hunts, emblem fusion/equipment changes, and the other dungeon.
     const character = await lockSaveForUpdate<Character | null>(tx, userId, "character.v2", null);
@@ -72,9 +78,9 @@ export async function POST(req: Request) {
     };
     type Prepared = NonNullable<Awaited<ReturnType<typeof prepareV2BattleActor>>>;
     const prepare = () => prepareV2BattleActor({ tx, userId, charSave: character, deriveSkills: "sanitized" });
-    const startRun = (prepared: Prepared, difficulty: SanctuaryDifficulty, deepStage: number) => {
-      const active = createSanctuaryActive(prepared.player.player.maxHp, prepared.player.player.maxMp ?? 0);
-      state = { ...state, attemptsUsed: state.attemptsUsed + 1, active: deepStage > 0 ? { ...active, deepStage } : active, difficulty, pendingEmblems: [] };
+    const startRun = (prepared: Prepared, difficulty: SanctuaryDifficulty, deepStage: number, mode: StormExpeditionMode) => {
+      const active = { ...createSanctuaryActive(prepared.player.player.maxHp, prepared.player.player.maxMp ?? 0), mode };
+      state = { ...state, attemptsUsed: state.attemptsUsed + (mode === "practice" ? 0 : 1), active: deepStage > 0 ? { ...active, deepStage } : active, difficulty, pendingEmblems: [] };
     };
     // 난이도를 보내지 않은 구형 요청은 노말로 본다.
     const requestedDifficulty = input.difficulty === undefined ? "normal" : parseSanctuaryDifficulty(input.difficulty);
@@ -100,14 +106,16 @@ export async function POST(req: Request) {
         openingNote: `${SANCTUARY_NAME} · ${node.name}`,
       });
       const success = battle.outcome === "win";
+      const practice = active.mode === "practice";
       const finalClear = success && encounterKind === "final_boss";
-      const droppedEmblems = success ? rollEmblemDrops(encounterKind, difficulty, randomUUID) : [];
+      const droppedEmblems = success && !practice ? rollEmblemDrops(encounterKind, difficulty, randomUUID) : [];
       const pendingEmblems = [...state.pendingEmblems, ...droppedEmblems];
       const lostEmblems = success ? 0 : state.pendingEmblems.length;
       let gainedEmblems: Emblem[] = [];
       const deepStage = active.deepStage ?? 0;
       let deepTokens = 0;
-      if (!success) {
+      if (!success || (finalClear && practice)) {
+        // 연습은 완주해도 문장·증표·완주 기록을 남기지 않고 탐험만 끝낸다.
         state = { ...state, active: null, difficulty: "normal", pendingEmblems: [] };
       } else if (finalClear) {
         gainedEmblems = pendingEmblems;
@@ -125,13 +133,15 @@ export async function POST(req: Request) {
           usedRecoverySkillIds: [...new Set([...active.usedRecoverySkillIds, ...LIMITED_RECOVERY_SKILL_IDS.filter((id) => (battle.finalState.v2SkillCooldowns[id] ?? 0) > 0)])],
         }) };
       }
-      return { success, finalClear, difficulty, droppedEmblems, gainedEmblems, lostEmblems, enemy, battle, player, deepStage, deepTokens };
+      return { success, practice, finalClear, difficulty, droppedEmblems, gainedEmblems, lostEmblems, enemy, battle, player, deepStage, deepTokens };
     };
     const readPlayerName = async () => {
       const profile = await readSave<{ name?: string; gender?: string }>(tx, userId, "character-profile.v2", {});
       return { playerName: profile.name?.trim() || "모험가", gender: profile.gender ?? "male1" };
     };
     if ((input.action === "start" || input.action === "auto") && !requestedDifficulty) return fail("invalid_difficulty", 400);
+    const requestedMode = parseSanctuaryMode(input.mode);
+    if ((input.action === "start" || input.action === "auto") && !requestedMode) return fail("invalid_mode", 400);
     // 심층 단계는 하드로만 들어가고, 최고 완주 단계 다음 단계까지만 고를 수 있다.
     const requestedDeepStage = parseDeepStageRequest(input.deepStage);
     if (input.action === "start" || input.action === "auto") {
@@ -141,10 +151,10 @@ export async function POST(req: Request) {
     }
     if (input.action === "start") {
       if (state.active) return fail("already_active");
-      if (state.attemptsUsed >= SANCTUARY_DAILY_ATTEMPTS) return fail("no_attempts");
+      if (requestedMode === "normal" && state.attemptsUsed >= SANCTUARY_DAILY_ATTEMPTS) return fail("no_attempts");
       const prepared = await prepare();
       if (!prepared) return fail("no_character", 404);
-      startRun(prepared, requestedDifficulty!, requestedDeepStage ?? 0);
+      startRun(prepared, requestedDifficulty!, requestedDeepStage ?? 0, requestedMode!);
       return save();
     }
     if (input.action === "auto") {
@@ -152,15 +162,18 @@ export async function POST(req: Request) {
       // maxRuns를 보내면 그 횟수만 진행하고 남은 입장은 그대로 둔다(탐험마다 난이도·심층 단계를 바꾸려는 경우).
       const maxRuns = input.maxRuns === undefined ? SANCTUARY_DAILY_ATTEMPTS + 1 : input.maxRuns;
       if (typeof maxRuns !== "number" || !Number.isInteger(maxRuns) || maxRuns < 1) return fail("invalid_input", 400);
-      if (!state.active && state.attemptsUsed >= SANCTUARY_DAILY_ATTEMPTS) return fail("no_attempts");
+      // 연습은 요청과 진행 중인 탐험 어느 쪽이든 한 번만 끝낸다. 실전 입장을 쓰는 탐험으로 이어 가지 않는다.
+      if (requestedMode === "practice" && state.active && state.active.mode !== "practice") return fail("already_active");
+      const practice = (state.active?.mode ?? requestedMode) === "practice";
+      if (!practice && !state.active && state.attemptsUsed >= SANCTUARY_DAILY_ATTEMPTS) return fail("no_attempts");
       const prepared = await prepare();
       if (!prepared) return fail("no_character", 404);
       const { playerName } = await readPlayerName();
       const preferences = parseSanctuaryAutoPreferences(input.preferences ?? state.autoPreferences);
       state = { ...state, autoPreferences: preferences };
       const runs: SanctuaryAutoRun[] = [];
-      while (runs.length < maxRuns && (state.active || state.attemptsUsed < SANCTUARY_DAILY_ATTEMPTS)) {
-        if (!state.active) startRun(prepared, requestedDifficulty!, requestedDeepStage ?? 0);
+      while (practice ? runs.length < 1 : runs.length < maxRuns && (state.active || state.attemptsUsed < SANCTUARY_DAILY_ATTEMPTS)) {
+        if (!state.active) startRun(prepared, requestedDifficulty!, requestedDeepStage ?? 0, requestedMode!);
         let run: SanctuaryAutoRun | null = null;
         while (!run) {
           const active = state.active!;
@@ -173,9 +186,12 @@ export async function POST(req: Request) {
           }
           if (!node.encounterKind) throw new Error("sanctuary_auto_battle_missing");
           const result = await fightStep(active, node.encounterKind, prepared, playerName);
-          const deep = result.deepStage > 0 ? { deepStage: result.deepStage, deepTokens: result.deepTokens } : {};
-          if (!result.success) run = { ...deep, difficulty: result.difficulty, cleared: false, endedAt: result.enemy.name, gainedEmblems: [], lostEmblems: result.lostEmblems };
-          else if (result.finalClear) run = { ...deep, difficulty: result.difficulty, cleared: true, endedAt: result.enemy.name, gainedEmblems: result.gainedEmblems, lostEmblems: 0 };
+          const extra = {
+            ...(result.practice ? { practice: true as const } : {}),
+            ...(result.deepStage > 0 ? { deepStage: result.deepStage, deepTokens: result.deepTokens } : {}),
+          };
+          if (!result.success) run = { ...extra, difficulty: result.difficulty, cleared: false, endedAt: result.enemy.name, gainedEmblems: [], lostEmblems: result.lostEmblems };
+          else if (result.finalClear) run = { ...extra, difficulty: result.difficulty, cleared: true, endedAt: result.enemy.name, gainedEmblems: result.gainedEmblems, lostEmblems: 0 };
         }
         runs.push(run);
       }
@@ -188,7 +204,7 @@ export async function POST(req: Request) {
       const gainedEmblems = state.pendingEmblems;
       await claim(gainedEmblems);
       state = { ...state, active: null, difficulty: "normal", pendingEmblems: [] };
-      return save({ withdrawn: true, gainedEmblems });
+      return save({ withdrawn: true, practice: active.mode === "practice", gainedEmblems });
     }
     const node = sanctuaryNode(active);
     if (input.action === "choose") {
@@ -203,8 +219,8 @@ export async function POST(req: Request) {
     const prepared = await prepare();
     if (!prepared) return fail("no_character", 404);
     const { playerName, gender } = await readPlayerName();
-    const { success, finalClear, droppedEmblems, gainedEmblems, enemy, battle, player, deepTokens } = await fightStep(active, node.encounterKind, prepared, playerName);
-    return save({ success, finalClear, failed: !success, droppedEmblems, gainedEmblems, deepTokensGained: deepTokens, enemyName: enemy.name, turns: battle.turns,
+    const { success, practice, finalClear, droppedEmblems, gainedEmblems, enemy, battle, player, deepTokens } = await fightStep(active, node.encounterKind, prepared, playerName);
+    return save({ success, practice, finalClear, failed: !success, droppedEmblems, gainedEmblems, deepTokensGained: deepTokens, enemyName: enemy.name, turns: battle.turns,
       startPlayerHp: player.hp, playerName, gender, replay: toReplayPayload(battle.finalState, { playerCombat: player }) });
   });
 }

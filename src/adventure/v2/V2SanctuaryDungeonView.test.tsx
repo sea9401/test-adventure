@@ -230,7 +230,7 @@ describe("sanctuary play screen", () => {
     fireEvent.click(await screen.findByRole("button", { name: "하드" }));
 
     expect(screen.queryByRole("combobox", { name: "심층 단계" })).toBeNull();
-    expect(screen.getByText("성소를 한 번 완주하면 심층 1단계가 열립니다.")).toBeTruthy();
+    expect(screen.getByText("성소를 실전으로 한 번 완주하면 심층 1단계가 열립니다.")).toBeTruthy();
   });
   it("심층을 완주하면 받은 증표를 알린다", async () => {
     const path = ["wreckage_outer", "supply", "wreckage_middle", "wreckage_camp", "wreckage_elite", "altar", "wreckage_guardian", "final_prep", "storm_heart"];
@@ -247,5 +247,76 @@ describe("sanctuary play screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "전투 시작" }));
 
     expect(await screen.findByText("심층 증표 18개를 받았습니다.")).toBeTruthy();
+  });
+  it("입장 횟수를 다 써도 연습을 골라 지도에서 시작할 수 있다", async () => {
+    const practiceRun = { ...createSanctuaryActive(1000, 300), mode: "practice", deepStage: 3 };
+    const status = (state: unknown) => ({ ok: true, json: async () => ({ ok: true, unlocked: true, attemptsLeft: 0, state, deep: { best: 2, maxSelectable: 3 } }) });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(status(parseSanctuaryState({})))
+      .mockResolvedValueOnce(status({ ...parseSanctuaryState({}), revision: 1, difficulty: "hard", active: practiceRun }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<V2SanctuaryDungeonView />);
+
+    expect((await screen.findByRole("button", { name: "일괄 진행" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("오늘의 입장 횟수를 모두 사용했습니다. 연습은 계속할 수 있습니다.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "연습" }));
+    expect(screen.queryByTestId("sanctuary-rates")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "하드" }));
+    const select = screen.getByRole("combobox", { name: "심층 단계" }) as HTMLSelectElement;
+    expect([...select.options].map((option) => option.textContent)).toEqual(["심층 없음(하드)", "1단계", "2단계", "3단계"]);
+    fireEvent.change(select, { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: /성소 외곽, 이동 가능/ }));
+    expect(screen.getByRole("dialog").textContent).toContain("입장 횟수 소모 없음");
+    fireEvent.click(screen.getByRole("button", { name: "연습 시작" }));
+
+    expect(await screen.findByText(/하드 · 심층 3단계 연습 중/)).toBeTruthy();
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ action: "start", mode: "practice", difficulty: "hard", deepStage: 3, expectedRevision: 0 });
+    // 진행 중에는 방식을 바꿀 수 없고, 실전의 임시 문장·귀환 대신 연습 종료만 보인다.
+    expect(screen.queryByRole("group", { name: "진행 방식" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "귀환" })).toBeNull();
+    expect(screen.queryByText(/임시 문장 0개/)).toBeNull();
+    expect(screen.getByRole("button", { name: "연습 종료" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /성소 외곽, 현재/ }));
+    expect(screen.getByRole("dialog").textContent).toContain("연습 · 보상 없음");
+  });
+  it("연습은 확인 창 없이 한 번 자동 진행하고 어디서 졌는지 보여 준다", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response(parseSanctuaryState({})))
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true, unlocked: true, attemptsLeft: 2, state: { ...parseSanctuaryState({}), revision: 1 }, auto: { runs: [
+        { practice: true, difficulty: "hard", deepStage: 4, deepTokens: 0, cleared: false, endedAt: "성소 수호자", gainedEmblems: [], lostEmblems: 0 },
+      ] } }) });
+    vi.stubGlobal("fetch", fetchMock);
+    confirmGameAction.mockClear();
+    render(<V2SanctuaryDungeonView />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "연습" }));
+    expect(screen.queryByRole("button", { name: /일괄 진행/ })).toBeNull();
+    const run = screen.getByRole("button", { name: "연습 1회 자동 진행" }) as HTMLButtonElement;
+    expect(run.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "하드" }));
+    fireEvent.click(run);
+
+    expect(await screen.findByText("연습 하드 · 심층 4단계 · 성소 수호자에서 패배")).toBeTruthy();
+    expect(confirmGameAction).not.toHaveBeenCalled();
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ action: "auto", mode: "practice", difficulty: "hard", expectedRevision: 0 });
+    expect(screen.getByText(/남은 입장 2 \/ 3회/)).toBeTruthy();
+  });
+  it("진행 중인 연습은 난이도를 고르지 않고 이어서 자동 진행하고, 끝내면 기록이 그대로라고 알린다", async () => {
+    const active = { ...createSanctuaryActive(1000, 300), mode: "practice" };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ ...parseSanctuaryState({}), active }))
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true, unlocked: true, attemptsLeft: 2, state: { ...parseSanctuaryState({}), revision: 1 }, withdrawn: true, practice: true, gainedEmblems: [] }) });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<V2SanctuaryDungeonView />);
+
+    expect((await screen.findByRole("button", { name: "진행 중인 연습 자동 진행" }) as HTMLButtonElement).disabled).toBe(false);
+    // 연습 뒤에 이어서 시작하는 탐험이 없으므로 난이도를 고를 일이 없다.
+    expect(screen.queryByRole("group", { name: "난이도" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "연습 종료" }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "연습 끝내기" }));
+
+    expect(await screen.findByText("입장 횟수와 보상, 완주 기록은 그대로입니다.")).toBeTruthy();
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ action: "withdraw", expectedRevision: 0 });
   });
 });

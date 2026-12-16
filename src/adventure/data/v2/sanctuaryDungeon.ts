@@ -2,7 +2,7 @@ import {
   STORM_EXPEDITION_ALTAR_CHOICES, STORM_EXPEDITION_CAMP_CHOICES,
   STORM_EXPEDITION_FINAL_PREP_CHOICES, STORM_EXPEDITION_SUPPLY_CHOICES,
   createStormAltarOffers, parseStormExpeditionState, stormExpeditionEnemy,
-  type StormExpeditionActive, type StormExpeditionChoice, type StormExpeditionChoiceKind, type StormExpeditionState,
+  type StormExpeditionActive, type StormExpeditionChoice, type StormExpeditionChoiceKind, type StormExpeditionMode, type StormExpeditionState,
 } from "./stormExpedition";
 import { stormExpeditionMapNode, type StormExpeditionMapNode, type StormExpeditionMapNodeId } from "./stormExpeditionMap";
 import { parseUnexploredSave, canChangeUnexploredNodes } from "./unexploredState";
@@ -23,6 +23,11 @@ export const SANCTUARY_DIFFICULTY_LABELS: Record<SanctuaryDifficulty, string> = 
  * +24 이후는 완주 인원이 거의 줄지 않아(사다리보다 훨씬 강한 빌드만 남음) 수치만 키우지 않고 +24로 둔다.
  */
 export const SANCTUARY_HARD_DEPTH_BONUS = 24;
+/** 진행 방식. 생략하면 실전, 모르는 값이면 null. 연습은 입장 횟수를 쓰지 않고 보상·기록도 남기지 않는다. */
+export function parseSanctuaryMode(raw: unknown): StormExpeditionMode | null {
+  if (raw === undefined) return "normal";
+  return raw === "normal" || raw === "practice" ? raw : null;
+}
 export function parseSanctuaryDifficulty(raw: unknown): SanctuaryDifficulty | null {
   return (SANCTUARY_DIFFICULTIES as readonly unknown[]).includes(raw) ? raw as SanctuaryDifficulty : null;
 }
@@ -72,8 +77,8 @@ export const DEFAULT_SANCTUARY_AUTO_PREFERENCES: SanctuaryAutoPreferences = Obje
 ) as SanctuaryAutoPreferences;
 
 /** 일괄 진행 결과의 탐험 1회. endedAt은 클리어면 최종 보스, 패배면 진 상대 이름. */
-/** deepStage·deepTokens 는 심층 단계 탐험에만 붙는다. */
-export type SanctuaryAutoRun = { deepStage?: number; deepTokens?: number; difficulty: SanctuaryDifficulty; cleared: boolean; endedAt: string; gainedEmblems: Emblem[]; lostEmblems: number };
+/** deepStage·deepTokens 는 심층 단계 탐험에만, practice 는 연습에만 붙는다. */
+export type SanctuaryAutoRun = { practice?: true; deepStage?: number; deepTokens?: number; difficulty: SanctuaryDifficulty; cleared: boolean; endedAt: string; gainedEmblems: Emblem[]; lostEmblems: number };
 
 export function parseSanctuaryAutoPreferences(raw: unknown): SanctuaryAutoPreferences {
   const obj = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
@@ -96,7 +101,7 @@ export function parseSanctuaryState(raw: unknown, date?: string): SanctuaryState
   if (active) {
     const index = SANCTUARY_NODES.findIndex((node) => node.id === active!.currentNodeId);
     const expectedPath = SANCTUARY_NODES.slice(0, index + 1).map((node) => node.id);
-    if (index < 0 || active.routeId !== "wreckage" || active.mode !== "normal" || active.visitedNodeIds.join() !== expectedPath.join()) active = null;
+    if (index < 0 || active.routeId !== "wreckage" || active.visitedNodeIds.join() !== expectedPath.join()) active = null;
   }
   const difficulty = active ? parseSanctuaryDifficulty(obj.difficulty) ?? "normal" : "normal";
   // 심층 단계는 하드 위에만 얹는다.
@@ -108,7 +113,7 @@ export function parseSanctuaryState(raw: unknown, date?: string): SanctuaryState
     ...state, active,
     revision: typeof obj.revision === "number" && Number.isSafeInteger(obj.revision) && obj.revision >= 0 ? obj.revision : 0,
     difficulty,
-    pendingEmblems: active ? parseEmblemState({ owned: obj.pendingEmblems }).owned : [],
+    pendingEmblems: active && active.mode !== "practice" ? parseEmblemState({ owned: obj.pendingEmblems }).owned : [],
     autoPreferences: parseSanctuaryAutoPreferences(obj.autoPreferences),
   };
 }

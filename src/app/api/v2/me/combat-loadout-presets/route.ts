@@ -14,6 +14,7 @@ import {
   COMBAT_LOADOUT_PRESET_STORED_SLOTS,
   eligiblePresetEquipment,
   eligiblePresetSkills,
+  moveCombatLoadoutPreset,
   parseCombatLoadoutPresets,
   type CombatLoadoutPreset,
   type CombatLoadoutPresetSlots,
@@ -159,6 +160,10 @@ type MutationBody = {
   action?: unknown;
   slot?: unknown;
   name?: unknown;
+  /** move 전용: "up" | "down". */
+  direction?: unknown;
+  /** 화면이 그 칸에서 본 프리셋의 저장 시각. 빈 칸으로 봤으면 null. 예전 화면은 보내지 않는다. */
+  savedAt?: unknown;
 };
 
 function validSlot(value: unknown): value is number {
@@ -196,7 +201,7 @@ export async function POST(req: Request) {
   if (!validSlot(body.slot)) {
     return Response.json({ ok: false, error: "bad_slot" }, { status: 400 });
   }
-  if (!new Set(["save", "apply", "delete", "rename"]).has(String(body.action))) {
+  if (!new Set(["save", "apply", "delete", "rename", "move"]).has(String(body.action))) {
     return Response.json({ ok: false, error: "bad_action" }, { status: 400 });
   }
   const slot = body.slot;
@@ -206,6 +211,14 @@ export async function POST(req: Request) {
       : "";
   if (body.action === "rename" && !renameTo) {
     return Response.json({ ok: false, error: "bad_name" }, { status: 400 });
+  }
+  const moveDirection =
+    body.action === "move" &&
+    (body.direction === "up" || body.direction === "down")
+      ? body.direction
+      : null;
+  if (body.action === "move" && !moveDirection) {
+    return Response.json({ ok: false, error: "bad_direction" }, { status: 400 });
   }
 
   const result = await db.transaction(async (tx) => {
@@ -223,6 +236,17 @@ export async function POST(req: Request) {
       return {
         status: 403,
         body: { ok: false as const, error: "slot_locked" as const },
+      };
+    }
+    // 순서를 바꾸면 같은 칸 번호에 다른 프리셋이 온다. 다른 탭이나 기기에서 바뀐 뒤의 옛 목록으로
+    // 엉뚱한 프리셋을 덮어쓰거나 지우지 않도록, 화면이 본 프리셋과 다르면 바꾸지 않는다.
+    if (
+      body.savedAt !== undefined &&
+      body.savedAt !== (presets[slot]?.savedAt ?? null)
+    ) {
+      return {
+        status: 409,
+        body: { ok: false as const, error: "preset_changed" as const },
       };
     }
 
@@ -292,10 +316,13 @@ export async function POST(req: Request) {
       };
     }
 
-    // 이름만 바꾸므로 저장된 구성·저장 시각은 그대로 두고 프리셋 키 하나만 잠근다.
-    if (body.action === "rename") {
-      const next = [...presets];
-      next[slot] = { ...preset, name: renameTo };
+    // 이름이나 순서만 바꾸므로 저장된 구성·저장 시각은 그대로 두고 프리셋 키 하나만 잠근다.
+    if (body.action === "rename" || moveDirection) {
+      const next = moveDirection
+        ? moveCombatLoadoutPreset(presets, slot, moveDirection, slotLimit)
+        : presets.map((entry, index) =>
+            index === slot ? { ...preset, name: renameTo } : entry,
+          );
       await upsertSave(tx, userId, COMBAT_LOADOUT_PRESETS_KEY, next);
       const current = await readCurrent(tx, userId);
       return {

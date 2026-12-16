@@ -465,6 +465,99 @@ describe("통합 전투 프리셋 API", () => {
     expect((await long.json()).presets[0].name).toBe("가".repeat(24));
   });
 
+  describe("순서 바꾸기와 어긋난 목록", () => {
+    const stored = (name: string, savedAt: string) => ({
+      name,
+      savedAt,
+      skills: [STRIKE],
+      pattern: null,
+      equipment: {},
+    });
+    const first = stored("첫째", "2026-12-01T00:00:00.000Z");
+    const second = stored("둘째", "2026-12-02T00:00:00.000Z");
+    const savedNames = () =>
+      (mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY) as ({ name: string } | null)[])
+        .map((preset) => preset?.name ?? null)
+        .slice(0, 3);
+
+    it("프리셋 키 하나만 잠그고 구성은 그대로 둔 채 순서만 바꾼다", async () => {
+      mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [first, null, second]);
+      const skillsBefore = structuredClone(mocks.saves.get("skills.v2"));
+
+      const response = await POST(
+        request({ action: "move", slot: 2, direction: "up", savedAt: second.savedAt }),
+      );
+      const json = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(json.presets.slice(0, 3)).toEqual([second, first, null]);
+      expect(json.presets).toHaveLength(20);
+      expect(savedNames()).toEqual(["둘째", "첫째", null]);
+      expect(mocks.lockOrder).toEqual([COMBAT_LOADOUT_PRESETS_KEY]);
+      expect(mocks.saves.get("skills.v2")).toEqual(skillsBefore);
+    });
+
+    it("방향이 없거나 빈 칸·잠긴 칸이면 거부한다", async () => {
+      const slots: unknown[] = Array.from({ length: 20 }, () => null);
+      slots[0] = first;
+      slots[14] = second;
+      mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, slots);
+
+      const noDirection = await POST(request({ action: "move", slot: 0 }));
+      expect(noDirection.status).toBe(400);
+      expect(await noDirection.json()).toEqual({ ok: false, error: "bad_direction" });
+
+      const empty = await POST(request({ action: "move", slot: 3, direction: "up" }));
+      expect(empty.status).toBe(404);
+
+      const locked = await POST(request({ action: "move", slot: 14, direction: "up" }));
+      expect(locked.status).toBe(403);
+      expect(mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY)).toEqual(slots);
+    });
+
+    it("방향 값이 섞여 와도 다른 요청은 순서를 바꾸지 않는다", async () => {
+      mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [first, second]);
+
+      const response = await POST(
+        request({ action: "rename", slot: 0, name: "새 이름", direction: "down" }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(savedNames()).toEqual(["새 이름", "둘째", null]);
+    });
+
+    it("화면이 본 프리셋과 그 칸의 프리셋이 다르면 어떤 변경도 하지 않는다", async () => {
+      mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [first, second]);
+
+      for (const body of [
+        { action: "save" },
+        { action: "apply" },
+        { action: "delete" },
+        { action: "rename", name: "새 이름" },
+        { action: "move", direction: "down" },
+      ]) {
+        const response = await POST(
+          request({ ...body, slot: 0, savedAt: second.savedAt }),
+        );
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ ok: false, error: "preset_changed" });
+      }
+      // 화면에는 빈 칸이었는데 그사이 채워진 칸에 새로 저장하는 경우.
+      const filled = await POST(request({ action: "save", slot: 1, savedAt: null }));
+      expect(filled.status).toBe(409);
+      expect(mocks.saves.get(COMBAT_LOADOUT_PRESETS_KEY)).toEqual([first, second]);
+    });
+
+    it("저장 시각을 보내지 않는 예전 화면의 요청은 그대로 받는다", async () => {
+      mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [first, second]);
+
+      const response = await POST(request({ action: "delete", slot: 0 }));
+
+      expect(response.status).toBe(200);
+      expect(savedNames()).toEqual([null, "둘째", null]);
+    });
+  });
+
   it("프리셋을 현재 보유 상태에 맞춰 스킬·패턴·장비에 한 번에 적용한다", async () => {
     const originalSkills = mocks.saves.get("skills.v2") as Record<string, unknown>;
     mocks.saves.set(COMBAT_LOADOUT_PRESETS_KEY, [

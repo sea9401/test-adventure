@@ -118,6 +118,33 @@ export function parseCombatLoadoutPresets(
   );
 }
 
+export type CombatLoadoutPresetMoveDirection = "up" | "down";
+
+/**
+ * 저장한 프리셋을 목록에서 한 줄 위나 아래로 옮긴다. 옮길 곳이 없으면 받은 값을 그대로 돌려준다.
+ *
+ * 화면은 빈 칸을 보여 주지 않으므로 빈 칸은 건너뛰고 앞 칸부터 채운다. 지원권이 끝나면 뒤쪽 칸부터
+ * 잠기는데, 이렇게 하면 앞에 빈 칸이 있는데도 아래로 옮긴 프리셋이 잠기는 칸으로 가지 않는다.
+ * slotLimit 번째부터의 잠긴 칸은 건드리지 않는다.
+ */
+export function moveCombatLoadoutPreset(
+  presets: CombatLoadoutPresetSlots,
+  slot: number,
+  direction: CombatLoadoutPresetMoveDirection,
+  slotLimit: number,
+): CombatLoadoutPresetSlots {
+  const order = presets.flatMap((preset, index) =>
+    preset && index < slotLimit ? [index] : [],
+  );
+  const from = order.indexOf(slot);
+  const to = direction === "up" ? from - 1 : from + 1;
+  if (from < 0 || to < 0 || to >= order.length) return presets;
+  [order[from], order[to]] = [order[to], order[from]];
+  return presets.map((preset, index) =>
+    index < slotLimit ? (presets[order[index]] ?? null) : preset,
+  );
+}
+
 function orderedEqual(
   left: readonly string[],
   right: readonly string[],

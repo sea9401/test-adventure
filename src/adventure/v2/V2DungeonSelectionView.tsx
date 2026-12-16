@@ -54,7 +54,7 @@ export function V2DungeonSelectionView() {
             : <>
               <p className="text-sm">{`남은 입장 ${status.attemptsLeft} / 3회`}</p>
               {deepStageText(status.deep) && <p className="text-sm text-zinc-600 dark:text-zinc-300">{deepStageText(status.deep)}</p>}
-              <Button aria-label={`${dungeon.name} 입장`} variant="primary" disabled={!active && status.attemptsLeft === 0 && dungeon.href !== "/battle/storm-expedition"} onClick={() => router.push(dungeon.href)}>{active ? "진행 중인 던전 계속하기" : status.attemptsLeft === 0 && dungeon.href === "/battle/storm-expedition" ? "연습 모드 이용" : "던전 입장"}</Button>
+              <Button aria-label={`${dungeon.name} 입장`} variant="primary" onClick={() => router.push(dungeon.href)}>{active ? "진행 중인 던전 계속하기" : status.attemptsLeft === 0 ? "연습 모드 이용" : "던전 입장"}</Button>
             </>}
       </Card>;
     })}

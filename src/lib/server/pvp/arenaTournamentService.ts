@@ -14,10 +14,12 @@ import {
 import { ARENA_LOADOUTS_KEY, CHARACTER_STATE_KEY } from "@/lib/storage-keys";
 import {
   loadoutEquipmentForApply,
+  loadoutSkillSecretsForApply,
   loadoutSkillsForApply,
   parseActiveArenaLoadout,
   type ArenaLoadout,
 } from "@/adventure/data/v2/arenaLoadout";
+import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 import {
   parseEquipmentSave,
   type EquipmentSave,
@@ -84,6 +86,7 @@ const TOURNAMENT_SAVE_KEYS = [
   "skills.v2",
   "proficiency.v2",
   ARENA_LOADOUTS_KEY,
+  SKILL_SECRETS_SAVE_KEY,
   PROFILE_KEY,
 ] as const;
 
@@ -226,6 +229,7 @@ async function buildCombatEntrants(
       equipmentSave: equipmentSaveForArena(equipmentRaw, loadout),
       proficiencyRaw,
       skillsRaw: skills,
+      skillSecretsRaw: loadoutSkillSecretsForApply(loadout, saves?.get(SKILL_SECRETS_SAVE_KEY)),
       includeCookingBuff: false,
     });
     if (!combat) continue;

@@ -4,13 +4,17 @@ import {
   arenaLoadoutIssueSummary,
   arenaPatternActionSummary,
   arenaPatternConditionSummary,
+  arenaRuneSummary,
   parseArenaLoadouts,
   parseActiveArenaLoadout,
   serializeActiveArenaLoadout,
   loadoutSkillsForApply,
   loadoutEquipmentForApply,
+  loadoutSkillSecretsForApply,
   type ArenaLoadout,
 } from "./arenaLoadout";
+import { parseSkillSecretSave } from "./skillSecretSave";
+import { skillSecretKind, skillSecretKindSkillIds } from "./skillSecrets";
 import type { V2SkillId } from "./v2Skills";
 
 const mk = (id: string, over: Partial<ArenaLoadout> = {}): ArenaLoadout => ({
@@ -544,5 +548,65 @@ describe("아레나 수정 집속 조건 요약", () => {
     expect(arenaPatternConditionSummary({
       kind: "self_resource", resource: "crystalFocus", op: "atLeast", value: 2,
     })).toBe("내 수정 집속 2 이상");
+  });
+});
+
+describe("아레나 템플릿의 룬 (#970)", () => {
+  const samchimSkill = skillSecretKindSkillIds(skillSecretKind("samchim")!)[0]!;
+  const raw = {
+    items: [
+      { iid: "r1", kindId: "samchim", grade: "low", value: 27 },
+      { iid: "r2", kindId: "tamsik", grade: "low", value: 100 },
+      { iid: "r3", kindId: "ganpa", grade: "low", value: 3 },
+    ],
+    slots: ["r3", null, null],
+  };
+  const slotsFor = (loadout: ArenaLoadout | null) =>
+    parseSkillSecretSave(loadoutSkillSecretsForApply(loadout, raw)).slots;
+
+  it("룬 칸을 세 자리로 읽고, 룬이 없던 예전 템플릿은 없는 채로 둔다", () => {
+    const [saved, legacy] = parseArenaLoadouts([
+      { ...mk("saved"), skillSecrets: ["r1", 3] },
+      mk("legacy"),
+    ]);
+    expect(saved?.skillSecrets).toEqual(["r1", null, null]);
+    expect(legacy).not.toHaveProperty("skillSecrets");
+  });
+
+  it("전투에는 지금 낀 룬 대신 템플릿에 저장한 룬을 쓴다", () => {
+    expect(slotsFor(mk("saved", { skillSecrets: ["r1", "r2", null] }))).toEqual(["r1", "r2", null]);
+  });
+
+  it("룬을 모두 빼고 저장했으면 룬 없이 싸운다", () => {
+    expect(slotsFor(mk("none", { skillSecrets: [null, null, null] }))).toEqual([null, null, null]);
+  });
+
+  it("저장 후 없어진 룬 칸은 비운다", () => {
+    expect(slotsFor(mk("gone", { skillSecrets: ["gone", "r2", null] }))).toEqual([null, "r2", null]);
+  });
+
+  it("템플릿이 없거나 룬 저장 전에 만든 템플릿이면 지금 낀 룬을 그대로 쓴다", () => {
+    expect(loadoutSkillSecretsForApply(null, raw)).toBe(raw);
+    expect(loadoutSkillSecretsForApply(mk("legacy"), raw)).toBe(raw);
+  });
+
+  it("요약은 저장한 룬을 칸 순서대로 담고 대상 스킬이 있는지와 없어진 수를 센다", () => {
+    const loadout = mk("summary", { skillSecrets: ["r2", "gone", "r1"] });
+    expect(arenaRuneSummary(loadout, raw, [samchimSkill])).toEqual({
+      saved: true,
+      missing: 1,
+      items: [
+        { iid: "r2", kindId: "tamsik", grade: "low", value: 100, active: false },
+        { iid: "r1", kindId: "samchim", grade: "low", value: 27, active: true },
+      ],
+    });
+  });
+
+  it("예전 템플릿의 요약은 지금 낀 룬을 담고 저장되지 않았다고 표시한다", () => {
+    expect(arenaRuneSummary(mk("legacy"), raw, [])).toMatchObject({
+      saved: false,
+      missing: 0,
+      items: [{ kindId: "ganpa" }],
+    });
   });
 });

@@ -1,10 +1,9 @@
-import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { savesKv } from "@/db/schema";
 import { ensureUser } from "@/lib/server/ensureUser";
 import {
   lockSaveForUpdate,
   readSave,
+  readSaves,
   upsertSave,
 } from "@/lib/server/savesKv";
 import { ARENA_LOADOUTS_KEY } from "@/lib/storage-keys";
@@ -13,10 +12,16 @@ import {
   ARENA_LOADOUT_TEMPLATE_ID,
   arenaLoadoutIssueSummary,
   arenaPatternActionSummary,
+  arenaRuneSummary,
+  loadoutSkillsForApply,
   parseActiveArenaLoadout,
   serializeActiveArenaLoadout,
   type ArenaLoadout,
 } from "@/adventure/data/v2/arenaLoadout";
+import {
+  parseSkillSecretSave,
+  SKILL_SECRETS_SAVE_KEY,
+} from "@/adventure/data/v2/skillSecretSave";
 import {
   parseEquipmentSave,
   V2_EQUIPMENT,
@@ -59,16 +64,17 @@ type PresentedArenaLoadout = ArenaLoadout & {
       inst: V2EquipInstance | null;
     }[];
     patternActions: { key: string; name: string; condition: string }[];
+    runes: ReturnType<typeof arenaRuneSummary>;
     issues: ReturnType<typeof arenaLoadoutIssueSummary>;
   };
 };
 
 function presentLoadout(
   loadout: ArenaLoadout | null,
-  equipmentRaw: unknown,
+  saves: { equipmentRaw: unknown; skillsRaw: unknown; skillSecretsRaw: unknown },
 ): PresentedArenaLoadout | null {
   if (!loadout) return null;
-  const { owned } = parseEquipmentSave(equipmentRaw);
+  const { owned } = parseEquipmentSave(saves.equipmentRaw);
   const ownedByIid = new Map(owned.map((item) => [item.iid, item]));
   const equipment: PresentedArenaLoadout["summary"]["equipment"] = [];
   for (const slot of EQUIP_SLOTS) {
@@ -92,6 +98,11 @@ function presentLoadout(
       })),
       equipment,
       patternActions: arenaPatternActionSummary(loadout),
+      runes: arenaRuneSummary(
+        loadout,
+        saves.skillSecretsRaw,
+        loadoutSkillsForApply(loadout, parseV2SkillsState(saves.skillsRaw).learned),
+      ),
       issues: arenaLoadoutIssueSummary(loadout, new Set(ownedByIid.keys())),
     },
   };
@@ -99,7 +110,7 @@ function presentLoadout(
 
 // 아레나 설정 — 활성 템플릿 1개.
 // GET  → 현재 저장된 아레나 템플릿.
-// POST { action: "save", name? } → 현재 장착 스킬·전투 패턴·장비를 아레나 템플릿으로 저장.
+// POST { action: "save", name? } → 현재 장착 스킬·전투 패턴·장비·룬을 아레나 템플릿으로 저장.
 //      { action: "delete" } → 저장된 템플릿 삭제.
 //
 // 저장된 템플릿은 캐릭터의 현재 장착을 바꾸지 않는다. /arena/match 가 공격/수비 양쪽 전투 입력에
@@ -110,24 +121,20 @@ export async function GET() {
   if (!userId) {
     return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
-  const [loadoutRow, equipmentRow] = await Promise.all([
-    db
-      .select({ value: savesKv.value })
-      .from(savesKv)
-      .where(and(eq(savesKv.userId, userId), eq(savesKv.key, ARENA_LOADOUTS_KEY)))
-      .limit(1)
-      .then((rows) => rows[0]),
-    db
-      .select({ value: savesKv.value })
-      .from(savesKv)
-      .where(and(eq(savesKv.userId, userId), eq(savesKv.key, "equipment.v2")))
-      .limit(1)
-      .then((rows) => rows[0]),
-  ]);
-  const loadout = parseActiveArenaLoadout(loadoutRow?.value ?? null);
+  const saves = await readSaves(db, userId, {
+    [ARENA_LOADOUTS_KEY]: null as unknown,
+    "equipment.v2": null as unknown,
+    "skills.v2": null as unknown,
+    [SKILL_SECRETS_SAVE_KEY]: null as unknown,
+  });
+  const loadout = parseActiveArenaLoadout(saves[ARENA_LOADOUTS_KEY]);
   return Response.json({
     ok: true,
-    loadout: presentLoadout(loadout, equipmentRow?.value ?? null),
+    loadout: presentLoadout(loadout, {
+      equipmentRaw: saves["equipment.v2"],
+      skillsRaw: saves["skills.v2"],
+      skillSecretsRaw: saves[SKILL_SECRETS_SAVE_KEY],
+    }),
     loadouts: loadout ? [loadout] : [],
   });
 }
@@ -152,9 +159,8 @@ export async function POST(req: Request) {
         typeof body.name === "string" && body.name.trim().length > 0
           ? body.name.trim().slice(0, ARENA_LOADOUT_NAME_MAX)
           : "아레나 템플릿";
-      const skills = parseV2SkillsState(
-        await readSave(tx, userId, "skills.v2", emptyV2SkillsState()),
-      );
+      const skillsRaw = await readSave(tx, userId, "skills.v2", emptyV2SkillsState());
+      const skills = parseV2SkillsState(skillsRaw);
       const equipmentRaw = await readSave<EquipmentSave>(
         tx,
         userId,
@@ -162,6 +168,7 @@ export async function POST(req: Request) {
         {},
       );
       const { equipped } = parseEquipmentSave(equipmentRaw);
+      const skillSecretsRaw = await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {});
       const loadout: ArenaLoadout = {
         id: ARENA_LOADOUT_TEMPLATE_ID,
         name,
@@ -169,6 +176,7 @@ export async function POST(req: Request) {
         skills: skills.equipped,
         pattern: skills.pattern ?? null,
         equipment: equipped,
+        skillSecrets: [...parseSkillSecretSave(skillSecretsRaw).slots],
       };
       await upsertSave(
         tx,
@@ -180,7 +188,7 @@ export async function POST(req: Request) {
         status: 200,
         body: {
           ok: true as const,
-          loadout: presentLoadout(loadout, equipmentRaw),
+          loadout: presentLoadout(loadout, { equipmentRaw, skillsRaw, skillSecretsRaw }),
           loadouts: [loadout],
         },
       };

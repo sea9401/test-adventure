@@ -29,6 +29,7 @@ import { darkPriestPattern } from "./darkPriestPattern";
 import { DARK_PRIEST_SKILLS, type DarkPriestSkillId } from "./darkPriestSkills";
 import { EARTH_MAGE_SKILLS, type EarthMageSkillId } from "./earthMageSkills";
 import { FIRE_MAGE_SKILLS, type FireMageSkillId } from "./fireMageSkills";
+import { MUTANT_LINE_SKILLS, type MutantLineSkillId } from "./mutantLineSkills";
 import { LIGHTNING_MAGE_SKILLS, type LightningMageSkillId } from "./lightningMageSkills";
 import { RUNE_KNIGHT_SKILLS, type RuneKnightSkillId } from "./runeKnightSkills";
 import { DRAGON_KNIGHT_SKILLS, type DragonKnightSkillId } from "./dragonKnightSkills";
@@ -344,6 +345,7 @@ export type V2SkillId =
   | V2CommonSkillId
   | DragonKnightSkillId
   | FireMageSkillId
+  | MutantLineSkillId
   | LightningMageSkillId
   | RuneKnightSkillId
   | WindMageSkillId
@@ -1321,6 +1323,24 @@ const ACTIVE_JOB_TEMPO: Partial<Record<string, ActiveJobTempo>> = {
   irongolem: "steady",
   mountaingolem: "steady",
   primevalgolem: "steady",
+  alraune: "steady",
+  vinemancer: "steady",
+  thornmancer: "steady",
+  bloommancer: "steady",
+  flowerlord: "steady",
+  sacredtree: "steady",
+  insectkin: "steady",
+  beetlewarrior: "steady",
+  molter: "steady",
+  mantisblade: "steady",
+  insectking: "steady",
+  imago: "steady",
+  symbiote: "steady",
+  twinborn: "steady",
+  aberranthunter: "steady",
+  fusionwarrior: "steady",
+  abysshost: "steady",
+  perfectsymbiote: "steady",
   // 큰 한 방·처형·광전 — 한 번의 위력이 높은 대신 조금 덜 발동.
   mage: "burst",
   caster: "burst",
@@ -1635,6 +1655,7 @@ const RAW_V2_SKILLS: Record<V2SkillId, V2SkillDefinition> = {
   ...V2_COMMON_SKILLS,
   ...DRAGON_KNIGHT_SKILLS,
   ...FIRE_MAGE_SKILLS,
+  ...MUTANT_LINE_SKILLS,
   ...LIGHTNING_MAGE_SKILLS,
   ...RUNE_KNIGHT_SKILLS,
   ...WIND_MAGE_SKILLS,

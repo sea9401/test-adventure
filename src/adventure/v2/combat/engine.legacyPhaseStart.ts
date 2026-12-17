@@ -16,6 +16,7 @@ import { consumeReactiveDefenseCharges, resolveFortressReaction } from "./fortre
 import { magicBarrierCombatLogEntries } from "./magicBarrier";
 import { canMartialCounterHit } from "./martialCounter";
 import { effectiveMutationDef } from "./mutationCombat";
+import { moltHuskPve } from "./mutantLineMolt";
 import { consumeNextAttackDamageDown } from "./paragonCombat";
 import { statusBlockOnce } from "./signatureEffects";
 import { applyTier6UniquePveEvent } from "./tier6UniquePveAdapter";
@@ -473,7 +474,7 @@ export function applyLegacyEnemyPhaseSkillCast(
     hpDamage: Math.max(0, hpBeforeEnemySkill - (enemySkillEnduranceFires ? 1 : Math.max(0, hpBeforeEnemySkill - enemySkillDamageToHp))),
     fullyEvaded: result.enemyDamage <= 0,
   }];
-  state = recordUnexploredEnemySkillHits(state, player, skillHits, actualEnemySkillHpDamage);
+  state = moltHuskPve(recordUnexploredEnemySkillHits(state, player, skillHits, actualEnemySkillHpDamage), result.enemyDamage > 0);
   if (
     state.stacks.tier6Uniques &&
     enemySkillShieldBefore > 0 &&

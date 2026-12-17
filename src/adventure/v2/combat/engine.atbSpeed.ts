@@ -4,6 +4,7 @@ import { monsterActionSpd } from "./combatTimeline";
 import { type BattleState, type PlayerCombat } from "./engineState";
 import { glacialChillSpeedMultiplier } from "./glacialColossusMechanic";
 import { equippedWeightSpeedMultiplier } from "./mutationCombat";
+import { moltSpeedMultiplier } from "./mutantLineCombat";
 import { bossUniqueSelfSpeedMult, bossUniqueTargetSpeedMult } from "./unexploredBossUniqueEffects";
 
 export function rollEnemyAttackCount(enemy: Monster): number {
@@ -22,6 +23,7 @@ export function effectivePlayerSpd(
     ? player.spd * state.buffs.playerSpdMult
     : player.spd;
   const weighted = buffed * equippedWeightSpeedMultiplier(state.stacks.mutationWeight, state.v2Skills?.equipped) *
+    moltSpeedMultiplier(state.stacks.mutantLine, state.v2Skills?.equipped) *
     bossUniqueSelfSpeedMult(state.unexploredBossRuntime);
   return state.bossMechanic?.kind === "glacial_colossus"
     ? weighted *

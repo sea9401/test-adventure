@@ -293,6 +293,8 @@ export type BattleStacks = {
   ironWallReflectCharges: number;
   /** 골렘 변이 — 전투 한정 중량(0..3). */
   mutationWeight: number;
+  /** 알라우네 홀씨·충인 허물·공생자 교감. 관련 스킬을 장착했을 때만 생긴다. */
+  mutantLine?: import("./mutantLineCombat").MutantLineState;
   /** 법칙술사 전투 한정 각인. 패시브 미보유·기존 상태에서는 생략한다. */
   lawInscriptions?: LawInscriptionState;
   /** 플레이어가 현재 적에게 누적한 한기. 기존 몬스터→플레이어 chillStacks와 별개다. */

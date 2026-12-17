@@ -97,6 +97,7 @@ export type PvPSideStacks = {
   skillSecretRuntime?: import("./skillSecretEffects").SkillSecretRuntime;
   /** 골렘 변이 — 전투 한정 중량(0..3). */
   mutationWeight: number;
+  mutantLine?: import("./mutantLineCombat").MutantLineState;
   lawInscriptions?: LawInscriptionState;
   /** 이 전투자가 상대에게서 받은 한기. */
   frostChillStacks?: number;

@@ -48,8 +48,12 @@ export const BOSS_UNIQUE_PATTERN_RESOURCES = [
 ] as const;
 export type BossUniquePatternResource = (typeof BOSS_UNIQUE_PATTERN_RESOURCES)[number];
 
+/** 변이자 신규 계보의 자원. 홀씨는 상대에게 붙어 있지만 내가 심은 것이라 내 자원으로 센다. */
+export const MUTANT_LINE_PATTERN_RESOURCES = ["spores", "husk", "molt", "bond"] as const;
+
 export type V2PatternSelfResource =
   | BossUniquePatternResource
+  | (typeof MUTANT_LINE_PATTERN_RESOURCES)[number]
   | "windCurrent"
   | "pain" | "darkSanctuary" | "painAbsolution" | "painCondemnation" | "darkSanctuaryUsed"
   | "holyPower"
@@ -645,6 +649,7 @@ function parseCondition(raw: unknown, depth = 0): V2CombatCondition | null {
         c.resource === "purificationWard" ||
         c.resource === "bloodlineBurstReady" ||
         c.resource === "crystalFocus" ||
+        (MUTANT_LINE_PATTERN_RESOURCES as readonly unknown[]).includes(c.resource) ||
         (BOSS_UNIQUE_PATTERN_RESOURCES as readonly unknown[]).includes(c.resource)
           ? (c.resource as V2PatternSelfResource)
           : null;

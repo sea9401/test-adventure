@@ -34,6 +34,7 @@ import { type EquippedAPSkill, type PlayerAction } from "./engineState";
 import { appendLog } from "./engineSupport";
 import { magicBarrierCombatLogEntries, resolveMagicBarrierDamage } from "./magicBarrier";
 import { equippedWeightSpeedMultiplier } from "./mutationCombat";
+import { moltSpeedMultiplier } from "./mutantLineCombat";
 import { applyNextAttackDamageDown, consumeNextAttackDamageDown, paragonBasicBonus } from "./paragonCombat";
 import { makePlayerPoisonDot } from "./playerDotDamage";
 import { pvpSideDamageTakenReductionPct } from "./pvpDamageReduction";
@@ -130,12 +131,12 @@ function computeAttackDamagePvP(
     (nextBuffsTimedFromAp.playerSpdTurnsLeft > 0
       ? attacker.player.spd * nextBuffsTimedFromAp.playerSpdMult
       : attacker.player.spd) *
-    equippedWeightSpeedMultiplier(attacker.stacks.mutationWeight, attacker.v2Skills?.equipped);
+    equippedWeightSpeedMultiplier(attacker.stacks.mutationWeight, attacker.v2Skills?.equipped) * moltSpeedMultiplier(attacker.stacks.mutantLine, attacker.v2Skills?.equipped);
   const effectiveDefSpd =
     (nextBuffsTimedFromAp.enemySpdTurnsLeft > 0
       ? defender.player.spd * nextBuffsTimedFromAp.enemySpdMult
       : defender.player.spd) *
-    equippedWeightSpeedMultiplier(defender.stacks.mutationWeight, defender.v2Skills?.equipped);
+    equippedWeightSpeedMultiplier(defender.stacks.mutationWeight, defender.v2Skills?.equipped) * moltSpeedMultiplier(defender.stacks.mutantLine, defender.v2Skills?.equipped);
   const balanceCritBonus = computeBalanceCritBonus(
     effectiveAtkSpd,
     effectiveDefSpd,

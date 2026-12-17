@@ -23,6 +23,7 @@ import { consumeReactiveDefenseCharges, resolveFortressReaction } from "./fortre
 import { tickHolyPowerPvp } from "./holyPowerAdapters";
 import { magicBarrierCombatLogEntries, resolveMagicBarrierDamage } from "./magicBarrier";
 import { effectiveMutationDef } from "./mutationCombat";
+import { moltHuskPvP } from "./mutantLineMolt";
 import { consumeNextAttackDamageDown } from "./paragonCombat";
 import { applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
 import { appendPvPSurvivalLogs, applyBerserkerHostileDamagePvP, resolvePvPHostileDamageSurvival } from "./pvpHostileDamage";
@@ -949,6 +950,7 @@ export function applyOnHitReflect(
         : {}),
     },
   });
+  reactedState = moltHuskPvP(reactedState, defKey, rawDmgBeforeMitigation > 0);
   if (fortressReaction.impact > defender.stacks.fortressImpact) {
     reactedState = {
       ...reactedState,

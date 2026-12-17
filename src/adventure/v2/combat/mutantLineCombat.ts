@@ -24,6 +24,19 @@ export type MutantLineState = {
   symbiont?: { bond: number; followUp: boolean };
 };
 
+/** 끝난 시전 한 번의 결과. 스킬이 안 나간 행동은 skillId 가 null 이다. */
+export type CastHit = {
+  skillId: V2SkillId | null;
+  landed: boolean;
+  /** 순수 직접 물리 스킬인가(landed 일 때만 뜻이 있다). */
+  directPhysical: boolean;
+};
+/** 아레나 시전은 상태이상 차단 여부까지 남긴다. */
+export type PvPCastHit = CastHit & { statusBlocked: boolean };
+
+export const plantsSpores = (id: V2SkillId | null): boolean =>
+  id != null && (V2_SKILLS[id]?.mutantLine?.plantSpores ?? 0) > 0;
+
 export type MutantLineProfile = {
   active: boolean;
   husk: boolean;
@@ -108,6 +121,18 @@ export function initialMutantLine(
 ): { mutantLine?: MutantLineState } {
   const uses = equipped.some((id) => V2_SKILLS[id as V2SkillId]?.mutantLine);
   return uses ? { mutantLine: initialMutantLineState(equippedMutantLineProfile(equipped)) } : {};
+}
+
+/** 전투 패턴 조건이 읽는 자원. */
+export function mutantLineResources(
+  state: MutantLineState | undefined,
+): { spores: number; husk: number; molt: number; bond: number } {
+  return {
+    spores: state?.spores?.count ?? 0,
+    husk: state?.husk?.layers ?? 0,
+    molt: state?.husk?.molts ?? 0,
+    bond: state?.symbiont?.bond ?? 0,
+  };
 }
 
 export type MutantLineCastResolution = {
@@ -310,3 +335,12 @@ export function mutantLineDamageTakenReductionPct(
     (husk.molts >= MOLT_MAX ? profile.fullMoltDamageReductionPct : 0)
   );
 }
+
+/** 엔진 연결용: stacks 와 장착 목록으로 바로 계산한다. 허물이 없으면 0과 1이다. */
+export const huskDamageReductionPct = (
+  state: MutantLineState | undefined, equipped: readonly string[] | undefined,
+): number => (state?.husk ? mutantLineDamageTakenReductionPct(state, equippedMutantLineProfile(equipped)) : 0);
+
+export const moltSpeedMultiplier = (
+  state: MutantLineState | undefined, equipped: readonly string[] | undefined,
+): number => (state?.husk ? mutantLineSpeedMultiplier(state, equippedMutantLineProfile(equipped)) : 1);

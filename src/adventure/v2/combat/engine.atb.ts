@@ -24,6 +24,8 @@ import {
 import { activeFrostSpeedReduction, effectiveEnemyTimelineSpd, effectivePlayerSpd, rollEnemyAttackCount } from "./engine.atbSpeed";
 import { consumeToxicRecoveryAfterPlayerAction, playerWithToxicRecoveryMultiplier, settleToxicBloodAfterEnemyAction, tickToxicBloodOnPlayerAction } from "./engine.atbToxic";
 import { accumulateTrackingFromEnemyAction, settleTrackingAfterPlayerAction } from "./engine.atbTracking";
+import { resolveSymbiontTickPve } from "./engine.atbSymbiont";
+import { symbiontIntervalPve } from "./mutantLinePve";
 import { releaseSwordShadowAfterEnemyAction, resolveEnemyPhase } from "./engine.enemyPhase";
 import { applyEnemyV2SkillCast } from "./engine.enemySkills";
 import { resolvePlayerPhase } from "./engine.playerPhase";
@@ -595,6 +597,7 @@ export function resolveBattleAtb(
     state.bossMechanic?.kind === "glacial_colossus"
       ? GLACIAL_FIELD_INTERVAL_TICKS
       : Number.POSITIVE_INFINITY;
+  let symbiontNextTick = symbiontIntervalPve(state, atbPlayer);
   let actions = 0;
   const tickCap = battleTickCap(ctx.tickCap);
   let turns = 0;
@@ -607,6 +610,7 @@ export function resolveBattleAtb(
       enemyNextTick,
       skywardArtilleryNextTick,
       glacialFieldNextTick,
+      symbiontNextTick,
     );
     lastTick = nextTick;
     if (nextTick > tickCap) {
@@ -685,6 +689,20 @@ export function resolveBattleAtb(
         };
         continue;
       }
+    }
+
+    // 공생체는 같은 틱의 다른 사건이 모두 끝난 뒤 움직인다.
+    if (symbiontNextTick < Math.min(playerNextTick, enemyNextTick, skywardArtilleryNextTick, glacialFieldNextTick)) {
+      const logStart = state.log.length;
+      const struck = resolveSymbiontTickPve({
+        state, player: atbPlayer, playerName, enemy, depthCorr, tick: nextTick,
+        timers: { playerNextTick, enemyNextTick, fortressClockTick },
+      });
+      ({ playerNextTick, enemyNextTick, fortressClockTick, symbiontNextTick } = struck);
+      state = continueDamageMeterAfterEnemyDefeat(struck.state, ctx, "player", nextTick);
+      state = tagNewLogEntries(state, logStart, "player", nextTick);
+      if (state.phase !== "ended") state = { ...state, log: appendLog(state.log, hpBarEntry(state, nextTick)) };
+      continue;
     }
 
     const glacialFieldFiresNow =

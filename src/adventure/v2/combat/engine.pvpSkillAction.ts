@@ -5,6 +5,7 @@ import { advanceTurnPvP } from "./engine.pvpPhase";
 import { scalePvPShield } from "./engine.pvpScaling";
 import { castV2SkillOnAttackerTurnPvPBody } from "./engine.pvpSkills";
 import { type PvPBattleState } from "./engine.pvpState";
+import { settleMutantLineActionPvP } from "./mutantLinePvp";
 import { chainDriveFollowUp, manaRedeployment } from "./unexploredSetEffects";
 import { finishUnexploredActionPvP } from "./unexploredSetPvpAdapter";
 
@@ -12,11 +13,13 @@ export function castV2SkillOnAttackerTurnPvP(
   state: PvPBattleState, who: "p1" | "p2",
 ): Omit<ReturnType<typeof castV2SkillOnAttackerTurnPvPBody>, "directHit"> {
   const { directHit, ...result } = castV2SkillOnAttackerTurnPvPBody(state, who);
-  let next = result.state;
+  // 만개·즉시 공격은 본체 피해와 반격이 모두 끝난 뒤 정산한다.
+  const mutantLine = settleMutantLineActionPvP(result.state, who, directHit);
+  let next = mutantLine.state;
   const target = who === "p1" ? "p2" : "p1";
   const actor = next[who];
   let chainExtraActions = 0;
-  if (directHit && next.phase !== "ended" && next[target].hp > 0 && next[who].hp > 0 &&
+  if (directHit.landed && next.phase !== "ended" && next[target].hp > 0 && next[who].hp > 0 &&
     next[who].stacks.unexplored && !next[who].stacks.unexplored!.chainDriveResolving && hasUnexploredEffect(actor.player, "chain_drive")) {
     const followUp = chainDriveFollowUp({ eligibleDirectSkillHit: true, alreadyResolving: false,
       roll: combatRandom(), extraBasicAttackDamagePct: actor.player.extraBasicAttackDamagePct ?? 0 });
@@ -41,5 +44,5 @@ export function castV2SkillOnAttackerTurnPvP(
       unexplored: { ...completedActor.stacks.unexplored, manaSkillCount: deployment.skillCount },
     } });
   }
-  return { ...result, state: next, signatureExtraActions: result.signatureExtraActions + chainExtraActions };
+  return { ...result, state: next, selfHastePct: Math.max(result.selfHastePct, mutantLine.hastePct), signatureExtraActions: result.signatureExtraActions + chainExtraActions };
 }

@@ -184,6 +184,21 @@ export const V2_SPECIALIZED_CULTIVATE_PROFILE: Record<
   irongolem: { vit: 2, str: 2 },
   mountaingolem: { vit: 3, str: 2 },
   primevalgolem: { vit: 3, str: 2, spi: 1 },
+  vinemancer: { spi: 2, int: 2 },
+  thornmancer: { spi: 2, int: 2 },
+  bloommancer: { spi: 2, int: 2 },
+  flowerlord: { spi: 3, int: 2 },
+  sacredtree: { spi: 3, int: 2, vit: 1 },
+  beetlewarrior: { dex: 2, vit: 2 },
+  molter: { dex: 2, vit: 2 },
+  mantisblade: { dex: 2, vit: 2 },
+  insectking: { dex: 3, vit: 2 },
+  imago: { dex: 3, vit: 2, str: 1 },
+  twinborn: { luk: 2, vit: 2 },
+  aberranthunter: { luk: 2, vit: 2 },
+  fusionwarrior: { luk: 2, vit: 2 },
+  abysshost: { luk: 3, vit: 2 },
+  perfectsymbiote: { luk: 3, vit: 2, str: 1 },
 };
 
 // 캐릭터의 실효 수행 프로필 — 전문 계보, 고차 직업, 하이브리드 순으로 직업 전용값을 사용한다.

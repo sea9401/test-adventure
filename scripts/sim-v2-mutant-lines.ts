@@ -189,7 +189,7 @@ export function sampleJob(
 export function peerJobs(tier: number): string[] {
   return Object.values(V2_JOB_CATALOG)
     .filter((job) => job.tier === tier && !NEW_JOBS.has(job.id) && LEGACY_CLASS_SPEC_BY_JOB[job.id])
-    .filter((job) => !job.unlock.requiresRootMax && !LIFE_STATS_ONLY.test(job.id))
+    .filter((job) => !LIFE_STATS_ONLY.test(job.id))
     .filter((job) => (V2_SKILLS_BY_JOB[job.id] ?? []).some((id) => V2_SKILLS[id].category === "attack"))
     .map((job) => job.id);
 }

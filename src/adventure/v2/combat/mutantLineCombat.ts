@@ -142,7 +142,6 @@ export type MutantLineCastResolution = {
   physicalSkillPct: number;
   piercePct: number;
   hastePct: number;
-  actualDamageHealPct: number;
 };
 
 /** 시전 전 상태로 이번 시전의 보너스를 계산한다. 상태는 바꾸지 않는다. */
@@ -179,7 +178,6 @@ export function resolveMutantLineCast(input: {
       (m.castHastePct ?? 0) +
       (sheds ? (m.shed!.hastePct ?? 0) : 0) +
       (fullMolt ? (m.fullMolt?.hastePct ?? 0) : 0),
-    actualDamageHealPct: fullMolt ? (m.fullMolt?.actualDamageHealPct ?? 0) : 0,
   };
 }
 

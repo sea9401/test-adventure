@@ -51,10 +51,10 @@ describe("홀씨와 만개 연결", () => {
     state = ended(ended(state).state).state;
     const hp = state.enemyHp;
     state = ended(state).state;
-    // 홀씨 2개: 1000 × 0.2 × 2 + 500 × 0.4 × 2 − 마법 방어 400 = 400
-    expect(hp - state.enemyHp).toBe(400);
+    // 홀씨 2개: 1000 × 0.2 × 2 + 500 × 0.5 × 2 − 마법 방어 400 = 500
+    expect(hp - state.enemyHp).toBe(500);
     expect(state.stacks.mutantLine?.spores).toBeUndefined();
-    expect(texts(state)).toContain("만개! 홀씨 2개가 터져 400 피해를 입혔다.");
+    expect(texts(state)).toContain("만개! 홀씨 2개가 터져 500 피해를 입혔다.");
   });
 
   it("엔진 시전이 명중하면 홀씨가 붙는다", () => {
@@ -88,9 +88,9 @@ describe("홀씨와 만개 연결", () => {
     };
     const none = { skillId: null, landed: false, directPhysical: false, statusBlocked: false };
     const hit = settleMutantLineActionPvP(armed, "p1", none).state;
-    // 1000 × 0.2 × 6 + 500 × 0.4 × 6 − 마법 방어 100 = 2300
+    // 1000 × 0.2 × 6 + 500 × 0.5 × 6 − 마법 방어 100 = 2600
     expect(hit.p2.stacks.playerShield).toBe(0);
-    expect(armed.p2.hp - hit.p2.hp).toBe(2_200);
+    expect(armed.p2.hp - hit.p2.hp).toBe(2_500);
     const lethal = settleMutantLineActionPvP({ ...armed, p2: { ...armed.p2, hp: 50 } }, "p1", none).state;
     expect(lethal).toMatchObject({ phase: "ended", outcome: "p1_win" });
   });
@@ -143,8 +143,8 @@ describe("공생체 연결", () => {
     const base = pve(symbiont);
     const state = { ...base, stacks: { ...base.stacks, mutantLine: { symbiont: { bond: 3, followUp: false } } } };
     const struck = symbiontStrikePve(state, PLAYER, "수집가", 100);
-    // (1000 × 0.2 + 500 × 0.3 − 400 × 0.25) × 1.6 = 400
-    expect(state.enemyHp - struck.enemyHp).toBe(400);
+    // (1000 × 0.3 + 500 × 0.5 − 400 × 0.25) × 1.6 = 720
+    expect(state.enemyHp - struck.enemyHp).toBe(720);
     expect(struck.stacks.mutantLine?.symbiont?.bond).toBe(0);
   });
 

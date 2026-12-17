@@ -1406,7 +1406,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     sumBleedHunt("castHastePct") +
     (pureDirectPhysical ? sumBleedHunt("directPhysicalHastePct") : 0) + weightCycle.selfHastePct + mutantLine.hastePct;
   const bleedHuntDelayPct = sumBleedHunt("hitEnemyDelayPct") + weightCycle.enemyDelayPct;
-  let healFromActualDamagePct = sumBleedHunt("skillActualDamageHealPct") + weightCycle.actualDamageHealPct + mutantLine.actualDamageHealPct;
+  let healFromActualDamagePct = sumBleedHunt("skillActualDamageHealPct") + weightCycle.actualDamageHealPct;
   const refreshMechanics = activeBleedHuntMechanics.filter(
     (mechanic) =>
       (mechanic.hitBleedStacks ?? 0) > 0 ||

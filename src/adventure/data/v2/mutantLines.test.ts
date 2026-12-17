@@ -28,7 +28,7 @@ describe("변이자 세 갈래 선언", () => {
       { sporeCapBonus: 2 }, { bloomHealMaxHpPctPerSpore: 1 }, { bloomMagicDefPiercePct: 20 },
       { bloomDamagePct: 15 }, { bloomHaste: { minSpores: 5, pct: 12 } }, { sporesRetained: 2 },
       { shed: { damagePct: 20, hastePct: 10 } }, { damagePctPerHusk: 10 }, { damagePctPerMolt: 10 },
-      { fullMolt: { piercePct: 10 } }, { fullMolt: { hastePct: 10 } }, { fullMolt: { actualDamageHealPct: 10 } },
+      { fullMolt: { piercePct: 10 } }, { fullMolt: { hastePct: 10 } },
       { huskReductionPctPerLayer: 2 }, { moltSpeedPct: 2 }, { moltPhysicalSkillPct: 3 },
       { huskRegenActions: 5 }, { fullMoltPhysicalSkillPct: 10 }, { fullMoltDamageReductionPct: 6 },
       { bondGain: 1 }, { strikePct: 60 }, { bondSpend: { damagePctPerBond: 12, fullPiercePct: 8 } },

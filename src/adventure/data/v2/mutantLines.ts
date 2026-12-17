@@ -51,7 +51,7 @@ export type MutantLineMechanic = {
   damagePctPerHusk?: number;
   damagePctPerMolt?: number;
   /** 시전 전 탈피가 최대일 때. */
-  fullMolt?: { piercePct?: number; hastePct?: number; actualDamageHealPct?: number };
+  fullMolt?: { piercePct?: number; hastePct?: number };
   // ── 허물 패시브 ──
   /** 핵심 패시브. 장착해야 허물이 생긴다. */
   husk?: true;
@@ -91,7 +91,6 @@ const HASTE = 22 / 3;
 const PIERCE = 3;
 const SKILL_DAMAGE = 8;
 const DAMAGE_REDUCTION = 8;
-const ACTUAL_HEAL = 8;
 const MAX_HP_HEAL = 16;
 
 /** 홀씨 1개의 위력(공격력 한 방 = 1, 정신 환산 0.6). */
@@ -162,8 +161,7 @@ export function mutantLinePowerValue(
   if (m.fullMolt) {
     score +=
       (positive(m.fullMolt.piercePct) / PIERCE +
-        positive(m.fullMolt.hastePct) / HASTE +
-        positive(m.fullMolt.actualDamageHealPct) / ACTUAL_HEAL) *
+        positive(m.fullMolt.hastePct) / HASTE) *
       a.fullMoltUptime;
   }
   score += (positive(m.huskReductionPctPerLayer) * a.averageHusk) / DAMAGE_REDUCTION;
@@ -234,9 +232,6 @@ export function describeMutantLine(m: MutantLineMechanic): string[] {
   if (m.fullMolt?.piercePct) chips.push(`탈피 ${MOLT_MAX}이면 방어 관통 +${m.fullMolt.piercePct}%p`);
   if (m.fullMolt?.hastePct) {
     chips.push(`탈피 ${MOLT_MAX}이면 다음 행동 ${m.fullMolt.hastePct}% 가속`);
-  }
-  if (m.fullMolt?.actualDamageHealPct) {
-    chips.push(`탈피 ${MOLT_MAX}이면 실제 피해의 ${m.fullMolt.actualDamageHealPct}% HP 회복`);
   }
   if (m.huskReductionPctPerLayer) {
     chips.push(`허물 1겹당 받는 직접 피해 -${m.huskReductionPctPerLayer}%`);

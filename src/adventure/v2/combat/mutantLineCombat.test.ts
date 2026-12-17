@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MutantLineMechanic } from "@/adventure/data/v2/mutantLines";
+import { SYMBIONT_MIN_INTERVAL, type MutantLineMechanic } from "@/adventure/data/v2/mutantLines";
 import {
   consumeSymbiontStrike,
   initialMutantLineState,
@@ -76,7 +76,7 @@ describe("허물과 탈피", () => {
     const cast = resolveMutantLineCast({
       state: {}, active: { shed: { damagePct: 20, hastePct: 10 }, damagePctPerHusk: 10 }, profile: profile(),
     });
-    expect(cast).toEqual({ damagePct: 0, physicalSkillPct: 0, piercePct: 0, hastePct: 0, actualDamageHealPct: 0 });
+    expect(cast).toEqual({ damagePct: 0, physicalSkillPct: 0, piercePct: 0, hastePct: 0 });
   });
 
   it("맞으면 한 겹 벗고 탈피는 3에서 멈춘다", () => {
@@ -116,11 +116,11 @@ describe("허물과 탈피", () => {
 
   it("탈피가 최대일 때만 관통·가속·회복과 물리 스킬 피해가 붙는다", () => {
     const p = profile(HUSK, { moltPhysicalSkillPct: 3 }, { fullMoltPhysicalSkillPct: 10 });
-    const active = { damagePctPerMolt: 8, fullMolt: { piercePct: 12, hastePct: 15, actualDamageHealPct: 10 } };
+    const active = { damagePctPerMolt: 8, fullMolt: { piercePct: 12, hastePct: 15 } };
     expect(resolveMutantLineCast({ state: { husk: { layers: 1, molts: 2, actions: 0 } }, active, profile: p }))
-      .toEqual({ damagePct: 16, physicalSkillPct: 6, piercePct: 0, hastePct: 0, actualDamageHealPct: 0 });
+      .toEqual({ damagePct: 16, physicalSkillPct: 6, piercePct: 0, hastePct: 0 });
     expect(resolveMutantLineCast({ state: { husk: { layers: 0, molts: 3, actions: 0 } }, active, profile: p }))
-      .toEqual({ damagePct: 24, physicalSkillPct: 19, piercePct: 12, hastePct: 15, actualDamageHealPct: 10 });
+      .toEqual({ damagePct: 24, physicalSkillPct: 19, piercePct: 12, hastePct: 15 });
   });
 });
 
@@ -157,12 +157,12 @@ describe("공생체와 교감", () => {
     expect(act(state, active, [SYM], { landed: false }).state.symbiont?.bond).toBe(3);
   });
 
-  it("간격은 행운이 오르면 짧아지고 30틱 밑으로 내려가지 않는다", () => {
+  it("간격은 행운이 오르면 짧아지고 하한 밑으로 내려가지 않는다", () => {
     const p = profile(SYM);
     const at = (luk: number, prof = p) => symbiontIntervalTicks(luk, prof);
     expect(at(0)).toBeGreaterThan(at(100));
     expect(at(300, profile(SYM, { symbiontSpeedPct: 20 }))).toBeLessThan(at(300));
-    expect(at(1_000_000)).toBe(30);
+    expect(at(1_000_000)).toBe(SYMBIONT_MIN_INTERVAL);
     expect(at(Number.NaN)).toBe(at(0));
   });
 });

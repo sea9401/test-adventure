@@ -243,11 +243,11 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     },
   }),
   v2c_insectking_kingstrike: active("v2c_insectking_kingstrike", "dex", 3, {
-    name: "충왕의 일격", description: "무리를 거느린 왕의 위엄으로 적을 꿰뚫고 생기를 빼앗는다.", mpCost: 54,
+    name: "충왕의 일격", description: "무리를 거느린 왕의 위엄으로 적을 꿰뚫는다.", mpCost: 54,
     effects: [hit("dex", 1.3, 260)],
-    mutantLine: { shed: { damagePct: 25 }, fullMolt: { actualDamageHealPct: 3 } },
+    mutantLine: { shed: { damagePct: 25 }, fullMolt: { piercePct: 8 } },
     detail: {
-      mechanics: ["남은 허물이 있으면 피해가 25% 늘고, 명중하면 허물 1겹을 벗는다. 탈피가 3이면 실제로 준 피해의 3%만큼 HP를 회복한다."],
+      mechanics: ["남은 허물이 있으면 피해가 25% 늘고, 명중하면 허물 1겹을 벗는다. 탈피가 3이면 방어 관통이 8%p 증가한다."],
       synergies: ["되살아나는 허물로 자란 허물을 바로 피해로 바꿀 수 있다."],
     },
   }),

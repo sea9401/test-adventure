@@ -2884,7 +2884,7 @@ const MP_ARCHETYPE_CACHE = new Map<string, MpArchetype>();
 
 function jobDescendsFrom(
   jobId: string,
-  rootJobId: "mage" | "martial" | "rogue",
+  rootJobId: string,
   visited = new Set<string>(),
 ): boolean {
   if (jobId === rootJobId) return true;

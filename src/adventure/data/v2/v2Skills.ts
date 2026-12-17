@@ -75,6 +75,11 @@ import {
   type WeightCycleMechanic,
 } from "./weightCycle";
 import {
+  describeMutantLine,
+  mutantLinePowerValue,
+  type MutantLineMechanic,
+} from "./mutantLines";
+import {
   tier7CombatJobIdForSkillId,
   tier7MechanicPower,
   type Tier7Mechanic,
@@ -694,6 +699,8 @@ export type V2SkillDefinition = {
   bleedHunt?: BleedHuntMechanic;
   /** 중량 축적·해방형 골렘 계보. 전투·표기·성능 점수가 같은 선언을 읽는다. */
   weightCycle?: WeightCycleMechanic;
+  /** 알라우네·충인·공생자 계보. 전투·표기·성능 점수가 같은 선언을 읽는다. */
+  mutantLine?: MutantLineMechanic;
 };
 
 // === SP 코스트 = 스킬 성능(power)에 비례 (2026-06-21 재설계) ====================
@@ -1044,6 +1051,7 @@ export function skillPowerScore(def: V2SkillDefinition): number {
       mag +
       bleedHuntPowerValue(def.bleedHunt) +
       weightCyclePowerValue(def.weightCycle, 0) +
+      mutantLinePowerValue(def.mutantLine, 0) +
       (def.tier7Mechanic ? tier7MechanicPower(def.tier7Mechanic) : 0)
     );
   }
@@ -1126,6 +1134,7 @@ export function skillPowerScore(def: V2SkillDefinition): number {
   raw += (def.accuracyBonusPct ?? 0) / 30;
   raw += bleedHuntPowerValue(def.bleedHunt);
   raw += weightCyclePowerValue(def.weightCycle, raw);
+  raw += mutantLinePowerValue(def.mutantLine, raw);
   // proc 가중 — 0~1 클램프(손상된 음수 procChance 방어). √소프트닝 + 바닥(0.35): 저확률 스킬에
   //   의미 있는 할인을 주되 최강 누크가 최저가가 되지 않게. 10%→0.56 · 30%→0.71 · 100%→1.0.
   const proc = Math.min(1, Math.max(0, (def.procChance ?? 100) / 100));
@@ -2972,6 +2981,7 @@ export function describeV2Skill(skill: V2SkillDefinition): string[] {
   chips.push(...describeBerserkerLineageRules(skill));
   chips.push(...describeBleedHunt(skill));
   if (skill.weightCycle) chips.push(...describeWeightCycle(skill.weightCycle));
+  if (skill.mutantLine) chips.push(...describeMutantLine(skill.mutantLine));
   if (skill.lineageBonus) {
     const { label, passive } = skill.lineageBonus;
     chips.push(...describePassive(passive).map(chip => `${label}: ${chip}`));

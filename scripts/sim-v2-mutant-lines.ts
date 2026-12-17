@@ -200,7 +200,7 @@ export function measureResources(line: MutantLineId, tier: number, gear: Gear, s
   const skills = loadoutOf(jobId, SP_BUDGET_BY_TIER[tier]);
   const player = { ...buildPlayer(jobId, skills, gear) };
   const tank = { ...player, hp: HUGE, maxHp: HUGE };
-  let actions = 0, blooms = 0, bloomed = 0, planted = 0, strikes = 0, bondSpent = 0;
+  let actions = 0, blooms = 0, bloomed = 0, strikes = 0, bondSpent = 0;
   let casts = 0, sporesAtCast = 0, huskSum = 0, moltSum = 0, fullMolt = 0;
   const damage = { bloom: 0, symbiont: 0, total: 0 };
   for (let i = 0; i < seeds; i += 1) {
@@ -214,8 +214,8 @@ export function measureResources(line: MutantLineId, tier: number, gear: Gear, s
       if ("skillCast" in entry && entry.skillCast && entry.turn === "player") {
         casts += 1; sporesAtCast += spores; huskSum += husk; moltSum += molt; if (molt >= 3) fullMolt += 1;
       }
-      const sow = /^\[홀씨\] \+(\d+) \((\d+)\//.exec(text);
-      if (sow) { planted += Number(sow[1]); spores = Number(sow[2]); }
+      const sow = /^\[홀씨\] \+\d+ \((\d+)\//.exec(text);
+      if (sow) spores = Number(sow[1]);
       const bloom = /^만개! 홀씨 (\d+)개가 터져(?: \[치명타\])? (\d+)/.exec(text);
       if (bloom) { blooms += 1; bloomed += Number(bloom[1]); damage.bloom += Number(bloom[2]); spores = 0; }
       const shed = /^\[탈피\] 허물 (\d)겹 남음 · 탈피 (\d)/.exec(text);

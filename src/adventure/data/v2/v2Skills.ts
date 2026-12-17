@@ -2913,7 +2913,10 @@ function mpArchetype(id: string): MpArchetype {
     ? "caster"
     : jobDescendsFrom(jobId, "martial")
       ? "martial"
-      : jobDescendsFrom(jobId, "rogue")
+      : jobDescendsFrom(jobId, "rogue") ||
+          // 민첩·행운으로 자주 움직이는 변이자 갈래도 도적 계열과 같은 소모율을 쓴다.
+          jobDescendsFrom(jobId, "insectkin") ||
+          jobDescendsFrom(jobId, "symbiote")
         ? "rogue"
         : "default";
   MP_ARCHETYPE_CACHE.set(jobId, archetype);

@@ -8,7 +8,7 @@ export const SPORE_BASE_CAP = 6;
 export const SPORE_BLOOM_ACTIONS = 3;
 /** 홀씨 1개의 만개 피해: 마법 공격력과 정신의 비율(%). */
 export const SPORE_MAGIC_ATK_PCT = 20;
-export const SPORE_SPI_PCT = 40;
+export const SPORE_SPI_PCT = 50;
 
 /** 허물 최대 겹 수와 탈피 최대치. */
 export const HUSK_MAX = 3;
@@ -19,15 +19,15 @@ export const BOND_MAX = 3;
 /** 교감 1당 공생체 다음 공격 피해 증가(%). */
 export const BOND_DAMAGE_PCT = 20;
 /** 공생체 공격 한 번: 공격력과 행운의 비율(%). */
-export const SYMBIONT_ATK_PCT = 20;
-export const SYMBIONT_LUK_PCT = 30;
+export const SYMBIONT_ATK_PCT = 30;
+export const SYMBIONT_LUK_PCT = 50;
 /** 공생체 공격이 받는 대상 방어력의 비율(%). 작은 타격이 방어력에 전부 막히지 않게 한다. */
 export const SYMBIONT_DEF_SHARE_PCT = 25;
 /** 공생체 속도 = 기본값 + 행운 × 계수. */
-export const SYMBIONT_BASE_SPEED = 40;
-export const SYMBIONT_SPEED_PER_LUK = 0.4;
+export const SYMBIONT_BASE_SPEED = 30;
+export const SYMBIONT_SPEED_PER_LUK = 0.1;
 /** 공생체 공격 간격의 하한(틱). */
-export const SYMBIONT_MIN_INTERVAL = 30;
+export const SYMBIONT_MIN_INTERVAL = 50;
 
 export type MutantLineMechanic = {
   // ── 홀씨(알라우네) 액티브 ──
@@ -101,25 +101,25 @@ export const SYMBIONT_POWER = SYMBIONT_ATK_PCT / 100 + (SYMBIONT_LUK_PCT / 100) 
 
 export const MUTANT_LINE_ASSUMPTIONS = {
   /** 심은 홀씨가 최대치에 막히지 않고 터지는 비율. */
-  sporeRealization: 0.8,
+  sporeRealization: 0.85,
   /** 시전 전 평균 홀씨 수. */
-  averageSpores: 2.5,
+  averageSpores: 2.3,
   /** 만개 한 번에 터지는 평균 홀씨 수. */
   sporesPerBloom: 5,
   /** 내 행동 1회당 만개 횟수. */
-  bloomsPerAction: 0.25,
+  bloomsPerAction: 0.27,
   /** 시전 전 평균 허물 겹 수와 평균 탈피. */
-  averageHusk: 0.75,
-  averageMolt: 2.25,
+  averageHusk: 0.4,
+  averageMolt: 2.6,
   /** 탈피가 최대인 행동의 비율. */
-  fullMoltUptime: 0.6,
+  fullMoltUptime: 0.8,
   /** 벗을 허물이 남아 있는 시전의 비율. */
-  shedRate: 0.25,
+  shedRate: 0.3,
   /** 내 행동 1회당 공생체 공격 횟수. */
-  strikesPerAction: 0.8,
+  strikesPerAction: 1.5,
   /** 교감을 쓰는 시전의 평균 교감. */
-  averageBond: 1.2,
-  fullBondRate: 0.3,
+  averageBond: 2.1,
+  fullBondRate: 0.2,
 } as const;
 
 const positive = (value: number | undefined): number => Math.max(0, value ?? 0);

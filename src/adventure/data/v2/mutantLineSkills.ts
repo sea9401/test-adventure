@@ -45,10 +45,12 @@ const passive = (
   id, stat: stat === "spi" ? "int" : stat, tier, category: "passive", mpCost: 0, cooldown: 0, effects: [], ...def,
 });
 
-const atLeast = (
-  resource: "spores" | "molt" | "bond", value: number,
-): NonNullable<V2SkillDefinition["defaultPattern"]> => ({
+type LinePattern = NonNullable<V2SkillDefinition["defaultPattern"]>;
+const atLeast = (resource: "spores" | "molt" | "bond", value: number): LinePattern => ({
   priority: 500, condition: { kind: "self_resource", resource, op: "atLeast", value },
+});
+const atMost = (resource: "spores" | "molt", value: number): LinePattern => ({
+  priority: 450, condition: { kind: "self_resource", resource, op: "atMost", value },
 });
 
 export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = {
@@ -57,6 +59,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     name: "홀씨 뿌리기", description: "꽃가루에 홀씨를 섞어 적의 몸에 심는다.", mpCost: 28, tempo: "control",
     effects: [hit("spi", 0.35, 70)],
     mutantLine: { plantSpores: 2 },
+    defaultPattern: atMost("spores", 4),
     detail: {
       mechanics: ["명중하면 적에게 홀씨 2개를 심는다. 처음 심은 뒤 내가 세 번 더 행동하면 모두 한꺼번에 터진다. 이 폭발을 만개라고 한다."],
       synergies: ["만개 피해는 홀씨 위력을 모두 더한 뒤 마법 방어력을 한 번만 빼므로 방어가 높은 적에게 강하다."],
@@ -73,13 +76,14 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   }),
   v2c_alraune_photosynthesis: passive("v2c_alraune_photosynthesis", "spi", 1, {
     name: "광합성", description: "터진 홀씨가 남긴 빛을 빨아들여 몸을 회복한다.", passive: {},
-    mutantLine: { bloomHealMaxHpPctPerSpore: 1 },
-    detail: { mechanics: ["만개할 때 터진 홀씨 1개당 최대 HP의 1%를 회복한다. 즉시 만개에도 적용된다."] },
+    mutantLine: { bloomHealMaxHpPctPerSpore: 2 },
+    detail: { mechanics: ["만개할 때 터진 홀씨 1개당 최대 HP의 2%를 회복한다. 즉시 만개에도 적용된다."] },
   }),
   v2c_vinemancer_vinewhip: active("v2c_vinemancer_vinewhip", "spi", 2, {
     name: "덩굴 채찍", description: "덩굴로 적을 후려쳐 손발을 묶고 홀씨를 옮긴다.", mpCost: 34, tempo: "control",
     effects: [hit("spi", 0.5, 110), { kind: "enemyDamageDown", pct: 8, turns: 2 }],
     mutantLine: { plantSpores: 2 },
+    defaultPattern: atMost("spores", 4),
     detail: {
       mechanics: ["명중하면 홀씨 2개를 심고, 적이 두 번 행동하는 동안 주는 피해를 8% 줄인다."],
       synergies: ["홀씨 뿌리기와 번갈아 쓰면 한 번의 만개에 더 많은 홀씨를 모을 수 있다."],
@@ -109,10 +113,10 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   v2c_bloommancer_earlybloom: active("v2c_bloommancer_earlybloom", "spi", 3, {
     name: "때 이른 만개", description: "아직 여물지 않은 홀씨까지 한 번에 꽃피운다.", mpCost: 50, tempo: "payoff",
     effects: [hit("spi", 0.7, 140)],
-    mutantLine: { detonate: { bloomDamagePct: 25 } },
+    mutantLine: { detonate: { bloomDamagePct: 50 } },
     defaultPattern: atLeast("spores", 4),
     detail: {
-      mechanics: ["명중하면 남은 행동을 기다리지 않고 홀씨를 모두 터뜨리며, 그 만개의 피해가 25% 늘어난다."],
+      mechanics: ["명중하면 남은 행동을 기다리지 않고 홀씨를 모두 터뜨리며, 그 만개의 피해가 50% 늘어난다."],
       synergies: ["기본 전투 패턴은 홀씨가 4개 이상일 때 이 스킬을 먼저 사용한다."],
       limitations: ["홀씨가 없으면 직접 피해만 준다."],
     },
@@ -126,6 +130,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     name: "꽃비", description: "하늘 가득 꽃잎을 내려 적을 홀씨로 뒤덮는다.", mpCost: 54, tempo: "control",
     effects: [hit("spi", 1.0, 190)],
     mutantLine: { plantSpores: 3 },
+    defaultPattern: atMost("spores", 4),
     detail: {
       mechanics: ["명중하면 홀씨 3개를 심는다."],
       synergies: ["깊은 뿌리로 홀씨 최대치를 올려 두면 한 번의 만개가 훨씬 커진다."],
@@ -142,11 +147,11 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   }),
   v2c_sacredtree_millenniumbloom: active("v2c_sacredtree_millenniumbloom", "spi", 3, {
     name: "천년의 개화", description: "천 년을 기다린 나무가 단 한 번 꽃을 피운다.", mpCost: 60, tempo: "payoff",
-    effects: [hit("spi", 1.15, 220)],
-    mutantLine: { detonate: { bloomDamagePct: 40, healMaxHpPctPerSpore: 1 } },
+    effects: [hit("spi", 1.3, 260)],
+    mutantLine: { detonate: { bloomDamagePct: 80, healMaxHpPctPerSpore: 2 } },
     defaultPattern: atLeast("spores", 5),
     detail: {
-      mechanics: ["명중하면 홀씨를 모두 즉시 터뜨리고 그 만개의 피해가 40% 늘어난다. 터진 홀씨 1개당 최대 HP의 1%를 회복한다."],
+      mechanics: ["명중하면 홀씨를 모두 즉시 터뜨리고 그 만개의 피해가 80% 늘어난다. 터진 홀씨 1개당 최대 HP의 2%를 회복한다."],
       synergies: ["기본 전투 패턴은 홀씨가 5개 이상일 때 이 스킬을 먼저 사용한다."],
       limitations: ["홀씨가 없으면 직접 피해만 준다."],
     },
@@ -154,8 +159,8 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   v2c_sacredtree_heartwood: passive("v2c_sacredtree_heartwood", "spi", 3, {
     name: "신목의 심장", description: "나무의 심장이 뛰며 모든 꽃에 생기를 불어넣는다.",
     passive: { statPct: { spi: 24, int: 18 }, maxHpPct: 16 },
-    mutantLine: { bloomDamagePct: 15 },
-    detail: { mechanics: ["정신이 24%, 지능이 18%, 최대 HP가 16% 증가하고 만개 피해가 15% 늘어난다."] },
+    mutantLine: { bloomDamagePct: 30 },
+    detail: { mechanics: ["정신이 24%, 지능이 18%, 최대 HP가 16% 증가하고 만개 피해가 30% 늘어난다."] },
   }),
 
   // ═══ 충인 계보: 허물을 벗을수록 빨라지고 날카로워진다 ═══
@@ -168,6 +173,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     name: "허물 벗기", description: "묵은 허물을 찢고 튀어나오며 적을 할퀸다.", mpCost: 34,
     effects: [hit("dex", 0.4, 95)],
     mutantLine: { shed: { damagePct: 30, hastePct: 15 } },
+    defaultPattern: atMost("molt", 2),
     detail: {
       mechanics: ["남은 허물이 있으면 피해가 30% 늘고 다음 행동이 15% 빨라진다. 명중하면 허물 1겹을 벗어 탈피가 1 오른다."],
       synergies: ["맞기를 기다리지 않고 탈피를 앞당길 수 있다."],
@@ -187,7 +193,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   }),
   v2c_beetlewarrior_shellrush: active("v2c_beetlewarrior_shellrush", "dex", 2, {
     name: "갑각 들이받기", description: "겹겹의 갑각을 앞세워 온몸으로 들이받는다.", mpCost: 34,
-    effects: [hit("dex", 0.75, 170)],
+    effects: [hit("dex", 0.9, 200)],
     mutantLine: { damagePctPerHusk: 15 },
     detail: {
       mechanics: ["시전하기 전에 남아 있던 허물 1겹당 피해가 15% 늘어난다. 허물은 벗겨지지 않는다."],
@@ -221,7 +227,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   }),
   v2c_mantisblade_scythearm: active("v2c_mantisblade_scythearm", "dex", 3, {
     name: "낫 앞발", description: "접어 둔 앞발을 펼쳐 낫처럼 두 번 벤다.", mpCost: 50,
-    effects: [hit("dex", 0.55, 120), hit("dex", 0.55, 120)],
+    effects: [hit("dex", 0.45, 100), hit("dex", 0.45, 100)],
     mutantLine: { fullMolt: { piercePct: 10 } },
     detail: {
       mechanics: ["두 번 공격한다. 탈피가 3이면 방어 관통이 10%p 증가한다."],
@@ -239,9 +245,9 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   v2c_insectking_kingstrike: active("v2c_insectking_kingstrike", "dex", 3, {
     name: "충왕의 일격", description: "무리를 거느린 왕의 위엄으로 적을 꿰뚫고 생기를 빼앗는다.", mpCost: 54,
     effects: [hit("dex", 1.3, 260)],
-    mutantLine: { shed: { damagePct: 25 }, fullMolt: { actualDamageHealPct: 14 } },
+    mutantLine: { shed: { damagePct: 25 }, fullMolt: { actualDamageHealPct: 3 } },
     detail: {
-      mechanics: ["남은 허물이 있으면 피해가 25% 늘고, 명중하면 허물 1겹을 벗는다. 탈피가 3이면 실제로 준 피해의 14%만큼 HP를 회복한다."],
+      mechanics: ["남은 허물이 있으면 피해가 25% 늘고, 명중하면 허물 1겹을 벗는다. 탈피가 3이면 실제로 준 피해의 3%만큼 HP를 회복한다."],
       synergies: ["되살아나는 허물로 자란 허물을 바로 피해로 바꿀 수 있다."],
     },
   }),
@@ -258,10 +264,10 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   v2c_imago_emergence: active("v2c_imago_emergence", "dex", 3, {
     name: "우화", description: "마지막 허물을 벗고 날개를 펼쳐 적을 가른다.", mpCost: 60, tempo: "payoff",
     effects: [hit("dex", 1.25, 260)],
-    mutantLine: { damagePctPerMolt: 10, fullMolt: { piercePct: 10, hastePct: 12 } },
+    mutantLine: { damagePctPerMolt: 8, fullMolt: { piercePct: 10, hastePct: 12 } },
     defaultPattern: atLeast("molt", 3),
     detail: {
-      mechanics: ["탈피 1회당 피해가 10% 늘어난다. 탈피가 3이면 방어 관통이 10%p 증가하고 시전 뒤 다음 행동이 12% 빨라진다."],
+      mechanics: ["탈피 1회당 피해가 8% 늘어난다. 탈피가 3이면 방어 관통이 10%p 증가하고 시전 뒤 다음 행동이 12% 빨라진다."],
       synergies: ["기본 전투 패턴은 탈피가 3일 때 이 스킬을 먼저 사용한다."],
     },
   }),
@@ -324,7 +330,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   }),
   v2c_aberranthunter_grasp: active("v2c_aberranthunter_grasp", "luk", 3, {
     name: "이형의 손아귀", description: "등에서 솟은 팔로 적을 붙잡고 함께 내리친다.", mpCost: 46,
-    effects: [hit("luk", 0.75, 170)],
+    effects: [hit("luk", 0.95, 210)],
     mutantLine: { strikePct: 100 },
     detail: {
       mechanics: ["명중하면 공생체가 온전한 위력으로 즉시 한 번 공격한다."],
@@ -333,14 +339,14 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   }),
   v2c_aberranthunter_hungrymate: passive("v2c_aberranthunter_hungrymate", "luk", 3, {
     name: "굶주린 반려", description: "공생체가 뜯어 온 생기를 나누어 받는다.", passive: { statPct: { luk: 12 } },
-    mutantLine: { strikeActualDamageHealPct: 12 },
-    detail: { mechanics: ["행운이 12% 증가하고, 공생체가 실제로 준 피해의 12%만큼 HP를 회복한다."] },
+    mutantLine: { strikeActualDamageHealPct: 5 },
+    detail: { mechanics: ["행운이 12% 증가하고, 공생체가 실제로 준 피해의 5%만큼 HP를 회복한다."] },
   }),
   v2c_fusionwarrior_fusionblow: active("v2c_fusionwarrior_fusionblow", "luk", 3, {
     name: "융합 강타", description: "공생체와 완전히 겹쳐져 한 번에 힘을 쏟아 낸다.", mpCost: 50, tempo: "payoff",
-    effects: [hit("luk", 1.0, 220)],
+    effects: [hit("luk", 1.2, 260)],
     mutantLine: { bondSpend: { damagePctPerBond: 15, fullPiercePct: 12 } },
-    defaultPattern: atLeast("bond", 3),
+    defaultPattern: atLeast("bond", 2),
     detail: {
       mechanics: ["교감을 모두 써서 1당 피해가 15% 늘어난다. 교감 3을 쓰면 방어 관통이 12%p 증가한다."],
       synergies: ["기본 전투 패턴은 교감이 3일 때 이 스킬을 먼저 사용한다."],
@@ -354,9 +360,9 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   }),
   v2c_abysshost_embrace: active("v2c_abysshost_embrace", "luk", 3, {
     name: "심연 포옹", description: "깊은 곳에서 온 공생체가 적을 끌어안고 생기를 삼킨다.", mpCost: 54, tempo: "control",
-    effects: [hit("luk", 1.2, 250), { kind: "healFromDamage", pct: 10 }],
+    effects: [hit("luk", 1.35, 280), { kind: "healFromDamage", pct: 5 }],
     mutantLine: { bondGain: 2 },
-    detail: { mechanics: ["준 피해의 10%만큼 HP를 회복하고, 명중하면 교감을 2 얻는다."] },
+    detail: { mechanics: ["준 피해의 5%만큼 HP를 회복하고, 명중하면 교감을 2 얻는다."] },
   }),
   v2c_abysshost_layeredlife: passive("v2c_abysshost_layeredlife", "luk", 3, {
     name: "겹쳐진 목숨", description: "두 목숨이 겹쳐져 공생체가 한층 사나워진다.",

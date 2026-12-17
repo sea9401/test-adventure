@@ -1,12 +1,17 @@
 import { db } from "@/db";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
-import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
+import { lockSaveForUpdate, readSave, upsertSave } from "@/lib/server/savesKv";
+import { EQUIPMENT_V2_KEY } from "@/lib/server/saveKeys";
 import {
   coopEquipmentBoxById,
   rollCoopEquipmentBoxDefItem,
 } from "@/adventure/data/v2/coopRewards";
-import { V2_EQUIPMENT } from "@/adventure/data/v2/v2Equipment";
+import {
+  EQUIPMENT_CODEX_KEY,
+  parseEquipmentCodex,
+} from "@/adventure/data/v2/equipmentCodex";
+import { V2_EQUIPMENT, parseEquipmentSave } from "@/adventure/data/v2/v2Equipment";
 import { mintRolledEquipInstance } from "@/adventure/data/v2/v2EquipMint";
 import { appendEquipInstances } from "@/lib/server/equipGrant";
 import { recordCodexMasteryGameplayBatch } from "@/lib/server/codexMasteryGameplay";
@@ -25,6 +30,7 @@ function parseMaterials(raw: unknown): Record<string, number> {
 }
 
 // POST /api/v2/me/use-coop-equipment-box — 협동 보스 장비 상자 1개 사용 → 정규 장비 1개 획득.
+// 1~4T 상자는 도감에 없고 보유하지도 않은 종류를 먼저 준다(건의 #979).
 // body { boxId } — character.v2.materials 의 상자 수량 검증/소모 후 equipment.v2 에 인스턴스 추가.
 export async function POST(req: Request) {
   const userId = await ensureUser();
@@ -64,7 +70,23 @@ export async function POST(req: Request) {
       return { status: 400, body: { ok: false as const, error: "no_box" } };
     }
 
-    const equipmentId = rollCoopEquipmentBoxDefItem(box, Math.random);
+    // 도감 등록도 equipment 를 먼저 잠그므로, 잠근 뒤 읽은 도감은 보유 목록과 어긋나지 않는다.
+    const { owned } = parseEquipmentSave(
+      await lockSaveForUpdate<Record<string, unknown>>(
+        tx,
+        userId,
+        EQUIPMENT_V2_KEY,
+        {},
+      ),
+    );
+    const { registeredIds } = parseEquipmentCodex(
+      await readSave(tx, userId, EQUIPMENT_CODEX_KEY, {}),
+    );
+    const acquired = new Set<string>([
+      ...registeredIds,
+      ...owned.map((item) => item.id),
+    ]);
+    const equipmentId = rollCoopEquipmentBoxDefItem(box, Math.random, acquired);
     if (!equipmentId) {
       return {
         status: 500,
@@ -83,7 +105,7 @@ export async function POST(req: Request) {
       ...charSave,
       materials: nextMaterials,
     });
-    // 잠금 순서 character(위에서 lock)→equipment 유지 — append 헬퍼가 equipment 만 잠근다.
+    // 잠금 순서 character→equipment 유지 — 둘 다 위에서 잠갔고 append 헬퍼는 같은 행을 다시 잠근다.
     await appendEquipInstances(tx, userId, [inst]);
     await recordCodexMasteryGameplayBatch(
       tx,

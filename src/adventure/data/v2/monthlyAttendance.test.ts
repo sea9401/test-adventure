@@ -61,7 +61,7 @@ describe("월간 출석 (2026년 10월까지)", () => {
       adventureSupportDays: 7,
     });
     expect(monthlyAttendanceRewardLabel(LEGACY_MONTHLY_ATTENDANCE_REWARDS[20])).toBe(
-      "숙련의 증표 300개 · 월간 모험 지원권 7일",
+      "숙련 증서 300개 · 월간 모험 지원권 7일",
     );
     expect(LEGACY_MONTHLY_ATTENDANCE_REWARDS[27]).toEqual({
       kind: "mastery_certificate",
@@ -121,7 +121,7 @@ describe("월간 출석 (2026년 10월까지)", () => {
       "profile_border_box",
     );
     expect(monthlyAttendanceRewardLabel(LEGACY_MONTHLY_ATTENDANCE_REWARDS[27])).toBe(
-      "숙련의 증표 500개 · 프로필 꾸미기 상자",
+      "숙련 증서 500개 · 프로필 꾸미기 상자",
     );
   });
 
@@ -248,7 +248,7 @@ describe("월간 출석 (2026년 11~12월)", () => {
       "스태미나 회복약 2개 · 문장 상자 1개",
     );
     expect(monthlyAttendanceRewardLabel(NOVEMBER_2026_ATTENDANCE_REWARDS[27])).toBe(
-      "숙련의 증표 500개 · 마법부여서 1장 · 문장 상자 1개",
+      "숙련 증서 500개 · 마법부여서 1장 · 문장 상자 1개",
     );
   });
 });
@@ -353,10 +353,10 @@ describe("월간 출석 (2027년 1월부터)", () => {
       "스태미나 회복약 2개 · 마법부여서 1장 · 문장 상자 1개",
     );
     expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[20])).toBe(
-      "숙련의 증표 300개 · 마법부여서 1장",
+      "숙련 증서 300개 · 마법부여서 1장",
     );
     expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[27])).toBe(
-      "숙련의 증표 500개 · 마법부여서 2장 · 문장 상자 1개",
+      "숙련 증서 500개 · 마법부여서 2장 · 문장 상자 1개",
     );
   });
 });

@@ -23,6 +23,9 @@ const STAT_ABBREVIATIONS: Record<string, string> = {
 const ABBREVIATION = new RegExp(`\\b(${Object.keys(STAT_ABBREVIATIONS).join("|")})\\b`, "g");
 /** 능력치 이름으로 쓴 "명중". "명중 시", "명중하면", "명중 판정"처럼 맞혔다는 뜻은 허용한다. */
 const ACCURACY_ALIAS = /명중(?!\s*시|하|할|한|했|되|된|\s*판정)/g;
+/** 같은 아이템의 옛 이름 → 지금 이름. 출석판과 토벌전만 "숙련의 증표"로 남아 다른 아이템처럼 보였다. */
+const ITEM_ALIASES: Record<string, string> = { "숙련의 증표": "숙련 증서" };
+const ITEM_ALIAS = new RegExp(Object.keys(ITEM_ALIASES).join("|"), "g");
 const HANGUL = /[가-힣]/;
 const EXCLUDED_DIRS = ["src/app/dev", "src/admin", "src/app/admin", "src/app/api/admin"];
 
@@ -37,6 +40,9 @@ function findTermIssues(text: string): string[] {
     const before = text.slice(0, match.index);
     if (new RegExp(`${korean}\\s?\\(?$`).test(before)) continue;
     issues.push(`"${match[1]}" → "${korean}": …${text.slice(Math.max(0, match.index - 15), match.index + 15)}…`);
+  }
+  for (const match of text.matchAll(ITEM_ALIAS)) {
+    issues.push(`"${match[0]}" → "${ITEM_ALIASES[match[0]]}"`);
   }
   return issues;
 }
@@ -59,7 +65,7 @@ function productionSourceFiles(root = "src"): string[] {
 }
 
 function playerTextIssues(): string[] {
-  const quick = new RegExp(`명중|${ABBREVIATION.source}`);
+  const quick = new RegExp(`명중|${ABBREVIATION.source}|${ITEM_ALIAS.source}`);
   const issues: string[] = [];
   for (const file of productionSourceFiles()) {
     const source = readFileSync(file, "utf8");
@@ -104,8 +110,13 @@ describe("플레이어 문구 용어", () => {
     expect(findTermIssues("3행동 동안 ATK +20%, DEF -10%")).toHaveLength(2);
   });
 
-  it("능력치를 능력치 창과 다른 이름으로 부르지 않는다", () => {
+  it("숙련 증서의 옛 이름을 잡는다", () => {
+    expect(findTermIssues("숙련 증서 300개")).toEqual([]);
+    expect(findTermIssues("숙련의 증표 300개")).toHaveLength(1);
+  });
+
+  it("능력치와 아이템을 정해진 이름과 다르게 부르지 않는다", () => {
     const issues = playerTextIssues();
-    expect(issues, `능력치 창 이름으로 바꾸세요:\n${issues.join("\n")}`).toEqual([]);
+    expect(issues, `정해진 이름으로 바꾸세요:\n${issues.join("\n")}`).toEqual([]);
   });
 });

@@ -300,7 +300,7 @@ function monthlyAttendanceBaseRewardLabel(
     case "boss_summon_scroll":
       return `보스 소환서 ${reward.count}장`;
     case "mastery_certificate":
-      return `숙련의 증표 ${reward.count.toLocaleString("ko-KR")}개`;
+      return `숙련 증서 ${reward.count.toLocaleString("ko-KR")}개`;
     case "torn_map_fragment":
       return `찢어진 지도 조각 ${reward.count}개`;
     case "coop_coin":

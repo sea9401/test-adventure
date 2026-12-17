@@ -178,7 +178,7 @@ export function GuildContent() {
         <li>
           재앙의 스콜피온 킹은 보상이 2배입니다. 다만 길드 누적 피해가{" "}
           {(GUILD_RAID_BOSSES.canyon_predator_raid.bonusMinGuildDamage ?? 0).toLocaleString("ko-KR")}{" "}
-          미만이면 순위와 관계없이 50만 골드·숙련의 증표 50개를 받습니다.
+          미만이면 순위와 관계없이 50만 골드·숙련 증서 50개를 받습니다.
         </li>
         <li>
           길드원마다 하루 <Em>{GUILD_RAID_DAILY_ATTACKS}회</Em> 공격할 수 있습니다.
@@ -198,7 +198,7 @@ export function GuildContent() {
         </li>
         <li>
           개인 참여 조건은 주간 유효 공격 <Em>{GUILD_RAID_ELIGIBLE_ATTACKS}회 이상</Em>과
-          누적 피해 1 이상입니다. 흉포한 산군의 보상은 1위 500만 골드·숙련의 증표
+          누적 피해 1 이상입니다. 흉포한 산군의 보상은 1위 500만 골드·숙련 증서
           500개, 2~3위 300만·300개, 4~10위 100만·100개, 그 외 참여 길드 50만·50개입니다.
           토·일요일에 토벌전 화면에서 직접 받아야 하며 다음 월요일 00:00까지 받지
           않은 보상은 소멸합니다.

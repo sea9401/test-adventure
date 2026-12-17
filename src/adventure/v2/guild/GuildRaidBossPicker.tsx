@@ -15,7 +15,7 @@ function formatNumber(value: number): string {
 
 export function guildRaidBossRewardText(boss: GuildRaidBossSummary): string {
   if (boss.bonusMinGuildDamage == null) return "순위별 기본 보상";
-  return `보상 ${boss.rewardMultiplier}배 · 길드 누적 피해 ${formatNumber(boss.bonusMinGuildDamage)} 미만이면 순위와 관계없이 50만 골드와 숙련의 증표 50개`;
+  return `보상 ${boss.rewardMultiplier}배 · 길드 누적 피해 ${formatNumber(boss.bonusMinGuildDamage)} 미만이면 순위와 관계없이 50만 골드와 숙련 증서 50개`;
 }
 
 // 이번 주 보스를 고르기 전 화면. 선택 권한이 없는 길드원도 두 보스 정보를 보고 연습할 수 있다.

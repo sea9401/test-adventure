@@ -479,7 +479,7 @@ export async function POST(req: Request) {
     }
 
     // 일일 낚시 도전과제 — 그날 카운터를 올린다(일 경계 롤오버는 applyDailyCatch 내부). 같은 tx.
-    //   락 순서: 세션 → 코덱스 → 일일트래커 → (조각). claim 라우트는 일일트래커 → 지갑이라 순환 없음.
+    //   락 순서: 세션 → 코덱스 → 일일트래커. claim 라우트는 일일트래커 → 지갑이라 순환 없음.
     const dailyWalletSaves = await lockSavesForUpdate(tx, userId, {
       [FISHING_DAILY_KEY]: {},
       [FISHING_WALLET_KEY]: {},

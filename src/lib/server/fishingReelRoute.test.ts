@@ -138,6 +138,7 @@ import {
 import { REPEAT_QUESTS_KEY } from "@/lib/server/v2QuestContext";
 import { MINING_AUTO_KEY } from "@/adventure/v2/autoGathering";
 import { FISH } from "@/adventure/data/v2/fish";
+import { MULTTAE_WINDOW_MS, multtaeAt } from "@/adventure/data/v2/multtae";
 import { LIFE_MAJOR_SAVE_KEY, lifeMajorStageXp } from "@/adventure/v2/lifeMajor";
 
 const { festivalBonus, inputProfileRules, abuseEvents } = vi.hoisted(() => ({
@@ -705,6 +706,19 @@ describe("POST /api/v2/fishing/reel", () => {
       coins: 4,
       catchDay: { earned: 4 },
     });
+  });
+
+  it("별빛 물때에는 낚을 때마다 코인을 1개 더 준다", async () => {
+    let now = Date.now();
+    while (multtaeAt(now).condition.id !== "starlit") now += MULTTAE_WINDOW_MS;
+    vi.mocked(Date.now).mockReturnValue(now);
+    seedFisherSession(now);
+
+    const res = await POST(reelReq({ castId: "cast-1", reactionMs: 200 }));
+    const json = (await res.json()) as { coinsGained: number };
+
+    expect(json.coinsGained).toBe(4); // 잉어(uncommon) 3 + 별빛 물때 1
+    expect(store.get(FISHING_WALLET_KEY)).toMatchObject({ coins: 4 });
   });
 
   it("낚시 레벨업 보상 코인은 챔질 일일 상한과 별도로 지급한다", async () => {

@@ -32,7 +32,6 @@ export type MulttaeEffect = {
   rareSizeBonusPct?: number;
   bigCatchSizeBonusPct?: number;
   coinBonus?: number;
-  fragmentChanceBonus?: number;
 };
 
 export type MulttaeCondition = {
@@ -69,8 +68,8 @@ export const MULTTAE_CONDITIONS: readonly MulttaeCondition[] = [
     description: "별빛이 수면에 잠긴 깊은 밤. 어둠을 좋아하는 것이 올라온다.",
     specialFishId: "moonshadow_eel",
     effect: {
-      label: "지도 조각 확률 +1%p",
-      fragmentChanceBonus: 0.01,
+      label: "코인 +1",
+      coinBonus: 1,
     },
   },
   {
@@ -106,9 +105,8 @@ export const MULTTAE_CONDITIONS: readonly MulttaeCondition[] = [
     description: "달빛이 길게 번진다. 은은한 빛을 따라 차가운 손님이 오른다.",
     specialFishId: "moonlit_trout",
     effect: {
-      label: "크기 +2% · 지도 조각 확률 +0.5%p",
+      label: "크기 +2%",
       sizeBonusPct: 2,
-      fragmentChanceBonus: 0.005,
     },
   },
   {

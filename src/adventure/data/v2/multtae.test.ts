@@ -6,6 +6,7 @@ import {
   multtaeAt,
   multtaeForWindow,
   multtaeForecast,
+  type MulttaeEffect,
 } from "./multtae";
 import { FISH, isFishId } from "./fish";
 
@@ -36,6 +37,32 @@ describe("물때 카탈로그", () => {
       if (cond) expect(specialOf.get(id)).toBe(cond);
     }
   });
+});
+
+// 화면과 매뉴얼은 label 만 보여 준다. 실제 처리에 쓰는 값과 어긋나면 없는 효과를 안내하게 된다.
+function appliedEffectText({ label: _label, ...values }: MulttaeEffect): string[] {
+  const text: Record<keyof typeof values, (value: number) => string> = {
+    specialWeightBonusPct: (value) => `특별 손님 등장률 +${value}%`,
+    waitReductionPct: (value) => `입질 대기 -${value}%`,
+    sizeBonusPct: (value) => `크기 +${value}%`,
+    rareSizeBonusPct: (value) => `희귀 이상 크기 +${value}%`,
+    bigCatchSizeBonusPct: (value) => `대물급 크기 +${value}%`,
+    coinBonus: (value) => `코인 +${value}`,
+  };
+  return Object.entries(values).map(([key, value]) =>
+    text[key as keyof typeof text]?.(value) ?? `적용되지 않는 값: ${key}`,
+  );
+}
+
+describe("물때 효과 안내", () => {
+  it.each(MULTTAE_CONDITIONS.map((c) => [c.label, c.effect] as const))(
+    "%s — 안내 문구가 실제로 적용되는 효과와 같다",
+    (_name, effect) => {
+      expect(effect.label.split(" · ").sort()).toEqual(
+        appliedEffectText(effect).sort(),
+      );
+    },
+  );
 });
 
 describe("물때 결정론 스케줄", () => {

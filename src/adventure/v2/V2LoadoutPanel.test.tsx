@@ -406,6 +406,112 @@ describe("V2LoadoutPanel 모바일 스킬 동작 영역", () => {
     expect(screen.getByText(/검색 결과 3 \/ 3/)).toBeTruthy();
   });
 
+  describe("조건 여러 개 함께 고르기(건의 #975)", () => {
+    const skill = (
+      skillId: V2SkillId,
+      spCost: number,
+      overrides: { equipped?: boolean; favorite?: boolean } = {},
+    ) => ({
+      skillId,
+      name: V2_SKILLS[skillId].name,
+      spCost,
+      equipped: false,
+      category: V2_SKILLS[skillId].category,
+      ...overrides,
+    });
+    // 남은 SP 3: 장착 중인 공격·패시브, 들어가는 패시브·공격, 들어가지 않는 패시브.
+    const library = [
+      skill("v2_skill_strike", 2, { equipped: true }),
+      skill("v2c_dreadnought_armor", 5, { equipped: true, favorite: true }),
+      skill("v2c_fortressknight_citadel", 3, { favorite: true }),
+      skill("v2c_mage_fireball", 3),
+      skill("v2c_vajraarhat_body", 9),
+      skill("v2c_farmer_seedselection", 0),
+    ];
+    const renderPanel = () =>
+      render(
+        <V2LoadoutPanel
+          previewMode
+          loadout={{
+            spBudget: 10,
+            spUsed: 7,
+            equipped: ["v2_skill_strike", "v2c_dreadnought_armor"],
+            library,
+          }}
+        />,
+      );
+    const chip = (name: string) =>
+      within(screen.getByRole("group", { name: "스킬 조건" })).getByRole(
+        "button",
+        { name },
+      );
+    const pressed = (name: string) => chip(name).getAttribute("aria-pressed");
+    const resultCount = () =>
+      screen.getByText(/^검색 결과/).textContent?.replace(/\s+/g, " ").trim();
+
+    it("장착 가능과 패시브를 함께 고르면 둘 다 맞는 스킬만 남는다", () => {
+      renderPanel();
+      expect(resultCount()).toBe("검색 결과 5 / 5");
+
+      fireEvent.click(chip("장착 가능"));
+      expect(resultCount()).toBe("검색 결과 2 / 5");
+      fireEvent.click(chip("패시브"));
+      expect(resultCount()).toBe("검색 결과 1 / 5");
+      expect(pressed("장착 가능")).toBe("true");
+      expect(pressed("패시브")).toBe("true");
+      expect(pressed("전체")).toBe("false");
+    });
+
+    it("장착 중과 패시브를 함께 고르면 장착한 패시브만 남고, 즐겨찾기도 더 겹칠 수 있다", () => {
+      renderPanel();
+      fireEvent.click(chip("패시브"));
+      expect(resultCount()).toBe("검색 결과 3 / 5");
+      fireEvent.click(chip("즐겨찾기"));
+      expect(resultCount()).toBe("검색 결과 2 / 5");
+      fireEvent.click(chip("장착 중"));
+      expect(resultCount()).toBe("검색 결과 1 / 5");
+    });
+
+    it("한 스킬이 동시에 가질 수 없는 조건끼리는 하나만 맞아도 보여 준다", () => {
+      renderPanel();
+      fireEvent.click(chip("장착 가능"));
+      fireEvent.click(chip("SP 부족"));
+      expect(resultCount()).toBe("검색 결과 3 / 5");
+      fireEvent.click(chip("패시브"));
+      fireEvent.click(chip("공격"));
+      expect(resultCount()).toBe("검색 결과 3 / 5");
+    });
+
+    it("다시 누르면 그 조건만 풀리고, 전체와 검색 초기화는 모두 푼다", () => {
+      renderPanel();
+      fireEvent.click(chip("장착 가능"));
+      fireEvent.click(chip("패시브"));
+      fireEvent.click(chip("패시브"));
+      expect(resultCount()).toBe("검색 결과 2 / 5");
+      expect(pressed("장착 가능")).toBe("true");
+
+      fireEvent.click(chip("전체"));
+      expect(resultCount()).toBe("검색 결과 5 / 5");
+      expect(pressed("전체")).toBe("true");
+      expect(pressed("장착 가능")).toBe("false");
+
+      fireEvent.click(chip("장착 중"));
+      fireEvent.click(chip("패시브"));
+      fireEvent.click(screen.getByRole("button", { name: "검색 초기화" }));
+      expect(resultCount()).toBe("검색 결과 5 / 5");
+      expect(pressed("전체")).toBe("true");
+    });
+
+    it("생활 스킬로 옮기면 전투에서 고른 조건이 남지 않는다", () => {
+      renderPanel();
+      fireEvent.click(chip("장착 가능"));
+      fireEvent.click(chip("공격"));
+      fireEvent.click(screen.getByRole("button", { name: /^생활 스킬/ }));
+      expect(resultCount()).toBe("검색 결과 1 / 1");
+      expect(pressed("전체")).toBe("true");
+    });
+  });
+
   it("간략 카드의 이름 행과 모바일 동작 행을 분리한다", () => {
     const html = renderToStaticMarkup(
       <V2LoadoutPanel
@@ -438,7 +544,8 @@ describe("V2LoadoutPanel 모바일 스킬 동작 영역", () => {
       "grid-cols-[2.75rem_minmax(0,1fr)] py-2 sm:grid-cols-[2rem_minmax(0,1fr)_6.25rem]",
     );
     expect(html).toContain("col-start-2 row-start-2");
-    expect(html).toContain("min-w-0 max-w-full overflow-x-auto");
+    // 켜 둔 조건이 화면 밖에 숨지 않게 가로로 밀지 않고 줄을 바꾼다(건의 #975).
+    expect(html).toMatch(/aria-label="스킬 조건" class="[^"]*\bflex-wrap\b/);
     expect(html).toContain("h-11 w-11 shrink-0");
     expect(html).toContain("sm:h-9 sm:w-8");
     expect(html).toContain("h-11 w-8");

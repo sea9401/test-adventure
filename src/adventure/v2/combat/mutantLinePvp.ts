@@ -31,6 +31,7 @@ import {
 } from "./mutantLineDamage";
 import { appendPvPSurvivalLogs, resolvePvPHostileDamageSurvival } from "./pvpHostileDamage";
 import { pvpSideDamageTakenReductionPct } from "./pvpDamageReduction";
+import { recordChargeHpLoss } from "./ruinBladeCombat";
 
 type Key = "p1" | "p2";
 
@@ -91,7 +92,15 @@ function dealExtraDamage(
     stacks: { ...target.stacks, playerShield: shieldLeft },
   }, target.hp - hpDamage, targetKey);
   const tracked = applyTrackedSetShieldAbsorptionPvP(survival.side, absorbed);
-  let next = setSide(state, targetKey, tracked.side);
+  const tier7 = tracked.side.stacks.tier7;
+  const charge = tier7?.ruinCharge;
+  let next = setSide(state, targetKey, charge ? {
+    ...tracked.side,
+    stacks: { ...tracked.side.stacks, tier7: { ...tier7, ruinCharge: {
+      ...recordChargeHpLoss(charge, hpDamage),
+      deathBypassTriggered: charge.deathBypassTriggered || survival.berserkerTriggered,
+    } } },
+  } : tracked.side);
   for (const entry of magicBarrierCombatLogEntries(barrier)) {
     next = { ...next, log: appendLog(next.log, { ...entry, side: targetKey }) };
   }

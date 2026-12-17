@@ -192,6 +192,18 @@ describe("공생체 연결", () => {
     expect(symbiontStrikePvP({ ...first, phase: "ended" }, "p1", 100).p2.hp).toBe(1);
   });
 
+  it("상대의 파멸 충전은 공생체에게 잃은 HP도 모은다", () => {
+    const base = pvp(symbiont);
+    const ruinCharge = { startHp: base.p2.hp, actualHpLost: 0, deathBypassTriggered: false, intentAtStart: 3 };
+    const charging = {
+      ...base, p2: { ...base.p2, stacks: { ...base.p2.stacks, tier7: { ...base.p2.stacks.tier7, ruinCharge } } },
+    };
+    const struck = symbiontStrikePvP(charging, "p1", 100);
+    const lost = charging.p2.hp - struck.p2.hp;
+    expect(lost).toBeGreaterThan(0);
+    expect(struck.p2.stacks.tier7?.ruinCharge).toEqual({ ...ruinCharge, actualHpLost: lost });
+  });
+
   it("아레나 전투에서도 행동과 별개로 공격한다", () => {
     const battle = resolveBattlePvPAtb(PLAYER, { ...PLAYER, hp: 100_000, maxHp: 100_000 }, "P1", "P2", pvpCtx(symbiont));
     expect(battle.finalState.log.some((entry) => entry.side === "p1" && entry.text.startsWith("[공생체]"))).toBe(true);

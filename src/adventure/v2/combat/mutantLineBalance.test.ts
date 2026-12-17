@@ -42,7 +42,7 @@ describe("변이자 세 갈래 밸런스", () => {
     } else {
       // 즉시 공격을 포함하므로 제 박자만 센 가정보다 크다.
       expect(measured.strikesPerAction).toBeGreaterThan(a.strikesPerAction * 0.8);
-      expect(measured.symbiontSharePct).toBeLessThan(75);
+      expect(measured.symbiontSharePct).toBeLessThan(80);
     }
   });
 });

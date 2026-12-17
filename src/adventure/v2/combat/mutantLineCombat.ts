@@ -342,3 +342,22 @@ export const huskDamageReductionPct = (
 export const moltSpeedMultiplier = (
   state: MutantLineState | undefined, equipped: readonly string[] | undefined,
 ): number => (state?.husk ? mutantLineSpeedMultiplier(state, equippedMutantLineProfile(equipped)) : 1);
+
+/** 전투 화면에 보일 자원 문구. 관련 스킬을 장착한 자원만 나온다. */
+export function mutantLineResourceLabels(
+  state: MutantLineState | undefined, equipped: readonly string[],
+): string[] {
+  const labels: string[] = [];
+  if (equipped.some((id) => plantsSpores(id as V2SkillId))) {
+    const spores = state?.spores;
+    labels.push(
+      `홀씨 ${spores?.count ?? 0}/${equippedMutantLineProfile(equipped).sporeCap}` +
+        (spores ? ` · 만개까지 ${spores.actionsLeft}행동` : ""),
+    );
+  }
+  if (state?.husk) {
+    labels.push(`허물 ${state.husk.layers}/${HUSK_MAX} · 탈피 ${state.husk.molts}/${MOLT_MAX}`);
+  }
+  if (state?.symbiont) labels.push(`교감 ${state.symbiont.bond}/${BOND_MAX}`);
+  return labels;
+}

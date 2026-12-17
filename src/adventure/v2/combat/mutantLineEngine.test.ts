@@ -9,6 +9,8 @@ import { applyEnemyV2SkillCast } from "./engine.enemySkills";
 import { applyPlayerV2SkillCast } from "./engine.playerSkills";
 import { effectiveSideSpd, resolveBattlePvPAtb } from "./engine.pvp-atb";
 import { castV2SkillOnAttackerTurnPvP } from "./engine.pvpSkillAction";
+import { parseCombatPattern } from "./combatPattern";
+import { mutantLineResources } from "./mutantLineCombat";
 import { settleMutantLineActionPve, symbiontStrikePve } from "./mutantLinePve";
 import { settleMutantLineActionPvP, symbiontStrikePvP } from "./mutantLinePvp";
 import { pvpSideDamageTakenReductionPct } from "./pvpDamageReduction";
@@ -194,6 +196,24 @@ describe("공생체 연결", () => {
     const battle = resolveBattlePvPAtb(PLAYER, { ...PLAYER, hp: 100_000, maxHp: 100_000 }, "P1", "P2", pvpCtx(symbiont));
     expect(battle.finalState.log.some((entry) => entry.side === "p1" && entry.text.startsWith("[공생체]"))).toBe(true);
     expect(battle.finalState.log.some((entry) => entry.side === "p2" && entry.text.startsWith("[공생체]"))).toBe(false);
+  });
+});
+
+describe("전투 패턴 조건", () => {
+  it.each(["spores", "husk", "molt", "bond"] as const)("%s 조건을 저장했다가 그대로 읽는다", (resource) => {
+    const blocks = [{
+      condition: { kind: "self_resource", resource, op: "atLeast", value: 2 },
+      action: { kind: "skill", skillId: "v2c_imago_emergence" },
+    }];
+    expect(parseCombatPattern({ blocks }).blocks).toEqual(blocks);
+  });
+
+  it("심은 홀씨와 벗은 허물이 다음 행동의 패턴 조건에 보인다", () => {
+    const resources = mutantLineResources({
+      spores: { count: 5, actionsLeft: 2 }, husk: { layers: 1, molts: 2, actions: 0 },
+      symbiont: { bond: 3, followUp: false },
+    });
+    expect(resources).toMatchObject({ spores: 5, husk: 1, molt: 2, bond: 3 });
   });
 });
 

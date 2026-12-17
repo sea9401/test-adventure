@@ -31,6 +31,67 @@ const GOLEM_LINE_JOB_IDS = [
   "primevalgolem",
 ] as const;
 
+const ALRAUNE_LINE_GUIDE: JobManualGuide = {
+  overview:
+    "적에게 홀씨를 심어 두었다가 한꺼번에 터뜨리는 정신 마법 계열입니다.",
+  rules: [
+    "홀씨는 적에게 최대 6개까지 붙습니다. 깊은 뿌리를 장착하면 8개까지 늘어납니다.",
+    "처음 심은 뒤 내가 세 번 더 행동하면 붙어 있는 홀씨가 모두 터집니다. 이것이 만개입니다. 그 사이 홀씨를 더 심어도 남은 행동은 늘어나지 않습니다.",
+    "만개 피해는 홀씨 1개당 마법 공격력의 20%와 정신의 50%입니다. 모두 더한 뒤 마법 방어력을 한 번만 빼므로 많이 모을수록 유리합니다.",
+    "꽃잎 칼날과 가시 세례는 홀씨를 쓰지 않고, 붙어 있는 홀씨 수만큼 강해집니다.",
+    "때 이른 만개와 천년의 개화는 남은 행동을 기다리지 않고 홀씨를 바로 터뜨립니다.",
+    "만개는 추가 피해로 처리되어 치명타는 나지만 흡혈과 적중 시 장비 효과는 일으키지 않습니다.",
+  ],
+  examples: [
+    "홀씨 뿌리기(2개) → 꽃비(5개) → 천년의 개화(모두 만개: 피해 증가와 회복) → 군주의 향기로 남은 2개부터 다시 축적",
+  ],
+};
+
+const ALRAUNE_LINE_JOB_IDS = [
+  "alraune", "vinemancer", "thornmancer", "bloommancer", "flowerlord", "sacredtree",
+] as const;
+
+const INSECTKIN_LINE_GUIDE: JobManualGuide = {
+  overview:
+    "허물을 두르고 시작해, 허물을 벗을수록 빨라지고 강해지는 민첩 계열입니다.",
+  rules: [
+    "단단한 허물을 장착하면 허물 3겹으로 전투를 시작합니다. 장착하지 않으면 허물과 탈피가 생기지 않습니다.",
+    "허물 1겹마다 받는 직접 피해가 4% 줄어듭니다. 두꺼운 갑각을 함께 장착하면 7%입니다.",
+    "적의 직접 공격에 맞거나 허물 벗기·충왕의 일격을 쓰면 허물 1겹이 벗겨지고 탈피가 1 오릅니다. 완전히 피한 공격은 허물을 벗기지 않습니다.",
+    "탈피는 최대 3이며 전투가 끝날 때까지 줄지 않습니다. 탈피 1회마다 속도가 2% 오르고, 겹눈을 장착하면 4%입니다.",
+    "되살아나는 허물은 내가 다섯 번 행동할 때마다 허물 1겹을 다시 만듭니다. 쌓아 둔 탈피는 그대로입니다.",
+    "낫 앞발·충왕의 일격·우화의 관통과 우화등선의 피해 증가·감소는 탈피 3일 때 적용됩니다.",
+  ],
+  examples: [
+    "허물 3겹으로 버티며 갑각 들이받기 → 허물 벗기로 탈피 3까지 앞당기기 → 우화로 관통과 가속 유지",
+  ],
+};
+
+const INSECTKIN_LINE_JOB_IDS = [
+  "insectkin", "beetlewarrior", "molter", "mantisblade", "insectking", "imago",
+] as const;
+
+const SYMBIOTE_LINE_GUIDE: JobManualGuide = {
+  overview:
+    "몸에 깃든 공생체가 내 차례와 상관없이 함께 공격하는 행운 계열입니다.",
+  rules: [
+    "공생 본능을 장착하면 공생체가 깨어납니다. 장착하지 않으면 공생체의 공격과 교감이 생기지 않습니다.",
+    "공생체는 자기 속도로 공격합니다. 속도는 30 + 행운 × 0.1이고, 내가 느려지거나 행동하지 못해도 멈추지 않습니다.",
+    "공생체 공격은 공격력의 30%와 행운의 50%이며, 대상 방어력은 25%만 받습니다.",
+    "협공·쌍둥이 손톱·심연 포옹은 교감을 쌓습니다(최대 3). 공생체가 다음에 공격할 때 교감을 모두 쓰고 1당 피해가 20% 늘어납니다.",
+    "융합 강타는 교감을 직접 써서 내 공격을 강화합니다. 이때 쓴 교감은 공생체에게 가지 않습니다.",
+    "촉수 깨우기·이형의 손아귀·완전 공생은 공생체를 즉시 한 번 더 공격하게 합니다. 공생체의 다음 박자는 바뀌지 않습니다.",
+    "공생체의 공격은 추가 피해로 처리되어 치명타는 나지만 흡혈과 적중 시 장비 효과, 상대의 반격과 반사를 일으키지 않습니다.",
+  ],
+  examples: [
+    "쌍둥이 손톱으로 교감 2 → 공생체가 강화된 공격 → 완전 공생으로 즉시 한 번 더 → 하나의 몸으로 강해진 다음 물리 스킬",
+  ],
+};
+
+const SYMBIOTE_LINE_JOB_IDS = [
+  "symbiote", "twinborn", "aberranthunter", "fusionwarrior", "abysshost", "perfectsymbiote",
+] as const;
+
 const LIGHTNING_LINE_GUIDE: JobManualGuide = {
   overview:
     "취약을 먼저 걸고, 취약한 적에게 치명타와 관통으로 큰 피해를 주는 전격 계열입니다.",
@@ -300,6 +361,15 @@ const JOB_MANUAL_GUIDES: Record<string, JobManualGuide> = {
 export function jobManualGuideFor(jobId: string): JobManualGuide | null {
   if ((GOLEM_LINE_JOB_IDS as readonly string[]).includes(jobId)) {
     return GOLEM_LINE_GUIDE;
+  }
+  if ((ALRAUNE_LINE_JOB_IDS as readonly string[]).includes(jobId)) {
+    return ALRAUNE_LINE_GUIDE;
+  }
+  if ((INSECTKIN_LINE_JOB_IDS as readonly string[]).includes(jobId)) {
+    return INSECTKIN_LINE_GUIDE;
+  }
+  if ((SYMBIOTE_LINE_JOB_IDS as readonly string[]).includes(jobId)) {
+    return SYMBIOTE_LINE_GUIDE;
   }
   if ((LIGHTNING_LINE_JOB_IDS as readonly string[]).includes(jobId)) {
     return LIGHTNING_LINE_GUIDE;

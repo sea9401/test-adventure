@@ -100,13 +100,21 @@ export const NOVEMBER_2026_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[
     }
   });
 
-/** 2027년 1월부터의 출석판. 마법부여서를 한 달 3장에서 8장으로 늘려 7일마다 준다. */
+/**
+ * 2027년 1월부터의 출석판. 마법부여서를 한 달 3장에서 8장으로 늘려 7일마다 준다.
+ * 소환서(한 달 7 → 45장)는 받을 때마다 산군·스콜피온 킹·호수의 괴물을 한 번 부를 만큼,
+ * 지도 조각(10 → 30개)은 받을 때마다 희귀 지도 한 장 분량을 준다(건의 #980).
+ */
 export const MONTHLY_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[] =
   NOVEMBER_2026_ATTENDANCE_REWARDS.map((reward, index) => {
     switch (index + 1) {
       case 1:
       case 14:
         return { kind: "enchant_scroll", count: 2 };
+      case 2:
+      case 11:
+      case 19:
+        return { kind: "torn_map_fragment", count: 10 };
       case 7:
         return {
           kind: "stamina_potion",
@@ -114,6 +122,12 @@ export const MONTHLY_ATTENDANCE_REWARDS: readonly MonthlyAttendanceReward[] =
           enchantScrolls: 1,
           emblemBoxes: 1,
         };
+      case 8:
+        return { kind: "boss_summon_scroll", count: 10 };
+      case 17:
+        return { kind: "boss_summon_scroll", count: 15 };
+      case 24:
+        return { kind: "boss_summon_scroll", count: 20 };
       case 21:
         return { kind: "mastery_certificate", count: 300, enchantScrolls: 1 };
       case 28:

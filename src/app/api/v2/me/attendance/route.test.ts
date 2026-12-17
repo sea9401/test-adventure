@@ -458,6 +458,32 @@ describe("월간 출석 보상 수령", () => {
     );
   });
 
+  it("2027년 1월 8일차에는 보스 소환서 10장을 재료에 더한다", async () => {
+    vi.setSystemTime(new Date("2027-01-08T03:00:00Z"));
+    mocks.saves.set("monthly-attendance.v1", {
+      monthKey: "2027-01",
+      claimedDayKeys: Array.from({ length: 7 }, (_, i) => `2027-01-0${i + 1}`),
+    });
+    mocks.saves.set("character.v2", {
+      class: "warrior",
+      materials: { v2_boss_summon_scroll: 3 },
+    });
+
+    const response = await POST();
+    const json = (await response.json()) as {
+      reward: unknown;
+      grantedMaterials: Record<string, number> | null;
+    };
+
+    expect(response.status).toBe(200);
+    expect(json.reward).toEqual({ kind: "boss_summon_scroll", count: 10 });
+    expect(json.grantedMaterials).toEqual({ v2_boss_summon_scroll: 10 });
+    expect(mocks.saves.get("character.v2")).toEqual({
+      class: "warrior",
+      materials: { v2_boss_summon_scroll: 13 },
+    });
+  });
+
   it("2027년 1월 1일차에는 마법부여서 2장을 가방에 지급한다", async () => {
     vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
     mocks.saves.set("character.v2", { class: "warrior" });

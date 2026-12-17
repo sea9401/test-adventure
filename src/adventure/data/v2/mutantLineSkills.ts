@@ -106,7 +106,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     },
   }),
   v2c_thornmancer_piercingthorn: passive("v2c_thornmancer_piercingthorn", "spi", 3, {
-    name: "파고드는 가시", description: "터지는 홀씨에 가시를 섞어 보호막 안쪽까지 파고든다.", passive: { statPct: { spi: 12 } },
+    name: "파고드는 가시", description: "터지는 홀씨에 가시를 섞어 마법 방어를 뚫고 파고든다.", passive: { statPct: { spi: 12 } },
     mutantLine: { bloomMagicDefPiercePct: 20 },
     detail: { mechanics: ["정신이 12% 증가하고, 만개가 대상 마법 방어력의 20%를 무시한다."] },
   }),

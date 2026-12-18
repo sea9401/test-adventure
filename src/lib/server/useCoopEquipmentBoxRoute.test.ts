@@ -31,6 +31,9 @@ vi.mock("@/lib/server/savesKv", () => ({
   lockSaveForUpdate: vi.fn(async (_tx, _userId, key: string, fallback: unknown) =>
     store.has(key) ? store.get(key) : fallback,
   ),
+  readSave: vi.fn(async (_tx, _userId, key: string, fallback: unknown) =>
+    store.has(key) ? store.get(key) : fallback,
+  ),
   upsertSave: vi.fn(async (_tx, _userId, key: string, value: unknown) => {
     store.set(key, value);
   }),
@@ -41,6 +44,7 @@ import {
   COOP_EQUIPMENT_BOX,
   COOP_EQUIPMENT_BOX_ID,
 } from "@/adventure/data/v2/coopRewards";
+import { V2_EQUIPMENT, isUnique } from "@/adventure/data/v2/v2Equipment";
 
 function request(boxId: string): Request {
   return new Request("http://test/api/v2/me/use-coop-equipment-box", {
@@ -87,6 +91,44 @@ describe("use coop equipment box codex mastery", () => {
       }],
       expect.any(Date),
     );
+  });
+
+  it("1~4T 상자는 도감에 없고 보유하지도 않은 종류를 먼저 준다", async () => {
+    const box = COOP_EQUIPMENT_BOX.void_priest;
+    const pool = Object.values(V2_EQUIPMENT)
+      .filter(
+        (item) =>
+          box.catalogTiers.includes(item.tier) &&
+          !isUnique(item) &&
+          !item.craftOnly &&
+          !item.starterOnly,
+      )
+      .map((item) => item.id);
+    const [first, owned, ...rest] = pool;
+    const missing = rest.at(-1)!;
+    store.set("character.v2", { materials: { [box.id]: 2 } });
+    store.set("equipment.v2", {
+      owned: [{ iid: "owned-1", id: owned }],
+      equipped: {},
+    });
+    store.set("equipment-codex.v1", {
+      registeredIds: [first, ...rest.slice(0, -1)],
+    });
+
+    const response = await POST(request(box.id));
+
+    await expect(response.json()).resolves.toMatchObject({
+      ok: true,
+      remaining: 1,
+      equipment: { id: missing },
+    });
+
+    // 방금 받은 종류는 아직 등록하지 않았어도 다음 상자에서 우선 대상이 아니다.
+    const second = await POST(request(box.id));
+    await expect(second.json()).resolves.toMatchObject({
+      ok: true,
+      equipment: { id: first },
+    });
   });
 
   it("does not record when the user has no box", async () => {

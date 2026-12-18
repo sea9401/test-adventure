@@ -1,5 +1,6 @@
 import { H2, P, UL, Em, Note } from "./primitives";
 import { V2_LEVEL_CAP } from "@/adventure/data/v2/coreLoopConfig";
+import { MAGIC_VULN_SHARED_STACKS, MAGIC_VULN_STACK_CAP } from "@/adventure/data/v2/v2CombatConstants";
 import {
   FINAL_BOSS_FRUIT_BASE_PCT,
   FINAL_BOSS_FRUIT_PITY,
@@ -47,6 +48,10 @@ export function SkillsContent() {
           보유 스킬 목록은 <Em>스킬 차수·직업 계열·피해 유형·직업</Em>으로 좁혀 볼 수 있습니다.
           피해 유형은 물리 공격·마법 공격·출혈·중독·연소로 나뉘며, 해당 피해를 주거나
           강화하는 패시브도 함께 표시됩니다.
+        </li>
+        <li>
+          <Em>장착 가능·패시브</Em>처럼 목록 위 조건을 여러 개 함께 고르면 모두 맞는 스킬만
+          남습니다. 공격·버프처럼 같은 종류의 조건은 하나만 맞아도 표시됩니다.
         </li>
         <li>
           스킬마다 어느 직업의 스킬인지 이름 옆에 표시되고, 직업 이름으로도 검색됩니다.
@@ -156,9 +161,11 @@ export function SkillsContent() {
           프리셋에 남습니다. 장비와 룬은 전투 프리셋마다 따로 저장합니다.
         </li>
         <li>
-          지금 장착한 스킬·전투 패턴·장비가 저장한 전투 프리셋과 똑같으면 메인 화면과
-          사냥·미개척지 화면 위쪽에 그 프리셋 이름이 표시됩니다. 프리셋을 적용한 뒤
-          하나라도 바꾸면 이름이 사라집니다.
+          지금 장착한 스킬·전투 패턴·장비가 저장한 전투 프리셋과 똑같으면 모든 화면
+          맨 위 상단 바(좁은 화면은 그 아래 줄)와 메인·사냥·미개척지 화면에 그
+          프리셋 이름이 표시됩니다. 상단 바의 이름을 누르면 전투 프리셋 화면으로
+          갑니다. 프리셋을 적용한 뒤 하나라도 바꾸면 상단 바에는 <Em>프리셋 아님</Em>이
+          표시됩니다. 프리셋을 하나도 저장하지 않았으면 상단 바에 표시하지 않습니다.
         </li>
       </UL>
 
@@ -169,8 +176,9 @@ export function SkillsContent() {
       </P>
       <UL>
         <li>
-          <Em>중첩과 상한</Em>: 출혈·중독, 마법 취약, 주문 중첩은 각각 최대
-          10중첩입니다. 같은 시전에 중독을 부여하고 중독 중첩을 소모하는 효과가 함께
+          <Em>중첩과 상한</Em>: 출혈·중독, 주문 중첩은 각각 최대 10중첩, 마법
+          취약은 최대 {MAGIC_VULN_STACK_CAP}중첩입니다. 마법 취약에서{" "}
+          {MAGIC_VULN_SHARED_STACKS}중첩을 넘긴 몫은 마법 피해에만 적용됩니다. 같은 시전에 중독을 부여하고 중독 중첩을 소모하는 효과가 함께
           있으면 새로 부여한 중첩도 그 시전의 계산에 포함됩니다.
         </li>
         <li>

@@ -33,6 +33,7 @@ import {
   bleedHuntStageLabel,
 } from "@/adventure/data/v2/bleedHunt";
 import { skillBuildsWeight } from "@/adventure/data/v2/weightCycle";
+import { mutantLineResourceLabels } from "@/adventure/v2/combat/mutantLineCombat";
 
 export { actionFrequencyLabel } from "./CombatMatchupSummary";
 
@@ -535,6 +536,10 @@ export function BattleScene({
   const showMutationWeight = equippedSkillIds.some((skillId) =>
     skillBuildsWeight(V2_SKILLS[skillId]),
   );
+  const mutantResources = [
+    ...(showMutationWeight ? [`중량 ${state.stacks.mutationWeight}/3`] : []),
+    ...mutantLineResourceLabels(state.stacks.mutantLine, equippedSkillIds),
+  ];
   const logRef = useRef<HTMLDivElement>(null);
   const initialLogTick = battleLogGroupFirstTick(state.log);
   const currentLogTick = useBattleLogCurrentTick(
@@ -861,16 +866,19 @@ export function BattleScene({
             </div>
           </div>
         )}
-        {showMutationWeight && (
+        {mutantResources.length > 0 && (
           <div
             aria-label="변이 전투 자원"
-            className={`mt-3 flex flex-wrap gap-2 px-3 py-2 text-xs ${SURFACE_INSET}`}
+            className={`mt-3 flex flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-xs ${SURFACE_INSET}`}
           >
-            {showMutationWeight && (
-              <span className="font-semibold tabular-nums text-stone-700 dark:text-stone-200">
-                중량 {state.stacks.mutationWeight}/3
+            {mutantResources.map((label) => (
+              <span
+                key={label}
+                className="font-semibold tabular-nums text-stone-700 dark:text-stone-200"
+              >
+                {label}
               </span>
-            )}
+            ))}
           </div>
         )}
       </Card>

@@ -32,6 +32,7 @@ import {
 import { useSystemMessageState } from "./RewardToastProvider";
 import {
   jobHasEarlierLineage,
+  matchesSkillConditions,
   matchesSkillDamageType,
   matchesSkillJob,
   matchesSkillLibraryClassification,
@@ -41,6 +42,8 @@ import {
   skillJobFilterGroups,
   skillLibrarySearchText,
   skillSourceJobLabel,
+  type SkillCategory,
+  type SkillConditionFilter,
   type SkillDamageTypeFilter,
   type SkillJobFilter,
   type SkillJobTierFilter,
@@ -66,7 +69,7 @@ export type V2LoadoutSkill = {
   resonanceRole?: "material" | "catalyst" | "solo" | "inactive";
   equipped: boolean;
   favorite?: boolean;
-  category?: V2LoadoutSkillCategory;
+  category?: SkillCategory;
   ritualMode?: "power" | "focus" | null;
   ritualLevel?: number;
   ritualBonusPct?: number;
@@ -144,20 +147,25 @@ type DragSession = {
   activeId: string;
   pointerId: number;
 };
-type V2LoadoutSkillCategory =
-  | "attack"
-  | "heal"
-  | "buff"
-  | "debuff"
-  | "passive";
-type SkillFilter =
-  | "all"
-  | "favorite"
-  | "equipped"
-  | "available"
-  | "overBudget"
-  | V2LoadoutSkillCategory;
 type SkillDomain = "combat" | "lifestyle";
+
+const SKILL_CONDITIONS: ReadonlyArray<{
+  id: SkillConditionFilter;
+  label: string;
+  /** 생활 스킬은 SP와 공격·회복 구분이 없어 일부 조건만 쓴다. */
+  lifestyle?: boolean;
+}> = [
+  { id: "favorite", label: "즐겨찾기", lifestyle: true },
+  { id: "equipped", label: "장착 중", lifestyle: true },
+  { id: "available", label: "장착 가능" },
+  { id: "overBudget", label: "SP 부족" },
+  { id: "passive", label: "패시브", lifestyle: true },
+  { id: "attack", label: "공격" },
+  { id: "heal", label: "회복" },
+  { id: "buff", label: "버프" },
+  { id: "debuff", label: "디버프" },
+];
+const NO_SKILL_CONDITIONS: ReadonlySet<SkillConditionFilter> = new Set();
 
 const AUTO_SCROLL_EDGE_PX = 80;
 const AUTO_SCROLL_MAX_STEP = 18;
@@ -224,6 +232,31 @@ export function loadoutExclusiveConflictMessage(
     : null;
 }
 
+function SkillConditionChip({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`h-8 shrink-0 rounded-md border px-2 text-xs font-medium ${
+        selected
+          ? "border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-300"
+          : "border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
 export function V2LoadoutPanel({
   loadout,
   onChanged,
@@ -247,7 +280,8 @@ export function V2LoadoutPanel({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<SkillFilter>("all");
+  const [conditions, setConditions] =
+    useState<ReadonlySet<SkillConditionFilter>>(NO_SKILL_CONDITIONS);
   const [skillTierFilter, setSkillTierFilter] =
     useState<SkillJobTierFilter>("all");
   const [skillLineageFilter, setSkillLineageFilter] =
@@ -458,18 +492,21 @@ export function V2LoadoutPanel({
         ) {
           return false;
         }
-        if (filter === "favorite") return favorite;
-        if (filter === "equipped") return equipped;
-        if (filter === "available") return !equipped && wouldFit;
-        if (filter === "overBudget") return !equipped && !wouldFit;
-        if (filter === "all") return true;
-        return s.category === filter;
+        return matchesSkillConditions(conditions, {
+          favorite,
+          equipState: equipped
+            ? "equipped"
+            : wouldFit
+              ? "available"
+              : "overBudget",
+          category: s.category,
+        });
       }),
     [
+      conditions,
       domain,
       equippedSet,
       favoriteSet,
-      filter,
       displayedDomainLibrary,
       includeEarlierLineage,
       queryTerms,
@@ -496,24 +533,9 @@ export function V2LoadoutPanel({
   const selectedJobHasEarlierLineage =
     skillJobFilter !== "all" && jobHasEarlierLineage(skillJobFilter);
 
-  const allFilterDefs: Array<{ id: SkillFilter; label: string }> = [
-    { id: "all", label: "전체" },
-    { id: "favorite", label: "즐겨찾기" },
-    { id: "equipped", label: "장착 중" },
-    { id: "available", label: "장착 가능" },
-    { id: "overBudget", label: "SP 부족" },
-    { id: "passive", label: "패시브" },
-    { id: "attack", label: "공격" },
-    { id: "heal", label: "회복" },
-    { id: "buff", label: "버프" },
-    { id: "debuff", label: "디버프" },
-  ];
-  const filterDefs =
-    domain === "lifestyle"
-      ? allFilterDefs.filter((item) =>
-          ["all", "favorite", "equipped", "passive"].includes(item.id),
-        )
-      : allFilterDefs;
+  const conditionOptions = SKILL_CONDITIONS.filter(
+    (item) => domain === "combat" || item.lifestyle,
+  );
 
   useEffect(() => {
     return () => {
@@ -604,6 +626,14 @@ export function V2LoadoutPanel({
     } finally {
       setBusy(false);
     }
+  }
+
+  function toggleCondition(id: SkillConditionFilter) {
+    setConditions((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   function toggle(skillId: string) {
@@ -1143,7 +1173,7 @@ export function V2LoadoutPanel({
                 type="button"
                 onClick={() => {
                   setDomain(item);
-                  setFilter("all");
+                  setConditions(NO_SKILL_CONDITIONS);
                   setSkillJobFilter("all");
                   setIncludeEarlierLineage(false);
                 }}
@@ -1375,20 +1405,23 @@ export function V2LoadoutPanel({
             </label>
           )}
         </div>
-        <div className="mt-2 flex min-w-0 max-w-full overflow-x-auto gap-1.5 pb-1">
-          {filterDefs.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={`h-7 shrink-0 rounded-md border px-2 text-[11px] font-medium ${
-                filter === f.id
-                  ? "border-sky-500 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-300"
-                  : "border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              }`}
-            >
-              {f.label}
-            </button>
+        <div
+          role="group"
+          aria-label="스킬 조건"
+          className="mt-2 flex flex-wrap gap-1.5 pb-1"
+        >
+          <SkillConditionChip
+            label="전체"
+            selected={conditions.size === 0}
+            onClick={() => setConditions(NO_SKILL_CONDITIONS)}
+          />
+          {conditionOptions.map((item) => (
+            <SkillConditionChip
+              key={item.id}
+              label={item.label}
+              selected={conditions.has(item.id)}
+              onClick={() => toggleCondition(item.id)}
+            />
           ))}
         </div>
         <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -1399,7 +1432,7 @@ export function V2LoadoutPanel({
             type="button"
             onClick={() => {
               setQuery("");
-              setFilter("all");
+              setConditions(NO_SKILL_CONDITIONS);
               setSkillTierFilter("all");
               setSkillLineageFilter("all");
               setSkillDamageTypeFilter("all");
@@ -1408,7 +1441,7 @@ export function V2LoadoutPanel({
             }}
             disabled={
               query.length === 0 &&
-              filter === "all" &&
+              conditions.size === 0 &&
               skillTierFilter === "all" &&
               skillLineageFilter === "all" &&
               skillJobFilter === "all" &&

@@ -1406,7 +1406,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_shaman_omen3: {
     id: "v2c_shaman_omen3", name: "흉조", stat: "int", category: "passive", tier: 3,
-    description: "장착 중 직접 피해 스킬 적중 시 70% 확률로 마법취약 +1스택(최대 10). 스택당 대상이 받는 스킬 피해 +5%.",
+    description: "장착 중 직접 피해 스킬 적중 시 70% 확률로 마법취약 +1스택(최대 12). 스택당 대상이 받는 스킬 피해 +5%. 10스택을 넘긴 몫은 마법 피해에만 적용된다.",
     mpCost: 0, cooldown: 0,
     effects: [],
     passive: { enemyMagicVulnPctPerStack: 5, enemyMagicVulnApplyChancePct: 70 },
@@ -1939,7 +1939,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_archshaman_curse: {
     id: "v2c_archshaman_curse", name: "흉조 II", stat: "int", category: "passive", tier: 3,
-    description: "장착 중 직접 피해 스킬 적중 시 85% 확률로 마법취약 +1스택(최대 10). 스택당 대상이 받는 스킬 피해 +8%.",
+    description: "장착 중 직접 피해 스킬 적중 시 85% 확률로 마법취약 +1스택(최대 12). 스택당 대상이 받는 스킬 피해 +8%. 10스택을 넘긴 몫은 마법 피해에만 적용된다.",
     mpCost: 0, cooldown: 0,
     effects: [],
     passive: { enemyMagicVulnPctPerStack: 8, enemyMagicVulnApplyChancePct: 85 },
@@ -1956,7 +1956,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_calamitycaller_omen: {
     id: "v2c_calamitycaller_omen", name: "흉조 III", stat: "int", category: "passive", tier: 3,
-    description: "장착 중 직접 피해 스킬 적중 시 95% 확률로 마법취약 +1스택(최대 10). 스택당 대상이 받는 스킬 피해 +10%.",
+    description: "장착 중 직접 피해 스킬 적중 시 95% 확률로 마법취약 +1스택(최대 12). 스택당 대상이 받는 스킬 피해 +10%. 10스택을 넘긴 몫은 마법 피해에만 적용된다.",
     mpCost: 0, cooldown: 0, learnCost: 8000,
     effects: [],
     passive: { enemyMagicVulnPctPerStack: 10, enemyMagicVulnApplyChancePct: 95 },
@@ -2942,11 +2942,11 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_doomprophet_revelation: {
     id: "v2c_doomprophet_revelation", name: "불길한 계시", stat: "int", category: "passive", tier: 3,
-    description: "장착 중 직접 피해 스킬 적중 시 100% 확률로 마법취약 +1스택(최대 10). 스택당 대상이 받는 스킬 피해 +12%.",
+    description: "장착 중 직접 피해 스킬 적중 시 100% 확률로 마법취약 +1스택(최대 12). 스택당 대상이 받는 스킬 피해 +12%. 10스택을 넘긴 몫은 마법 피해에만 적용된다.",
     detail: {
       mechanics: ["직접 피해 스킬 시전으로 피해가 발생하면 대상에게 마법취약을 1스택 쌓는다."],
       synergies: ["쌓인 마법취약은 대상이 받는 스킬 피해와 종말 선고의 추가 피해를 높인다."],
-      limitations: ["기본 공격과 지속 피해로는 쌓이지 않으며, 다단 스킬도 시전당 최대 1스택만 쌓고 최대 10스택까지 유지된다."],
+      limitations: ["기본 공격과 지속 피해로는 쌓이지 않으며, 다단 스킬도 시전당 최대 1스택만 쌓고 최대 12스택까지 유지된다.", "10스택을 넘긴 몫은 마법 피해에만 적용된다. 물리 스킬 피해는 10스택일 때와 같다."],
     },
     mpCost: 0, cooldown: 0, learnCost: 12000,
     effects: [],

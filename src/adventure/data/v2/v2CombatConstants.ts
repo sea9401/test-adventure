@@ -240,7 +240,9 @@ export const SKILL_CRIT_MULT = 1.7;
 export const BLEED_MAX_STACKS = 10;
 export const POISON_MAX_STACKS = 10;
 // 약점 노출(마도사) 마법취약 / 주문 중첩(워메이지) 누적 상한 — 무한 인플레 방지. PvE/PvP 공용.
-export const MAGIC_VULN_STACK_CAP = 10;
+// 마법취약은 SHARED_STACKS까지 모든 스킬 피해에 걸리고, 넘긴 중첩은 마법 피해에만 걸린다.
+export const MAGIC_VULN_STACK_CAP = 12;
+export const MAGIC_VULN_SHARED_STACKS = 10;
 export const SPELL_STACK_CAP = 10;
 export const PLAYER_BLEED_ATK_COEF_PER_STACK = 0.25;
 export const MONSTER_BLEED_ATK_COEF_PER_STACK = 0.12;

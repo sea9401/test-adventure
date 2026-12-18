@@ -50,6 +50,7 @@ import { applyHolyPowerPvpCast } from "./holyPowerAdapters";
 import { addLawInscriptionGain, emptyLawInscriptionState, lawInscriptionConsumeLog, lawInscriptionGainLog } from "./lawInscription";
 import { magicBarrierCombatLogEntries, resolveMagicBarrierDamage } from "./magicBarrier";
 import { mutationTransitionLogLines } from "./mutationCombat";
+import { plantsSpores, type PvPCastHit } from "./mutantLineCombat";
 import { consumeNextAttackDamageDown, nextAttackDamageDownApplication, resolveDeclarationCast } from "./paragonCombat";
 import { applyDotDamageToDots, applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
 import { formulaStagesForCast, previewFormulaCast, settleFormulaManaRecovery } from "./primordialSageCombat";
@@ -67,6 +68,7 @@ import { appendIronWallGainLogPvP, beginUnexploredAttackPvP, finishUnexploredAtt
 import { previewPlayerWindCurrent, settlePlayerWindCurrent } from "./windCurrentCast";
 import { lightningCritHastePct, skillCritChanceBonusPct } from "./lightningCast";
 import { pvpSecretModifier, secretAttackOfSkill } from "./skillSecretContext";
+import { magicVulnDamageMultiplier } from "./magicVulnStacks";
 export { applyImmediateProvokedBasicAttacksPvP } from "./engine.pvpProvoke";
 
 
@@ -82,7 +84,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   // 바람/대지 ATB 템포(원소술사) — 비-ATB(legacy) 호출부는 .state 만 쓰고 무시. ATB 루프가 틱 반영.
   selfHastePct: number;
   enemyDelayPct: number;
-  directHit: boolean;
+  directHit: PvPCastHit;
 } {
   const { st, side, opp, otherKey, tier6UnityMult, tier6UnityMagicAtk, tickedSelfBuffs, tickedSelfDebuffs, shadowCoreEquipped, shadowCoreMechanic, formulaCoreEquipped, formulaOptimizationEquipped, formulaState, castInput } = beginPvPSkillCast(state, who);
   const ruinChargeAtActionStart = side.stacks.tier7?.ruinCharge;
@@ -403,10 +405,6 @@ export function castV2SkillOnAttackerTurnPvPBody(
   //   기준, 적용은 이번 시전부터(적중 후 아래에서 스택 증가). 전부 미보유면 배수 1 → 무변(PvE 미러).
   const spellStackMult =
     1 + (side.stacks.spellCastCount * (side.player.skillDmgPctPerCast ?? 0)) / 100;
-  const magicVulnMult =
-    1 +
-    (opp.stacks.magicVulnStacks * (side.player.enemyMagicVulnPctPerStack ?? 0)) /
-      100;
   const erosionMult =
     opp.stacks.dotVulnTurns > 0 && opp.stacks.magicVulnStacks > 0
       ? 1 + opp.stacks.dotVulnPct / 100
@@ -441,6 +439,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
       : 0;
   const skillDamageBase = result.enemyDamage + magicSkillDamageBonus + lawMagicVulnBonus +
     directPhysicalSkillDamageBonus(result.enemyDamage, result.magicEnemyDamage, side.player.physicalSkillDamagePct);
+  const magicVulnMult = magicVulnDamageMultiplier({ stacks: opp.stacks.magicVulnStacks, pctPerStack: side.player.enemyMagicVulnPctPerStack ?? 0,
+    totalDamage: skillDamageBase, magicDamage: result.magicEnemyDamage + magicSkillDamageBonus + lawMagicVulnBonus });
   // 스킬 치명타 — PvE 미러. 평타와 같은 크리 확률(min(critChancePct, 75%)) 공유, 배수만 SKILL_CRIT_MULT
   //   로 분리. PvP 확률 판정은 대상의 치명타 저항을 차감하며, 강제 치명타는 저항을 무시한다.
   //   데미지>0 일 때만 롤(자버프·무피해 스킬엔 롤 안 함 → RNG 스트림 보존).
@@ -899,7 +899,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     !!sigSkill.hitShock;
   const sigStatusBlock = statusBlockOnce(opp.player.equipSignatures);
   const hasHostileStatus =
-    (landedSkillHits > 0 && result.frostChillGain > 0) ||
+    (landedSkillHits > 0 && (result.frostChillGain > 0 || plantsSpores(result.castSkillId))) ||
     result.enemyDebuffsToApply.length > 0 ||
     result.dotsToApplyToTarget.length > 0 ||
     result.enemyVulnToApply != null ||
@@ -914,16 +914,15 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ((side.player.enemyMagicVulnPctPerStack ?? 0) > 0 &&
       result.enemyDamage > 0) ||
     sigSkillTargetStatusFired;
-  const statusBlockTargetEffects =
-    hasHostileStatus &&
+  const statusBlockTargetEffects = hasHostileStatus &&
     !!sigStatusBlock &&
     !opp.flags.statusBlockUsed;
   const purificationBlockTargetEffects =
     hasHostileStatus &&
     !statusBlockTargetEffects &&
     nextOppTripleWard.purification > 0;
-  const blockHostileStatus =
-    statusBlockTargetEffects || purificationBlockTargetEffects;
+  const blockHostileStatus = statusBlockTargetEffects || purificationBlockTargetEffects;
+  const directHit: PvPCastHit = { skillId: result.castSkillId, landed: landedSkillHits > 0, directPhysical: result.magicEnemyDamage <= 0, statusBlocked: blockHostileStatus };
   if (purificationBlockTargetEffects) {
     nextOppTripleWard = consumePurificationWard(nextOppTripleWard).state;
   }
@@ -2181,7 +2180,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
         selfHastePct,
         enemyDelayPct,
-        directHit: landedSkillHits > 0,
+        directHit,
       };
     }
   }
@@ -2205,7 +2204,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
         selfHastePct,
         enemyDelayPct,
-        directHit: landedSkillHits > 0,
+        directHit,
       };
     }
   }
@@ -2249,7 +2248,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
       selfHastePct,
       enemyDelayPct,
-      directHit: landedSkillHits > 0,
+      directHit,
     };
   }
   const provokeImmediateBasicAttacks = result.castSkillId
@@ -2275,6 +2274,6 @@ export function castV2SkillOnAttackerTurnPvPBody(
     signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
     selfHastePct,
     enemyDelayPct,
-    directHit: landedSkillHits > 0,
+    directHit,
   };
 }

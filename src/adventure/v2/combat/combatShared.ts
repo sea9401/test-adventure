@@ -51,7 +51,9 @@ import { lineageSpellMpReductionFor, lineageSpellMpReductions, vulnDurationBonus
 import { holyJudgmentCoefficient, normalizeHolyPower, type HolyPowerState } from "./holyPower";
 import { canReleaseLawInscriptions, emptyLawInscriptionState, lawInscriptionGainForCast, lawInscriptionRelease, lawInscriptionTotal, normalizeLawInscriptionState, type LawInscriptionState } from "./lawInscription";
 import { clampMutationResource, equippedWeightCyclePassives, mutationCastTransition, resolveWeightCycleCast, weightPhysicalSkillMultiplier, type MutationCastTransition } from "./mutationCombat";
+import { equippedMutantLineProfile, mutantLineResources, resolveMutantLineCast, type MutantLineState } from "./mutantLineCombat";
 import { type TripleWardState } from "./tripleWard";
+import { countedMagicVulnStacks } from "./magicVulnStacks";
 
 // 기본 명중 상수는 v2CombatConstants 로 이관(UI StatsPanel 이 무거운 combatShared 를 끌어오지
 // 않고 가벼운 상수 파일에서 읽도록). 두 엔진은 여전히 combatShared 에서 import 하므로 재노출.
@@ -711,6 +713,7 @@ export type V2SkillCastInput = {
     lawInscription?: boolean;
     lawInscriptions?: Partial<LawInscriptionState>;
     mutationWeight?: number;
+    mutantLine?: MutantLineState;
     /** 패턴 평가 시점의 시전자 결계 잔여 횟수. 미전개·미지정은 0회. */
     tripleWard?: Readonly<TripleWardState>;
     bloodlineBurstReady?: boolean;
@@ -864,6 +867,7 @@ function buildPatternCtx(input: V2SkillCastInput): V2PatternCtx {
       ),
       inscription: lawInscriptionTotal(a.lawInscriptions),
       weight: clampMutationResource(a.mutationWeight ?? 0),
+      ...mutantLineResources(a.mutantLine),
       physicalWard: a.tripleWard?.physical ?? 0,
       magicWard: a.tripleWard?.magic ?? 0,
       purificationWard: a.tripleWard?.purification ?? 0,
@@ -1361,6 +1365,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
   );
   const mutationWeight = clampMutationResource(input.attacker.mutationWeight ?? 0);
   const weightCycle = resolveWeightCycleCast({ preCastWeight: mutationWeight, active: def, equippedPassives: equippedWeightCyclePassives(input.skills.equipped) });
+  const mutantLine = resolveMutantLineCast({ state: input.attacker.mutantLine, active: def.mutantLine, profile: equippedMutantLineProfile(input.skills.equipped) });
   const bleedSnapshot = {
     stacks: Math.max(0, Math.floor(input.target.bleedStacks ?? 0)),
     turns: Math.max(0, Math.floor(input.target.bleedTurns ?? 0)),
@@ -1394,13 +1399,13 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     (pureDirectPhysical ? sumBleedHunt("directPhysicalAccuracyPct") : 0);
   const bleedHuntPiercePct =
     sumBleedHunt("skillPenetrationPct") +
-    (pureDirectPhysical ? sumBleedHunt("directPhysicalPenetrationPct") : 0) + weightCycle.piercePct + vulnerableTargetPiercePct(def, input.target.enemyVulnerabilityActive);
+    (pureDirectPhysical ? sumBleedHunt("directPhysicalPenetrationPct") : 0) + weightCycle.piercePct + mutantLine.piercePct + vulnerableTargetPiercePct(def, input.target.enemyVulnerabilityActive);
   const bleedHuntDamagePct = pureDirectPhysical
-    ? sumBleedHunt("directPhysicalDamagePct") + weightCycle.directPhysicalDamagePct
+    ? sumBleedHunt("directPhysicalDamagePct") + weightCycle.directPhysicalDamagePct + mutantLine.physicalSkillPct
     : 0;
   const bleedHuntHastePct =
     sumBleedHunt("castHastePct") +
-    (pureDirectPhysical ? sumBleedHunt("directPhysicalHastePct") : 0) + weightCycle.selfHastePct;
+    (pureDirectPhysical ? sumBleedHunt("directPhysicalHastePct") : 0) + weightCycle.selfHastePct + mutantLine.hastePct;
   const bleedHuntDelayPct = sumBleedHunt("hitEnemyDelayPct") + weightCycle.enemyDelayPct;
   let healFromActualDamagePct = sumBleedHunt("skillActualDamageHealPct") + weightCycle.actualDamageHealPct;
   const refreshMechanics = activeBleedHuntMechanics.filter(
@@ -1768,7 +1773,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
       const existingStacks =
         effect.tag === "bleed" ? input.target.bleedStacks ?? 0
         : effect.tag === "poison" ? input.target.poisonStacks ?? 0
-        : input.target.magicVulnStacks ?? 0;
+        : countedMagicVulnStacks(input.target.magicVulnStacks ?? 0, effect.scaling === "magic" || effect.scaling === "spi");
       const addedStacks =
         effect.tag === "poison" ? sameCastDotStacks(effect.tag) : 0;
       const stackCap =
@@ -1946,7 +1951,7 @@ export function resolveV2SkillCast(input: V2SkillCastInput): V2SkillCastResult {
     mutationPhysicalDamage + scaledMagicEnemyDamage;
   const mutationPayoffPct =
     mutationWeight * Math.max(0, def.mutationWeightConsumePctPerStack ?? 0) +
-    weightCycle.releaseDamagePct;
+    weightCycle.releaseDamagePct + mutantLine.damagePct;
   const mutationBoostedEnemyDamage =
     mutationPayoffPct > 0
       ? Math.floor(directAfterPhysicalMutation * (1 + mutationPayoffPct / 100))

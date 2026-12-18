@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GUILD_WORKSHOP_MATERIAL_ID } from "@/adventure/data/v2/guildWorkshopMaterials";
 import { MINING_MATERIAL_ID } from "@/adventure/data/v2/miningSpots";
 import { WOODCUTTING_MATERIAL_ID } from "@/adventure/data/v2/woodcuttingSpots";
 import { CUT_GEMS } from "./gemCutting";
@@ -196,11 +197,51 @@ describe("행상 증표 교환 품목", () => {
     expect(byId.compound_feed).toMatchObject({ tokenCost: 10, weeklyLimit: null, output: { count: 10 } });
   });
 
+  it("처음부터 파는 품목은 교역 등급 조건이 없다", () => {
+    const starters = ["master_crop", "master_wood", "master_alloy", "master_catch", "cut_gem_polished", "cut_gem_refined", "compound_feed"];
+    for (const id of starters) {
+      expect(PEDDLER_SHOP_ITEMS.find((item) => item.id === id)?.unlock).toBeNull();
+    }
+  });
+
+  it("교역로 등급에 묶인 품목(건의 #983): 값, 주간 한도, 여는 교역로와 등급", () => {
+    const byId = Object.fromEntries(PEDDLER_SHOP_ITEMS.map((item) => [item.id, item]));
+    expect(byId.cut_gem_flawless).toMatchObject({
+      tokenCost: 400,
+      weeklyLimit: 1,
+      unlock: { routeId: "river", rank: 10 },
+      output: { kind: "material", itemId: CUT_GEMS.flawless.id, count: 1 },
+    });
+    expect(byId.guild_fame_100).toMatchObject({
+      tokenCost: 150,
+      weeklyLimit: 1,
+      unlock: { routeId: "ridge", rank: 5 },
+      output: { kind: "guild_fame", count: 100 },
+    });
+    expect(byId.guild_fame_300).toMatchObject({
+      tokenCost: 400,
+      weeklyLimit: 1,
+      unlock: { routeId: "ridge", rank: 10 },
+      output: { kind: "guild_fame", count: 300 },
+    });
+    expect(byId.mithril_shard).toMatchObject({
+      tokenCost: 80,
+      weeklyLimit: 2,
+      unlock: { routeId: "harbor", rank: 5 },
+      output: { kind: "material", itemId: GUILD_WORKSHOP_MATERIAL_ID.mithrilShard, count: 1 },
+    });
+    expect(byId.stamina_potion).toMatchObject({
+      tokenCost: 50,
+      weeklyLimit: 2,
+      unlock: { routeId: "harbor", rank: 10 },
+      output: { kind: "stamina_potion", count: 1 },
+    });
+  });
+
   it("교환 품목은 다시 실을 수 없다", () => {
     for (const item of PEDDLER_SHOP_ITEMS) {
-      const cargoId =
-        item.output.kind === "material" ? `material:${item.output.itemId}` : `farm:${item.output.itemId}`;
-      expect(peddlerCargoItem(cargoId)).toBeNull();
+      if (item.output.kind !== "material" && item.output.kind !== "farm") continue;
+      expect(peddlerCargoItem(`${item.output.kind}:${item.output.itemId}`)).toBeNull();
     }
   });
 });

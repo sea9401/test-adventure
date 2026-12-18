@@ -20,6 +20,9 @@ describe("job roadmap model", () => {
     expect(mutant?.children.map((node) => node.id)).toEqual([
       "beastkin",
       "golem",
+      "alraune",
+      "insectkin",
+      "symbiote",
     ]);
     const beastkin = mutant?.children.find((node) => node.id === "beastkin");
     expect(beastkin?.children[0]?.id).toBe("beastwarrior");

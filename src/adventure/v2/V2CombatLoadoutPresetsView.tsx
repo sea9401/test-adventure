@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { notifyLoadoutChanged } from "./useActivePresetRefresh";
 import {
   ArrowDown,
   ArrowUp,
@@ -28,6 +29,7 @@ import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import { SURFACE_ACCENT, SURFACE_CARD } from "@/components/ui/surfaces";
 import { TextInput } from "@/components/ui/TextInput";
 import { skillSecretDisplayName } from "@/adventure/data/v2/skillSecrets";
+import { combatSkillCount } from "@/adventure/data/v2/v2Skills";
 import type { SkillSecretItem } from "@/adventure/data/v2/skillSecretSave";
 import {
   CombatPresetLinkEditor,
@@ -319,7 +321,7 @@ export function CombatLoadoutPresetList({
                       </h2>
                     )}
                     <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                      스킬 {preset.skills.length}
+                      스킬 {combatSkillCount(preset.skills)}
                       {sp && spUsed !== null ? (
                         <>
                           {" · "}
@@ -594,6 +596,8 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         }
         if (!response.ok || !json?.ok) throw new Error("mutation failed");
         acceptResponse(json);
+        // 적용·저장·이름 바꾸기 모두 상단 바의 지금 프리셋 이름을 바꿀 수 있다.
+        notifyLoadoutChanged();
         return json;
       } catch {
         setMessage("✗ 전투 프리셋을 변경하지 못했어요.");

@@ -166,6 +166,7 @@ export function PeddlerView({ onBack }: { onBack: () => void }) {
             <li>{PEDDLER_DISH_QUALITY_BONUS_TEXT}</li>
             <li>보낸 적재 점수만큼 그 교역로의 교역 점수가 쌓이고, 교역 등급이 오르면 적재량이 늘어납니다.</li>
             <li>출발한 수레는 되돌릴 수 없습니다. 행상 증표는 주가 바뀌어도 남습니다.</li>
+            <li>교역 등급이 오르면 그 교역로의 교환 품목이 열립니다. 길드 명성은 속한 길드에 더해집니다.</li>
           </ul>
         }
       />
@@ -217,6 +218,7 @@ export function PeddlerView({ onBack }: { onBack: () => void }) {
           ) : (
             <PeddlerShopPanel
               items={view.shop}
+              routes={view.routes}
               tokens={view.tokens}
               busyKey={busyKey}
               onBuy={(item, quantity) => void buy(item, quantity)}

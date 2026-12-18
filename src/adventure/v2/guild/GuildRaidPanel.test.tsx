@@ -135,7 +135,7 @@ describe("길드 토벌전 패널", () => {
     expect(html).toContain("남은 공격 3/3");
     expect(html).toContain("현재 2위");
     expect(html).toContain("3,000,000 골드");
-    expect(html).toContain("숙련의 증표 300개");
+    expect(html).toContain("숙련 증서 300개");
     expect(html).toContain("참여 조건 달성");
     expect(html).toContain("bg-white");
   });
@@ -516,7 +516,7 @@ describe("길드 토벌전 패널", () => {
       expect(selectButtons).toHaveLength(2);
       expect(
         screen.getByText(
-          "보상 2배 · 길드 누적 피해 10,000,000 미만이면 순위와 관계없이 50만 골드와 숙련의 증표 50개",
+          "보상 2배 · 길드 누적 피해 10,000,000 미만이면 순위와 관계없이 50만 골드와 숙련 증서 50개",
         ),
       ).toBeTruthy();
 

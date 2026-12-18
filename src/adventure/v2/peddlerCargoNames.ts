@@ -15,8 +15,10 @@ export function peddlerCargoItemName(item: PeddlerCargoItem): string {
   return sourceItemName(item.source, item.sourceItemId);
 }
 
-/** 교환 품목 이름. 여러 개를 주는 품목은 수량을 붙인다. */
+/** 교환 품목 이름. 여러 개를 주는 품목은 수량을 붙이고, 길드 명성은 오르는 양을 붙인다. */
 export function peddlerShopItemName(item: PeddlerShopItem): string {
-  const name = sourceItemName(item.output.kind, item.output.itemId);
-  return item.output.count > 1 ? `${name} ${item.output.count}개` : name;
+  const output = item.output;
+  if (output.kind === "guild_fame") return `길드 명성 ${output.count.toLocaleString("ko-KR")}`;
+  const name = output.kind === "stamina_potion" ? "스태미나 회복약" : sourceItemName(output.kind, output.itemId);
+  return output.count > 1 ? `${name} ${output.count}개` : name;
 }

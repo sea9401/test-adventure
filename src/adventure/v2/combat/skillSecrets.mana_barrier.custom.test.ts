@@ -46,8 +46,8 @@ const only = (id: string): V2SkillsState => ({
 } as V2SkillsState);
 
 describe("심흉(흉조 계열): 마법취약이 5중첩까지만", () => {
-  it("상한이 10에서 5가 된다", () => {
-    expect(magicVulnStackCap(undefined)).toBe(10);
+  it("상한이 12에서 5가 된다", () => {
+    expect(magicVulnStackCap(undefined)).toBe(12);
     expect(magicVulnStackCap(secrets("simhyung", 200))).toBe(5);
   });
 

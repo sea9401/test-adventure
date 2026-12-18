@@ -23,6 +23,7 @@ import {
   type MagicBarrierDamageResult,
 } from "./magicBarrier";
 import { weightFullDamageTakenReductionPct } from "./mutationCombat";
+import { huskDamageReductionPct } from "./mutantLineCombat";
 import { applyNextAttackDamageDown } from "./paragonCombat";
 import {
   healToShield,
@@ -136,7 +137,7 @@ export function reduceIncomingEnemySkillDamage(
     pveSecretModifier(state, player, "damageTakenReductionPct", { attack: "incoming" }) +
     activeReductionPct +
     ironWallDamageReductionPct(state.stacks.ironWallReflectCharges, player.skillSecrets) +
-    lowHpReductionPct + weightFullDamageTakenReductionPct(state.stacks.mutationWeight, state.v2Skills?.equipped);
+    lowHpReductionPct + weightFullDamageTakenReductionPct(state.stacks.mutationWeight, state.v2Skills?.equipped) + huskDamageReductionPct(state.stacks.mutantLine, state.v2Skills?.equipped);
   const openingMagicReductionPct =
     result.magicEnemyDamage > 0 &&
     state.turn.enemyPhasesCompleted <

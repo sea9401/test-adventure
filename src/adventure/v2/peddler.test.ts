@@ -8,6 +8,7 @@ import {
   peddlerRouteCapacity,
   peddlerRouteRank,
   peddlerRouteUnlocked,
+  peddlerShopItemUnlocked,
   peddlerTotalRank,
   startPeddlerDispatch,
   type PeddlerState,
@@ -171,6 +172,30 @@ describe("행상 증표 교환", () => {
     if ("error" in result) throw new Error(result.error);
     expect(result.state.tokens).toBe(300);
     expect(buyPeddlerShopItem(result.state, "compound_feed", 30)).toMatchObject({ state: { tokens: 0 } });
+  });
+
+  it("교역로 등급이 모자라면 그 교역로에 묶인 품목은 거절한다(건의 #983)", () => {
+    const nearlyTen: PeddlerState = { ...withStanding({ river: 599_999, harbor: 90_000 }), tokens: 1_000 };
+    expect(buyPeddlerShopItem(nearlyTen, "cut_gem_flawless", 1)).toEqual({ error: "item_locked" });
+    expect(buyPeddlerShopItem(nearlyTen, "stamina_potion", 1)).toEqual({ error: "item_locked" });
+
+    const mithril = buyPeddlerShopItem(nearlyTen, "mithril_shard", 2);
+    if ("error" in mithril) throw new Error(mithril.error);
+    expect(mithril.state.tokens).toBe(840);
+
+    const rankTen: PeddlerState = { ...withStanding({ river: 600_000 }), tokens: 1_000 };
+    const flawless = buyPeddlerShopItem(rankTen, "cut_gem_flawless", 1);
+    if ("error" in flawless) throw new Error(flawless.error);
+    expect(flawless.state).toMatchObject({ tokens: 600, shop: { purchases: { cut_gem_flawless: 1 } } });
+    expect(buyPeddlerShopItem(flawless.state, "cut_gem_flawless", 1)).toEqual({ error: "weekly_limit" });
+  });
+
+  it("교환 품목이 열렸는지는 그 교역로의 등급으로 정한다", () => {
+    const ridgeFive = withStanding({ ridge: 90_000 });
+    expect(peddlerShopItemUnlocked(ridgeFive, "guild_fame_100")).toBe(true);
+    expect(peddlerShopItemUnlocked(ridgeFive, "guild_fame_300")).toBe(false);
+    expect(peddlerShopItemUnlocked(withStanding({ river: 600_000, harbor: 600_000 }), "guild_fame_100")).toBe(false);
+    expect(peddlerShopItemUnlocked(emptyPeddlerState(WEEK), "master_crop")).toBe(true);
   });
 
   it("없는 품목과 잘못된 수량은 거절한다", () => {

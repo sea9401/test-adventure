@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activePresetName } from "./activePreset";
+import { activePresetName, activePresetStatus } from "./activePreset";
 
 const combatPreset = (name: string, skills: string[], equipment = { weapon: "w1" }) => ({
   name,
@@ -72,5 +72,41 @@ describe("지금 쓰는 프리셋 이름", () => {
         equipment: equipment({}),
       }),
     ).toBeNull();
+  });
+});
+
+// 건의 #984: 상단 바는 프리셋을 하나라도 저장한 사람에게만 이름 칸을 띄운다.
+describe("상단 바 프리셋 상태", () => {
+  it("맞는 프리셋 이름과 저장한 프리셋이 있는지를 함께 돌려준다", () => {
+    expect(
+      activePresetStatus({
+        combatPresetsRaw: [combatPreset("토벌전", ["c", "d"])],
+        skills: skills(["c", "d"]),
+        equipment: equipment({ weapon: "w1" }),
+      }),
+    ).toEqual({ name: "토벌전", hasPresets: true });
+  });
+
+  it("저장한 프리셋이 있는데 맞는 것이 없으면 이름만 비운다", () => {
+    expect(
+      activePresetStatus({
+        combatPresetsRaw: [null, combatPreset("토벌전", ["c", "d"])],
+        skills: skills(["a"]),
+        equipment: equipment({ weapon: "w1" }),
+      }),
+    ).toEqual({ name: null, hasPresets: true });
+    expect(
+      activePresetStatus({
+        combatPresetsRaw: null,
+        skills: skills(["a"], [{ name: "포션 절감", skills: ["b"] }]),
+        equipment: {},
+      }),
+    ).toEqual({ name: null, hasPresets: true });
+  });
+
+  it("전투 프리셋도 스킬 프리셋도 저장하지 않았으면 hasPresets는 false", () => {
+    expect(
+      activePresetStatus({ combatPresetsRaw: [null, null], skills: skills(["a"], []), equipment: {} }),
+    ).toEqual({ name: null, hasPresets: false });
   });
 });

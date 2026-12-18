@@ -71,6 +71,8 @@ import {
 } from "@/adventure/v2/autoGathering";
 import type { V2EquipmentId } from "@/adventure/data/v2/v2Equipment";
 import { parseEquipmentCodex } from "@/adventure/data/v2/equipmentCodex";
+import type { ActivePresetStatus } from "@/adventure/data/v2/activePreset";
+import { isActivePresetStatus, useActivePresetRefresh } from "./useActivePresetRefresh";
 import { isFishId, type FishId } from "@/adventure/data/v2/fish";
 
 // 신규/미방문 플레이어의 기본 현재 거점 — 인접 게이트의 부트스트랩 기준점.
@@ -178,6 +180,7 @@ type GameStateSnapshot = {
   offlinePending?: number | null;
   combat?: PlayerCombatStats | null;
   activePresetName?: string | null;
+  hasLoadoutPresets?: boolean;
   offlineHunt?: {
     active: boolean;
     startedAt?: number;
@@ -305,6 +308,8 @@ export type GameStateValue = {
   playerCombat: PlayerCombatStats | null;
   // 지금 장착한 세팅과 같은 프리셋 이름(전투 화면 머리 줄). 맞는 프리셋이 없으면 null.
   activePresetName: string | null;
+  // 상단 바용 프리셋 상태. 세팅을 바꾼 뒤와 화면을 옮길 때 다시 맞춘다. 아직 모르면 null.
+  activePreset: ActivePresetStatus | null;
   discoveredIds: Set<string>;
   setDiscoveredIds: React.Dispatch<React.SetStateAction<Set<string>>>;
   occupations: Occupation[];
@@ -450,7 +455,10 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
   const [playerCombat, setPlayerCombat] = useState<PlayerCombatStats | null>(
     null,
   );
-  const [activePresetName, setActivePresetName] = useState<string | null>(null);
+  // 지금 세팅과 맞는 프리셋. 게임 상태를 불러올 때와, 세팅을 바꾼 뒤·화면을 옮길 때의 가벼운 조회가 함께 갱신한다.
+  const [activePreset, setActivePreset] = useState<ActivePresetStatus | null>(null);
+  useActivePresetRefresh(pathname, setActivePreset);
+  const activePresetName = activePreset?.name ?? null;
   // 쿨다운 모드 전용(스태미나 모드/off=null). me/state 에서 초기화.
   const [combatCooldown, setCombatCooldown] = useState<{
     nextBattleAt: number;
@@ -713,11 +721,14 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
       });
 
       setPlayerCombat(j.combat ?? null);
-      setActivePresetName(
-        typeof j.activePresetName === "string" && j.activePresetName
-          ? j.activePresetName
-          : null,
-      );
+      const loadedPreset = {
+        name:
+          typeof j.activePresetName === "string" && j.activePresetName
+            ? j.activePresetName
+            : null,
+        hasPresets: j.hasLoadoutPresets,
+      };
+      if (isActivePresetStatus(loadedPreset)) setActivePreset(loadedPreset);
       if (j.currentOutpost) setCurrentOutpost(j.currentOutpost);
       if (j.discoveredOutpostIds && j.discoveredOutpostIds.length > 0) {
         setDiscoveredIds(new Set(j.discoveredOutpostIds));
@@ -1134,6 +1145,7 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
       setMp,
       playerCombat,
       activePresetName,
+      activePreset,
       discoveredIds,
       setDiscoveredIds,
       occupations,
@@ -1210,6 +1222,7 @@ export function GameStateProvider({ children }: { children: React.ReactNode }) {
     setMp,
     playerCombat,
     activePresetName,
+    activePreset,
     discoveredIds,
     setDiscoveredIds,
     occupations,

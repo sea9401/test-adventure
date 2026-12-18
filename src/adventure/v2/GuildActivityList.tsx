@@ -207,6 +207,8 @@ function describe(a: GuildActivity): string {
           ? ` · 명성 +${a.meta.rewardFame.toLocaleString()}`
           : ""
       }`;
+    case "peddler_fame_purchase":
+      return `${actor} 님이 행상 증표 ${(a.meta?.tokenCost ?? 0).toLocaleString()}개로 길드 명성 +${(a.meta?.rewardFame ?? 0).toLocaleString()}을 보탰어요`;
     case "nation_declare":
       return `${actor} 님이 ${a.meta?.nationName ?? "국가"} 국가를 선포했어요`;
     default:
@@ -239,6 +241,7 @@ const DOT_CLASS: Record<string, string> = {
   dining_ingredient_donation: "bg-amber-500",
   trade_delivery: "bg-cyan-500",
   trade_shop_purchase: "bg-cyan-500",
+  peddler_fame_purchase: "bg-cyan-500",
   warehouse_deposit: "bg-blue-500",
   warehouse_withdraw: "bg-indigo-500",
   warehouse_permission_change: "bg-sky-500",

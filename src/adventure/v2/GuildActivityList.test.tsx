@@ -10,6 +10,14 @@ it("미접속 길드장에게서 승계한 사람과 전임자를 표시한다",
   expect(html).toContain("노스페라투 님이 장기 미접속 중인 전임자 님의 길드장 자리를 승계했어요");
 });
 
+it("행상에서 보탠 길드 명성과 쓴 증표를 표시한다", () => {
+  const html = renderToStaticMarkup(<GuildActivityList activity={[{
+    id: 101, type: "peddler_fame_purchase", actorName: "노스페라투", targetName: null,
+    meta: { itemName: "길드 명성 100", rewardFame: 100, tokenCost: 150 }, createdAt: new Date().toISOString(),
+  }]} />);
+  expect(html).toContain("노스페라투 님이 행상 증표 150개로 길드 명성 +100을 보탰어요");
+});
+
 describe("길드 시설 지원 물자 활동 로그", () => {
   it("지원 시설과 통나무·철광석 적용량을 표시한다", () => {
     const activity: GuildActivity = {

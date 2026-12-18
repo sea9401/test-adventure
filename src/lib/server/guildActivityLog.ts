@@ -46,6 +46,7 @@ export type GuildActivityType =
   | "emblem_change"
   | "dining_meal"
   | "trade_contract_complete"
+  | "peddler_fame_purchase"
   | "nation_declare"
   | "guild_create";
 
@@ -63,7 +64,7 @@ export type GuildActivityMeta = {
   equipmentIid?: string; // warehouse_deposit | warehouse_withdraw
   itemKind?: "material" | "equipment"; // warehouse_deposit | warehouse_withdraw
   permissionEnabled?: boolean; // warehouse_permission_change
-  tokenCost?: number; // trade_shop_purchase
+  tokenCost?: number; // trade_shop_purchase | peddler_fame_purchase
   remainingTokens?: number; // trade_shop_purchase
   recipientCount?: number; // trade_shop_purchase
   facilitySupport?: {
@@ -95,7 +96,7 @@ export type GuildActivityMeta = {
   artisanRank?: number; // artisan_rank_reward
   titleName?: string; // artisan_rank_reward
   rewardGold?: number; // workshop_weekly_claim | exploration_weekly_claim | workshop_delivery
-  rewardFame?: number; // workshop_weekly_claim | exploration_weekly_claim
+  rewardFame?: number; // workshop_weekly_claim | exploration_weekly_claim | peddler_fame_purchase
   mapFragments?: number; // exploration_weekly_claim | exploration_expedition_claim
   memberRewardName?: string; // exploration_expedition_claim
 };

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
+import { LOADOUT_CHANGED_EVENT } from "./useActivePresetRefresh";
 
 // 룬 칸 줄은 미개척지가 켜진 운영 설정에서만 가진 룬을 읽는다.
 vi.mock("@/adventure/data/v2/coreLoopConfig", async (importOriginal) => ({
@@ -117,6 +118,17 @@ describe("통합 전투 프리셋 화면", () => {
     expect(text).toContain("장착 SP 1,100 / 최대 1,200");
     expect(text).toContain("스킬 2 · SP 1,150/1,200 · 패턴 3 · 장비 6/6");
     expect(text).toContain("SP 1,300/1,200 (100 초과)");
+  });
+
+  it("건의 #981: 늘 함께 적용되는 생활 스킬은 프리셋 스킬 개수에서 뺀다", () => {
+    const html = renderList([
+      {
+        ...saved,
+        skills: ["v2c_survivor_baitcraft", "v2c_cook_prepwork", ...saved.skills],
+      },
+    ]);
+
+    expect(html).toContain("스킬 2 · 패턴 3 · 장비 6/6");
   });
 
   it("SP 정보가 없으면 SP 표기를 생략한다", () => {
@@ -483,6 +495,33 @@ describe("프리셋 화면의 변경 요청", () => {
     if (ok) expect(await screen.findByText("연결: 스킬 '사냥'")).toBeTruthy();
   });
 
+  it.each([
+    ["적용하면 상단 바에 세팅이 바뀌었다고 알린다", true, 1],
+    ["적용하지 못하면 알리지 않는다", false, 0],
+  ])("%s", async (_title, ok, signals) => {
+    const heard = vi.fn();
+    window.addEventListener(LOADOUT_CHANGED_EVENT, heard);
+    const server = stubServer(() => ({
+      ok,
+      json: ok
+        ? { ok: true, presets: [first, second], activeSlot: 0 }
+        : { ok: false, error: "apply_failed" },
+    }));
+    render(<V2CombatLoadoutPresetsView onBack={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "첫째 프리셋 적용" }));
+
+    await waitFor(() => expect(server.bodies).toHaveLength(1));
+    // 결과 문구는 공용 알림으로 나가므로, 요청 처리가 끝나 버튼이 다시 풀릴 때까지 기다린다.
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "첫째 프리셋 적용" }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    expect(heard).toHaveBeenCalledTimes(signals);
+    window.removeEventListener(LOADOUT_CHANGED_EVENT, heard);
+  });
+
   it("다른 화면에서 프리셋이 바뀌었으면 목록을 다시 불러온다", async () => {
     const server = stubServer(() => ({
       ok: false,
@@ -531,7 +570,7 @@ describe("프리셋 화면의 룬 칸", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("가진 룬을 불러와 프리셋마다 저장한 룬 칸을 이름으로 보인다", async () => {
-    const preset = { name: "탑 등반", savedAt: "2026-12-10T00:00:00.000Z", skills: { learned: [], equipped: [] }, pattern: null, equipment: {}, skillSecrets: ["a", null, "gone"] };
+    const preset = { name: "탑 등반", savedAt: "2026-12-10T00:00:00.000Z", skills: [], pattern: null, equipment: {}, skillSecrets: ["a", null, "gone"] };
     const secrets = { items: [{ iid: "a", kindId: "sayeon", grade: "low", value: 24, bound: true, locked: false, obtainedAt: "", seen: true }], fragments: 0, slots: [null, null, null] };
     vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
       ok: true,

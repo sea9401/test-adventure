@@ -2,7 +2,7 @@ import { type BattleState, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
 import { type MagicBarrierDamageResult } from "./magicBarrier";
 import { beginBossUniqueAttackPve, bossUniqueDamageTakenPve, finishBossUniqueAttackPve, finishBossUniqueEnemyActionPve, recordBossUniqueHitPve } from "./unexploredBossUniquePveAdapter";
-import { afterimageShield, CRYSTAL_FOCUS_LOG_TEXT, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, revengeDamageMultiplier, revengePendingAfterAttack, shouldQueueRevenge, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
+import { afterimageShield, CRYSTAL_FOCUS_LOG_TEXT, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, REVENGE_SPENT_LOG_TEXT, revengeDamageMultiplier, revengePendingAfterAttack, revengeReadyLogText, shouldQueueRevenge, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
 
 export function hasUnexploredEffect(
   player: PlayerCombat,
@@ -68,22 +68,24 @@ export function finishUnexploredEnemyAction(
       })
     : runtime.afterimageShield;
   const gain = shield - runtime.afterimageShield;
+  const revengeQueued = !runtime.revengePending &&
+    hasUnexploredEffect(player, "battle_revenge") &&
+    shouldQueueRevenge(runtime.enemyActionHpDamage, state.playerMaxHp);
+  let log = gain > 0 ? appendLog(state.log, {
+    kind: "info", turn: "enemy", text: `[허상 피막] 보호막 +${gain}`,
+  }) : state.log;
+  if (revengeQueued) log = appendLog(log, { kind: "info", turn: "enemy", text: revengeReadyLogText() });
   return {
     ...state,
     stacks: gain > 0 ? { ...state.stacks, playerShield: state.stacks.playerShield + gain } : state.stacks,
     unexploredSetRuntime: {
       ...runtime,
       afterimageShield: shield,
-      revengePending: runtime.revengePending || (
-        hasUnexploredEffect(player, "battle_revenge") &&
-        shouldQueueRevenge(runtime.enemyActionHpDamage, state.playerMaxHp)
-      ),
+      revengePending: runtime.revengePending || revengeQueued,
       enemyActionHpDamage: 0,
       evasionReducedThisEnemyAction: 0,
     },
-    log: gain > 0 ? appendLog(state.log, {
-      kind: "info", turn: "enemy", text: `[허상 피막] 보호막 +${gain}`,
-    }) : state.log,
+    log,
   };
 }
 
@@ -162,16 +164,21 @@ export function finishUnexploredPlayerAttack(
       (context.kind === "manual_basic" || context.kind === "direct_skill"),
     freezingLock: hasUnexploredEffect(player, "freezing_lock"),
   });
+  const revengePending = revengePendingAfterAttack({ pending: runtime.revengePending, context, hpDamage });
+  let log = runtime.revengePending && !revengePending
+    ? appendLog(state.log, { kind: "info", turn: "player", text: REVENGE_SPENT_LOG_TEXT })
+    : state.log;
+  if (mark) log = appendLog(log, { kind: "info", turn: "player",
+    text: `[서리 표식] 속도 −${mark.speedReductionPct}%${mark.accuracyPenalty ? ` · 적중도 −${mark.accuracyPenalty}` : ""} (적 행동 2회)`,
+  });
   return {
     ...state,
     unexploredSetRuntime: {
       ...runtime,
-      revengePending: revengePendingAfterAttack({ pending: runtime.revengePending, context, hpDamage }),
+      revengePending,
       ...(mark ? { frost: mark } : {}),
     },
-    log: mark ? appendLog(state.log, { kind: "info", turn: "player",
-      text: `[서리 표식] 속도 −${mark.speedReductionPct}%${mark.accuracyPenalty ? ` · 적중도 −${mark.accuracyPenalty}` : ""} (적 행동 2회)`,
-    }) : state.log,
+    log,
   };
 }
 

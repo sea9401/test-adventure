@@ -299,6 +299,14 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("배합 사료 10개");
     expect(html).toContain("단골 행상");
     expect(html).toContain("대상인");
+    // 건의 #983 — 교역로 등급에 묶인 교환 품목.
+    const cells = html.replace(/<\/td><td[^>]*>/g, " | ");
+    expect(cells).toContain("완벽한 보석 | 400 | 1 | 강나루 장터 10등급");
+    expect(cells).toContain("길드 명성 100 | 150 | 1 | 산마루 광산촌 5등급");
+    expect(cells).toContain("미스릴 조각 | 80 | 2 | 남쪽 항구 5등급");
+    expect(cells).toContain("스태미나 회복약 | 50 | 2 | 남쪽 항구 10등급");
+    expect(cells).toContain("배합 사료 10개 | 10 | 없음 | 처음부터");
+    expect(html).toContain("길드에 속해 있어야");
   });
 
   it("보석 세공의 확률·조건과 마법부여 줄 고정을 안내한다", () => {
@@ -1082,7 +1090,7 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("고르기 전에는 공격할 수 없고");
     expect(html).toContain("같은 보스를 고른 길드끼리");
     expect(html).toContain("재앙의 스콜피온 킹은 보상이 2배");
-    expect(html).toContain("순위와 관계없이 50만 골드·숙련의 증표 50개");
+    expect(html).toContain("순위와 관계없이 50만 골드·숙련 증서 50개");
   });
 
   it("대장장이 영구 전문화와 전문 제작의 핵심 단계를 안내한다", () => {

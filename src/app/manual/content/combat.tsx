@@ -1,5 +1,5 @@
 import { LOSS_TAX_RATE } from "@/adventure/data/v2/coreLoopConfig";
-import { CRYSTAL_FOCUS_DAMAGE_MULT } from "@/adventure/v2/combat/unexploredSetEffects";
+import { CRYSTAL_FOCUS_DAMAGE_MULT, REVENGE_DAMAGE_MULT } from "@/adventure/v2/combat/unexploredSetEffects";
 import { ATB_TIMELINE_TICK_CAP } from "@/adventure/v2/combat/combatTimeline";
 import { MASTERY_TOWER_MAX_TURNS } from "@/adventure/data/v2/masteryTower";
 import { SANCTUARY_MAX_TURNS, SANCTUARY_NAME } from "@/adventure/data/v2/sanctuaryDungeon";
@@ -215,7 +215,8 @@ export function CombatContent() {
       <P>
         행동 카드의 합계에서 추가 피해를 포함한 결과를 확인하고, 상세를 펼쳐 개별 타격과 부가 효과를 살펴볼 수 있습니다.
         피해를 준 행동 카드에는 그 행동이 끝난 뒤 맞은 쪽의 <Em>남은 HP</Em>가 함께 나옵니다.
-        수정 집속처럼 한 번의 시전을 강하게 만드는 효과는 강화된 시전 카드에 <Em>피해 +{Math.round((CRYSTAL_FOCUS_DAMAGE_MULT - 1) * 100)}%</Em>처럼 붙어 나옵니다.
+        수정 집속이나 응징처럼 한 번의 공격을 강하게 만드는 효과는 강화된 공격 카드에 <Em>피해 +{Math.round((CRYSTAL_FOCUS_DAMAGE_MULT - 1) * 100)}%</Em>처럼 붙어 나옵니다.
+        응징은 얻을 때도 그 피해를 준 적 행동 카드에 <Em>다음 공격 피해 +{Math.round((REVENGE_DAMAGE_MULT - 1) * 100)}%</Em> 줄이 남습니다.
         상처 덧내기로 늘어난 출혈 중첩도 기록에 표시됩니다.
         상대의 행동을 늦춘 스킬에는 <Em>행동 지연</Em> 줄이 붙어, 상대가 몇 틱 밀렸고 다음 행동이 몇 틱에 오는지 보여 줍니다.
         사냥과 토벌전에서는 지연이 계속 쌓이므로, 그 틱이 {ATB_TIMELINE_TICK_CAP.toLocaleString("ko-KR")}틱을 넘으면 상대는 전투가 끝날 때까지 행동하지 못합니다.

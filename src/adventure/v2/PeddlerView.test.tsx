@@ -72,8 +72,26 @@ function viewData(overrides: Partial<PeddlerViewData> = {}): PeddlerViewData {
       { id: "farm:milk", group: "ranch", name: "우유", points: 40, held: 20 },
     ],
     shop: [
-      { id: "master_alloy", name: "명장 합금", tokenCost: 30, weeklyLimit: 5, purchased: 4 },
-      { id: "compound_feed", name: "배합 사료 10개", tokenCost: 10, weeklyLimit: null, purchased: 0 },
+      { id: "master_alloy", name: "명장 합금", tokenCost: 30, weeklyLimit: 5, purchased: 4, unlock: null, locked: false },
+      { id: "compound_feed", name: "배합 사료 10개", tokenCost: 10, weeklyLimit: null, purchased: 0, unlock: null, locked: false },
+      {
+        id: "cut_gem_flawless",
+        name: "완벽한 보석",
+        tokenCost: 400,
+        weeklyLimit: 1,
+        purchased: 0,
+        unlock: { routeId: "river", rank: 10 },
+        locked: true,
+      },
+      {
+        id: "mithril_shard",
+        name: "미스릴 조각",
+        tokenCost: 80,
+        weeklyLimit: 2,
+        purchased: 0,
+        unlock: { routeId: "harbor", rank: 5 },
+        locked: false,
+      },
     ],
     ...overrides,
   };
@@ -340,6 +358,27 @@ describe("PeddlerView", () => {
     fireEvent.change(within(feed).getByLabelText("배합 사료 10개 수량"), { target: { value: "3" } });
     fireEvent.click(within(feed).getByRole("button", { name: "교환" }));
     await waitFor(() => expect(posted[1]).toEqual({ action: "buy", itemId: "compound_feed", quantity: 3 }));
+  });
+
+  it("교역로 등급에 묶인 품목은 교역로별로 묶고, 등급이 모자라면 조건을 보여 주며 막는다(건의 #983)", async () => {
+    stubFetch(viewData({ tokens: 1_000 }));
+    render(<PeddlerView onBack={() => {}} />);
+    await screen.findByRole("region", { name: "강나루 장터" });
+    fireEvent.click(screen.getByRole("button", { name: "증표 교환" }));
+
+    const river = screen.getByRole("group", { name: "강나루 장터" });
+    expect(within(river).getByText("교역 3등급")).toBeTruthy();
+    const flawless = within(river).getByTestId("peddler-shop-cut_gem_flawless");
+    expect(within(flawless).getByText(/교역 10등급에 열립니다/)).toBeTruthy();
+    expect((within(flawless).getByRole("button", { name: "교환" }) as HTMLButtonElement).disabled).toBe(true);
+
+    const harbor = screen.getByRole("group", { name: "남쪽 항구" });
+    const mithril = within(harbor).getByTestId("peddler-shop-mithril_shard");
+    expect(within(mithril).queryByText(/열립니다/)).toBeNull();
+    expect((within(mithril).getByRole("button", { name: "교환" }) as HTMLButtonElement).disabled).toBe(false);
+
+    expect(screen.queryByRole("group", { name: "산마루 광산촌" })).toBeNull();
+    expect(within(river).queryByTestId("peddler-shop-master_alloy")).toBeNull();
   });
 
   it("요청이 실패하면 이유를 보여 준다", async () => {

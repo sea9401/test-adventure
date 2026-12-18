@@ -26,6 +26,7 @@ import {
 } from "./fortressKnight";
 import { magicBarrierCombatLogEntries } from "./magicBarrier";
 import { effectiveMutationDef } from "./mutationCombat";
+import { moltHuskPve } from "./mutantLineMolt";
 import { consumeNextAttackDamageDown } from "./paragonCombat";
 import { statusBlockOnce } from "./signatureEffects";
 import { applyTier6UniquePveEvent } from "./tier6UniquePveAdapter";
@@ -400,7 +401,7 @@ export function applyEnemyV2SkillCast(
     hpDamage: Math.max(0, hpBeforeEnemySkill - (enemySkillEnduranceFires ? 1 : Math.max(0, hpBeforeEnemySkill - enemySkillDamageToHp))),
     fullyEvaded: result.enemyDamage <= 0,
   }];
-  nextState = recordUnexploredEnemySkillHits(nextState, player, skillHits, actualEnemySkillHpDamage);
+  nextState = moltHuskPve(recordUnexploredEnemySkillHits(nextState, player, skillHits, actualEnemySkillHpDamage), result.enemyDamage > 0);
   if (
     nextState.stacks.tier6Uniques &&
     state.stacks.playerShield > 0 &&

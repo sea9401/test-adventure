@@ -141,11 +141,21 @@ export function unyieldingDamage(input: {
     : input.damage;
 }
 
+export const REVENGE_DAMAGE_MULT = 1.2;
+const REVENGE_DAMAGE_PCT = Math.round((REVENGE_DAMAGE_MULT - 1) * 100);
+/** 응징이 실제 피해에 쓰인 공격의 끝에 남긴다. 로그 화면은 이 줄을 그 공격 카드에 붙인다. */
+export const REVENGE_SPENT_LOG_TEXT = `[응징] 피해 +${REVENGE_DAMAGE_PCT}%`;
+
+/** 응징을 새로 얻은 적 행동의 끝에 남긴다. 아레나는 누가 얻었는지 이름을 붙인다. */
+export function revengeReadyLogText(name?: string): string {
+  return `[응징] ${name ? `${name} ` : ""}다음 공격 피해 +${REVENGE_DAMAGE_PCT}%`;
+}
+
 /** pending은 공격 시작 시 스냅샷을 다단 전체에 사용한다. */
 export function revengeDamageMultiplier(input: {
   pending: boolean; context: UnexploredAttackContext;
 }): number {
-  return input.pending && isDirectAttack(input.context) ? 1.2 : 1;
+  return input.pending && isDirectAttack(input.context) ? REVENGE_DAMAGE_MULT : 1;
 }
 
 /** 공격 전체가 끝난 후 총 실제 HP 피해로 한 번 소비한다. */

@@ -17,6 +17,8 @@ import { type PvPBattleResolution, type PvPBattleState, type PvPOutcome, type Pv
 import { type BattleLogEntry, type PlayerAction, type PlayerCombat } from "./engineState";
 import { appendLog } from "./engineSupport";
 import { equippedWeightSpeedMultiplier } from "./mutationCombat";
+import { equippedMutantLineProfile, moltSpeedMultiplier } from "./mutantLineCombat";
+import { symbiontIntervalPvP, symbiontStrikePvP } from "./mutantLinePvp";
 import { appendActionDelayLog } from "./actionDelayLog";
 import { applyPendingActionDelay } from "./pvpActionDelay";
 import { pickPvpInitiative, type PvPInitiativeActor } from "./pvpInitiative";
@@ -81,6 +83,7 @@ export function effectiveSideSpd(
     spd *= other.buffs.enemySpdMult;
   }
   return spd * equippedWeightSpeedMultiplier(side.stacks.mutationWeight, side.v2Skills?.equipped) *
+    moltSpeedMultiplier(side.stacks.mutantLine, side.v2Skills?.equipped) *
     (1 - (side.unexploredDebuffs?.speedReductionPct ?? 0) / 100) *
     bossUniqueSelfSpeedMult(side.stacks.unexploredBoss) *
     bossUniqueTargetSpeedMult(other.stacks.unexploredBoss);
@@ -238,6 +241,7 @@ export function resolveBattlePvPAtb(
   // 이후부터 각자의 actionInterval로 행동 빈도 차이를 만든다.
   let p1NextTick = 0;
   let p2NextTick = 0;
+  const symbiontNextTick = { p1: symbiontIntervalPvP(state.p1), p2: symbiontIntervalPvP(state.p2) };
   // 대기 중인 행동에 쌓인 지연(틱). 한 행동은 자기 행동 간격만큼까지만 밀린다.
   const pendingDelay = { p1: 0, p2: 0 };
   let tiePriority = initiative;
@@ -248,13 +252,27 @@ export function resolveBattlePvPAtb(
 
   while (state.phase !== "ended") {
     if (ctx.logMode === "summary") state = { ...state, log: [] };
-    const nextTick = Math.min(p1NextTick, p2NextTick);
+    const nextTick = Math.min(p1NextTick, p2NextTick, symbiontNextTick.p1, symbiontNextTick.p2);
     lastTick = nextTick;
     if (nextTick > tickCap) {
       return forceAtbTimeout(state, turns, consumed, tickCap);
     }
     if (actions >= PVP_ATB_ACTION_GUARD) {
       return forceActionGuardDraw(state, turns, consumed);
+    }
+
+    // 공생체는 같은 틱의 캐릭터 행동이 모두 끝난 뒤 움직인다. 내 행동이 아니므로 턴에 세지 않는다.
+    if (nextTick < Math.min(p1NextTick, p2NextTick)) {
+      const owner = nextActorPvP(symbiontNextTick.p1, symbiontNextTick.p2, tiePriority);
+      const logStart = state.log.length;
+      state = tagNewLogEntries(withAtbPlayers(symbiontStrikePvP(state, owner, 100)), logStart, owner, nextTick);
+      symbiontNextTick[owner] = nextTick + symbiontIntervalPvP(state[owner]);
+      const pull = (actionInterval(effectiveSideSpd(state, owner)) *
+        equippedMutantLineProfile(state[owner].v2Skills?.equipped).strikeHastePct) / 100;
+      if (pull > 0 && owner === "p1") p1NextTick = Math.max(nextTick + 1, p1NextTick - pull);
+      else if (pull > 0) p2NextTick = Math.max(nextTick + 1, p2NextTick - pull);
+      if (state.phase !== "ended") state = { ...state, log: appendLog(state.log, hpBarEntry(state, nextTick)) };
+      continue;
     }
 
     const tied = p1NextTick === p2NextTick;

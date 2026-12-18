@@ -105,6 +105,32 @@ describe.each(["p1", "p2"] as const)("%s unexplored set symmetry", side => {
     expect(next[side].stacks.unexplored?.revengePending).toBe(false);
     expect(next[target].hp).toBe(845);
   });
+  // 건의 #982: 응징을 얻을 때와 쓸 때 기록이 없어 작동 여부가 보이지 않았다.
+  it("logs revenge once when an incoming action queues it", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const name = side === "p1" ? "P1" : "P2";
+    const revengeLines = (state: PvPBattleState) => state.log.filter(e => e.text.startsWith("[응징]"));
+    let state = battle(target, fighter({ atk: 1000 }), fighter({ hp: 5000, maxHp: 5000, def: 100, unexploredSetEffects: effects("battle_revenge") }), ["v2c_martial_combo"]);
+    state = cast(state, target).state;
+    expect(revengeLines(state)).toEqual([]);
+    state = endAttackerPhase(state, target, side, { tickDefenderDots: false });
+    expect(revengeLines(state)).toEqual([expect.objectContaining({ kind: "info", side, text: `[응징] ${name} 다음 공격 피해 +20%` })]);
+    const again = endAttackerPhase(basic(prepare(state, target)), target, side, { tickDefenderDots: false });
+    expect(again[side].stacks.unexplored?.revengePending).toBe(true);
+    expect(revengeLines(again)).toHaveLength(1);
+  });
+  it("logs the spent boost after the boosted hits and not on a full evade", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const revengeLines = (state: PvPBattleState) => state.log.filter(e => e.text.startsWith("[응징]"));
+    const state = withRuntime(battle(side, fighter({ unexploredSetEffects: effects("battle_revenge") }), fighter(), ["v2c_martial_combo"]), side, { revengePending: true });
+    const next = cast(state, side).state;
+    const texts = next.log.map(e => e.text);
+    expect(revengeLines(next)).toEqual([expect.objectContaining({ kind: "info", side, text: "[응징] 피해 +20%" })]);
+    expect(texts.indexOf("[응징] 피해 +20%")).toBeGreaterThan(texts.findLastIndex(text => / \d+ 피해/.test(text)));
+    const evaded = cast(withRuntime(battle(side, fighter({ unexploredSetEffects: effects("battle_revenge") }), fighter({ guaranteedEvades: 1 }), ["v2c_martial_combo"]), side, { revengePending: true }), side).state;
+    expect(evaded[side].stacks.unexplored?.revengePending).toBe(true);
+    expect(revengeLines(evaded)).toEqual([]);
+  });
   it("counts the third paid cast once per multihit action and preserves PvP scaling once", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     let state = battle(side, fighter({ unexploredSetEffects: effects("crystal_focus") }), fighter(), ["v2c_martial_combo"]);

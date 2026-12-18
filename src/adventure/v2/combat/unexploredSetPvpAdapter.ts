@@ -10,7 +10,7 @@ import { appendLog } from "./engineSupport";
 import { mergeFrostChillSnapshot } from "./frostChill";
 import { playerResourceSnapshot } from "./playerResourceSnapshot";
 import { canBlockStatusPvp, consumeStatusBlockPvp, statusBlockedSincePvp } from "./pvpStatusBlock";
-import { afterimageShield, colonyRegeneration, CRYSTAL_FOCUS_LOG_TEXT, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, revengeDamageMultiplier, revengePendingAfterAttack, shouldQueueRevenge, unexploredResourceSnapshot, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
+import { afterimageShield, colonyRegeneration, CRYSTAL_FOCUS_LOG_TEXT, crystalFocusStep, defenseAfterColossusCrush, frostMark, ironWallDefGain, precisionShotStep, REVENGE_SPENT_LOG_TEXT, revengeDamageMultiplier, revengePendingAfterAttack, revengeReadyLogText, shouldQueueRevenge, unexploredResourceSnapshot, unyieldingDamage, type EnemyHitResolution, type UnexploredAttackContext } from "./unexploredSetEffects";
 
 export function pvpSideResourceSnapshot(side: PvPSide): Record<string, number | string> | undefined {
   const existing = mergeFrostChillSnapshot(playerResourceSnapshot(side.stacks), side.stacks.frostChillStacks);
@@ -87,8 +87,12 @@ export function finishUnexploredAttackPvP(
   const side = state[actor];
   const runtime = side.stacks.unexplored;
   if (!runtime) return state;
+  const revengePending = revengePendingAfterAttack({ pending: runtime.revengePending, context, hpDamage });
+  if (runtime.revengePending && !revengePending) {
+    state = { ...state, log: appendLog(state.log, { kind: "info", side: actor, text: REVENGE_SPENT_LOG_TEXT }) };
+  }
   state = setSide(state, actor, { ...side, stacks: { ...side.stacks, unexplored: {
-    ...runtime, revengePending: revengePendingAfterAttack({ pending: runtime.revengePending, context, hpDamage }),
+    ...runtime, revengePending,
   } } });
   return context.hit && context.anyCrit && (context.kind === "manual_basic" || context.kind === "direct_skill")
     ? applyUnexploredFrostMarkPvP(state, actor, target,
@@ -140,14 +144,17 @@ export function finishUnexploredActionPvP(
     const shield = hasUnexploredEffect(defender.player, "afterimage_coating")
       ? Math.min(scaledCap, remaining + scalePvPShield(state, rawGain)) : remaining;
     const gain = shield - remaining;
+    const revengeQueued = !runtime.revengePending && hasUnexploredEffect(defender.player, "battle_revenge") &&
+      shouldQueueRevenge(runtime.enemyActionHpDamage, runtime.battleStartMaxHp);
     state = setSide(state, target, { ...defender, stacks: { ...defender.stacks,
       playerShield: defender.stacks.playerShield + gain,
       unexplored: { ...runtime, afterimageShield: shield,
-        revengePending: runtime.revengePending || (hasUnexploredEffect(defender.player, "battle_revenge") && shouldQueueRevenge(runtime.enemyActionHpDamage, runtime.battleStartMaxHp)),
+        revengePending: runtime.revengePending || revengeQueued,
         enemyActionHpDamage: 0, evasionReducedThisEnemyAction: 0,
       },
     } });
     if (gain > 0) state = { ...state, log: appendLog(state.log, { kind: "info", side: target, text: `[허상 피막] ${defender.name} 보호막 +${gain}` }) };
+    if (revengeQueued) state = { ...state, log: appendLog(state.log, { kind: "info", side: target, text: revengeReadyLogText(defender.name) }) };
   }
   const side = state[actor];
   if (successful && hasUnexploredEffect(side.player, "colony_regeneration")) {

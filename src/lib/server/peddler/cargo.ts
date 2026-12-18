@@ -1,6 +1,7 @@
 // 행상에 싣는 품목의 보유량 조회·차감과 교환 품목 지급. 종류마다 보관 세이브가 다르다.
 //   material → character.v2.materials      farm → farm.v2.inventory
 //   fish     → fishing-stock.v1.items      dish → inventory.v2.cookingFoods
+//   교환 품목의 스태미나 회복약 → stamina-potions.v1(귀속)
 // 차감과 지급은 해당 키만 바꾸고 세이브의 나머지 필드는 그대로 둔다(파싱·정규화로 다른 값이 바뀌지 않게).
 
 import "server-only";
@@ -9,6 +10,7 @@ import { cookingFoodDefinition } from "@/adventure/v2/cooking/food";
 import { FARM_SAVE_KEY } from "@/adventure/v2/farm";
 import { FISHING_STOCK_KEY } from "@/adventure/v2/fishingStock";
 import { peddlerCargoItemName } from "@/adventure/v2/peddlerCargoNames";
+import { STAMINA_POTIONS_KEY, grantStaminaPotions } from "@/adventure/v2/staminaPotions";
 import {
   PEDDLER_CARGO_ITEMS,
   PEDDLER_CARGO_KIND_LIMIT,
@@ -159,21 +161,30 @@ export async function consumePeddlerCargo(
   return true;
 }
 
-/** 지급 대상 세이브를 먼저 잠그고, 행상 세이브 검증이 끝난 뒤 실행할 쓰기를 돌려준다. */
+/**
+ * 지급 대상 세이브를 먼저 잠그고, 행상 세이브 검증이 끝난 뒤 실행할 쓰기를 돌려준다.
+ * 길드 명성은 세이브가 아니라 길드 행에 들어가므로 라우트가 따로 지급한다.
+ */
 export async function lockPeddlerShopGrant(
   tx: DbExecutor,
   userId: string,
   item: PeddlerShopItem,
   quantity: number,
 ): Promise<() => Promise<unknown>> {
-  const source: PeddlerCargoSourceKind = item.output.kind;
+  const output = item.output;
+  if (output.kind === "guild_fame") throw new Error(`peddler shop item is not a save grant: ${item.id}`);
+  if (output.kind === "stamina_potion") {
+    const raw = await lockSaveForUpdate(tx, userId, STAMINA_POTIONS_KEY, {});
+    return () =>
+      upsertSave(tx, userId, STAMINA_POTIONS_KEY, grantStaminaPotions(raw, output.count * quantity, { bound: true }));
+  }
+  const source: PeddlerCargoSourceKind = output.kind;
   const key = PEDDLER_ITEM_SAVE_KEYS[source];
   const save = record(await lockSaveForUpdate(tx, userId, key, {}));
   const bucket = record(save[BUCKET_FIELD[source]]);
-  const itemId = item.output.itemId;
   return () =>
     upsertSave(tx, userId, key, {
       ...save,
-      [BUCKET_FIELD[source]]: { ...bucket, [itemId]: count(bucket[itemId]) + item.output.count * quantity },
+      [BUCKET_FIELD[source]]: { ...bucket, [output.itemId]: count(bucket[output.itemId]) + output.count * quantity },
     });
 }

@@ -1,6 +1,7 @@
 // 행상 파견의 규칙 상수. 산물을 적재 점수로 바꿔 수레에 싣고, 몇 시간 뒤 행상 증표로 받는다.
 // 화면·안내서·서버가 함께 읽는 순수 모듈이라 세이브나 서버 전용 모듈을 가져오지 않는다.
 
+import { GUILD_WORKSHOP_MATERIAL_ID } from "@/adventure/data/v2/guildWorkshopMaterials";
 import { MINING_MATERIAL_ID } from "@/adventure/data/v2/miningSpots";
 import { WOODCUTTING_MATERIAL_ID } from "@/adventure/data/v2/woodcuttingSpots";
 import { parseCookingFoodIdFormat, type CookingQuality } from "./cooking/foodShared";
@@ -303,14 +304,28 @@ export type PeddlerShopItemId =
   | "master_catch"
   | "cut_gem_polished"
   | "cut_gem_refined"
-  | "compound_feed";
+  | "compound_feed"
+  | "cut_gem_flawless"
+  | "guild_fame_100"
+  | "guild_fame_300"
+  | "mithril_shard"
+  | "stamina_potion";
+
+export type PeddlerShopOutput =
+  | { kind: "material" | "farm"; itemId: string; count: number }
+  /** 귀속 스태미나 회복약. */
+  | { kind: "stamina_potion"; count: number }
+  /** 산 사람이 속한 길드의 누적 명성과 사용 가능 명성. */
+  | { kind: "guild_fame"; count: number };
 
 export type PeddlerShopItem = {
   id: PeddlerShopItemId;
   tokenCost: number;
   /** null이면 한도가 없다. */
   weeklyLimit: number | null;
-  output: { kind: "material" | "farm"; itemId: string; count: number };
+  /** 이 교역로의 교역 등급이 이 값 이상이어야 살 수 있다. null이면 처음부터 판다. */
+  unlock: { routeId: PeddlerRouteId; rank: number } | null;
+  output: PeddlerShopOutput;
 };
 
 const MASTER_PRODUCT_TOKEN_COST = 30;
@@ -321,10 +336,12 @@ function masterProduct(id: PeddlerShopItemId, itemId: string): PeddlerShopItem {
     id,
     tokenCost: MASTER_PRODUCT_TOKEN_COST,
     weeklyLimit: MASTER_PRODUCT_WEEKLY_LIMIT,
+    unlock: null,
     output: { kind: "material", itemId, count: 1 },
   };
 }
 
+// 교역로 등급에 묶인 품목은 건의 #983(2026-12-18 오너 승인)으로 더했다. 교역로마다 5·10등급에 하나씩 연다.
 export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
   masterProduct("master_crop", LIFE_MAJOR_PRODUCT_ID.farming),
   masterProduct("master_wood", LIFE_MAJOR_PRODUCT_ID.woodcutting),
@@ -334,19 +351,57 @@ export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
     id: "cut_gem_polished",
     tokenCost: 40,
     weeklyLimit: 5,
+    unlock: null,
     output: { kind: "material", itemId: CUT_GEMS.polished.id, count: 1 },
   },
   {
     id: "cut_gem_refined",
     tokenCost: 120,
     weeklyLimit: 1,
+    unlock: null,
     output: { kind: "material", itemId: CUT_GEMS.refined.id, count: 1 },
   },
   {
     id: "compound_feed",
     tokenCost: 10,
     weeklyLimit: null,
+    unlock: null,
     output: { kind: "farm", itemId: "compound_feed", count: 10 },
+  },
+  {
+    id: "cut_gem_flawless",
+    tokenCost: 400,
+    weeklyLimit: 1,
+    unlock: { routeId: "river", rank: 10 },
+    output: { kind: "material", itemId: CUT_GEMS.flawless.id, count: 1 },
+  },
+  {
+    id: "guild_fame_100",
+    tokenCost: 150,
+    weeklyLimit: 1,
+    unlock: { routeId: "ridge", rank: 5 },
+    output: { kind: "guild_fame", count: 100 },
+  },
+  {
+    id: "guild_fame_300",
+    tokenCost: 400,
+    weeklyLimit: 1,
+    unlock: { routeId: "ridge", rank: 10 },
+    output: { kind: "guild_fame", count: 300 },
+  },
+  {
+    id: "mithril_shard",
+    tokenCost: 80,
+    weeklyLimit: 2,
+    unlock: { routeId: "harbor", rank: 5 },
+    output: { kind: "material", itemId: GUILD_WORKSHOP_MATERIAL_ID.mithrilShard, count: 1 },
+  },
+  {
+    id: "stamina_potion",
+    tokenCost: 50,
+    weeklyLimit: 2,
+    unlock: { routeId: "harbor", rank: 10 },
+    output: { kind: "stamina_potion", count: 1 },
   },
 ];
 

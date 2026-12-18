@@ -2,9 +2,9 @@
 // POST /api/v2/peddler — { action: "dispatch", routeId, hours, cargo } | { action: "claim", routeId }
 //                        | { action: "buy", itemId, quantity }
 //
-// 잠금 순서: 사용자 행 → character.v2 → farm.v2 → fishing-stock.v1 → inventory.v2 → adventure-log.v2(칭호를 줄 때만)
-// → 행상 세이브. 행상 세이브를 바꾸는 요청은 모두 사용자 행을 먼저 잠그므로, 그 뒤에 읽은 행상 상태는 같은
-// 트랜잭션이 끝날 때까지 바뀌지 않는다.
+// 잠금 순서: 사용자 행 → character.v2 → farm.v2 → fishing-stock.v1 → inventory.v2 → stamina-potions.v1(교환할 때만)
+// → adventure-log.v2(칭호를 줄 때만) → 행상 세이브 → guilds(길드 명성을 교환할 때만). 행상 세이브를 바꾸는 요청은
+// 모두 사용자 행을 먼저 잠그므로, 그 뒤에 읽은 행상 상태는 같은 트랜잭션이 끝날 때까지 바뀌지 않는다.
 
 import { db } from "@/db";
 import { TITLES } from "@/adventure/data/titles";
@@ -17,6 +17,7 @@ import {
   peddlerRouteCapacity,
   peddlerRouteRank,
   peddlerRouteUnlocked,
+  peddlerShopItemUnlocked,
   peddlerTotalRank,
   startPeddlerDispatch,
   type PeddlerState,
@@ -35,11 +36,13 @@ import {
   peddlerPreferredItemIds,
   peddlerShopItem,
   type PeddlerRouteId,
+  type PeddlerShopItem,
   type PeddlerShopItemId,
 } from "@/adventure/v2/peddlerRules";
 import { kstWeekMondayKey } from "@/lib/kst";
 import { ensureUser } from "@/lib/server/ensureUser";
 import { grantTitleIfMissingInTx } from "@/lib/server/grantTitle";
+import { logGuildActivity } from "@/lib/server/guildActivityLog";
 import { lockLifeActivityUserForUpdate } from "@/lib/server/lifeActivityLock";
 import { readLifeLevels } from "@/lib/server/lifeMajor";
 import {
@@ -51,6 +54,8 @@ import {
 } from "@/lib/server/peddler/cargo";
 import { lockSaveForUpdate, readSave, upsertSave, type DbExecutor } from "@/lib/server/savesKv";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
+import { getGuildId } from "@/lib/server/v2EnsureSoloGuild";
+import { addGuildFame } from "@/lib/server/v2GuildFame";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Failure = { status: number; error: string };
@@ -114,6 +119,8 @@ async function buildView(executor: DbExecutor, userId: string, now: Date): Promi
       tokenCost: item.tokenCost,
       weeklyLimit: item.weeklyLimit,
       purchased: state.shop.purchases[item.id] ?? 0,
+      unlock: item.unlock,
+      locked: !peddlerShopItemUnlocked(state, item.id),
     })),
   };
 }
@@ -209,6 +216,31 @@ async function claim(
   };
 }
 
+/** 교환 품목을 줄 곳을 잠그고, 행상 세이브를 쓴 뒤 실행할 지급을 돌려준다. */
+async function lockShopGrant(
+  tx: Tx,
+  userId: string,
+  item: PeddlerShopItem,
+  quantity: number,
+): Promise<Failure | { apply: () => Promise<unknown> }> {
+  const output = item.output;
+  if (output.kind !== "guild_fame") return { apply: await lockPeddlerShopGrant(tx, userId, item, quantity) };
+  const guildId = await getGuildId(tx, userId);
+  if (guildId === null) return fail(409, "guild_required");
+  const fame = output.count * quantity;
+  return {
+    apply: async () => {
+      await addGuildFame(tx, guildId, fame);
+      await logGuildActivity(tx, {
+        guildId,
+        type: "peddler_fame_purchase",
+        actorUserId: userId,
+        meta: { itemName: peddlerShopItemName(item), rewardFame: fame, tokenCost: item.tokenCost * quantity },
+      });
+    },
+  };
+}
+
 async function buy(
   tx: Tx,
   userId: string,
@@ -223,11 +255,12 @@ async function buy(
   const quantity = body.quantity as number;
 
   await lockLifeActivityUserForUpdate(tx, userId);
-  const applyGrant = await lockPeddlerShopGrant(tx, userId, item, quantity);
+  const grant = await lockShopGrant(tx, userId, item, quantity);
+  if ("error" in grant) return grant;
   const result = buyPeddlerShopItem(await lockPeddler(tx, userId, weekId), item.id, quantity);
   if ("error" in result) return fail(409, result.error);
   await upsertSave(tx, userId, PEDDLER_SAVE_KEY, result.state);
-  await applyGrant();
+  await grant.apply();
   return { bought: { id: item.id, name: peddlerShopItemName(item), quantity } };
 }
 

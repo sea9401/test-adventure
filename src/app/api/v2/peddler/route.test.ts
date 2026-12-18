@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { store, upsertSave, lifeLevels, grantTitle } = vi.hoisted(() => {
+const { store, upsertSave, lifeLevels, grantTitle, guild, addGuildFame, logGuildActivity } = vi.hoisted(() => {
   const store = new Map<string, unknown>();
   return {
     store,
@@ -11,6 +11,9 @@ const { store, upsertSave, lifeLevels, grantTitle } = vi.hoisted(() => {
     }),
     lifeLevels: { farming: 1, woodcutting: 1, mining: 60, fishing: 1, cooking: 1 },
     grantTitle: vi.fn(async () => true),
+    guild: { id: 7 as number | null },
+    addGuildFame: vi.fn(async () => {}),
+    logGuildActivity: vi.fn(async () => {}),
   };
 });
 
@@ -19,6 +22,9 @@ vi.mock("@/lib/server/userRateLimit", () => ({ enforceUserAndIpRateLimit: vi.fn(
 vi.mock("@/lib/server/lifeActivityLock", () => ({ lockLifeActivityUserForUpdate: vi.fn(async () => {}) }));
 vi.mock("@/lib/server/lifeMajor", () => ({ readLifeLevels: vi.fn(async () => lifeLevels) }));
 vi.mock("@/lib/server/grantTitle", () => ({ grantTitleIfMissingInTx: grantTitle }));
+vi.mock("@/lib/server/v2EnsureSoloGuild", () => ({ getGuildId: vi.fn(async () => guild.id) }));
+vi.mock("@/lib/server/v2GuildFame", () => ({ addGuildFame }));
+vi.mock("@/lib/server/guildActivityLog", () => ({ logGuildActivity }));
 vi.mock("@/db", () => ({
   db: { transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback({})) },
 }));
@@ -33,7 +39,10 @@ vi.mock("@/lib/server/savesKv", () => ({
 }));
 
 import { GET, POST } from "./route";
+import { GUILD_WORKSHOP_MATERIAL_ID } from "@/adventure/data/v2/guildWorkshopMaterials";
 import { MINING_MATERIAL_ID } from "@/adventure/data/v2/miningSpots";
+import { CUT_GEMS } from "@/adventure/v2/gemCutting";
+import { STAMINA_POTIONS_KEY } from "@/adventure/v2/staminaPotions";
 import { PEDDLER_REGULAR_TITLE_ID } from "@/adventure/data/titles";
 import { LIFE_MAJOR_PRODUCT_ID } from "@/adventure/v2/lifeMajorProducts";
 import { PEDDLER_SAVE_KEY, emptyPeddlerState, type PeddlerState } from "@/adventure/v2/peddler";
@@ -57,6 +66,19 @@ function post(body: unknown) {
 
 const peddler = () => store.get(PEDDLER_SAVE_KEY) as PeddlerState;
 
+function withRoutes(points: Partial<Record<"river" | "ridge" | "harbor", number>>, tokens: number): PeddlerState {
+  const state = emptyPeddlerState(WEEK);
+  return {
+    ...state,
+    tokens,
+    routes: {
+      river: { standingPoints: points.river ?? 0, dispatch: null },
+      ridge: { standingPoints: points.ridge ?? 0, dispatch: null },
+      harbor: { standingPoints: points.harbor ?? 0, dispatch: null },
+    },
+  };
+}
+
 describe("peddler route", () => {
   beforeEach(() => {
     vi.spyOn(Date, "now").mockReturnValue(NOW);
@@ -68,6 +90,9 @@ describe("peddler route", () => {
     store.clear();
     upsertSave.mockClear();
     grantTitle.mockClear();
+    guild.id = 7;
+    addGuildFame.mockClear();
+    logGuildActivity.mockClear();
     vi.restoreAllMocks();
   });
 
@@ -84,7 +109,15 @@ describe("peddler route", () => {
       { id: IRON, group: "ore", name: "철광석", points: 2, held: 5_000 },
       { id: "farm:milk", group: "ranch", name: "우유", points: 40, held: 20 },
     ]);
-    expect(json.shop).toHaveLength(7);
+    expect(json.shop).toHaveLength(12);
+    expect(json.shop.find((item: { id: string }) => item.id === "master_crop")).toMatchObject({ unlock: null, locked: false });
+    expect(json.shop.find((item: { id: string }) => item.id === "cut_gem_flawless")).toMatchObject({
+      name: "완벽한 보석",
+      unlock: { routeId: "river", rank: 10 },
+      locked: true,
+    });
+    expect(json.shop.find((item: { id: string }) => item.id === "guild_fame_100")).toMatchObject({ name: "길드 명성 100" });
+    expect(json.shop.find((item: { id: string }) => item.id === "stamina_potion")).toMatchObject({ name: "스태미나 회복약" });
   });
 
   it("생활 레벨이 모자라면 잠긴 것으로 보여 주고 파견을 거절한다", async () => {
@@ -214,6 +247,61 @@ describe("peddler route", () => {
     const broke = await post({ action: "buy", itemId: "master_crop", quantity: 1 });
     expect(broke.status).toBe(409);
     expect(await broke.json()).toMatchObject({ ok: false, error: "not_enough_tokens" });
+  });
+
+  it("교역로 등급이 모자라면 묶인 품목을 거절하고 아무것도 바꾸지 않는다(건의 #983)", async () => {
+    store.set(PEDDLER_SAVE_KEY, { ...emptyPeddlerState(WEEK), tokens: 1_000 });
+    const response = await post({ action: "buy", itemId: "cut_gem_flawless", quantity: 1 });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, error: "item_locked" });
+    expect(upsertSave).not.toHaveBeenCalled();
+  });
+
+  it("10등급 교역로에서 완벽한 보석과 미스릴 조각을 재료로 받는다", async () => {
+    store.set(PEDDLER_SAVE_KEY, withRoutes({ river: 600_000, harbor: 90_000 }, 1_000));
+    expect((await (await post({ action: "buy", itemId: "cut_gem_flawless", quantity: 1 })).json()).bought).toMatchObject({
+      name: "완벽한 보석",
+      quantity: 1,
+    });
+    await post({ action: "buy", itemId: "mithril_shard", quantity: 2 });
+    expect((store.get("character.v2") as { materials: Record<string, number> }).materials).toMatchObject({
+      [CUT_GEMS.flawless.id]: 1,
+      [GUILD_WORKSHOP_MATERIAL_ID.mithrilShard]: 2,
+    });
+    expect(peddler().tokens).toBe(440);
+  });
+
+  it("스태미나 회복약은 귀속으로 받는다", async () => {
+    store.set(PEDDLER_SAVE_KEY, withRoutes({ harbor: 600_000 }, 100));
+    store.set(STAMINA_POTIONS_KEY, { count: 3, boundCount: 1 });
+    const json = await (await post({ action: "buy", itemId: "stamina_potion", quantity: 2 })).json();
+    expect(json.bought).toMatchObject({ name: "스태미나 회복약", quantity: 2 });
+    expect(store.get(STAMINA_POTIONS_KEY)).toMatchObject({ count: 5, boundCount: 3 });
+    expect(peddler().tokens).toBe(0);
+  });
+
+  it("길드 명성은 산 사람의 길드에 더하고 길드 활동에 남긴다", async () => {
+    store.set(PEDDLER_SAVE_KEY, withRoutes({ ridge: 90_000 }, 200));
+    const json = await (await post({ action: "buy", itemId: "guild_fame_100", quantity: 1 })).json();
+    expect(json.bought).toMatchObject({ id: "guild_fame_100", name: "길드 명성 100", quantity: 1 });
+    expect(addGuildFame).toHaveBeenCalledWith(expect.anything(), 7, 100);
+    expect(logGuildActivity).toHaveBeenCalledWith(expect.anything(), {
+      guildId: 7,
+      type: "peddler_fame_purchase",
+      actorUserId: "u-peddler",
+      meta: { itemName: "길드 명성 100", rewardFame: 100, tokenCost: 150 },
+    });
+    expect(peddler().tokens).toBe(50);
+  });
+
+  it("길드가 없으면 길드 명성을 팔지 않고 증표도 그대로 둔다", async () => {
+    guild.id = null;
+    store.set(PEDDLER_SAVE_KEY, withRoutes({ ridge: 90_000 }, 200));
+    const response = await post({ action: "buy", itemId: "guild_fame_100", quantity: 1 });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ ok: false, error: "guild_required" });
+    expect(upsertSave).not.toHaveBeenCalled();
+    expect(addGuildFame).not.toHaveBeenCalled();
   });
 
   it("지난주 구매 기록은 한도에 넣지 않는다", async () => {

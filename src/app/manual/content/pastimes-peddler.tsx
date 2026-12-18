@@ -59,10 +59,13 @@ const RANK_ROWS = [0, ...PEDDLER_RANK_THRESHOLDS].map((threshold, rank) => [
   number(peddlerCapacityForRank(rank)),
 ]);
 
+const ROUTE_NAME = Object.fromEntries(PEDDLER_ROUTES.map((route) => [route.id, route.name]));
+
 const SHOP_ROWS = PEDDLER_SHOP_ITEMS.map((item) => [
   peddlerShopItemName(item),
   `${item.tokenCost}`,
   item.weeklyLimit === null ? "없음" : `${item.weeklyLimit}`,
+  item.unlock ? `${ROUTE_NAME[item.unlock.routeId]} ${item.unlock.rank}등급` : "처음부터",
 ]);
 
 export function PeddlerManualSection() {
@@ -112,6 +115,14 @@ export function PeddlerManualSection() {
           행상 증표는 다른 전공의 명장 산물, 세공 보석, 배합 사료로 바꿉니다. 주간 한도는 월요일 0시에
           초기화되고, 증표는 주가 바뀌어도 남습니다.
         </li>
+        <li>
+          교역로의 교역 등급이 오르면 그 교역로의 교환 품목이 열립니다. 증표 교환 탭에서 교역로별로 묶어
+          보여 주고, 아직 열리지 않은 품목에는 여는 등급을 적습니다.
+        </li>
+        <li>
+          <Em>길드 명성</Em>은 속한 길드의 누적 명성과 사용 가능 명성에 더해지고, 길드 활동과 교역 기여에
+          남습니다. 길드에 속해 있어야 교환할 수 있습니다. 스태미나 회복약은 귀속으로 받습니다.
+        </li>
       </UL>
       <Table head={["교역로", "여는 조건"]} rows={ROUTE_ROWS} />
       <Table head={["계열", "품목과 개당 적재 점수"]} rows={CARGO_ROWS} />
@@ -120,7 +131,7 @@ export function PeddlerManualSection() {
         rows={DISPATCH_ROWS}
       />
       <Table head={["교역 등급", "누적 적재 점수", "적재량"]} rows={RANK_ROWS} />
-      <Table head={["교환 품목", "행상 증표", "주간 한도"]} rows={SHOP_ROWS} />
+      <Table head={["교환 품목", "행상 증표", "주간 한도", "여는 조건"]} rows={SHOP_ROWS} />
     </>
   );
 }

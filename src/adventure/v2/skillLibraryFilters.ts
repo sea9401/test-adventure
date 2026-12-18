@@ -158,6 +158,51 @@ export function matchesSkillLibraryClassification(
   );
 }
 
+export type SkillCategory = "attack" | "heal" | "buff" | "debuff" | "passive";
+export type SkillEquipStateFilter = "equipped" | "available" | "overBudget";
+export type SkillConditionFilter =
+  | "favorite"
+  | SkillEquipStateFilter
+  | SkillCategory;
+
+const SKILL_EQUIP_STATES: readonly SkillEquipStateFilter[] = [
+  "equipped",
+  "available",
+  "overBudget",
+];
+const SKILL_CATEGORIES: readonly SkillCategory[] = [
+  "passive",
+  "attack",
+  "heal",
+  "buff",
+  "debuff",
+];
+
+/**
+ * 함께 고른 조건에 맞는지. 즐겨찾기·장착 상태·스킬 종류는 모두 맞아야 하고,
+ * 한 스킬이 하나만 가질 수 있는 장착 상태끼리, 종류끼리는 그중 하나만 맞으면 된다.
+ */
+export function matchesSkillConditions(
+  selected: ReadonlySet<SkillConditionFilter>,
+  skill: {
+    favorite: boolean;
+    equipState: SkillEquipStateFilter;
+    category?: SkillCategory;
+  },
+): boolean {
+  if (selected.has("favorite") && !skill.favorite) return false;
+  if (
+    SKILL_EQUIP_STATES.some((state) => selected.has(state)) &&
+    !selected.has(skill.equipState)
+  ) {
+    return false;
+  }
+  return (
+    !SKILL_CATEGORIES.some((category) => selected.has(category)) ||
+    (skill.category !== undefined && selected.has(skill.category))
+  );
+}
+
 /** "all" 또는 직업 id. */
 export type SkillJobFilter = string;
 

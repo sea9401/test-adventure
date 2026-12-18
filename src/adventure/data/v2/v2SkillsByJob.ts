@@ -8,6 +8,7 @@
 // 고차 4직업(tier 3, A 메타 PR-3)은 직군 축을 한 단계 더 깊게(III티어 % 가산) — 같은 축 심화(의도).
 
 import type { V2Class } from "./classes";
+import { MUTANT_LINE_SKILLS_BY_JOB } from "./mutantLineSkills";
 import type { V2SkillId, V2SkillsState } from "./v2Skills";
 
 // 직업 전투력이 사용하는 공격 축을 레벨 1부터 실제 공격에 연결하는 최소 기본기.
@@ -71,6 +72,7 @@ export const V2_SKILLS_BY_JOB: Record<string, readonly V2SkillId[]> = {
     "v2c_primevalgolem_primordialcollapse",
     "v2c_primevalgolem_apex",
   ],
+  ...MUTANT_LINE_SKILLS_BY_JOB, // 알라우네·충인·공생자 계보 18종
   // ── 기본 직업 — 액티브 1 + 패시브 스킬 1(학습+SP 슬롯해야 효과) ──
   warrior: ["v2c_warrior_strike", "v2c_warrior_might"], // 강타 + 근력(힘+10%)
   martial: ["v2c_martial_steelguard", "v2c_martial_fortitude"], // 하급 권법(단일딜) + 강건(활력+10%)

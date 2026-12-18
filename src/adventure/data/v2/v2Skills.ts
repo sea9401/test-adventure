@@ -29,6 +29,7 @@ import { darkPriestPattern } from "./darkPriestPattern";
 import { DARK_PRIEST_SKILLS, type DarkPriestSkillId } from "./darkPriestSkills";
 import { EARTH_MAGE_SKILLS, type EarthMageSkillId } from "./earthMageSkills";
 import { FIRE_MAGE_SKILLS, type FireMageSkillId } from "./fireMageSkills";
+import { MUTANT_LINE_SKILLS, type MutantLineSkillId } from "./mutantLineSkills";
 import { LIGHTNING_MAGE_SKILLS, type LightningMageSkillId } from "./lightningMageSkills";
 import { RUNE_KNIGHT_SKILLS, type RuneKnightSkillId } from "./runeKnightSkills";
 import { DRAGON_KNIGHT_SKILLS, type DragonKnightSkillId } from "./dragonKnightSkills";
@@ -74,6 +75,11 @@ import {
   weightCyclePowerValue,
   type WeightCycleMechanic,
 } from "./weightCycle";
+import {
+  describeMutantLine,
+  mutantLinePowerValue,
+  type MutantLineMechanic,
+} from "./mutantLines";
 import {
   tier7CombatJobIdForSkillId,
   tier7MechanicPower,
@@ -339,6 +345,7 @@ export type V2SkillId =
   | V2CommonSkillId
   | DragonKnightSkillId
   | FireMageSkillId
+  | MutantLineSkillId
   | LightningMageSkillId
   | RuneKnightSkillId
   | WindMageSkillId
@@ -694,6 +701,8 @@ export type V2SkillDefinition = {
   bleedHunt?: BleedHuntMechanic;
   /** 중량 축적·해방형 골렘 계보. 전투·표기·성능 점수가 같은 선언을 읽는다. */
   weightCycle?: WeightCycleMechanic;
+  /** 알라우네·충인·공생자 계보. 전투·표기·성능 점수가 같은 선언을 읽는다. */
+  mutantLine?: MutantLineMechanic;
 };
 
 // === SP 코스트 = 스킬 성능(power)에 비례 (2026-06-21 재설계) ====================
@@ -1044,6 +1053,7 @@ export function skillPowerScore(def: V2SkillDefinition): number {
       mag +
       bleedHuntPowerValue(def.bleedHunt) +
       weightCyclePowerValue(def.weightCycle, 0) +
+      mutantLinePowerValue(def.mutantLine, 0) +
       (def.tier7Mechanic ? tier7MechanicPower(def.tier7Mechanic) : 0)
     );
   }
@@ -1126,6 +1136,7 @@ export function skillPowerScore(def: V2SkillDefinition): number {
   raw += (def.accuracyBonusPct ?? 0) / 30;
   raw += bleedHuntPowerValue(def.bleedHunt);
   raw += weightCyclePowerValue(def.weightCycle, raw);
+  raw += mutantLinePowerValue(def.mutantLine, raw);
   // proc 가중 — 0~1 클램프(손상된 음수 procChance 방어). √소프트닝 + 바닥(0.35): 저확률 스킬에
   //   의미 있는 할인을 주되 최강 누크가 최저가가 되지 않게. 10%→0.56 · 30%→0.71 · 100%→1.0.
   const proc = Math.min(1, Math.max(0, (def.procChance ?? 100) / 100));
@@ -1322,6 +1333,24 @@ const ACTIVE_JOB_TEMPO: Partial<Record<string, ActiveJobTempo>> = {
   irongolem: "steady",
   mountaingolem: "steady",
   primevalgolem: "steady",
+  alraune: "steady",
+  vinemancer: "steady",
+  thornmancer: "steady",
+  bloommancer: "steady",
+  flowerlord: "steady",
+  sacredtree: "steady",
+  insectkin: "steady",
+  beetlewarrior: "steady",
+  molter: "steady",
+  mantisblade: "steady",
+  insectking: "steady",
+  imago: "steady",
+  symbiote: "steady",
+  twinborn: "steady",
+  aberranthunter: "steady",
+  fusionwarrior: "steady",
+  abysshost: "steady",
+  perfectsymbiote: "steady",
   // 큰 한 방·처형·광전 — 한 번의 위력이 높은 대신 조금 덜 발동.
   mage: "burst",
   caster: "burst",
@@ -1636,6 +1665,7 @@ const RAW_V2_SKILLS: Record<V2SkillId, V2SkillDefinition> = {
   ...V2_COMMON_SKILLS,
   ...DRAGON_KNIGHT_SKILLS,
   ...FIRE_MAGE_SKILLS,
+  ...MUTANT_LINE_SKILLS,
   ...LIGHTNING_MAGE_SKILLS,
   ...RUNE_KNIGHT_SKILLS,
   ...WIND_MAGE_SKILLS,
@@ -2864,7 +2894,7 @@ const MP_ARCHETYPE_CACHE = new Map<string, MpArchetype>();
 
 function jobDescendsFrom(
   jobId: string,
-  rootJobId: "mage" | "martial" | "rogue",
+  rootJobId: string,
   visited = new Set<string>(),
 ): boolean {
   if (jobId === rootJobId) return true;
@@ -2893,7 +2923,10 @@ function mpArchetype(id: string): MpArchetype {
     ? "caster"
     : jobDescendsFrom(jobId, "martial")
       ? "martial"
-      : jobDescendsFrom(jobId, "rogue")
+      : jobDescendsFrom(jobId, "rogue") ||
+          // 민첩·행운으로 자주 움직이는 변이자 갈래도 도적 계열과 같은 소모율을 쓴다.
+          jobDescendsFrom(jobId, "insectkin") ||
+          jobDescendsFrom(jobId, "symbiote")
         ? "rogue"
         : "default";
   MP_ARCHETYPE_CACHE.set(jobId, archetype);
@@ -2982,6 +3015,7 @@ export function describeV2Skill(skill: V2SkillDefinition): string[] {
   chips.push(...describeBerserkerLineageRules(skill));
   chips.push(...describeBleedHunt(skill));
   if (skill.weightCycle) chips.push(...describeWeightCycle(skill.weightCycle));
+  if (skill.mutantLine) chips.push(...describeMutantLine(skill.mutantLine));
   if (skill.lineageBonus) {
     const { label, passive } = skill.lineageBonus;
     chips.push(...describePassive(passive).map(chip => `${label}: ${chip}`));

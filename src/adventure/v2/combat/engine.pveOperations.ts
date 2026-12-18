@@ -24,6 +24,7 @@ import { applyColonyRegenerationPve } from "./engine.skillHealing";
 import { BOSS_PCT_HP_DAMAGE_MULT, type BattleBuffs, type BattleLogEntry, type BattleStacks, type BattleState, type PlayerCombat } from "./engineState";
 import { appendLog, applyHealShieldIfAny } from "./engineSupport";
 import { initialHolyPower, tickHolyPowerPve } from "./holyPowerAdapters";
+import { initialMutantLine } from "./mutantLineCombat";
 import { emptyLawInscriptionState } from "./lawInscription";
 import { nextAttackDamageDownApplication } from "./paragonCombat";
 import { applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
@@ -804,6 +805,7 @@ export function initialBattleState(
     stacks: {
       tripleWard: initialTripleWardState(tripleWardRank, player.skillSecrets),
       ...initialHolyPower(v2Skills.equipped),
+      ...initialMutantLine(v2Skills.equipped),
       ...initialPain(v2Skills.equipped, player.maxHp, player.skillSecrets),
       fortressImpact: 0,
       ...((player.windCurrentDamagePctPerStack ?? 0) > 0 ? { windCurrent: 0 } : {}),

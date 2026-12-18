@@ -181,6 +181,10 @@ const SELF_RESOURCE_OPTIONS: PatternChoiceOption<V2PatternSelfResource>[] = [
   { value: "purificationWard", label: "정화결계" },
   { value: "bloodlineBurstReady", label: "혈맥 폭발 상태" },
   { value: "crystalFocus", label: "수정 집속" },
+  { value: "spores", label: "적에게 붙은 홀씨" },
+  { value: "husk", label: "허물" },
+  { value: "molt", label: "탈피" },
+  { value: "bond", label: "교감" },
   ...BOSS_UNIQUE_RESOURCE_OPTIONS,
 ];
 /** 전투 자원별 입력 상한. 표에 없는 자원은 3이다. */
@@ -194,6 +198,7 @@ const SELF_RESOURCE_MAX: Partial<Record<V2PatternSelfResource, number>> = {
   sanctuary: 4,
   inscription: 8,
   crystalFocus: 2,
+  spores: 8,
   bossOrbit: TRACKING_EDGE_MAX,
   bossPursuit: ORBIT_PURSUIT_MAX,
   bossCoagulation: COAGULATION_MAX,

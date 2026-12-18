@@ -36,6 +36,15 @@ describe("job manual model", () => {
     ]);
   });
 
+  it.each([
+    ["alraune", "홀씨"], ["sacredtree", "홀씨"], ["insectkin", "허물"],
+    ["imago", "허물"], ["symbiote", "공생체"], ["perfectsymbiote", "공생체"],
+  ])("explains the resource of the %s line", (jobId, resource) => {
+    const entry = buildJobManualEntry(jobId);
+    expect(entry!.classification.line).toBe("mutant");
+    expect(entry!.guide?.rules.join(" ")).toContain(resource);
+  });
+
   it("builds forward and reverse links for a hybrid job", () => {
     const templar = buildJobManualEntry("templar");
 

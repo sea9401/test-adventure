@@ -60,6 +60,7 @@ import { applyTier6UniquePveEvent, tier6DotContext, tier6PveCastContext, tier6St
 import { refreshTripleWardState } from "./tripleWard";
 import { chainDriveFollowUp, manaRedeployment, type UnexploredAttackContext } from "./unexploredSetEffects";
 import { previewPlayerWindCurrent, settlePlayerWindCurrent } from "./windCurrentCast";
+import { settleMutantLineActionPve } from "./mutantLinePve";
 import { lightningCritHastePct, skillCritChanceBonusPct } from "./lightningCast";
 import { pveSecretModifier, secretAttackOfSkill } from "./skillSecretContext";
 import { magicVulnDamageMultiplier } from "./magicVulnStacks";
@@ -199,6 +200,7 @@ export function applyPlayerV2SkillCast(
       lawInscription: player.lawInscription,
       lawInscriptions: state.stacks.lawInscriptions,
       mutationWeight: state.stacks.mutationWeight,
+      mutantLine: state.stacks.mutantLine,
       tripleWard: state.stacks.tripleWard,
       bloodlineBurstReady: tier6Cast.bloodlineBurstReady,
       crystalFocus: state.unexploredSetRuntime?.paidDirectSkillCount ?? 0,
@@ -1670,6 +1672,8 @@ export function applyPlayerV2SkillCast(
     );
   }
   state = applyHolyPowerPveCast(state, result.castSkillId);
+  const mutantLine = settleMutantLineActionPve(state, player, playerName, { skillId: result.castSkillId, landed: landedSkillHits > 0, directPhysical: result.magicEnemyDamage <= 0 });
+  state = mutantLine.state;
   if (landedSkillHits > 0 && state.enemyHp > 0 && state.phase !== "ended" &&
       state.unexploredSetRuntime && !state.unexploredSetRuntime.chainDriveResolving &&
       hasUnexploredEffect(player, "chain_drive")) {
@@ -1707,6 +1711,7 @@ export function applyPlayerV2SkillCast(
       crossover?.hastePct ?? 0,
       formulaPreview?.completes ? formulaBonus("haste", 20, player.skillSecrets) : 0,
       windFinal.hastePct,
+      mutantLine.hastePct,
       lightningCritHastePct({ def: castDefinition, equipped: state.v2Skills.equipped, critical: skillCritFired, landed: landedSkillHits > 0 }),
     ),
     enemyDelayPct: Math.max(

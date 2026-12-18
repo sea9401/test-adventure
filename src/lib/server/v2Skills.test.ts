@@ -125,10 +125,13 @@ const REBALANCE_LOADOUT = [
   "v2c_rockbrawler_unburden",
   // 건의 #928로 마력탄이 4 → 1 SP가 된 만큼 3 SP를 다시 채운다.
   "v2c_ranger_finesse3",
+  // 변이자 세 갈래 추가로 전체 해금 SP가 +9 늘어난 만큼 9 SP를 채운다.
+  "v2c_twinborn_twinclaw",
+  "v2c_twinborn_sharedpulse",
   "v2c_monk_spirit",
 ] as const;
 const REBALANCED_EQUIPPED = [
-  ...REBALANCE_LOADOUT.slice(0, 38),
+  ...REBALANCE_LOADOUT.slice(0, 40),
 ] as const;
 const REBALANCED_REMOVED = [
   "v2c_monk_spirit",

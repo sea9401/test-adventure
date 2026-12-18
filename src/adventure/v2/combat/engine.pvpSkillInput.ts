@@ -140,6 +140,7 @@ export function preparePvPSkillCast(side: PvPSide, opp: PvPSide, diagnosticActor
       lawInscription: side.player.lawInscription,
       lawInscriptions: side.stacks.lawInscriptions,
       mutationWeight: side.stacks.mutationWeight,
+      mutantLine: side.stacks.mutantLine,
       tripleWard: side.stacks.tripleWard,
       bloodlineBurstReady: isBleedBurstReady(
         side.player.equipSignatures,

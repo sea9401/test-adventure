@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Monster } from "../data/monsters";
+import type { V2SkillId } from "../data/v2/v2Skills";
 import { initialBattleState } from "../v2/combat/engine";
+import type { MutantLineState } from "../v2/combat/mutantLineCombat";
 import {
   actionFrequencyLabel,
   BattleScene,
@@ -158,6 +160,32 @@ describe("좌우 전투 상태 정렬", () => {
     );
     expect(hidden).not.toContain("중량 2/3");
     expect(hidden).not.toContain("분열체 3/3");
+  });
+
+  it("홀씨·허물·교감은 관련 스킬을 장착했을 때만 표시한다", () => {
+    const render = (equipped: V2SkillId[], mutantLine?: MutantLineState) => {
+      const initial = initialBattleState(
+        { hp: 100, maxHp: 100, atk: 10, def: 5, spd: 10, evasionPct: 0, attackCount: 1 },
+        { name: "훈련용 적", tags: [], hp: 100, atk: 10, def: 5, spd: 5, exp: 0 },
+        "변이자",
+        { learned: equipped, equipped },
+      );
+      return renderToStaticMarkup(
+        <BattleScene
+          state={{ ...initial, stacks: { ...initial.stacks, ...(mutantLine ? { mutantLine } : {}) } }}
+          playerName="변이자"
+          playerStatus={{ gender: "male1", exp: 0, maxExp: 100, hpPotionCount: 0 }}
+          layout="split"
+        />,
+      );
+    };
+    expect(
+      render(["v2c_alraune_sporesow", "v2c_vinemancer_deeproot"], { spores: { count: 4, actionsLeft: 2 } }),
+    ).toContain("홀씨 4/8 · 만개까지 2행동");
+    expect(render(["v2c_alraune_sporesow"])).toContain("홀씨 0/6");
+    expect(render(["v2c_insectkin_hardhusk"])).toContain("허물 3/3 · 탈피 0/3");
+    expect(render(["v2c_symbiote_instinct"])).toContain("교감 0/3");
+    expect(render(["v2c_insectkin_mandible"])).not.toContain("변이 전투 자원");
   });
 
   it.each(["v2c_rockbrawler_boulderroll", "v2c_irongolem_ironhammer"] as const)(

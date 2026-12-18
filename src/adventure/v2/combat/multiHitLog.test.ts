@@ -190,8 +190,9 @@ describe("resolveV2SkillCast — hitDamages 분리", () => {
         },
       });
 
-    // 연쇄 뇌격·룬 연격·마검 해방 3종, 7차 무저갱 개방·뇌광 연참·천뢰참 3종 포함.
-    expect(multiHitSkills).toHaveLength(33);
+    // 연쇄 뇌격·룬 연격·마검 해방 3종, 7차 무저갱 개방·뇌광 연참·천뢰참 3종,
+    // 충인·공생자 계보 2종 포함.
+    expect(multiHitSkills).toHaveLength(35);
     for (const skill of multiHitSkills) {
       const noDef = cast(skill.id, 0);
       const guarded = cast(skill.id, TARGET_DEF);

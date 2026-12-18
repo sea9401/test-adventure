@@ -7,6 +7,7 @@ import { type PvPBattleState, type PvPPhase, type PvPSide } from "./engine.pvpSt
 import { rollPvPAttackCount } from "./engine.pvpStats";
 import { type BattleLogEntry, type PlayerCombat } from "./engineState";
 import { initialHolyPower } from "./holyPowerAdapters";
+import { initialMutantLine } from "./mutantLineCombat";
 import { emptyLawInscriptionState } from "./lawInscription";
 import { type PvPInitiativeActor } from "./pvpInitiative";
 import { battleStartShield, trackedBattleStartShield } from "./signatureEffects";
@@ -125,6 +126,7 @@ export function buildSide(
       } } : {}),
       tripleWard: initialTripleWardState(tripleWardRank, player.skillSecrets),
       ...initialHolyPower(v2Skills.equipped),
+      ...initialMutantLine(v2Skills.equipped),
       ...initialPain(v2Skills.equipped, player.maxHp, player.skillSecrets),
       fortressImpact: 0,
       ...((player.windCurrentDamagePctPerStack ?? 0) > 0 ? { windCurrent: 0 } : {}),

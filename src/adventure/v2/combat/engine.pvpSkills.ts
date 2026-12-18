@@ -50,6 +50,7 @@ import { applyHolyPowerPvpCast } from "./holyPowerAdapters";
 import { addLawInscriptionGain, emptyLawInscriptionState, lawInscriptionConsumeLog, lawInscriptionGainLog } from "./lawInscription";
 import { magicBarrierCombatLogEntries, resolveMagicBarrierDamage } from "./magicBarrier";
 import { mutationTransitionLogLines } from "./mutationCombat";
+import { plantsSpores, type PvPCastHit } from "./mutantLineCombat";
 import { consumeNextAttackDamageDown, nextAttackDamageDownApplication, resolveDeclarationCast } from "./paragonCombat";
 import { applyDotDamageToDots, applyStatusDotDamageBonus, makePlayerPoisonDot } from "./playerDotDamage";
 import { formulaStagesForCast, previewFormulaCast, settleFormulaManaRecovery } from "./primordialSageCombat";
@@ -83,7 +84,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
   // 바람/대지 ATB 템포(원소술사) — 비-ATB(legacy) 호출부는 .state 만 쓰고 무시. ATB 루프가 틱 반영.
   selfHastePct: number;
   enemyDelayPct: number;
-  directHit: boolean;
+  directHit: PvPCastHit;
 } {
   const { st, side, opp, otherKey, tier6UnityMult, tier6UnityMagicAtk, tickedSelfBuffs, tickedSelfDebuffs, shadowCoreEquipped, shadowCoreMechanic, formulaCoreEquipped, formulaOptimizationEquipped, formulaState, castInput } = beginPvPSkillCast(state, who);
   const ruinChargeAtActionStart = side.stacks.tier7?.ruinCharge;
@@ -902,7 +903,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     !!sigSkill.hitShock;
   const sigStatusBlock = statusBlockOnce(opp.player.equipSignatures);
   const hasHostileStatus =
-    (landedSkillHits > 0 && result.frostChillGain > 0) ||
+    (landedSkillHits > 0 && (result.frostChillGain > 0 || plantsSpores(result.castSkillId))) ||
     result.enemyDebuffsToApply.length > 0 ||
     result.dotsToApplyToTarget.length > 0 ||
     result.enemyVulnToApply != null ||
@@ -917,16 +918,15 @@ export function castV2SkillOnAttackerTurnPvPBody(
     ((side.player.enemyMagicVulnPctPerStack ?? 0) > 0 &&
       result.enemyDamage > 0) ||
     sigSkillTargetStatusFired;
-  const statusBlockTargetEffects =
-    hasHostileStatus &&
+  const statusBlockTargetEffects = hasHostileStatus &&
     !!sigStatusBlock &&
     !opp.flags.statusBlockUsed;
   const purificationBlockTargetEffects =
     hasHostileStatus &&
     !statusBlockTargetEffects &&
     nextOppTripleWard.purification > 0;
-  const blockHostileStatus =
-    statusBlockTargetEffects || purificationBlockTargetEffects;
+  const blockHostileStatus = statusBlockTargetEffects || purificationBlockTargetEffects;
+  const directHit: PvPCastHit = { skillId: result.castSkillId, landed: landedSkillHits > 0, directPhysical: result.magicEnemyDamage <= 0, statusBlocked: blockHostileStatus };
   if (purificationBlockTargetEffects) {
     nextOppTripleWard = consumePurificationWard(nextOppTripleWard).state;
   }
@@ -2184,7 +2184,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
         selfHastePct,
         enemyDelayPct,
-        directHit: landedSkillHits > 0,
+        directHit,
       };
     }
   }
@@ -2208,7 +2208,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
         signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
         selfHastePct,
         enemyDelayPct,
-        directHit: landedSkillHits > 0,
+        directHit,
       };
     }
   }
@@ -2252,7 +2252,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
       signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
       selfHastePct,
       enemyDelayPct,
-      directHit: landedSkillHits > 0,
+      directHit,
     };
   }
   const provokeImmediateBasicAttacks = result.castSkillId
@@ -2278,6 +2278,6 @@ export function castV2SkillOnAttackerTurnPvPBody(
     signatureExtraActions: signatureExtraActions + tier6ExtraActions + declarationExtraActions,
     selfHastePct,
     enemyDelayPct,
-    directHit: landedSkillHits > 0,
+    directHit,
   };
 }

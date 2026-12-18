@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { COOP_BOSSES } from "./coopBosses";
 import {
   LEGACY_MONTHLY_ATTENDANCE_REWARDS,
   MONTHLY_ATTENDANCE_REWARDS,
@@ -7,7 +8,9 @@ import {
   monthlyAttendanceRewardLabel,
   monthlyAttendanceState,
   monthlyAttendanceStatus,
+  type MonthlyAttendanceReward,
 } from "./monthlyAttendance";
+import { TORN_MAP_FRAGMENT_COMBINE_COST } from "./scavengedCrafting";
 
 describe("월간 출석 (2026년 10월까지)", () => {
   it("1일차 보상은 월간 모험 지원권 15일이다", () => {
@@ -58,7 +61,7 @@ describe("월간 출석 (2026년 10월까지)", () => {
       adventureSupportDays: 7,
     });
     expect(monthlyAttendanceRewardLabel(LEGACY_MONTHLY_ATTENDANCE_REWARDS[20])).toBe(
-      "숙련의 증표 300개 · 월간 모험 지원권 7일",
+      "숙련 증서 300개 · 월간 모험 지원권 7일",
     );
     expect(LEGACY_MONTHLY_ATTENDANCE_REWARDS[27]).toEqual({
       kind: "mastery_certificate",
@@ -118,7 +121,7 @@ describe("월간 출석 (2026년 10월까지)", () => {
       "profile_border_box",
     );
     expect(monthlyAttendanceRewardLabel(LEGACY_MONTHLY_ATTENDANCE_REWARDS[27])).toBe(
-      "숙련의 증표 500개 · 프로필 꾸미기 상자",
+      "숙련 증서 500개 · 프로필 꾸미기 상자",
     );
   });
 
@@ -245,7 +248,7 @@ describe("월간 출석 (2026년 11~12월)", () => {
       "스태미나 회복약 2개 · 문장 상자 1개",
     );
     expect(monthlyAttendanceRewardLabel(NOVEMBER_2026_ATTENDANCE_REWARDS[27])).toBe(
-      "숙련의 증표 500개 · 마법부여서 1장 · 문장 상자 1개",
+      "숙련 증서 500개 · 마법부여서 1장 · 문장 상자 1개",
     );
   });
 });
@@ -283,10 +286,45 @@ describe("월간 출석 (2027년 1월부터)", () => {
     });
   });
 
+  it("소환서는 받을 때마다 협동 보스 하나를 부를 만큼, 지도 조각은 희귀 지도 한 장 분량을 준다", () => {
+    const day = (n: number) => MONTHLY_ATTENDANCE_REWARDS[n - 1];
+    const scrollCost = (kind: keyof typeof COOP_BOSSES) =>
+      COOP_BOSSES[kind].scrollCost;
+    expect([day(8), day(17), day(24)]).toEqual([
+      { kind: "boss_summon_scroll", count: scrollCost("mountain_chief") },
+      { kind: "boss_summon_scroll", count: scrollCost("canyon_predator") },
+      { kind: "boss_summon_scroll", count: scrollCost("lake_sovereign") },
+    ]);
+    for (const n of [2, 11, 19]) {
+      expect(day(n)).toEqual({
+        kind: "torn_map_fragment",
+        count: TORN_MAP_FRAGMENT_COMBINE_COST,
+      });
+    }
+  });
+
+  it("한 달에 소환서 45장, 지도 조각 30개, 스태미나 회복약 29개를 지급한다", () => {
+    const total = (kind: MonthlyAttendanceReward["kind"]) =>
+      MONTHLY_ATTENDANCE_REWARDS.reduce(
+        (sum, reward) =>
+          reward.kind === kind && "count" in reward ? sum + reward.count : sum,
+        0,
+      );
+    expect({
+      bossSummonScrolls: total("boss_summon_scroll"),
+      tornMapFragments: total("torn_map_fragment"),
+      staminaPotions: total("stamina_potion"),
+    }).toEqual({
+      bossSummonScrolls: 45,
+      tornMapFragments: 30,
+      staminaPotions: 29,
+    });
+  });
+
   it("나머지 칸은 2026년 11월 출석판과 같다", () => {
     expect(MONTHLY_ATTENDANCE_REWARDS).toHaveLength(28);
     for (let index = 0; index < 28; index += 1) {
-      if ([0, 6, 13, 20, 27].includes(index)) continue;
+      if ([0, 1, 6, 7, 10, 13, 16, 18, 20, 23, 27].includes(index)) continue;
       expect(MONTHLY_ATTENDANCE_REWARDS[index]).toEqual(
         NOVEMBER_2026_ATTENDANCE_REWARDS[index],
       );
@@ -315,10 +353,10 @@ describe("월간 출석 (2027년 1월부터)", () => {
       "스태미나 회복약 2개 · 마법부여서 1장 · 문장 상자 1개",
     );
     expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[20])).toBe(
-      "숙련의 증표 300개 · 마법부여서 1장",
+      "숙련 증서 300개 · 마법부여서 1장",
     );
     expect(monthlyAttendanceRewardLabel(MONTHLY_ATTENDANCE_REWARDS[27])).toBe(
-      "숙련의 증표 500개 · 마법부여서 2장 · 문장 상자 1개",
+      "숙련 증서 500개 · 마법부여서 2장 · 문장 상자 1개",
     );
   });
 });

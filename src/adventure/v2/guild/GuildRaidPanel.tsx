@@ -424,7 +424,7 @@ export function GuildRaidPanelContent({
             {state.my.reward ? (
               <div className="space-y-2">
                 <p className="font-semibold text-zinc-800 dark:text-zinc-100">
-                  {formatNumber(state.my.reward.gold)} 골드 · 숙련의 증표{" "}
+                  {formatNumber(state.my.reward.gold)} 골드 · 숙련 증서{" "}
                   {formatNumber(state.my.reward.masteryCertificates)}개
                 </p>
                 {state.my.rewardClaimedAt != null ? (

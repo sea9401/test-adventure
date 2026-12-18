@@ -1082,7 +1082,7 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("고르기 전에는 공격할 수 없고");
     expect(html).toContain("같은 보스를 고른 길드끼리");
     expect(html).toContain("재앙의 스콜피온 킹은 보상이 2배");
-    expect(html).toContain("순위와 관계없이 50만 골드·숙련의 증표 50개");
+    expect(html).toContain("순위와 관계없이 50만 골드·숙련 증서 50개");
   });
 
   it("대장장이 영구 전문화와 전문 제작의 핵심 단계를 안내한다", () => {

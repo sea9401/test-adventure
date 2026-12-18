@@ -41,7 +41,7 @@ export const PLUMP_GAME_ICON_META = {
   adventure_support_ticket: { label: "모험 지원권", color: "#ffb51f" },
   stamina_potion: { label: "스태미나 회복약", color: "#ec5ca8" },
   boss_summon_scroll: { label: "보스 소환서", color: "#ff6b35" },
-  mastery_token: { label: "숙련의 증표", color: "#139be8" },
+  mastery_token: { label: "숙련 증서", color: "#139be8" },
   map_fragment: { label: "지도 조각", color: "#58c62d" },
   currency_stack: { label: "주화·골드", color: "#ffb51f" },
   chroma_box: { label: "닉네임 꾸미기", color: "#8b5cf6" },

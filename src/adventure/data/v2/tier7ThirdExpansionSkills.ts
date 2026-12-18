@@ -30,7 +30,7 @@ export const TIER7_THIRD_EXPANSION_SKILLS: Record<Tier7ThirdExpansionSkillId, V2
     detail: {
       mechanics: ["행운 기반 직접 피해를 주고, 대상의 중독 중첩과 마법취약 중첩 수에 비례한 추가 피해를 각각 더한다.", "3턴 동안 대상이 받는 지속 피해를 30% 높인다."],
       synergies: ["황충 떼로 중독을, 파멸의 왕으로 마법취약을 쌓은 뒤에 쓸수록 강하다."],
-      limitations: ["추가 피해를 계산해도 중독과 마법취약 중첩은 소비하지 않는다. 중독을 새로 부여하지 않는다.", "기본 패턴은 대상의 중독이 8중첩 이상일 때만 시전한다."],
+      limitations: ["추가 피해를 계산해도 중독과 마법취약 중첩은 소비하지 않는다. 중독을 새로 부여하지 않는다.", "중독과 마법취약은 각각 10중첩까지만 센다.", "기본 패턴은 대상의 중독이 8중첩 이상일 때만 시전한다."],
     },
     mpCost: 90, fixedMpCost: 64, cooldown: 0, procChance: 40, learnCost: 20000, spCost: 16, tempo: "payoff",
     defaultPattern: { priority: 600, condition: { kind: "enemy_status", tag: "poison", op: "atLeast", stacks: 8 } },
@@ -45,7 +45,7 @@ export const TIER7_THIRD_EXPANSION_SKILLS: Record<Tier7ThirdExpansionSkillId, V2
     id: "v2c_abaddon_king", name: "파멸의 왕", stat: "luk", category: "passive", tier: 3,
     description: "독과 재앙을 함께 거느려, 손이 닿는 것마다 저주가 스민다.",
     detail: {
-      mechanics: ["행운 25%, 지능 10%, 중독 피해 30%, 최대 HP 10% 증가.", "직접 피해 스킬이 적중하면 대상에게 마법취약을 1중첩 쌓는다(최대 10). 중첩당 대상이 받는 스킬 피해가 4% 늘어난다."],
+      mechanics: ["행운 25%, 지능 10%, 중독 피해 30%, 최대 HP 10% 증가.", "직접 피해 스킬이 적중하면 대상에게 마법취약을 1중첩 쌓는다(최대 12). 중첩당 대상이 받는 스킬 피해가 4% 늘어난다. 10중첩을 넘긴 몫은 마법 피해에만 적용된다."],
       synergies: ["직업을 바꿔도 장착 중에는 적용된다. 불길한 계시 등 다른 마법취약 패시브와 함께 장착하면 중첩당 수치가 더해진다."],
       limitations: ["기본 공격과 지속 피해로는 마법취약이 쌓이지 않으며, 한 번 시전에 1중첩만 쌓인다."],
     },

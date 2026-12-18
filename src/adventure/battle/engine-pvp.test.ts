@@ -2471,9 +2471,9 @@ describe("v2 스킬 런타임 framework (PR-4a) — PvP", () => {
       },
     };
     const r = resolveBattlePvP(p1, p2, "P1", "P2", ctx);
-    // 시전자 패시브로 상대(p2)에 마법취약 누적(>0), 상한 10 클램프.
+    // 시전자 패시브로 상대(p2)에 마법취약 누적(>0), 상한 12 클램프.
     expect(r.finalState.p2.stacks.magicVulnStacks).toBeGreaterThan(0);
-    expect(r.finalState.p2.stacks.magicVulnStacks).toBeLessThanOrEqual(10);
+    expect(r.finalState.p2.stacks.magicVulnStacks).toBeLessThanOrEqual(12);
   });
 
   it("흉조는 PvP에서도 마법취약 스택이 실제 증가할 때 누적 수치를 기록한다", () => {
@@ -2500,7 +2500,7 @@ describe("v2 스킬 런타임 framework (PR-4a) — PvP", () => {
 
     expect(cast.p2.stacks.magicVulnStacks).toBe(1);
     expect(cast.log.some((entry) =>
-      entry.text.includes("[흉조] P2에게 마법취약 +1 (1/10)"),
+      entry.text.includes("[흉조] P2에게 마법취약 +1 (1/12)"),
     )).toBe(true);
   });
 
@@ -2527,13 +2527,13 @@ describe("v2 스킬 런타임 framework (PR-4a) — PvP", () => {
       ...state,
       p2: {
         ...state.p2,
-        stacks: { ...state.p2.stacks, magicVulnStacks: 10 },
+        stacks: { ...state.p2.stacks, magicVulnStacks: 12 },
       },
     };
 
     const cast = castV2SkillOnAttackerTurnPvP(capped, "p1").state;
 
-    expect(cast.p2.stacks.magicVulnStacks).toBe(10);
+    expect(cast.p2.stacks.magicVulnStacks).toBe(12);
     expect(cast.log.some((entry) => entry.text.includes("[흉조]"))).toBe(false);
   });
 

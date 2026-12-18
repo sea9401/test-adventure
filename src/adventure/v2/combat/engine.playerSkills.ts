@@ -62,6 +62,7 @@ import { chainDriveFollowUp, manaRedeployment, type UnexploredAttackContext } fr
 import { previewPlayerWindCurrent, settlePlayerWindCurrent } from "./windCurrentCast";
 import { lightningCritHastePct, skillCritChanceBonusPct } from "./lightningCast";
 import { pveSecretModifier, secretAttackOfSkill } from "./skillSecretContext";
+import { magicVulnDamageMultiplier } from "./magicVulnStacks";
 export { applyImmediateProvokedEnemyBasicAttacks } from "./engine.pveProvoke";
 
 // v2 플레이어 스킬 시전 + 효과 적용 — resolveBattleLegacy 에서 추출(ATB 경로 공유용).
@@ -461,11 +462,6 @@ export function applyPlayerV2SkillCast(
   const spellStackMult =
     1 +
     (state.stacks.spellCastCount * (player.skillDmgPctPerCast ?? 0)) / 100;
-  const magicVulnMult =
-    1 +
-    (state.stacks.enemyMagicVulnStacks *
-      (player.enemyMagicVulnPctPerStack ?? 0)) /
-      100;
   const erosionMult =
     state.stacks.enemyDotVulnTurns > 0 && state.stacks.enemyMagicVulnStacks > 0
       ? 1 + state.stacks.enemyDotVulnPct / 100
@@ -495,6 +491,12 @@ export function applyPlayerV2SkillCast(
       : 0;
   const skillDamageBase = result.enemyDamage + magicSkillDamageBonus + lawMagicVulnBonus +
     directPhysicalSkillDamageBonus(result.enemyDamage, result.magicEnemyDamage, player.physicalSkillDamagePct);
+  const magicVulnMult = magicVulnDamageMultiplier({
+    stacks: state.stacks.enemyMagicVulnStacks,
+    pctPerStack: player.enemyMagicVulnPctPerStack ?? 0,
+    totalDamage: skillDamageBase,
+    magicDamage: result.magicEnemyDamage + magicSkillDamageBonus + lawMagicVulnBonus,
+  });
   // 스킬 치명타 — 평타와 같은 크리 확률(min(critChancePct, 75%)) 공유, 배수만 SKILL_CRIT_MULT 로
   //   분리(평타 critMult 비연동 → 비폭주). 오버플로는 관련 패시브 보유 시에만 스킬에도 적용.
   //   데미지>0 일 때만 롤(자버프·무피해 스킬엔 롤 안 함 → 기존 RNG 스트림 보존).

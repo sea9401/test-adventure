@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { notifyLoadoutChanged } from "./useActivePresetRefresh";
 import { darkPriestPattern } from "@/adventure/data/v2/darkPriestPattern";
 import { arenaPatternActionSummary } from "@/adventure/data/v2/arenaLoadout";
 import { fetchGameState } from "./fetchGameState";
@@ -1221,6 +1222,8 @@ export function V2CombatPatternView({
         // 저장 중 새 편집이 들어왔으면(saveState 가 다시 "pending") 그 상태를 보존 —
         //   다음 디바운스가 최신 편집을 마저 저장하도록 둔다.
         setSaveState((s) => (s === "saving" ? (j?.ok ? "saved" : "error") : s));
+        // 패턴이 바뀌면 전투 프리셋과 맞는지도 달라진다.
+        if (j?.ok) notifyLoadoutChanged();
       } catch {
         setSaveState((s) => (s === "saving" ? "error" : s));
       }
@@ -1244,7 +1247,10 @@ export function V2CombatPatternView({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ blocks: unsaved }),
         keepalive: true,
-      }).catch(() => {});
+      })
+        // 화면을 옮기며 보낸 저장이라 이동 때의 프리셋 조회보다 늦게 끝날 수 있다.
+        .then((res) => { if (res.ok) notifyLoadoutChanged(); })
+        .catch(() => {});
     },
     [],
   );
@@ -1268,6 +1274,8 @@ export function V2CombatPatternView({
         } | null;
         if (j?.ok) {
           setPresets(j.presets ?? next);
+          // 연결한 전투 프리셋이 함께 바뀌면 지금 세팅과 맞는 프리셋도 달라질 수 있다.
+          notifyLoadoutChanged();
           const note = linkedPresetNote(j.linked);
           setPresetMsg(`✓ ${done}${note ? `. ${note}` : ""}`);
           return true;
@@ -1345,6 +1353,7 @@ export function V2CombatPatternView({
         if (j?.ok) {
           if (j.pattern?.blocks) setBlocks(j.pattern.blocks);
           setSaveState("saved");
+          notifyLoadoutChanged();
           setPresetMsg(`✓ '${p.name}' 적용됨`);
         } else {
           setSaveState("error");

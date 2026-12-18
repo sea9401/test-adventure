@@ -56,6 +56,7 @@ export function GameChrome({ children }: { children: React.ReactNode }) {
     huntStaminaMode,
     autoGathering,
     fishingActive,
+    activePreset,
     refreshGameState,
   } = useGameState();
   // 스태미나 포션 사용(모달에서 개수 선택) — 서버 권위 회복 후 전역 상태 갱신.
@@ -173,6 +174,7 @@ export function GameChrome({ children }: { children: React.ReactNode }) {
               spendableGold={spendableGold}
               autoGathering={autoGathering}
               fishingActive={fishingActive}
+              activePreset={activePreset}
             />
           </ChromeStatusProvider>
           {/* 메인 내비 — 마을 시설과 생활 콘텐츠를 분리한 6탭. */}

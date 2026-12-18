@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { notifyLoadoutChanged } from "./useActivePresetRefresh";
 import {
   ArrowDown,
   ArrowUp,
@@ -594,6 +595,8 @@ export function V2CombatLoadoutPresetsView({ onBack }: { onBack: () => void }) {
         }
         if (!response.ok || !json?.ok) throw new Error("mutation failed");
         acceptResponse(json);
+        // 적용·저장·이름 바꾸기 모두 상단 바의 지금 프리셋 이름을 바꿀 수 있다.
+        notifyLoadoutChanged();
         return json;
       } catch {
         setMessage("✗ 전투 프리셋을 변경하지 못했어요.");

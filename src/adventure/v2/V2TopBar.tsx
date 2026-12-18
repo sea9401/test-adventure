@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Coins, Lightning } from "@phosphor-icons/react";
+import { Coins, Lightning, SlidersHorizontal } from "@phosphor-icons/react";
+import type { ActivePresetStatus } from "@/adventure/data/v2/activePreset";
 import { applyRegen, type StaminaState } from "./stamina";
 import { StaminaPotionModal, staminaRegenSummary } from "./StaminaBar";
 import {
@@ -18,6 +19,44 @@ import { V2SettingsMenu } from "./V2SettingsMenu";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 
 const numberFormatter = new Intl.NumberFormat("ko-KR");
+
+// 스태미나와 지금 프리셋 칸이 같은 모양으로 나란히 서도록 함께 쓴다. 보이기(display)와 글씨 크기는 쓰는 곳에서 정한다.
+const TOP_BAR_CHIP = `${SURFACE_INSET} items-center gap-1 border-0 px-2 font-semibold text-zinc-600 shadow-none transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 md:px-3 dark:text-zinc-300 dark:hover:bg-zinc-800`;
+// 상단 바 한 줄에 서는 칸의 높이.
+const TOP_BAR_CHIP_ROW = "min-h-8 py-1 md:min-h-10";
+
+/**
+ * 지금 세팅과 맞는 프리셋. 누르면 전투 프리셋 화면으로 간다. 프리셋을 저장한 적이 없으면 띄우지 않는다.
+ * 1280px보다 좁으면 스태미나 옆에 이름이 들어갈 자리가 없어(태블릿·작은 PC 창은 가운데 탭이 자리를 차지) 아래 줄에 따로 띄운다.
+ */
+function ActivePresetChip({
+  status,
+  className,
+  nameClassName,
+}: {
+  status: ActivePresetStatus;
+  className: string;
+  nameClassName: string;
+}) {
+  return (
+    <Link
+      href="/character/presets"
+      aria-label={status.name ? `지금 프리셋 ${status.name}` : "지금 세팅은 저장한 프리셋과 다름"}
+      title="전투 프리셋 열기"
+      className={`${TOP_BAR_CHIP} min-w-0 text-xs focus-visible:ring-focus ${className}`}
+    >
+      <SlidersHorizontal size={12} weight="bold" className="shrink-0 text-violet-500" aria-hidden />
+      {status.name ? (
+        <>
+          <span className="shrink-0 font-medium text-zinc-500 dark:text-zinc-400">프리셋</span>
+          <span className={`min-w-0 truncate ${nameClassName}`}>{status.name}</span>
+        </>
+      ) : (
+        <span className="min-w-0 truncate font-medium text-zinc-500 dark:text-zinc-400">프리셋 아님</span>
+      )}
+    </Link>
+  );
+}
 
 function LifeActivityStatus({
   status,
@@ -68,6 +107,7 @@ export function V2TopBar({
   spendableGold,
   autoGathering,
   fishingActive,
+  activePreset = null,
 }: {
   stamina: StaminaState;
   staminaMax: number;
@@ -77,6 +117,8 @@ export function V2TopBar({
   spendableGold: number;
   autoGathering: AutoGatheringStatus | null;
   fishingActive: boolean;
+  /** 지금 세팅과 맞는 프리셋. 아직 모르면 null. */
+  activePreset?: ActivePresetStatus | null;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [potionModalOpen, setPotionModalOpen] = useState(false);
@@ -153,11 +195,18 @@ export function V2TopBar({
             aria-label={`스태미나 ${displayStamina.current} / ${staminaMax}`}
             title="스태미나 포션 사용"
             onClick={() => setPotionModalOpen(true)}
-            className={`${SURFACE_INSET} ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 border-0 px-2 py-1 text-[11px] font-semibold tabular-nums text-zinc-600 shadow-none transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 md:ml-0 md:min-h-10 md:px-3 md:text-xs dark:text-zinc-300 dark:hover:bg-zinc-800`}
+            className={`${TOP_BAR_CHIP} ${TOP_BAR_CHIP_ROW} ml-auto inline-flex shrink-0 text-[11px] tabular-nums focus-visible:ring-amber-500 md:ml-0 md:text-xs`}
           >
             <Lightning size={12} weight="fill" className="text-orange-500" aria-hidden />
             {numberFormatter.format(displayStamina.current)} / {numberFormatter.format(staminaMax)}
           </button>
+          {activePreset?.hasPresets ? (
+            <ActivePresetChip
+              status={activePreset}
+              className={`${TOP_BAR_CHIP_ROW} hidden xl:inline-flex`}
+              nameClassName="max-w-40"
+            />
+          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 md:col-start-3 md:row-start-1">
@@ -176,6 +225,19 @@ export function V2TopBar({
           </nav>
         </div>
       </div>
+      {activePreset?.hasPresets ? (
+        // 768px 이상에서는 머리글 격자의 탭 줄과 전쟁 전광판 아래에 놓인다.
+        <div
+          data-topbar-preset-row
+          className="flex pb-0.5 md:col-span-3 md:row-start-3 md:pb-2 xl:hidden"
+        >
+          <ActivePresetChip
+            status={activePreset}
+            className="inline-flex min-h-7 max-w-full py-0.5"
+            nameClassName="max-w-full"
+          />
+        </div>
+      ) : null}
       {potionModalOpen && (
         <StaminaPotionModal
           potions={staminaPotions}

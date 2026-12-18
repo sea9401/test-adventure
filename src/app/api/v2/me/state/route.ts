@@ -7,7 +7,7 @@ import { ensureUser } from "@/lib/server/ensureUser";
 import { enforceUserAndIpRateLimit } from "@/lib/server/userRateLimit";
 import { TITLES } from "@/adventure/data/titles";
 import { parseV2SkillsState } from "@/adventure/data/v2/v2Skills";
-import { activePresetName } from "@/adventure/data/v2/activePreset";
+import { activePresetStatus } from "@/adventure/data/v2/activePreset";
 import { parseEquipmentSave } from "@/adventure/data/v2/v2Equipment";
 import { COMBAT_LOADOUT_PRESETS_KEY } from "@/lib/storage-keys";
 import { parseV2Class, jobDisplayName } from "@/adventure/data/v2/classes";
@@ -564,6 +564,11 @@ export async function GET(req: Request) {
     });
   }
 
+  const presetStatus = activePresetStatus({
+    combatPresetsRaw: stateSaves.get(COMBAT_LOADOUT_PRESETS_KEY),
+    skills: parsedSkills,
+    equipment: parseEquipmentSave(stateSaves.get("equipment.v2")).equipped,
+  });
   return Response.json({
     ok: true,
     accountName: userRow?.gameName?.trim() || null,
@@ -682,11 +687,9 @@ export async function GET(req: Request) {
         : seededDiscovery(),
     skills: parsedSkills,
     // 지금 장착한 세팅과 같은 프리셋 이름(전투 프리셋 먼저, 없으면 스킬 프리셋). 맞는 것이 없으면 null.
-    activePresetName: activePresetName({
-      combatPresetsRaw: stateSaves.get(COMBAT_LOADOUT_PRESETS_KEY),
-      skills: parsedSkills,
-      equipment: parseEquipmentSave(stateSaves.get("equipment.v2")).equipped,
-    }),
+    activePresetName: presetStatus.name,
+    // 프리셋을 하나라도 저장했는지. 상단 바가 "프리셋 아님"을 띄울지 정한다.
+    hasLoadoutPresets: presetStatus.hasPresets,
     // P4 — 시그니처 직업 패시브 은퇴(전문화 패시브로 대체). 호환 위해 빈 배열 유지.
     signatures: [] as never[],
     // 학습 가능 스킬 풀 — 현 직업(jobId)의 시그니처 킷 + 학습/장착여부(학습 패널용).

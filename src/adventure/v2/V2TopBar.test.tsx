@@ -166,3 +166,79 @@ describe("V2TopBar", () => {
     ).toBeTruthy();
   });
 });
+
+// 건의 #984: 토벌전 세팅인 채 성소에 들어가는 일이 없도록 모든 화면 위에 지금 프리셋을 띄운다.
+describe("상단 바 지금 프리셋", () => {
+  afterEach(() => cleanup());
+
+  const renderWithPreset = (
+    activePreset: { name: string | null; hasPresets: boolean } | null,
+  ) =>
+    render(
+      <V2TopBar
+        stamina={{ current: 86, lastUpdatedAt: Date.now() }}
+        staminaMax={120}
+        staminaRegenBonusPct={0}
+        staminaPotions={3}
+        onUsePotion={vi.fn()}
+        spendableGold={128_450}
+        autoGathering={null}
+        fishingActive={false}
+        activePreset={activePreset}
+      />,
+    );
+
+  it("스태미나 바로 다음에 지금 프리셋 이름을 띄우고 누르면 전투 프리셋 화면으로 간다", () => {
+    const { container } = renderWithPreset({ name: "독왕 양면", hasPresets: true });
+    const leftStatus = container.querySelector<HTMLElement>("[data-topbar-left-status]");
+    const preset = within(leftStatus as HTMLElement).getByRole("link", {
+      name: "지금 프리셋 독왕 양면",
+    });
+    expect(preset.getAttribute("href")).toBe("/character/presets");
+    expect(preset.textContent).toContain("독왕 양면");
+    const stamina = within(leftStatus as HTMLElement).getByRole("button", {
+      name: "스태미나 86 / 120",
+    });
+    expect(stamina.compareDocumentPosition(preset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("1280px보다 좁으면 아래 줄에, 넓은 화면에서는 스태미나 옆에 띄운다", () => {
+    const { container } = renderWithPreset({ name: "노포션 사냥", hasPresets: true });
+    const leftStatus = container.querySelector<HTMLElement>("[data-topbar-left-status]");
+    const inline = within(leftStatus as HTMLElement).getByRole("link", {
+      name: "지금 프리셋 노포션 사냥",
+    });
+    expect(inline.className).toMatch(/(^| )hidden( |$)/);
+    expect(inline.className).toContain("xl:inline-flex");
+
+    const row = container.querySelector<HTMLElement>("[data-topbar-preset-row]");
+    expect(row).not.toBeNull();
+    expect(row?.className).toContain("xl:hidden");
+    const mobile = within(row as HTMLElement).getByRole("link", {
+      name: "지금 프리셋 노포션 사냥",
+    });
+    expect(mobile.getAttribute("href")).toBe("/character/presets");
+    expect(mobile.textContent).toContain("노포션 사냥");
+  });
+
+  it("저장한 프리셋과 지금 세팅이 다르면 프리셋 아님을 띄운다", () => {
+    renderWithPreset({ name: null, hasPresets: true });
+    const presets = screen.getAllByRole("link", { name: "지금 세팅은 저장한 프리셋과 다름" });
+    expect(presets).toHaveLength(2);
+    for (const preset of presets) {
+      expect(preset.getAttribute("href")).toBe("/character/presets");
+      expect(preset.textContent).toContain("프리셋 아님");
+    }
+  });
+
+  it("프리셋을 저장한 적이 없거나 아직 모르면 칸을 띄우지 않는다", () => {
+    const { container: none } = renderWithPreset({ name: null, hasPresets: false });
+    expect(none.querySelector('a[href="/character/presets"]')).toBeNull();
+    expect(none.querySelector("[data-topbar-preset-row]")).toBeNull();
+    cleanup();
+    const { container: unknown } = renderWithPreset(null);
+    expect(unknown.querySelector('a[href="/character/presets"]')).toBeNull();
+    expect(unknown.querySelector("[data-topbar-preset-row]")).toBeNull();
+  });
+});
+

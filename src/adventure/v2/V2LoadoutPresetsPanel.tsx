@@ -7,6 +7,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
+import { notifyLoadoutChanged } from "./useActivePresetRefresh";
 import { Card } from "@/components/ui/Card";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 import {
@@ -110,6 +111,8 @@ export function V2LoadoutPresetsPanel({
         | null;
       if (j?.ok) {
         setState(j);
+        // 프리셋 저장·이름 바꾸기로 지금 세팅과 맞는 프리셋이 바뀔 수 있다.
+        notifyLoadoutChanged();
         showFeedback(`${successMessage(j)} ${linkedPresetNote(j.linked)}`.trim(), "success");
       } else {
         showFeedback("저장하지 못했어요.", "error");
@@ -300,6 +303,7 @@ export function V2LoadoutPresetsPanel({
         return;
       }
       setState(saved);
+      notifyLoadoutChanged();
       showFeedback(
         `'${preset.name}' 조정 구성을 적용하고 저장했어요. ${linkedPresetNote(saved.linked)}`.trim(),
         "success",

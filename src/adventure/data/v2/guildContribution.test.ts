@@ -39,6 +39,14 @@ describe("길드 기여 점수", () => {
     ).toEqual({ category: "workshop", points: 1_030 });
   });
 
+  it("행상 증표로 보탠 길드 명성은 교역 기여로 센다(건의 #983)", () => {
+    expect(
+      guildContributionForActivity("peddler_fame_purchase", {
+        rewardFame: 100,
+      }),
+    ).toEqual({ category: "trade", points: 1_000 });
+  });
+
   it("길드 공동 보상은 수령자 개인 기여도로 귀속하지 않는다", () => {
     for (const source of [
       "workshop_weekly_claim",

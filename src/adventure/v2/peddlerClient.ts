@@ -55,6 +55,9 @@ export type PeddlerShopView = {
   tokenCost: number;
   weeklyLimit: number | null;
   purchased: number;
+  /** 이 교역로의 등급이 이 값 이상이어야 열린다. null이면 처음부터 판다. */
+  unlock: { routeId: PeddlerRouteId; rank: number } | null;
+  locked: boolean;
 };
 
 export type PeddlerViewData = {
@@ -106,6 +109,8 @@ const ERROR_LABELS: Record<string, string> = {
   not_ready: "수레가 아직 돌아오지 않았습니다.",
   not_enough_tokens: "행상 증표가 부족합니다.",
   weekly_limit: "이번 주 교환 한도에 닿았습니다.",
+  item_locked: "교역 등급이 모자라 아직 교환할 수 없습니다.",
+  guild_required: "길드에 가입해야 길드 명성을 보탤 수 있습니다.",
   unknown_item: "교환하지 않는 품목입니다.",
   invalid_quantity: "수량을 다시 확인해 주세요.",
   rate_limited: "요청이 너무 잦습니다. 잠시 뒤 다시 시도해 주세요.",

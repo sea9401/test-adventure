@@ -148,6 +148,7 @@ export function guildContributionForActivity(
       break;
     case "trade_contract_complete":
     case "artisan_rank_reward":
+    case "peddler_fame_purchase":
       points = guildRewardContributionPoints(meta);
       break;
     default:
@@ -182,6 +183,7 @@ function contributionCategory(
       return "dining";
     case "trade_delivery":
     case "trade_contract_complete":
+    case "peddler_fame_purchase":
       return "trade";
     default:
       return null;

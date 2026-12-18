@@ -231,7 +231,18 @@ export function claimPeddlerDispatch(
   };
 }
 
-export type PeddlerBuyError = "unknown_item" | "invalid_quantity" | "not_enough_tokens" | "weekly_limit";
+/** 교역로 등급에 묶인 교환 품목이 열렸는지. 조건이 없는 품목은 늘 열려 있다. */
+export function peddlerShopItemUnlocked(state: PeddlerState, itemId: PeddlerShopItemId): boolean {
+  const unlock = peddlerShopItem(itemId)?.unlock;
+  return !unlock || peddlerRouteRank(state, unlock.routeId) >= unlock.rank;
+}
+
+export type PeddlerBuyError =
+  | "unknown_item"
+  | "invalid_quantity"
+  | "item_locked"
+  | "not_enough_tokens"
+  | "weekly_limit";
 
 /** 증표로 교환한다. 지급은 호출부가 한다. state는 이번 주로 파싱된 값이어야 한다. */
 export function buyPeddlerShopItem(
@@ -249,6 +260,7 @@ export function buyPeddlerShopItem(
   ) {
     return { error: "invalid_quantity" };
   }
+  if (!peddlerShopItemUnlocked(state, item.id)) return { error: "item_locked" };
   const bought = state.shop.purchases[item.id] ?? 0;
   if (item.weeklyLimit !== null && bought + quantity > item.weeklyLimit) return { error: "weekly_limit" };
   const cost = item.tokenCost * quantity;

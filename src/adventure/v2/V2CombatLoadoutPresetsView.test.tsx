@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
+import { LOADOUT_CHANGED_EVENT } from "./useActivePresetRefresh";
 
 // 룬 칸 줄은 미개척지가 켜진 운영 설정에서만 가진 룬을 읽는다.
 vi.mock("@/adventure/data/v2/coreLoopConfig", async (importOriginal) => ({
@@ -492,6 +493,33 @@ describe("프리셋 화면의 변경 요청", () => {
     await waitFor(() => expect(server.reads()).toBe(reads));
     expect(Boolean(await screen.findByText("첫째"))).toBe(true);
     if (ok) expect(await screen.findByText("연결: 스킬 '사냥'")).toBeTruthy();
+  });
+
+  it.each([
+    ["적용하면 상단 바에 세팅이 바뀌었다고 알린다", true, 1],
+    ["적용하지 못하면 알리지 않는다", false, 0],
+  ])("%s", async (_title, ok, signals) => {
+    const heard = vi.fn();
+    window.addEventListener(LOADOUT_CHANGED_EVENT, heard);
+    const server = stubServer(() => ({
+      ok,
+      json: ok
+        ? { ok: true, presets: [first, second], activeSlot: 0 }
+        : { ok: false, error: "apply_failed" },
+    }));
+    render(<V2CombatLoadoutPresetsView onBack={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "첫째 프리셋 적용" }));
+
+    await waitFor(() => expect(server.bodies).toHaveLength(1));
+    // 결과 문구는 공용 알림으로 나가므로, 요청 처리가 끝나 버튼이 다시 풀릴 때까지 기다린다.
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "첫째 프리셋 적용" }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    expect(heard).toHaveBeenCalledTimes(signals);
+    window.removeEventListener(LOADOUT_CHANGED_EVENT, heard);
   });
 
   it("다른 화면에서 프리셋이 바뀌었으면 목록을 다시 불러온다", async () => {

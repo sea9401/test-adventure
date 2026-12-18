@@ -471,6 +471,43 @@ describe("/api/v2/cooking", () => {
     });
   });
 
+  it("건의 #985: 요리 직업 숙련도는 조리 경험치가 아니라 만든 요리 1개당 1씩 오른다", async () => {
+    const recipe = COOKING_SECRET_RECIPE_BY_ID.get("rustic_bread")!;
+    const farm = emptyFarmState(NOW);
+    const cooking = emptyCookingState(NOW);
+    seedGrandFeast();
+    mocks.store.set("character.v2", {
+      class: "survivor",
+      level: 35,
+      specChoice: "masterchef",
+      gold: 10_000,
+      name: "테스터",
+    });
+    mocks.store.set("farm.v2", { ...farm, inventory: { wheat: 30 } });
+    mocks.store.set("cooking.v2", {
+      ...cooking,
+      kitchenItems: { "pantry:yeast": 30 },
+    });
+    vi.mocked(recordCodexMasteryGameplayBatch).mockClear();
+
+    const response = await post({ action: "craft", recipeId: recipe.id, quantity: 5 });
+    const json = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.result.earnedXp).toBeGreaterThan(5);
+    expect(json.result).toMatchObject({ quantity: 5, masteryGained: 5, masteryAfter: 5 });
+    const proficiency = mocks.store.get("proficiency.v2") as {
+      jobCumLevel?: Record<string, number>;
+      groups?: Record<string, { cumLevel?: number }>;
+    };
+    expect(proficiency.jobCumLevel?.masterchef).toBe(5);
+    expect(proficiency.groups?.survivor?.cumLevel).toBe(5);
+    const codexEvents = vi.mocked(recordCodexMasteryGameplayBatch).mock.calls.flatMap((call) => call[2]);
+    expect(codexEvents).toContainEqual(
+      expect.objectContaining({ category: "job", entryId: "masterchef", amount: 5 }),
+    );
+  });
+
   it("요리 준비 세트가 조리 수량보다 부족하면 재료를 소비하지 않는다", async () => {
     const recipe = COOKING_SECRET_RECIPE_BY_ID.get("rustic_bread")!;
     const farm = emptyFarmState(NOW);

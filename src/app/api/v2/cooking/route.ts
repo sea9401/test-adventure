@@ -710,15 +710,17 @@ export async function POST(req: Request) {
 
       let masteryGained = 0;
       let masteryAfter: number | null = null;
-      const earnedXp = action === "craft" ? Math.max(0, Math.floor(Number(result.earnedXp) || 0)) : 0;
+      // 직업 숙련도는 벌목·채광·낚시처럼 행동 횟수로 센다: 만든 요리 1개당 1(건의 #985).
+      //   조리 경험치를 그대로 쓰면 모아 둔 재료를 한꺼번에 조리해 숙련도를 크게 얻을 수 있었다.
+      const craftedDishes = action === "craft" ? Math.max(0, Math.floor(Number(result.quantity) || 0)) : 0;
       // 특화 전용 요리는 요리 도감에 없어 도감 숙련을 쌓지 않는다.
       const codexEvents: CodexMasteryGameplayEvent[] = action === "craft" && typeof result.recipeId === "string"
         && COOKING_PUBLIC_RECIPE_BY_ID.get(result.recipeId)?.discovery !== "branch"
         ? [{ category: "cooking", entryId: result.recipeId, amount: Number(result.quantity) || 1, source: "cooking.complete" }]
         : [];
-      if (job.jobId && earnedXp > 0) {
+      if (job.jobId && craftedDishes > 0) {
         let proficiency = parseProficiencyForChar(await lockSaveForUpdate(tx, userId, "proficiency.v2", {}), character);
-        masteryGained = earnedXp;
+        masteryGained = craftedDishes;
         proficiency = addCumLevel(proficiency, tier1ClassOf(job.cls), masteryGained);
         proficiency = addJobCumLevel(proficiency, job.jobId, masteryGained);
         masteryAfter = proficiency.jobCumLevel?.[job.jobId] ?? 0;

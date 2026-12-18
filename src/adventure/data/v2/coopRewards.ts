@@ -53,7 +53,12 @@ export type CoopEquipmentBoxDef = {
   source: string;
   catalogTiers: readonly V2EquipCatalogTier[];
   itemIds?: readonly V2EquipmentId[];
+  /** 도감에 없고 보유하지도 않은 종류를 먼저 준다. 다 얻었으면 전체에서 균등하게 굴린다. */
+  unacquiredFirst?: true;
 };
+
+const UNACQUIRED_FIRST_TEXT =
+  "장비 도감에 없고 가지고 있지도 않은 종류가 먼저 나온다.";
 
 export const COOP_EQUIPMENT_BOX: Record<
   StandardCoopBossKindId,
@@ -62,10 +67,11 @@ export const COOP_EQUIPMENT_BOX: Record<
   mountain_chief: {
     id: COOP_EQUIPMENT_BOX_ID.mountain_chief,
     name: "1T 장비 상자",
-    description: "사용하면 1T 정규 장비 중 1개를 무작위로 획득한다.",
+    description: `사용하면 1T 정규 장비 중 1개를 획득한다. ${UNACQUIRED_FIRST_TEXT}`,
     displayTier: 1,
     source: "1T 정규 장비",
     catalogTiers: [1, 2, 3],
+    unacquiredFirst: true,
   },
   mountain_chief_hard: {
     id: COOP_EQUIPMENT_BOX_ID.mountain_chief_hard,
@@ -101,10 +107,11 @@ export const COOP_EQUIPMENT_BOX: Record<
   canyon_predator: {
     id: COOP_EQUIPMENT_BOX_ID.canyon_predator,
     name: "2T 장비 상자",
-    description: "사용하면 2T 정규 장비 중 1개를 무작위로 획득한다.",
+    description: `사용하면 2T 정규 장비 중 1개를 획득한다. ${UNACQUIRED_FIRST_TEXT}`,
     displayTier: 2,
     source: "2T 정규 장비",
     catalogTiers: [4, 5, 6],
+    unacquiredFirst: true,
   },
   canyon_predator_hard: {
     id: COOP_EQUIPMENT_BOX_ID.canyon_predator_hard,
@@ -123,10 +130,11 @@ export const COOP_EQUIPMENT_BOX: Record<
   lake_sovereign: {
     id: COOP_EQUIPMENT_BOX_ID.lake_sovereign,
     name: "3T 장비 상자",
-    description: "사용하면 3T 정규 장비 중 1개를 무작위로 획득한다.",
+    description: `사용하면 3T 정규 장비 중 1개를 획득한다. ${UNACQUIRED_FIRST_TEXT}`,
     displayTier: 3,
     source: "3T 정규 장비",
     catalogTiers: [7, 8, 9],
+    unacquiredFirst: true,
   },
   lake_sovereign_hard: {
     id: COOP_EQUIPMENT_BOX_ID.lake_sovereign_hard,
@@ -145,10 +153,11 @@ export const COOP_EQUIPMENT_BOX: Record<
   void_priest: {
     id: COOP_EQUIPMENT_BOX_ID.void_priest,
     name: "4T 장비 상자",
-    description: "사용하면 4T 정규 장비 중 1개를 무작위로 획득한다.",
+    description: `사용하면 4T 정규 장비 중 1개를 획득한다. ${UNACQUIRED_FIRST_TEXT}`,
     displayTier: 4,
     source: "4T 정규 장비",
     catalogTiers: [10, 11, 12],
+    unacquiredFirst: true,
   },
 };
 
@@ -377,6 +386,8 @@ export function coopEquipmentBoxById(
 export function rollCoopEquipmentBoxDefItem(
   box: CoopEquipmentBoxDef,
   rng: () => number,
+  /** 도감에 등록했거나 보유 중인 종류. unacquiredFirst 상자만 참고한다. */
+  acquired: ReadonlySet<string> = new Set(),
 ): V2EquipmentId | null {
   if (box.itemIds && box.itemIds.length > 0) {
     return box.itemIds[Math.floor(rng() * box.itemIds.length)] ?? null;
@@ -390,8 +401,11 @@ export function rollCoopEquipmentBoxDefItem(
       return true;
     })
     .map((item) => item.id);
-  if (candidates.length === 0) return null;
-  return candidates[Math.floor(rng() * candidates.length)] ?? null;
+  const unacquired = box.unacquiredFirst
+    ? candidates.filter((id) => !acquired.has(id))
+    : [];
+  const pool = unacquired.length > 0 ? unacquired : candidates;
+  return pool[Math.floor(rng() * pool.length)] ?? null;
 }
 
 export function rollCoopEquipmentBoxItem(

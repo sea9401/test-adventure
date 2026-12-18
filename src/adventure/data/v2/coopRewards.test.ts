@@ -254,4 +254,51 @@ describe("coopRewards", () => {
       }
     }
   });
+
+  describe("1~4T 상자의 도감 미등록 우선", () => {
+    const REGULAR_BOXES = (
+      ["mountain_chief", "canyon_predator", "lake_sovereign", "void_priest"] as const
+    ).map((boss) => COOP_EQUIPMENT_BOX[boss]);
+    const ROLLS = [0, 0.25, 0.5, 0.75, 0.999];
+    const regularPool = (catalogTiers: readonly number[]) =>
+      Object.values(V2_EQUIPMENT)
+        .filter(
+          (item) =>
+            catalogTiers.includes(item.tier) &&
+            !isUnique(item) &&
+            !item.craftOnly &&
+            !item.starterOnly,
+        )
+        .map((item) => item.id);
+
+    it.each(REGULAR_BOXES)("$name: 얻지 않은 종류가 남아 있으면 그중에서만 나온다", (box) => {
+      const pool = regularPool(box.catalogTiers);
+      const missing = [pool[3], pool.at(-2)!];
+      const acquired = new Set(pool.filter((id) => !missing.includes(id)));
+
+      const got = ROLLS.map((roll) => rollCoopEquipmentBoxDefItem(box, () => roll, acquired));
+
+      expect(new Set(got)).toEqual(new Set(missing));
+    });
+
+    it.each(REGULAR_BOXES)("$name: 전 종류를 얻었으면 전체에서 무작위로 나온다", (box) => {
+      const pool = regularPool(box.catalogTiers);
+      const acquired = new Set(pool);
+
+      expect(rollCoopEquipmentBoxDefItem(box, () => 0, acquired)).toBe(pool[0]);
+      expect(rollCoopEquipmentBoxDefItem(box, () => 0.999, acquired)).toBe(pool.at(-1));
+    });
+
+    it("보스 전용 5T·6T 상자는 얻은 종류와 관계없이 균등하게 나온다", () => {
+      for (const box of [
+        COOP_EQUIPMENT_BOX.mountain_chief_hard,
+        COOP_EQUIPMENT_BOX.canyon_predator_hard,
+        COOP_TIER5_EQUIPMENT_BOX,
+      ]) {
+        const itemIds = box.itemIds!;
+        const acquired = new Set([itemIds[0]]);
+        expect(rollCoopEquipmentBoxDefItem(box, () => 0, acquired)).toBe(itemIds[0]);
+      }
+    });
+  });
 });

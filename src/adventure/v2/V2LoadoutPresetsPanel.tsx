@@ -7,6 +7,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
+import { combatSkillCount } from "@/adventure/data/v2/v2Skills";
 import { Card } from "@/components/ui/Card";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 import {
@@ -373,7 +374,7 @@ export function V2LoadoutPresetsPanel({
                       {p.name}
                     </span>
                     <span className="shrink-0 rounded bg-zinc-200/70 px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-600 dark:bg-zinc-700/60 dark:text-zinc-300">
-                      스킬 {p.skills.length}
+                      스킬 {combatSkillCount(p.skills)}
                     </span>
                   </div>
                   <LoadoutPresetSpStatus diagnosis={diagnosis} />

@@ -1185,6 +1185,16 @@ export function isLifestyleSkill(skill: V2SkillDefinition): boolean {
   return !!passive && LIFESTYLE_PASSIVE_KEYS.some((key) => key in passive);
 }
 
+/** 저장한 스킬 묶음(스킬·전투 프리셋)의 스킬 개수. 생활 스킬은 저장할 때 늘 함께 들어가고
+ *  고를 수도 없으므로 빼고 센다(장착 칸의 "전투 스킬 N개"와 맞춤, 건의 #981).
+ *  카탈로그에 없는 옛 id 는 프리셋에서 확인 필요로 보이므로 개수에 남긴다. */
+export function combatSkillCount(skillIds: readonly string[]): number {
+  return skillIds.filter((id) => {
+    const skill = V2_SKILLS[id as V2SkillId];
+    return !skill || !isLifestyleSkill(skill);
+  }).length;
+}
+
 /** 배운 생활 패시브는 선택형 로드아웃과 무관하게 항상 적용한다. 기존 전투 우선순위는 보존하고,
  *  누락된 생활 패시브만 학습 순서대로 뒤에 추가한다. */
 export function includeLearnedLifestyleSkills(

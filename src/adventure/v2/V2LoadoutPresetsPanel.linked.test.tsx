@@ -59,3 +59,22 @@ describe("스킬 프리셋 저장 안내", () => {
     expect(await screen.findByText("'사냥 (2)' 프리셋을 저장했어요.")).toBeTruthy();
   });
 });
+
+describe("스킬 프리셋 개수 표시", () => {
+  it("건의 #981: 늘 함께 적용되는 생활 스킬은 프리셋 스킬 개수에서 뺀다", async () => {
+    const current = {
+      ok: true,
+      presets: [
+        {
+          name: "전투",
+          skills: ["v2c_survivor_baitcraft", "v2c_cook_prepwork", "v2c_warrior_might"],
+        },
+      ],
+      totalSlots: 10,
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => current })));
+    render(<V2LoadoutPresetsPanel currentEquipped={["v2c_warrior_might"]} spBudget={100} library={[]} />);
+    expect(await screen.findByText("스킬 1")).toBeTruthy();
+    expect(screen.queryByText("스킬 3")).toBeNull();
+  });
+});

@@ -850,3 +850,63 @@ describe("PvE unexplored defensive integration", () => {
     expect(potion.log.filter(entry => entry.text.includes("[군체 재생]"))).toHaveLength(1);
   });
 });
+
+// 건의 #982: 응징은 HP 막대 아래 표시만 있어 언제 얻고 언제 썼는지 보이지 않았다.
+describe("PvE revenge log", () => {
+  const revengeLines = (state: BattleState) => state.log.filter(e => e.text.startsWith("[응징]"));
+  const attacker = (): PlayerCombat => ({ ...playerWith("battle_revenge"), atk: 100 });
+  const ready = (state: BattleState): BattleState => ({ ...state, unexploredSetRuntime: { ...state.unexploredSetRuntime!, revengePending: true } });
+
+  it("logs revenge once when an enemy action queues it, not while it is already ready", () => {
+    const player = playerWith("battle_revenge");
+    expect(revengeLines(hit(enemyState(player, 49), player))).toEqual([]);
+    const queued = hit(enemyState(player, 100), player);
+    expect(revengeLines(queued)).toEqual([expect.objectContaining({ kind: "info", turn: "enemy", text: "[응징] 다음 공격 피해 +20%" })]);
+    const again = hit({ ...queued, phase: "enemy", turn: { ...queued.turn, enemyAttacksLeft: 1 } }, player);
+    expect(again.unexploredSetRuntime?.revengePending).toBe(true);
+    expect(revengeLines(again)).toHaveLength(1);
+  });
+  it("logs revenge queued by an enemy skill", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = playerWith("battle_revenge");
+    const state = enemyState(player);
+    const next = applyEnemyV2SkillCast({ ...state, enemyMp: 1000, enemyMaxMp: 1000, enemyV2Skills: { learned: ["v2c_golem_rocksmash"], equipped: ["v2c_golem_rocksmash"] } }, player);
+    expect(revengeLines(next.state).map(e => e.text)).toEqual(["[응징] 다음 공격 피해 +20%"]);
+  });
+  it("logs the spent boost once, after every hit of the boosted skill", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = attacker();
+    const state = ready(initialBattleState(player, ENEMY, "용사", { learned: ["v2c_martial_combo"], equipped: ["v2c_martial_combo"] }));
+    const next = cast(state, player).state;
+    const texts = next.log.map(e => e.text);
+    const spent = texts.indexOf("[응징] 피해 +20%");
+    expect(revengeLines(next).map(e => e.text)).toEqual(["[응징] 피해 +20%"]);
+    expect(spent).toBeGreaterThan(texts.findLastIndex(text => / \d+ 피해/.test(text)));
+    expect(revengeLines(cast(next, player).state)).toHaveLength(1);
+  });
+  it("logs the spent boost on a basic attack", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = attacker();
+    const next = resolvePlayerPhase(ready(initialBattleState(player, ENEMY, "용사")), player, "용사", { kind: "attack" });
+    expect(next.unexploredSetRuntime?.revengePending).toBe(false);
+    expect(revengeLines(next).map(e => e.text)).toEqual(["[응징] 피해 +20%"]);
+  });
+  it("logs nothing when a utility skill keeps revenge ready", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = { ...attacker(), hp: 200 };
+    const state = ready(initialBattleState(player, ENEMY, "용사", { learned: ["v2c_warrior_warcry"], equipped: ["v2c_warrior_warcry"] }));
+    const next = cast(state, player);
+    expect(next.castFired).toBe(true);
+    expect(next.state.unexploredSetRuntime?.revengePending).toBe(true);
+    expect(revengeLines(next.state)).toEqual([]);
+  });
+  it("shows the gain before the spend in a whole battle", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const player = { ...attacker(), spd: 100 };
+    const result = resolveBattleAtb(player, { ...ENEMY, spd: 100 }, "용사", { pickAction: () => ({ kind: "attack" }), potions: {}, maxTurns: 3, forceAtbSkills: true });
+    const texts = result.finalState.log.map(e => e.text);
+    const gained = texts.indexOf("[응징] 다음 공격 피해 +20%");
+    expect(gained).toBeGreaterThanOrEqual(0);
+    expect(texts.indexOf("[응징] 피해 +20%", gained)).toBeGreaterThan(gained);
+  });
+});

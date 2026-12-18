@@ -1526,6 +1526,25 @@ describe("다음 공격을 강화하는 고유 효과 표시", () => {
     ]);
   });
 
+  // 건의 #982: 응징은 맞힌 뒤에 소모되므로 강화된 공격 뒤에 기록된다. 다음 행동으로 옮기지 않는다.
+  it("응징을 얻은 줄은 적 공격 카드에, 쓴 줄은 강화된 공격 카드에 붙는다", () => {
+    const items = groupBattleLogActions([
+      { kind: "enemy_attack", text: "공격! 100 피해를 입혔다.", turn: "enemy", t: 30 },
+      { kind: "info", text: "[응징] 다음 공격 피해 +20%", turn: "enemy", t: 30 },
+      { kind: "info", text: "", turn: "player", t: 100, skillCast: { skillId: "v2c_martial_combo", skillName: "연환 난타" } },
+      { kind: "player_attack", text: "연환 난타! 31 피해를 입혔다.", turn: "player", t: 100 },
+      { kind: "player_attack", text: "연환 난타! 31 피해를 입혔다.", turn: "player", t: 100 },
+      { kind: "info", text: "[응징] 피해 +20%", turn: "player", t: 100 },
+      { kind: "player_attack", text: "공격! 50 피해를 입혔다.", turn: "player", t: 200 },
+    ]);
+
+    expect(items).toMatchObject([
+      { kind: "action", main: { text: "공격! 100 피해를 입혔다." }, effects: [{ text: "[응징] 다음 공격 피해 +20%" }] },
+      { kind: "action", main: { text: "연환 난타! 31 피해를 입혔다." }, effects: [{ text: "[응징] 피해 +20%" }] },
+      { kind: "action", main: { text: "공격! 50 피해를 입혔다." }, effects: [] },
+    ]);
+  });
+
   it("앞 행동이 아직 열려 있어도 강화 효과를 그 행동에 붙이지 않는다", () => {
     const items = groupBattleLogActions(
       boostedCast("[보정 사격] 피해 +25%").filter((entry) => entry.kind !== "hp_bar"),

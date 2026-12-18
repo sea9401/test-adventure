@@ -119,6 +119,17 @@ describe("통합 전투 프리셋 화면", () => {
     expect(text).toContain("SP 1,300/1,200 (100 초과)");
   });
 
+  it("건의 #981: 늘 함께 적용되는 생활 스킬은 프리셋 스킬 개수에서 뺀다", () => {
+    const html = renderList([
+      {
+        ...saved,
+        skills: ["v2c_survivor_baitcraft", "v2c_cook_prepwork", ...saved.skills],
+      },
+    ]);
+
+    expect(html).toContain("스킬 2 · 패턴 3 · 장비 6/6");
+  });
+
   it("SP 정보가 없으면 SP 표기를 생략한다", () => {
     const html = renderList([saved], null, null);
 
@@ -531,7 +542,7 @@ describe("프리셋 화면의 룬 칸", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("가진 룬을 불러와 프리셋마다 저장한 룬 칸을 이름으로 보인다", async () => {
-    const preset = { name: "탑 등반", savedAt: "2026-12-10T00:00:00.000Z", skills: { learned: [], equipped: [] }, pattern: null, equipment: {}, skillSecrets: ["a", null, "gone"] };
+    const preset = { name: "탑 등반", savedAt: "2026-12-10T00:00:00.000Z", skills: [], pattern: null, equipment: {}, skillSecrets: ["a", null, "gone"] };
     const secrets = { items: [{ iid: "a", kindId: "sayeon", grade: "low", value: 24, bound: true, locked: false, obtainedAt: "", seen: true }], fragments: 0, slots: [null, null, null] };
     vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
       ok: true,

@@ -20,6 +20,7 @@ import {
   equippedWoodcuttingFailureReductionPct,
   equippedFishingBonuses,
   learnedGuildTrainingBonuses,
+  combatSkillCount,
   isLifestyleSkill,
   spCostOf,
   rubricSpCost,
@@ -1607,6 +1608,19 @@ describe("spCostOf — SP 로드아웃 코스트 (코어루프)", () => {
     }
     expect(isLifestyleSkill(V2_SKILLS.v2_skill_strike)).toBe(false);
     expect(isLifestyleSkill(V2_SKILLS.v2c_none_diligence)).toBe(false);
+  });
+
+  it("건의 #981: 저장한 스킬 묶음의 개수는 늘 함께 적용되는 생활 스킬을 빼고 센다", () => {
+    expect(
+      combatSkillCount([
+        "v2c_survivor_baitcraft",
+        "v2c_cook_prepwork",
+        "v2c_warrior_might",
+        "v2_skill_strike",
+        "legacy_deleted_skill",
+      ]),
+    ).toBe(3);
+    expect(combatSkillCount([])).toBe(0);
   });
 
   it("저비용·1~4차 압축은 유지하고 5·6·7차 고성능 스킬은 원시 비용을 쓴다", () => {

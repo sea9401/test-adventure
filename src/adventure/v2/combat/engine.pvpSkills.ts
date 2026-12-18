@@ -439,12 +439,8 @@ export function castV2SkillOnAttackerTurnPvPBody(
       : 0;
   const skillDamageBase = result.enemyDamage + magicSkillDamageBonus + lawMagicVulnBonus +
     directPhysicalSkillDamageBonus(result.enemyDamage, result.magicEnemyDamage, side.player.physicalSkillDamagePct);
-  const magicVulnMult = magicVulnDamageMultiplier({
-    stacks: opp.stacks.magicVulnStacks,
-    pctPerStack: side.player.enemyMagicVulnPctPerStack ?? 0,
-    totalDamage: skillDamageBase,
-    magicDamage: result.magicEnemyDamage + magicSkillDamageBonus + lawMagicVulnBonus,
-  });
+  const magicVulnMult = magicVulnDamageMultiplier({ stacks: opp.stacks.magicVulnStacks, pctPerStack: side.player.enemyMagicVulnPctPerStack ?? 0,
+    totalDamage: skillDamageBase, magicDamage: result.magicEnemyDamage + magicSkillDamageBonus + lawMagicVulnBonus });
   // 스킬 치명타 — PvE 미러. 평타와 같은 크리 확률(min(critChancePct, 75%)) 공유, 배수만 SKILL_CRIT_MULT
   //   로 분리. PvP 확률 판정은 대상의 치명타 저항을 차감하며, 강제 치명타는 저항을 무시한다.
   //   데미지>0 일 때만 롤(자버프·무피해 스킬엔 롤 안 함 → RNG 스트림 보존).

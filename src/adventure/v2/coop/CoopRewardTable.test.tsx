@@ -11,6 +11,7 @@ describe("개인 보스 보상 안내", () => {
 
     expect(html).toContain("우두머리 핵");
     expect(html).toContain("연결 특화 재료");
+    expect(html).toContain("협동 주화 ×15 확정");
     expect(html).toContain("각각 독립적으로 등장");
     expect(html).toContain("30%");
     expect(html).toContain("10%");

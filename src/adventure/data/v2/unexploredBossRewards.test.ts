@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { UNEXPLORED_BOSSES, UNEXPLORED_BOSS_IDS } from "./unexploredBosses";
 import {
+  UNEXPLORED_BOSS_COOP_COIN,
   rollUnexploredBossReward,
   rollUnexploredBossUniques,
 } from "./unexploredBossRewards";
+import { COOP_COIN_MATERIAL_ID } from "./coopRewards";
 
 function sequence(values: number[]) {
   let index = 0;
@@ -65,5 +67,21 @@ describe("unexploredBossRewards", () => {
     });
     expect(first.poolMaterialId).not.toBe(second.poolMaterialId);
     expect(first).not.toHaveProperty("gold");
+  });
+
+  it("여섯 개인 보스 모두 협동 주화 15개를 확정으로 주고 위험도로는 늘지 않는다", () => {
+    expect(UNEXPLORED_BOSS_COOP_COIN).toBe(15);
+    for (const bossId of UNEXPLORED_BOSS_IDS) {
+      for (const riskTier of [0, 10, 60]) {
+        const reward = rollUnexploredBossReward(
+          bossId,
+          sequence([0.99, 0.99, 0.99]),
+          () => 0,
+          riskTier,
+        );
+        expect(reward.coopCoin).toBe(15);
+        expect(reward.coopCoinMaterialId).toBe(COOP_COIN_MATERIAL_ID);
+      }
+    }
   });
 });

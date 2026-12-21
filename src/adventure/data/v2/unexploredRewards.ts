@@ -68,6 +68,24 @@ export const UNEXPLORED_BASE_DROP_MATERIALS = {
   },
 } as const;
 
+/** 기본 몬스터 다섯 종이 3%로 주는 기본 재료. */
+export const UNEXPLORED_BASE_MATERIAL_IDS = [
+  "v2_unexplored_star_sea_shell",
+  "v2_unexplored_comet_feather",
+  "v2_unexplored_red_stardust",
+  "v2_unexplored_void_fang",
+  "v2_unexplored_observation_lens",
+] as const satisfies readonly (keyof typeof UNEXPLORED_BASE_DROP_MATERIALS)[];
+
+/** 기본 몬스터 다섯 종이 0.1%로 주는 희귀 재료. */
+export const UNEXPLORED_RARE_MATERIAL_IDS = [
+  "v2_unexplored_star_sea_core",
+  "v2_unexplored_faded_star_needle",
+  "v2_unexplored_red_giant_ritual_tool",
+  "v2_unexplored_compressed_void_sac",
+  "v2_unexplored_dead_star_eye",
+] as const satisfies readonly (keyof typeof UNEXPLORED_BASE_DROP_MATERIALS)[];
+
 export const UNEXPLORED_POOL_MATERIALS = Object.fromEntries(
   UNEXPLORED_MONSTER_POOLS.map((pool) => [
     pool.materialId,

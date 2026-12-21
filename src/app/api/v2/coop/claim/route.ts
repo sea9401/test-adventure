@@ -100,6 +100,8 @@ type PersonalRewardSnapshot = {
   bossCoreMaterialId: string;
   poolMaterialId: string;
   poolMaterialCount: 1;
+  /** 협동 주화. 주화를 주기 전(2026-12-22 이전)에 받은 보상에는 없다. */
+  coopCoin?: number;
   uniqueIds: V2EquipmentId[];
   uniqueNames: string[];
   titleId: string;
@@ -247,6 +249,7 @@ export async function POST(req: Request) {
       const nextMaterials = mergeDrops(charSave.materials, {
         [rolled.bossCoreMaterialId]: rolled.bossCore,
         [rolled.poolMaterialId]: rolled.poolMaterialCount,
+        [rolled.coopCoinMaterialId]: rolled.coopCoin,
       });
       const equipmentOwnedAfter = rolled.uniqueIds.length > 0
         ? await appendEquipInstances(
@@ -334,6 +337,7 @@ export async function POST(req: Request) {
         bossCoreMaterialId: rolled.bossCoreMaterialId,
         poolMaterialId: rolled.poolMaterialId,
         poolMaterialCount: rolled.poolMaterialCount,
+        coopCoin: rolled.coopCoin,
         uniqueIds: rolled.uniqueIds,
         uniqueNames: rolled.uniqueIds.map(
           (id) => V2_EQUIPMENT[id]?.name ?? id,
@@ -581,6 +585,7 @@ export async function POST(req: Request) {
           sessionId,
           bossCoreMaterialId: reward.bossCoreMaterialId,
           poolMaterialId: reward.poolMaterialId,
+          coopCoin: reward.coopCoin ?? 0,
           uniqueIds: reward.uniqueIds,
         },
       });

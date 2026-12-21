@@ -96,6 +96,8 @@ vi.mock("@/db", () => ({
 import { POST } from "./route";
 import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
 import { UNEXPLORED_BOSS_CORE_MATERIAL } from "@/adventure/data/v2/unexploredBosses";
+import { COOP_COIN_MATERIAL_ID } from "@/adventure/data/v2/coopRewards";
+import { recordEconomyEventSoon } from "@/lib/server/economyLog";
 
 function request() {
   return new Request("http://localhost/api/v2/coop/claim", {
@@ -214,6 +216,27 @@ describe("POST /api/v2/coop/claim — 개인 보스", () => {
     )?.[3] as { materials: Record<string, number>; unexplored: { bossRisk: Record<string, number> } };
     expect(characterWrite.materials[UNEXPLORED_BOSS_CORE_MATERIAL.id]).toBe(5);
     expect(characterWrite.unexplored.bossRisk).toEqual({ tracking_weapon: 4 });
+  });
+
+  it("협동 주화 15개를 가진 주화에 더해 지급하고 기록에 남긴다", async () => {
+    mocks.character = { materials: { [COOP_COIN_MATERIAL_ID]: 40 }, unexplored: {} };
+    vi.spyOn(Math, "random").mockImplementation(() => 0.999);
+
+    const response = await POST(request());
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.reward).toMatchObject({ rewardMode: "unexplored_personal", coopCoin: 15 });
+    const characterWrite = mocks.upsertSave.mock.calls.find(
+      (call) => call[2] === "character.v2",
+    )?.[3] as { materials: Record<string, number> };
+    expect(characterWrite.materials[COOP_COIN_MATERIAL_ID]).toBe(55);
+    expect(vi.mocked(recordEconomyEventSoon)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "reward.unexplored.boss_claim",
+        detail: expect.objectContaining({ coopCoin: 15 }),
+      }),
+    );
   });
 
   it("위험도 0 세션의 0.5% 장비는 0.5% 미만일 때만 나온다", async () => {

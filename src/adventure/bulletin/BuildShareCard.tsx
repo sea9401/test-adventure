@@ -15,6 +15,7 @@ import {
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 import type { BulletinBuildView } from "@/lib/bulletinBuildShare";
+import { BuildShareSave, type BuildShareSaveFn } from "./BuildShareSave";
 import {
   chatEquipmentLinkSummary,
   type ChatEquipmentLink,
@@ -25,9 +26,16 @@ const GROUP_TITLE =
 const GROUP = "border-t border-zinc-200 pt-3 dark:border-zinc-700";
 const EMPTY = "text-sm text-zinc-500 dark:text-zinc-400";
 
-// 글에 붙은 세팅 — 글을 올린 시점의 스킬·전투 패턴·장비 복사본. 보기 전용이다.
+// 글에 붙은 세팅 — 글을 올린 시점의 스킬·전투 패턴·장비 복사본.
+// onSave를 받으면 스킬 목록과 전투 패턴을 내 프리셋으로 저장하는 줄을 머리줄 아래에 둔다.
 // 글 카드 안에 놓이므로 인셋 한 단계만 쓰고, 구역은 구분선으로 나눈다.
-export function BuildShareCard({ build }: { build: BulletinBuildView }) {
+export function BuildShareCard({
+  build,
+  onSave,
+}: {
+  build: BulletinBuildView;
+  onSave?: BuildShareSaveFn;
+}) {
   const [card, setCard] = useState<{
     link: ChatEquipmentLink;
     anchor: ItemCardAnchor;
@@ -41,6 +49,10 @@ export function BuildShareCard({ build }: { build: BulletinBuildView }) {
           글을 올린 시점의 세팅
         </p>
       </div>
+
+      {onSave && (build.skills.length > 0 || build.patternActions.length > 0) ? (
+        <BuildShareSave onSave={onSave} />
+      ) : null}
 
       <div className={GROUP}>
         <h4 className={GROUP_TITLE}>스킬</h4>

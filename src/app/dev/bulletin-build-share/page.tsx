@@ -102,6 +102,14 @@ const post: BulletinPost = {
 };
 
 const noop = () => {};
+// 미리보기에서는 서버에 보내지 않고 저장 결과만 흉내 낸다.
+const previewSave = async () => ({
+  name: "춘추전국시대 심연의 문장술사",
+  skillPreset: { skillCount: equipped.length, notLearned: 3 },
+  patternPreset: { blockCount: 16, notLearned: 2 },
+  skillPresetsFull: false,
+  patternPresetsFull: false,
+});
 
 export default function BulletinBuildSharePreviewPage() {
   const [createDraft, setCreateDraft] = useState<BuildShareDraft>({
@@ -149,6 +157,7 @@ export default function BulletinBuildSharePreviewPage() {
           onLikeUpdate={noop}
           onCommentCountChange={noop}
           onRequestSendMessage={noop}
+          onSaveBuild={previewSave}
         />
       </section>
     </main>

@@ -5,6 +5,13 @@ import {
   type V2SkillId,
 } from "@/adventure/data/v2/v2Skills";
 import { V2_STAT_LABELS, type V2StatKey } from "@/adventure/data/v2/v2StatKeys";
+import { skillSecretEffectsFor, type SlottedSkillSecret } from "@/adventure/data/v2/skillSecretLoadout";
+import { rewriteSecretPassive } from "@/adventure/v2/combat/skillSecretFrameDefinitions";
+import {
+  skillSecretValue,
+  withSecretPassiveFields,
+  type SecretPassiveFields,
+} from "@/adventure/v2/combat/skillSecretPassiveFields";
 
 export type SkillLibraryViewMode = "detailed" | "compact" | "minimal";
 
@@ -12,6 +19,12 @@ export type EquippedPassiveSummaryItem = {
   id: string;
   label: string;
   conditional: boolean;
+};
+
+/** 칸에 낀 룬. 대상 스킬을 장착한 것만 합계에 반영한다. grown은 더 많이 기른 능력치를 고르는 룬이 쓴다. */
+export type PassiveSummaryRunes = {
+  slotted: readonly SlottedSkillSecret[];
+  grown?: Partial<Record<V2StatKey, number>>;
 };
 
 function formatSummaryNumber(value: number): string {
@@ -71,13 +84,33 @@ export function isConditionalPassiveSkill(skillId: string): boolean {
   );
 }
 
+/** 장착 패시브의 합계. 전투 능력치와 같은 순서로 룬을 반영한다(패시브를 고친 뒤 합산, 그 뒤 합계를 바꾸는 룬). */
 export function equippedPassiveSummary(
   skillIds: readonly string[],
+  runes?: PassiveSummaryRunes,
 ): EquippedPassiveSummaryItem[] {
   const knownIds = skillIds.filter(
     (skillId): skillId is V2SkillId => skillId in V2_SKILLS,
   );
-  const aggregate = aggregateEquippedPassives(knownIds);
+  const secrets = skillSecretEffectsFor(runes?.slotted ?? [], knownIds);
+  const summed = aggregateEquippedPassives(
+    knownIds,
+    undefined,
+    secrets.length > 0
+      ? (skillId, passive) => rewriteSecretPassive(skillId, passive, secrets, { grown: runes?.grown })
+      : undefined,
+  );
+  const { comboFinisherPeriod = 4, ...secretFields } = withSecretPassiveFields(
+    {
+      enemyMagicDefReductionPct: summed.enemyMagicDefReductionPct,
+      comboFinisherBonusPct: summed.comboFinisherBonusPct,
+      freezeDamagePct: summed.freezeDamagePct,
+      freezeDelayPct: summed.freezeDelayPct,
+      magicSkillDamagePct: summed.magicSkillDamagePct,
+    } as SecretPassiveFields,
+    secrets,
+  );
+  const aggregate = { ...summed, ...secretFields, freezeDelayPct: secretFields.freezeDelayPct ?? 0 };
   const items: EquippedPassiveSummaryItem[] = [];
 
   const add = (
@@ -274,6 +307,10 @@ export function equippedPassiveSummary(
   }
   addPositivePct("physicalSkillDamagePct", "물리 스킬 피해");
   addPositivePct("magicSkillDamagePct", "마법 스킬 피해");
+  const gwajeon = skillSecretValue(secrets, "gwajeon");
+  if (gwajeon !== undefined) {
+    add("secret:gwajeon", `MP 50% 이상일 때 마법 스킬 피해 +${formatSummaryNumber(gwajeon)}%`, true);
+  }
   addPositivePct(
     "singleHitPhysicalSkillDamagePct",
     "단일 타격 물리 스킬 피해",
@@ -305,7 +342,7 @@ export function equippedPassiveSummary(
   if (aggregate.skillCritAfterEvade) {
     add("skillCritAfterEvade", "회피 후 다음 직접 피해 스킬 확정 치명타", true);
   }
-  addPositivePct("comboFinisherBonusPct", "4타마다 피해", true);
+  addPositivePct("comboFinisherBonusPct", `${comboFinisherPeriod}타마다 피해`, true);
   if (aggregate.basicDefPenetrationPct) {
     add(
       "basicDefPenetrationPct",

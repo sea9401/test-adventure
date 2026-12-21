@@ -13,7 +13,7 @@ import {
   RESONANCE_SOLO_SECRET_KINDS,
   resolveElementalResonanceLoadout,
 } from "@/adventure/data/v2/elementalResonance";
-import { slottedSkillSecretKindIds } from "@/adventure/data/v2/skillSecretLoadout";
+import { slottedSkillSecretKindIds, slottedSkillSecrets } from "@/adventure/data/v2/skillSecretLoadout";
 import { parseSkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import {
   isSkillRitualFocusEligible,
@@ -421,8 +421,10 @@ export function loadoutSection(params: {
   const prof = parseProficiencyForChar(proficiencyRaw, charSave);
   const skillsState = parseV2SkillsState(skillsRaw);
   const equippedSet = new Set<string>(skillsState.equipped);
-  const resonanceSecretKinds = slottedSkillSecretKindIds(parseSkillSecretSave(skillSecretsRaw))
+  const skillSecretSave = parseSkillSecretSave(skillSecretsRaw);
+  const resonanceSecretKinds = slottedSkillSecretKindIds(skillSecretSave)
     .filter((kindId) => RESONANCE_SOLO_SECRET_KINDS.includes(kindId));
+  const slottedSecrets = slottedSkillSecrets(skillSecretSave);
   const resonance = resolveElementalResonanceLoadout({
     learned: skillsState.learned,
     equipped: skillsState.equipped,
@@ -516,6 +518,10 @@ export function loadoutSection(params: {
     equipped,
     library,
     ...(resonanceSecretKinds.length > 0 ? { resonanceSecretKinds } : {}),
+    // 장착 패시브 합계가 전투와 같은 값을 보이도록 낀 룬과 능력치 성장분을 함께 준다.
+    ...(slottedSecrets.length > 0
+      ? { passiveSummaryRunes: { slotted: slottedSecrets, grown: prof.grown } }
+      : {}),
     ...(jobSpMigration
       ? {
           spMigration: {

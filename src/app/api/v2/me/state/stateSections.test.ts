@@ -17,7 +17,7 @@ import {
 } from "./stateSections";
 import { MAX_FRONTIER_DEPTH } from "@/adventure/data/v2/dungeon";
 import { V2_SKILLS, spCostOf } from "@/adventure/data/v2/v2Skills";
-import { emptyProficiency } from "@/adventure/data/v2/proficiency";
+import { emptyProficiency, parseProficiencyForChar } from "@/adventure/data/v2/proficiency";
 
 describe("battleCountOf", () => {
   it("monster kills 합 + 패배수 (랭킹 battleCount 와 동일 정의)", () => {
@@ -119,6 +119,43 @@ describe("spFruitSection / materialCodexSection", () => {
     expect(codex.discovered).toBe(0);
     expect(codex.discoveredIds).toEqual([]);
     expect(codex.total).toBeGreaterThan(0);
+  });
+});
+
+describe("loadoutSection — 장착 패시브 합계에 쓸 룬", () => {
+  const base = {
+    charSave: { class: "warrior", level: 100 },
+    skillsRaw: { learned: ["v2c_dragonknight_blood"], equipped: ["v2c_dragonknight_blood"] },
+    fishingCodexRaw: {},
+    equipmentCodexSpBonus: 0,
+  };
+  const rune = { iid: "rune-1", kindId: "yongnyeok", grade: "low", value: 12.7, bound: true };
+
+  it("칸에 낀 룬의 종류·수치와 전투가 쓰는 능력치 성장분을 내려 준다", () => {
+    const proficiencyRaw = { grown: { str: 30, int: 5 } };
+    const result = loadoutSection({
+      ...base,
+      proficiencyRaw,
+      skillSecretsRaw: {
+        items: [rune, { ...rune, iid: "rune-2", kindId: "yongsim", value: 31 }],
+        slots: ["rune-1", null, null],
+      },
+    });
+
+    expect(result.passiveSummaryRunes).toEqual({
+      slotted: [{ kindId: "yongnyeok", value: 12.7 }],
+      grown: parseProficiencyForChar(proficiencyRaw, base.charSave).grown,
+    });
+  });
+
+  it("낀 룬이 없으면 키를 싣지 않는다", () => {
+    const result = loadoutSection({
+      ...base,
+      proficiencyRaw: {},
+      skillSecretsRaw: { items: [rune], slots: [null, null, null] },
+    });
+
+    expect("passiveSummaryRunes" in result).toBe(false);
   });
 });
 

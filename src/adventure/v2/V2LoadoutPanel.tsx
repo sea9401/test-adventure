@@ -51,6 +51,7 @@ import {
 } from "./skillLibraryFilters";
 import {
   equippedPassiveSummary,
+  type PassiveSummaryRunes,
   isConditionalPassiveSkill,
   skillLibraryTags,
   type SkillLibraryViewMode,
@@ -113,6 +114,8 @@ export type V2LoadoutData = {
   library: V2LoadoutSkill[];
   /** 낀 귀원·오행 룬. 원소 주문 하나를 따로 쓰게 해서 장착 순서를 바꾸면 공명 표시가 달라진다. */
   resonanceSecretKinds?: string[];
+  /** 칸에 낀 룬과 능력치 성장분. 장착 패시브 합계에 룬이 바꾼 수치를 반영한다. */
+  passiveSummaryRunes?: PassiveSummaryRunes;
   spBreakdown?: V2LoadoutSpBreakdown;
   spMigration?: {
     graceActive: boolean;
@@ -419,9 +422,9 @@ export function V2LoadoutPanel({
       .map((skill) => skill.skillId);
     return {
       count: skillIds.length,
-      items: equippedPassiveSummary(skillIds),
+      items: equippedPassiveSummary(skillIds, loadout.passiveSummaryRunes),
     };
-  }, [combatEquippedSkills]);
+  }, [combatEquippedSkills, loadout.passiveSummaryRunes]);
   const searchIndex = useMemo(
     () =>
       new Map(

@@ -471,11 +471,9 @@ describe("/api/v2/cooking", () => {
     });
   });
 
-  it("건의 #985: 요리 직업 숙련도는 조리 경험치가 아니라 만든 요리 1개당 1씩 오른다", async () => {
-    const recipe = COOKING_SECRET_RECIPE_BY_ID.get("rustic_bread")!;
+  function seedCookJobCraft(jobMasteryToday = 0) {
     const farm = emptyFarmState(NOW);
     const cooking = emptyCookingState(NOW);
-    seedGrandFeast();
     mocks.store.set("character.v2", {
       class: "survivor",
       level: 35,
@@ -487,25 +485,79 @@ describe("/api/v2/cooking", () => {
     mocks.store.set("cooking.v2", {
       ...cooking,
       kitchenItems: { "pantry:yeast": 30 },
+      daily: { ...cooking.daily, ...(jobMasteryToday > 0 ? { jobMastery: jobMasteryToday } : {}) },
     });
     vi.mocked(recordCodexMasteryGameplayBatch).mockClear();
+    return COOKING_SECRET_RECIPE_BY_ID.get("rustic_bread")!;
+  }
+
+  type ProficiencySave = {
+    jobCumLevel?: Record<string, number>;
+    groups?: Record<string, { cumLevel?: number }>;
+  };
+
+  it("건의 #995: 요리 직업 숙련도는 그 제작으로 얻은 조리 경험치만큼 오른다", async () => {
+    const recipe = seedCookJobCraft();
+    seedGrandFeast();
 
     const response = await post({ action: "craft", recipeId: recipe.id, quantity: 5 });
     const json = await response.json();
 
     expect(response.status).toBe(200);
-    expect(json.result.earnedXp).toBeGreaterThan(5);
-    expect(json.result).toMatchObject({ quantity: 5, masteryGained: 5, masteryAfter: 5 });
-    const proficiency = mocks.store.get("proficiency.v2") as {
-      jobCumLevel?: Record<string, number>;
-      groups?: Record<string, { cumLevel?: number }>;
-    };
-    expect(proficiency.jobCumLevel?.masterchef).toBe(5);
-    expect(proficiency.groups?.survivor?.cumLevel).toBe(5);
+    const earnedXp = json.result.earnedXp as number;
+    expect(earnedXp).toBeGreaterThan(5);
+    expect(json.result).toMatchObject({ quantity: 5, masteryGained: earnedXp, masteryAfter: earnedXp });
+    const proficiency = mocks.store.get("proficiency.v2") as ProficiencySave;
+    expect(proficiency.jobCumLevel?.masterchef).toBe(earnedXp);
+    expect(proficiency.groups?.survivor?.cumLevel).toBe(earnedXp);
     const codexEvents = vi.mocked(recordCodexMasteryGameplayBatch).mock.calls.flatMap((call) => call[2]);
     expect(codexEvents).toContainEqual(
-      expect.objectContaining({ category: "job", entryId: "masterchef", amount: 5 }),
+      expect.objectContaining({ category: "job", entryId: "masterchef", amount: earnedXp }),
     );
+    expect(json.cookingJobMastery).toEqual({ today: earnedXp, dailyLimit: 8_000 });
+  });
+
+  it("건의 #995: 요리 직업 숙련도는 하루 8,000까지만 오르고 넘는 몫은 쌓이지 않는다", async () => {
+    const recipe = seedCookJobCraft(7_990);
+
+    const response = await post({ action: "craft", recipeId: recipe.id, quantity: 5 });
+    const json = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.result.earnedXp).toBeGreaterThan(10);
+    expect(json.result).toMatchObject({ quantity: 5, masteryGained: 10, masteryAfter: 10 });
+    const proficiency = mocks.store.get("proficiency.v2") as ProficiencySave;
+    expect(proficiency.jobCumLevel?.masterchef).toBe(10);
+    expect(proficiency.groups?.survivor?.cumLevel).toBe(10);
+    expect(json.cookingJobMastery).toEqual({ today: 8_000, dailyLimit: 8_000 });
+    expect(json.cooking.stats.dishesCooked).toBe(5);
+  });
+
+  it("건의 #995: 하루 한도를 채운 뒤에도 요리는 만들어지고 직업 숙련도만 오르지 않는다", async () => {
+    const recipe = seedCookJobCraft(8_000);
+
+    const response = await post({ action: "craft", recipeId: recipe.id, quantity: 5 });
+    const json = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.result).toMatchObject({ quantity: 5, masteryGained: 0 });
+    expect(json.result.earnedXp).toBeGreaterThan(0);
+    expect((mocks.store.get("proficiency.v2") as ProficiencySave | undefined)?.jobCumLevel?.masterchef).toBeUndefined();
+    const codexEvents = vi.mocked(recordCodexMasteryGameplayBatch).mock.calls.flatMap((call) => call[2]);
+    expect(codexEvents.some((event) => event.category === "job")).toBe(false);
+    expect(json.cookingJobMastery).toEqual({ today: 8_000, dailyLimit: 8_000 });
+  });
+
+  it("건의 #995: 요리 직업이 아니면 그날 요리 직업 숙련도를 세지 않는다", async () => {
+    const recipe = seedCookJobCraft();
+    mocks.store.set("character.v2", { class: "none", level: 1, gold: 10_000, name: "테스터" });
+
+    const response = await post({ action: "craft", recipeId: recipe.id, quantity: 5 });
+    const json = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(json.result).toMatchObject({ quantity: 5, masteryGained: 0 });
+    expect(json.cookingJobMastery).toEqual({ today: 0, dailyLimit: 8_000 });
   });
 
   it("요리 준비 세트가 조리 수량보다 부족하면 재료를 소비하지 않는다", async () => {

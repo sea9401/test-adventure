@@ -424,7 +424,7 @@ describe("거래소 룬 등록", () => {
 
   function secret(iid: string, patch: Record<string, unknown> = {}) {
     return {
-      iid, kindId: "samchim", grade: "high", value: 66,
+      iid, kindId: "samchim", grade: "high", value: 73,
       bound: false, locked: false, obtainedAt: "2026-12-10T00:00:00.000Z", seen: true,
       ...patch,
     };
@@ -451,7 +451,7 @@ describe("거래소 룬 등록", () => {
       itemName: "삼침 룬(상급)",
       quantity: 1,
       price: 5_000,
-      instancePayload: { kind: "skill_secret", iid: "a", grade: "high", value: 66 },
+      instancePayload: { kind: "skill_secret", iid: "a", grade: "high", value: 73 },
     });
     expect(store.get("skill-secrets.v1")).toMatchObject({ items: [{ iid: "b" }], fragments: 2 });
     expect(store.get("character.v2")).toEqual({ rareMaps: [] });

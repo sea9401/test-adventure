@@ -55,7 +55,7 @@ describe("룬 거래소 품목", () => {
   });
 
   it("낙찰되면 묶이지 않은 새 룬으로 들어오고 새로 얻음 표시가 붙는다", () => {
-    const original = item("a", { value: 47, seen: true });
+    const original = item("a", { value: 52, seen: true });
     const payload = skillSecretListingPayload(original);
     const restored = restoreMarketplaceSkillSecret(
       skillSecretListingItemId(original.kindId, original.grade),
@@ -73,6 +73,15 @@ describe("룬 거래소 품목", () => {
       { preserveIid: true },
     );
     expect(restored).toEqual({ ...original, seen: false });
+  });
+
+  it("등급 범위를 올리기 전에 올린 매물은 새 범위의 같은 자리 수치로 돌아온다", () => {
+    const restored = restoreMarketplaceSkillSecret(
+      "skill_secret:yongnyeok:low",
+      { kind: "skill_secret", iid: "old", grade: "low", value: 12.7, obtainedAt: "2026-12-21T00:00:00.000Z" },
+      { preserveIid: true },
+    );
+    expect(restored?.value).toBe(15.2);
   });
 
   it("품목 id와 보관 내용이 어긋나거나 깨지면 되살리지 않는다", () => {

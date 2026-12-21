@@ -9,8 +9,8 @@ import {
 } from "@/adventure/data/v2/coopRewards";
 import { V2_MATERIALS } from "@/adventure/data/v2/dungeonDrops";
 import {
-  COOP_SHOP_ENTRIES,
   coopShopMaxQuantity,
+  visibleCoopShopEntries,
   type CoopShopEntry,
 } from "@/adventure/v2/coop/coopShop";
 import {
@@ -29,6 +29,7 @@ const COOP_SHOP_GROUPS: {
 }[] = [
   { key: "equipment_box", label: "장비 상자" },
   { key: "consumable", label: "보급품" },
+  { key: "material_exchange", label: "미개척지 재료 교환" },
   { key: "title", label: "칭호" },
 ];
 
@@ -113,6 +114,10 @@ function CoopShopRow({
         </p>
         <p className="mt-1 text-[11px] text-zinc-600 dark:text-zinc-300">
           비용: {costLabel(entry, quantity)}
+          {entry.category === "material_exchange" &&
+            ` · 보유 ${Object.keys(entry.cost.materials)
+              .map((id) => (materials[id] ?? 0).toLocaleString())
+              .join(" + ")}`}
         </p>
         <ShopQuantityControl
           name={entry.name}
@@ -231,9 +236,11 @@ export function V2CoopShopView({
 
         <div className="space-y-3">
           {COOP_SHOP_GROUPS.map((group) => {
-            const entries = COOP_SHOP_ENTRIES.filter(
-              (entry) => entry.category === group.key,
-            );
+            const entries = visibleCoopShopEntries(
+              coopShop.state?.materials ?? {},
+              coopShop.state?.limits ?? {},
+            ).filter((entry) => entry.category === group.key);
+            if (entries.length === 0) return null;
             return (
               <div key={group.key} className="space-y-1.5">
                 <div className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">

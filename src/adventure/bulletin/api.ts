@@ -6,6 +6,7 @@ import type {
   BulletinBuildSourceRow,
   BulletinBuildView,
 } from "@/lib/bulletinBuildShare";
+import type { BulletinBuildSaveResult } from "@/lib/bulletinBuildSave";
 
 export type BulletinBoardTab = BulletinCategory | "all" | "guild";
 
@@ -181,4 +182,15 @@ export async function deleteComment(
     const text = await res.text();
     throw new Error(text || `delete comment failed: ${res.status}`);
   }
+}
+
+/** 글에 붙은 세팅의 스킬 목록과 전투 패턴을 내 프리셋에 더한다. 실패하면 서버 오류 본문을 던진다. */
+export async function saveBuildToPresets(
+  postId: number,
+): Promise<BulletinBuildSaveResult> {
+  const res = await fetch(`/api/bulletin/${postId}/build-save`, {
+    method: "POST",
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
 }

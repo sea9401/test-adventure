@@ -36,6 +36,7 @@ export function CoopPersonalRewardLines({ reward }: { reward: PersonalReward }) 
       {reward.riskTier ? <li>위험도 {reward.riskTier} 처치</li> : null}
       <li>우두머리 핵 ×{reward.bossCore}</li>
       <li>연결 특화 재료 ×{reward.poolMaterialCount}</li>
+      {reward.coopCoin ? <li>협동 주화 ×{reward.coopCoin}</li> : null}
       {reward.uniqueNames.map((name, index) => (
         <li key={`${reward.uniqueIds[index]}-${index}`}>
           고유 장비 <span className="font-semibold">{name}</span>

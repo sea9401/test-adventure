@@ -1,5 +1,6 @@
 import { EMBLEM_BOSS_DROP_COUNT, EMBLEM_DIFFICULTIES, EMBLEM_DROP_CHANCE, EMBLEM_GRADE_PCT, EMBLEM_GROWTH_MAX, EMBLEM_FUSION_CHANCE, emblemChanceLabel, emblemMixedFusionChance, type EmblemGrade } from "@/adventure/data/v2/emblems";
 import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
+import { UNEXPLORED_BOSS_COOP_COIN } from "@/adventure/data/v2/unexploredBossRewards";
 import {
   FINAL_BOSS_FRUIT_BASE_PCT,
   FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT,
@@ -241,6 +242,7 @@ export function HuntingContent() {
         <li>장착 중 실제 레벨업할 때 문장마다 0~최대치의 정수 값을 따로 추첨해 추가 성장합니다. 이전 레벨에는 소급하지 않으며, 장착 해제해도 이미 얻은 능력치는 유지됩니다.</li>
         <li>스탯 문장에는 기존 수행 한계치가 적용됩니다. 재전직으로 레벨이 초기화되면 해당 생애의 추가 성장도 초기화되지만 문장과 등급은 유지됩니다.</li>
         <li>동일 종류·동일 등급 문장 1개를 재료로 합성합니다. 성공하면 대상 등급이 하나 오르고, 실패하면 대상은 유지됩니다. 재료는 항상 소모하며 장착 중인 문장은 재료로 쓸 수 없습니다.</li>
+        <li>같은 문장이 여러 개면 모두 합성으로 재료가 남지 않을 때까지 이어서 합성할 수 있습니다. 성공률은 하나씩 합성할 때와 같고, 올라간 문장은 이어서 합성하지 않습니다.</li>
         <li>같은 등급이면 종류가 다른 문장끼리도 합성할 수 있습니다. 두 문장을 모두 소모하고 8종 중 무작위 종류의 문장 1개를 받습니다. 성공하면 한 등급 위, 실패하면 같은 등급입니다. 장착 중인 문장은 쓸 수 없습니다.</li>
       </UL>
       <Table head={["난이도", "일반 전투", "정예·수호자", "최종 보스", "등급 확률(1/2/3등급)"]} rows={EMBLEM_DIFFICULTIES.map((difficulty) => [SANCTUARY_DIFFICULTY_LABELS[difficulty], `${Math.round(EMBLEM_DROP_CHANCE[difficulty].early_trash * 100)}%`, `${Math.round(EMBLEM_DROP_CHANCE[difficulty].elite * 100)}%`, `${EMBLEM_BOSS_DROP_COUNT[difficulty]}개 확정`, `${EMBLEM_GRADE_PCT[difficulty][1]}% / ${EMBLEM_GRADE_PCT[difficulty][2]}% / ${EMBLEM_GRADE_PCT[difficulty][3]}%`])} />
@@ -491,6 +493,10 @@ export function HuntingContent() {
           }),
         )}
       />
+      <P>
+        고유 장비와 별도로 처치할 때마다 우두머리 핵, 연결 특화 재료 1개,{" "}
+        <Em>협동 주화 {UNEXPLORED_BOSS_COOP_COIN}개</Em>를 받습니다. 협동 주화는 위험도로는 늘지 않습니다.
+      </P>
       <H3>개인 보스 위험도</H3>
       <P>
         한 번이라도 처치한 개인 보스는 소환할 때 <Em>위험도</Em>를 고를 수 있습니다(캐릭터 → 개척 노드 →

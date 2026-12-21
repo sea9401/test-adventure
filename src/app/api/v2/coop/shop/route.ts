@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { savesKv } from "@/db/schema";
 import { ensureUser } from "@/lib/server/ensureUser";
+import { recordEconomyEventSoon } from "@/lib/server/economyLog";
 import { grantTitleIfMissingInTx } from "@/lib/server/grantTitle";
 import { lockSaveForUpdate, upsertSave } from "@/lib/server/savesKv";
 import {
@@ -273,6 +274,23 @@ export async function POST(req: Request) {
       },
     };
   });
+
+  // 미개척지 재료 → 소환서 교환은 남는 재료가 얼마나 빠지는지 보려고 기록한다(다른 상품은 기록하지 않는다).
+  if (
+    result.status === 200 &&
+    entry.category === "material_exchange" &&
+    entry.output.kind === "material"
+  ) {
+    const [costMaterialId, costPerUnit] = Object.entries(entry.cost.materials)[0];
+    recordEconomyEventSoon({
+      userId,
+      eventType: "shop.coop.material_exchange",
+      itemKind: "material",
+      itemId: entry.output.materialId,
+      quantity: entry.output.count * quantity,
+      detail: { costMaterialId, costCount: costPerUnit * quantity },
+    });
+  }
 
   return Response.json(result.body, { status: result.status });
 }

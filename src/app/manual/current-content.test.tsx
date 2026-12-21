@@ -536,6 +536,23 @@ describe("최신 게임 안내서 내용", () => {
     expect(hunting).toContain("위험을 좇는 자");
   });
 
+  it("사냥 항목이 개인 보스의 협동 주화를 적는다", () => {
+    const hunting = renderToStaticMarkup(<HuntingContent />);
+
+    expect(hunting).toContain("협동 주화 15개");
+    expect(hunting).toContain("위험도로는 늘지 않습니다");
+  });
+
+  it("협동 보스 항목이 개인 보스 주화와 미개척지 재료 교환을 적는다", () => {
+    const text = renderToStaticMarkup(<CoopContent />).replace(/<[^>]+>/g, "");
+
+    expect(text).toContain("미개척지 개인 보스 여섯 종도 처치할 때마다 협동 주화 15개를 줍니다");
+    expect(text).toContain("기본 재료는 100개, 희귀 재료는 1개를 보스 소환서 1장으로");
+    expect(text).toContain("재료마다 주 10장");
+    expect(text).toContain("성해 갑각");
+    expect(text).toContain("성해의 핵");
+  });
+
   it("사냥 항목이 미답의 왕의 위험도 한도를 적는다", () => {
     const hunting = renderToStaticMarkup(<HuntingContent />);
 

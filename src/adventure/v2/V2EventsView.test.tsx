@@ -18,6 +18,11 @@ const bingoPending = vi.hoisted(() => ({ value: 0 }));
 vi.mock("./useChristmasBingoReminder", () => ({
   useChristmasBingoReminder: () => bingoPending.value,
 }));
+vi.mock("./V2SantaRaidView", () => ({ V2SantaRaidView: () => <div>산타 화면</div> }));
+const santaPending = vi.hoisted(() => ({ value: false }));
+vi.mock("./useSantaRaidReminder", () => ({
+  useSantaRaidReminder: () => santaPending.value,
+}));
 const winterPending = vi.hoisted(() => ({ value: 0 }));
 vi.mock("./useWinterBoardReminder", () => ({
   useWinterBoardReminder: () => winterPending.value,
@@ -28,15 +33,23 @@ afterEach(() => {
   vi.useRealTimers();
   winterPending.value = 0;
   bingoPending.value = 0;
+  santaPending.value = false;
 });
 
 describe("이벤트 화면", () => {
-  it("크리스마스 빙고 탭을 맨 앞에, 겨울 이벤트 탭을 출석 체크 다음에 보여 준다", () => {
+  it("가짜 산타 토벌과 크리스마스 빙고 탭을 앞에, 겨울 이벤트 탭을 출석 체크 다음에 보여 준다", () => {
     vi.useFakeTimers({ now: new Date("2026-11-30T12:00:00+09:00") });
     render(<V2EventsView />);
 
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["크리스마스 빙고", "출석 체크", "겨울 이벤트", "게임 홍보", "쿠폰 등록"]);
+    expect(tabs).toEqual([
+      "가짜 산타 토벌",
+      "크리스마스 빙고",
+      "출석 체크",
+      "겨울 이벤트",
+      "게임 홍보",
+      "쿠폰 등록",
+    ]);
     // 탭을 고르지 않고 들어오면 출석 체크를 연다.
     expect(screen.getByText("출석 화면")).toBeTruthy();
     expect(screen.queryByText(/추석/)).toBeNull();
@@ -47,7 +60,7 @@ describe("이벤트 화면", () => {
     render(<V2EventsView initialTab="winter" />);
 
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(tabs).toEqual(["크리스마스 빙고", "출석 체크", "게임 홍보", "쿠폰 등록"]);
+    expect(tabs).toEqual(["가짜 산타 토벌", "크리스마스 빙고", "출석 체크", "게임 홍보", "쿠폰 등록"]);
     expect(screen.getByText("출석 화면")).toBeTruthy();
   });
 
@@ -67,6 +80,25 @@ describe("이벤트 화면", () => {
 
     const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
     expect(tabs).toEqual(["출석 체크", "게임 홍보", "쿠폰 등록"]);
+    expect(screen.getByText("출석 화면")).toBeTruthy();
+  });
+
+  it("가짜 산타 토벌 링크는 그 탭으로 열고, 공격 기회가 남았으면 알림을 붙인다", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-25T12:00:00+09:00") });
+    santaPending.value = true;
+    const element = await EventsPage({ searchParams: Promise.resolve({ tab: "santa" }) });
+    expect(element.props.initialTab).toBe("santa");
+    render(<V2EventsView initialTab="santa" />);
+    expect(screen.getByText("산타 화면")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /가짜 산타 토벌/ }).textContent).toContain("!");
+  });
+
+  it("가짜 산타 토벌이 끝나면 탭을 숨기고 예전 링크는 출석 체크로 연다", () => {
+    vi.useFakeTimers({ now: new Date("2027-01-04T00:00:01+09:00") });
+    render(<V2EventsView initialTab="santa" />);
+
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    expect(tabs).toEqual(["크리스마스 빙고", "출석 체크", "게임 홍보", "쿠폰 등록"]);
     expect(screen.getByText("출석 화면")).toBeTruthy();
   });
 

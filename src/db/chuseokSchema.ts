@@ -1,9 +1,10 @@
 import { bigint, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./schema";
 
-// 2026 추석 이벤트는 2026-10-03 종료·제거했다. 참여 기록 보존과 게임 초기화 도구
-// (scripts/reset-game-progress-plan.mjs)를 위해 테이블 정의만 남긴다. 저장된 공격 결과는
-// 더 읽지 않으므로 구조를 고정하지 않는다.
+// 2026 추석 이벤트("chuseok-2026")는 2026-10-03 종료·제거했다. 참여 기록 보존과 게임 초기화 도구
+// (scripts/reset-game-progress-plan.mjs)를 위해 테이블 정의를 남겼고, 2026 크리스마스 가짜 산타 토벌
+// ("xmas-santa-2026", src/lib/server/santaRaid.ts)이 같은 표를 행 번호만 달리해 다시 쓴다.
+// 공격 결과의 모양은 이벤트마다 달라 표에서는 고정하지 않는다.
 
 export const chuseokEvents = pgTable("chuseok_events", {
   id: text("id").primaryKey(),

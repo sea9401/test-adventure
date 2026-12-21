@@ -92,7 +92,7 @@ describe("룬 목록", () => {
   it("규칙 문장은 하급에서 극의까지의 범위로 적는다", () => {
     const venom = secretCatalog([]).pools.find((pool) => pool.poolId === "venom_colony")!;
     const samchim = venom.targets.flatMap((target) => target.kinds).find((kind) => kind.id === "samchim")!;
-    expect(samchim.text).toBe("독침이 맞으면 25~100% 확률로 중독을 1중첩 더 겁니다.");
+    expect(samchim.text).toBe("독침이 맞으면 31~100% 확률로 중독을 1중첩 더 겁니다.");
     expect(samchim.name).toBe("삼침 룬");
   });
 });

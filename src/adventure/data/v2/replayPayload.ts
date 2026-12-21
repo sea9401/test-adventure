@@ -15,6 +15,7 @@ import {
 } from "@/adventure/v2/combat/combatTimeline";
 import type { Monster } from "@/adventure/data/monsters/types";
 import type { V2Element } from "@/adventure/data/v2/elements";
+import type { ArenaOpponentSetup } from "@/adventure/data/v2/arenaOpponentSetup";
 
 export type ReplayCombatStats = {
   atk: number;
@@ -78,6 +79,11 @@ export type ReplayPayload = {
   // 묶음 결과는 전체 로그를 별도 저장한다. log=[]이고 replayId가 있으면 클라이언트가
   // /api/v2/battle-replays/[replayId]에서 전체 payload를 지연 조회한다.
   replayId?: string;
+  /**
+   * 아레나 전투 때 상대가 쓴 장비·스킬·룬(건의 #994). 전체 기록에만 싣고, 기록 목록에 넣는
+   * 가벼운 참조(toDeferredReplayPayload)에서는 뺀다. 봇 상대와 옛 기록에는 없다.
+   */
+  opponentSetup?: ArenaOpponentSetup;
   log: BattleLogEntry[];
 };
 
@@ -191,7 +197,9 @@ export function toDeferredReplayPayload(
   payload: ReplayPayload,
   replayId: string,
 ): ReplayPayload {
-  return { ...payload, replayId, log: [] };
+  // 상대 세팅은 다시보기를 열 때만 필요하다. 목록에 실으면 기록 50건이 함께 무거워진다.
+  const { opponentSetup: _opponentSetup, ...light } = payload;
+  return { ...light, replayId, log: [] };
 }
 
 // PvP(아레나) 배틀 → ReplayPayload 변환. resolveBattlePvP 의 finalState 는 p1/p2 두 사이드 +

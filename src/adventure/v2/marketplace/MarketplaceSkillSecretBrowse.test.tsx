@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MarketplaceSkillSecretBrowse } from "./MarketplaceSkillSecretBrowse";
+import { MarketplaceSkillSecretBrowse, readSkillSecretListing } from "./MarketplaceSkillSecretBrowse";
 import { ListingList } from "./MarketplaceListingList";
 import type { Listing } from "./marketplaceShared";
 
@@ -15,11 +15,19 @@ const listing = (id: number, itemId: string, value: number, price: number): List
   highestBid: null, bidCount: 0, bidResolvedAt: null, nextBid: price,
 });
 const LISTINGS = [
-  listing(1, "skill_secret:samchim:low", 40, 300_000),
-  listing(2, "skill_secret:sayeon:mid", 27, 2_400_000),
-  listing(3, "skill_secret:yeongnin:high", 7, 18_000_000),
+  listing(1, "skill_secret:samchim:low", 33, 300_000),
+  listing(2, "skill_secret:sayeon:mid", 31, 2_400_000),
+  listing(3, "skill_secret:yeongnin:high", 21, 18_000_000),
 ];
 const groups = () => screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
+
+describe("거래소 룬 매물 수치", () => {
+  it("등급 범위를 올리기 전에 올린 매물은 낙찰 때 받을 수치로 보인다", () => {
+    // 용력 하급: 12~13 → 14.5~15.5
+    expect(readSkillSecretListing(listing(7, "skill_secret:yongnyeok:low", 12.7, 100))?.value).toBe(15.2);
+    expect(readSkillSecretListing(listing(8, "skill_secret:yongnyeok:low", 15.2, 100))?.value).toBe(15.2);
+  });
+});
 
 describe("거래소 룬 분류", () => {
   it("대상 스킬 이름이나 룬 이름으로 찾는다", () => {
@@ -58,7 +66,7 @@ describe("공용 매물 목록의 룬(최근 거래, 내 매물, 거래 내역)"
     expect(rows[0].textContent).toContain("역린 룬");
     expect(rows[0].textContent).toContain("상급");
     expect(rows[0].textContent).toContain("천룡난무");
-    expect(rows[0].textContent).toContain("7");
+    expect(rows[0].textContent).toContain("21");
     expect(rows[1].textContent).not.toContain("룬");
   });
 });

@@ -34,6 +34,7 @@ import {
 import { useSystemToast } from "@/adventure/v2/RewardToastProvider";
 import { UnexploredFinalBossCard } from "@/adventure/v2/unexplored/UnexploredFinalBossCard";
 import { SUMMON_SCROLL_MATERIAL_ID } from "@/adventure/data/v2/coopBosses";
+import { UNEXPLORED_BOSS_COOP_COIN } from "@/adventure/data/v2/unexploredBossRewards";
 import {
   UNEXPLORED_BOSS_CORE_MATERIAL,
   UNEXPLORED_BOSS_EQUIPMENT_CRAFT_RECIPES,
@@ -1249,6 +1250,7 @@ export function V2UnexploredTreeView({
                 <div className={`${SURFACE_CARD} space-y-1 p-3 text-xs`}>
                   <p className="font-semibold">토벌 보상 기준 · 기여 등급 없음</p>
                   <p>우두머리 핵 1개 확정 · 연결 특화 재료 1개 확정 (각 50%)</p>
+                  <p>협동 주화 {UNEXPLORED_BOSS_COOP_COIN}개 확정</p>
                   <p>장비 확률: {boss.uniqueDrops.map((drop) => `${drop.chancePct}%`).join(" · ")} · 각 장비 독립 판정</p>
                   <ul className="space-y-0.5 text-zinc-600 dark:text-zinc-300">
                     {boss.uniqueDrops.map((drop) => (

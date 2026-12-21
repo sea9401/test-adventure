@@ -72,3 +72,40 @@ describe("V2CoopShopView 수량 교환", () => {
     expect(screen.queryByLabelText("협동의 손 수량")).toBeNull();
   });
 });
+
+describe("V2CoopShopView 미개척지 재료 교환", () => {
+  function serveMaterials(materials: Record<string, number>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          ok: true,
+          materials: { [COOP_COIN_MATERIAL_ID]: 100, ...materials },
+          ownedTitleIds: [],
+          staminaPotions: 0,
+          limits: {},
+        }),
+      ),
+    );
+  }
+
+  it("미개척지 재료가 없으면 교환 묶음을 보이지 않는다", async () => {
+    serveMaterials({});
+    render(<V2CoopShopView embedded />);
+
+    await screen.findByLabelText("스태미나 회복약 수량");
+    expect(screen.queryByText("미개척지 재료 교환")).toBeNull();
+    expect(screen.queryByText("성해 갑각 교환")).toBeNull();
+  });
+
+  it("가진 재료만 줄로 보이고 비용 옆에 보유량을 적는다", async () => {
+    serveMaterials({ v2_unexplored_star_sea_shell: 4_129 });
+    render(<V2CoopShopView embedded />);
+
+    const name = await screen.findByText("성해 갑각 교환");
+    expect(screen.getByText("미개척지 재료 교환")).toBeTruthy();
+    const row = name.closest("div.flex.items-center.gap-3") as HTMLElement;
+    expect(within(row).getByText("비용: 성해 갑각 100 · 보유 4,129")).toBeTruthy();
+    expect(screen.queryByText("성해의 핵 교환")).toBeNull();
+  });
+});

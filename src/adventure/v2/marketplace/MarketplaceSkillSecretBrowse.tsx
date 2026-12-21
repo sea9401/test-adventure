@@ -12,6 +12,7 @@ import {
   type SkillSecretKind,
   skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
+import { storedSkillSecretValue } from "@/adventure/data/v2/skillSecretSave";
 import { UNEXPLORED_MONSTER_POOLS, UNEXPLORED_POOL_BY_ID, type UnexploredPoolId } from "@/adventure/data/v2/unexploredMonsterPools";
 import { ItemSearchInput } from "@/adventure/v2/ItemSearchInput";
 import { skillSecretMatchesSearch } from "@/adventure/v2/skillSecrets/skillSecretSearch";
@@ -35,7 +36,8 @@ export function readSkillSecretListing(listing: Listing): SecretListing | null {
   const kind = skillSecretKind(kindId ?? "");
   if (!kind || !isSkillSecretGrade(grade)) return null;
   const payload = listing.instancePayload as { value?: unknown } | null;
-  return { listing, kind, grade, value: typeof payload?.value === "number" ? payload.value : null };
+  // 낙찰 때 받는 수치와 같게 읽는다(범위를 올리기 전에 올린 매물은 새 범위의 같은 자리).
+  return { listing, kind, grade, value: typeof payload?.value === "number" ? storedSkillSecretValue(kind, grade, payload.value) : null };
 }
 
 type Filter = { poolId: UnexploredPoolId | "all"; grade: SkillSecretGrade | "all"; query: string };

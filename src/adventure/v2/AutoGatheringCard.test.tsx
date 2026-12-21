@@ -358,6 +358,80 @@ describe("AutoGatheringCard", () => {
     expect(html).not.toContain("시작할 수 없습니다");
   });
 
+  // 건의 #997: 이미 걸린 예약을 다시 거는 버튼이 남아 눌러도 아무 변화가 없었다.
+  const mainButton = (html: string) =>
+    [...html.replaceAll("<!-- -->", "").matchAll(/<button[^>]*>.*?<\/button>/g)]
+      .map((match) => match[0])
+      .find((button) => button.includes("자동 채광")) ?? "";
+  const ironReservation = {
+    activity: "mining" as const,
+    spotId: "iron_quarry",
+    planId: "extended" as const,
+    sourceId: "iron",
+    sourceName: "철 광맥",
+    durationMs: 2 * HOUR,
+    reservedAt: Date.now(),
+  };
+
+  it("고른 채집지와 시간이 이미 예약되어 있으면 예약 버튼을 누를 수 없고 예약됨으로 보인다", () => {
+    const html = renderToStaticMarkup(
+      <AutoGatheringCard
+        {...baseProps}
+        activityName="채광"
+        spotId="iron_quarry"
+        spotName="철 채석장"
+        session={null}
+        blockedByActivity="woodcutting"
+        buttonVariant="warning"
+        reservation={ironReservation}
+        reservationAllowed
+      />,
+    );
+
+    // 시간 선택은 걸려 있는 예약(느긋한 작업)을 따른다.
+    expect(mainButton(html)).toContain("2시간 자동 채광 예약됨");
+    expect(mainButton(html)).toContain('disabled=""');
+    expect(html).toContain("예약 취소");
+  });
+
+  it("다른 작업이 예약되어 있으면 예약을 바꾸는 버튼으로 보인다", () => {
+    const html = renderToStaticMarkup(
+      <AutoGatheringCard
+        {...baseProps}
+        activityName="채광"
+        spotId="iron_quarry"
+        spotName="철 채석장"
+        session={null}
+        blockedByActivity="woodcutting"
+        buttonVariant="warning"
+        reservation={pineReservation}
+        reservationAllowed
+      />,
+    );
+
+    expect(mainButton(html)).toContain("30분 자동 채광으로 예약 변경");
+    expect(mainButton(html)).not.toContain('disabled=""');
+  });
+
+  it("같은 작업이라도 다른 채집지가 예약되어 있으면 예약을 바꾸는 버튼으로 보인다", () => {
+    const html = renderToStaticMarkup(
+      <AutoGatheringCard
+        {...baseProps}
+        activityName="채광"
+        spotId="copper_gallery"
+        spotName="구리 갱도"
+        session={null}
+        blockedByActivity="woodcutting"
+        buttonVariant="warning"
+        reservation={ironReservation}
+        reservationAllowed
+      />,
+    );
+
+    expect(mainButton(html)).toContain("30분 자동 채광으로 예약 변경");
+    expect(mainButton(html)).not.toContain('disabled=""');
+  });
+
   it("지원권이 없으면 예약 조건 한 줄만 보여 준다", () => {
     const html = renderToStaticMarkup(
       <AutoGatheringCard

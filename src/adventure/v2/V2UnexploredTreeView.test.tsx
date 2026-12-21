@@ -675,6 +675,7 @@ describe("V2UnexploredTreeView", () => {
 
     expect(html).toContain("기여 등급 없음");
     expect(html).toContain("우두머리 핵 1개 확정");
+    expect(html).toContain("협동 주화 15개 확정");
     expect(html).toContain("30% · 10% · 0.5%");
     expect(html).toContain("각 장비 독립 판정");
   });

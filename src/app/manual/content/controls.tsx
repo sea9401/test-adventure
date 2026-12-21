@@ -33,6 +33,15 @@ import {
   WINTER_TILES,
 } from "@/adventure/data/v2/winterBoard";
 import { READ_NOTIFICATION_KEEP_MS } from "@/lib/v2-notification-config";
+import {
+  SANTA_RAID_DAILY_ATTACKS,
+  SANTA_RAID_ENDS_AT,
+  SANTA_RAID_FIRST_STAGE_HP_EOK,
+  SANTA_RAID_SACKS_PER_KILL,
+  SANTA_RAID_STAGE_STEP_HP_EOK,
+  SANTA_RAID_STARTS_AT,
+} from "@/adventure/data/v2/santaRaid";
+import { SANTA_GIFT_SACK_POTIONS, santaGiftBonusOdds } from "@/adventure/data/v2/santaGiftSack";
 import { H2, H3, P, UL, Em, Table, Note } from "./primitives";
 
 const winterDay = new Intl.DateTimeFormat("ko-KR", {
@@ -44,6 +53,13 @@ const winterDay = new Intl.DateTimeFormat("ko-KR", {
 const WINTER_ROLLING_LAST_DAY = winterDay.format(WINTER_ROLLING_ENDS_AT - 1);
 const WINTER_SHOP_LAST_DAY = winterDay.format(WINTER_SHOP_ENDS_AT - 1);
 const BINGO_CHRISTMAS_LAST_DAY = winterDay.format(BINGO_NEWYEAR_STARTS_AT - 1);
+const SANTA_RAID_FIRST_DAY = winterDay.format(SANTA_RAID_STARTS_AT);
+const SANTA_RAID_LAST_DAY = winterDay.format(SANTA_RAID_ENDS_AT - 1);
+const SANTA_RAID_START_HOUR = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  hour: "numeric",
+  hourCycle: "h23",
+}).format(SANTA_RAID_STARTS_AT);
 const BINGO_NEWYEAR_FIRST_DAY = winterDay.format(BINGO_NEWYEAR_STARTS_AT);
 const BINGO_TASKS_LAST_DAY = winterDay.format(BINGO_TASKS_END_AT - 1);
 const BINGO_SHOP_LAST_DAY = winterDay.format(BINGO_SHOP_ENDS_AT - 1);
@@ -265,6 +281,41 @@ export function ControlsContent() {
           지원권 상태로 계산합니다.
         </li>
       </UL>
+
+      <H3>가짜 산타 토벌</H3>
+      <P>
+        이벤트 화면의 <Em>가짜 산타 토벌</Em> 탭에서 모든 모험가가 같은 가짜 산타를 공격합니다.{" "}
+        {`${SANTA_RAID_FIRST_DAY} ${SANTA_RAID_START_HOUR}부터 ${SANTA_RAID_LAST_DAY} 밤까지입니다.`}
+      </P>
+      <UL>
+        <li>
+          <Em>공격</Em>: {`하루 ${SANTA_RAID_DAILY_ATTACKS}회이고 매일 0시에 다시 찹니다.`}{" "}
+          스태미나와 지금 HP·MP는 쓰지 않습니다. 길드가 없어도 참여할 수 있습니다.
+        </li>
+        <li>
+          <Em>체력</Em>:{" "}
+          {`${SANTA_RAID_FIRST_STAGE_HP_EOK}억에서 시작해 한 번 처치할 때마다 ${SANTA_RAID_STAGE_STEP_HP_EOK}억씩 늘어납니다.`}{" "}
+          남은 피해는 다음 단계로 넘어갑니다.
+        </li>
+        <li>
+          <Em>보상</Em>:{" "}
+          {`처치할 때마다 한 번이라도 공격한 모험가 모두에게 산타의 선물 주머니 ${SANTA_RAID_SACKS_PER_KILL}개를 우편으로 보냅니다.`}{" "}
+          늦게 참여해도 그전에 처치된 단계 몫을 첫 공격 때 한꺼번에 받습니다.
+        </li>
+        <li>
+          <Em>선물 주머니</Em>:{" "}
+          {`가방의 소모품에서 열면 스태미나 회복약 ${SANTA_GIFT_SACK_POTIONS}개와 아래 보상 중 하나를 받습니다.`}{" "}
+          이벤트가 끝난 뒤에도 열 수 있습니다.
+        </li>
+      </UL>
+      <Table
+        head={["추가 보상", "확률"]}
+        rows={santaGiftBonusOdds().map((entry) => [
+          entry.label,
+          `${entry.percent.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}%`,
+        ])}
+        caption="회복약, 마법부여서, 문장 상자는 계정 귀속입니다. 칭호를 이미 가졌다면 칭호 대신 다른 보상이 나옵니다."
+      />
 
       <H3>크리스마스 빙고</H3>
       <P>

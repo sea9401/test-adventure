@@ -53,6 +53,8 @@ import { parseEmblemState, rollEmblemBox } from "@/adventure/data/v2/emblems";
 import { V2_EQUIPMENT_LIBERATION } from "@/adventure/data/v2/coreLoopConfig";
 import { deriveEquippedLiberationEffects } from "@/adventure/data/v2/equipmentLiberationEffects";
 import { applyLiberationLevelGrowth } from "@/lib/server/equipmentLiberationLevelGrowth";
+import { openSantaGiftSack } from "@/lib/server/santaGiftSackOpen";
+import { recordEconomyEventSoon } from "@/lib/server/economyLog";
 
 type CharacterSave = {
   class?: unknown;
@@ -124,6 +126,23 @@ export async function POST(req: Request) {
         body: { ok: true as const, itemId, cashItems, emblem },
       };
     });
+    return Response.json(result.body, { status: result.status });
+  }
+  if (item.effect.kind === "santa_gift_sack") {
+    const result = await db.transaction((tx) =>
+      openSantaGiftSack(tx, userId, itemId, Date.now(), randomInt),
+    );
+    if (result.status === 200) {
+      const { potions, bonus } = result.body.santaGift;
+      recordEconomyEventSoon({
+        userId,
+        eventType: "reward.santa_gift_sack",
+        itemKind: "stamina_potion",
+        itemId: "stamina_potion",
+        quantity: potions,
+        detail: { bonus },
+      });
+    }
     return Response.json(result.body, { status: result.status });
   }
   if (item.effect.kind === "cosmetic_extension") {

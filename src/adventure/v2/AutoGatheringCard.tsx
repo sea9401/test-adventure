@@ -50,6 +50,10 @@ const ACTIVITY_LABEL: Record<AutoGatheringActivity, "벌목" | "채광"> = {
   woodcutting: "벌목",
   mining: "채광",
 };
+const ACTIVITY_ID: Record<"벌목" | "채광", AutoGatheringActivity> = {
+  벌목: "woodcutting",
+  채광: "mining",
+};
 const ACTIVITY_HREF: Record<AutoGatheringActivity, string> = {
   woodcutting: "/town/logging",
   mining: "/town/mining",
@@ -120,8 +124,14 @@ export function AutoGatheringCard({
   onUnreserve?: () => Promise<void>;
 }) {
   const [now, setNow] = useState(() => Date.now());
-  const [planId, setPlanId] = useState<AutoGatheringPlanId>("standard");
+  const [pickedPlanId, setPickedPlanId] = useState<AutoGatheringPlanId | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 고른 채집지에 이미 걸려 있는 이쪽 예약. 시간을 따로 고르지 않았으면 그 예약의 시간을 보여 준다.
+  const spotReservation =
+    reservation?.activity === ACTIVITY_ID[activityName] && reservation.spotId === spotId
+      ? reservation
+      : null;
+  const planId = pickedPlanId ?? spotReservation?.planId ?? "standard";
   const ready = Boolean(session && now >= session.readyAt);
   const activePlan = autoGatheringPlan(session?.planId ?? planId);
   const planDurationLabel = (id: AutoGatheringPlanId) => {
@@ -143,6 +153,16 @@ export function AutoGatheringCard({
   // 예약은 자동 채집이 이쪽이든 다른 쪽이든 돌고 있을 때만 뜻이 있다.
   const autoRunning = Boolean(session) || Boolean(blockedActivityName);
   const canReserve = reservationAllowed && Boolean(onReserve);
+  // 다른 쪽이 도는 동안 맨 아래 버튼은 예약 버튼이 된다. 같은 예약을 다시 걸어 봐야 달라지는 것이 없으니 막는다(건의 #997).
+  const reservesNext = Boolean(blockedActivityName) && canReserve;
+  const alreadyReserved = reservesNext && spotReservation?.planId === planId;
+  const startButtonLabel = !reservesNext
+    ? `${activeDurationLabel} 자동 ${activityName} 시작`
+    : alreadyReserved && spotReservation
+      ? `${autoGatheringDurationLabel(spotReservation.durationMs)} 자동 ${activityName} 예약됨`
+      : reservation
+        ? `${activeDurationLabel} 자동 ${activityName}으로 예약 변경`
+        : `${activeDurationLabel} 자동 ${activityName} 예약`;
   const reserve = (id: AutoGatheringPlanId) => {
     if (!onReserve) return;
     setError(null);
@@ -185,7 +205,7 @@ export function AutoGatheringCard({
                 type="button"
                 aria-pressed={selected}
                 disabled={loading || (Boolean(blockedActivityName) && !canReserve)}
-                onClick={() => setPlanId(plan.id)}
+                onClick={() => setPickedPlanId(plan.id)}
                 className={`${SURFACE_INSET} rounded-md border p-2 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                   selected
                     ? "border-emerald-500 ring-1 ring-emerald-500"
@@ -420,7 +440,9 @@ export function AutoGatheringCard({
         </div>
       ) : (
         <Button
-          disabled={loading || (Boolean(blockedActivityName) && !canReserve)}
+          disabled={
+            loading || (Boolean(blockedActivityName) && !canReserve) || alreadyReserved
+          }
           onClick={() => {
             if (blockedActivityName) {
               reserve(planId);
@@ -435,11 +457,7 @@ export function AutoGatheringCard({
           size="md"
           fullWidth
         >
-          {loading
-            ? "처리 중…"
-            : `${activeDurationLabel} 자동 ${activityName} ${
-                blockedActivityName && canReserve ? "예약" : "시작"
-              }`}
+          {loading ? "처리 중…" : startButtonLabel}
         </Button>
       )}
     </Card>

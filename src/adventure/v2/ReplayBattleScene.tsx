@@ -35,6 +35,8 @@ export type ReplayBattleSceneProps = BattleLogReplayProps & {
   presentation?: "link" | "page" | "embedded";
   logTitle?: string;
   scrollTargetId?: string;
+  /** 전체 기록을 다 불러왔을 때 알린다. 기록에 함께 실린 정보(아레나 상대 세팅)를 화면이 쓸 수 있게 한다. */
+  onPayloadResolved?: (payload: ReplayPayload) => void;
 };
 
 export function ReplayBattleScene(props: ReplayBattleSceneProps) {
@@ -47,6 +49,7 @@ export function ReplayBattleScene(props: ReplayBattleSceneProps) {
 function ReplayBattleLogLink({
   outcomeAction,
   presentation: _presentation,
+  onPayloadResolved: _onPayloadResolved,
   logTitle,
   ...replay
 }: ReplayBattleSceneProps) {
@@ -129,7 +132,7 @@ function ReplayBattleLogLink({
 }
 
 function ReplayBattleLogContent(props: ReplayBattleSceneProps) {
-  const { payload } = props;
+  const { payload, onPayloadResolved } = props;
   const replayId = payload.log.length === 0 ? payload.replayId : undefined;
   const [loaded, setLoaded] = useState<ReplayPayload | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
@@ -164,6 +167,9 @@ function ReplayBattleLogContent(props: ReplayBattleSceneProps) {
       ? loaded
       : null
     : payload;
+  useEffect(() => {
+    if (resolved) onPayloadResolved?.(resolved);
+  }, [onPayloadResolved, resolved]);
   if (!resolved) {
     if (failedId === replayId) {
       return (

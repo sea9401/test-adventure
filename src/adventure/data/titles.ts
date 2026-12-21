@@ -377,6 +377,13 @@ export const TITLES: Record<TitleId, Title> = {
     condition: "2026 크리스마스 빙고 교환소에서 트리 장식 800개로 교환",
     category: "collection",
   },
+  xmas_gift_rescuer: {
+    id: "xmas_gift_rescuer",
+    name: "선물을 되찾은 모험가",
+    description: "2026년 겨울, 가짜 산타에게서 선물 주머니를 되찾아 온 모험가.",
+    condition: "산타의 선물 주머니에서 낮은 확률로 획득",
+    category: "collection",
+  },
   frail: {
     id: "frail",
     name: "약골",

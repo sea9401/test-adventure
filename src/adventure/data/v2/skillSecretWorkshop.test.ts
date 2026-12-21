@@ -137,7 +137,7 @@ describe("룬 분해와 제작", () => {
   it("조각이 모자라면 제작하지 않고 넉넉하면 확정으로 만든다", () => {
     expect(craftSkillSecret(save([], { fragments: 39 }), "samchim", "low", () => 0, "n", NOW)).toEqual({ ok: false, error: "fragments" });
     const result = craftSkillSecret(save([], { fragments: 40 }), "samchim", "low", () => 0.999, "n", NOW);
-    expect(result).toMatchObject({ ok: true, item: { iid: "n", kindId: "samchim", grade: "low", value: 30, bound: false } });
+    expect(result).toMatchObject({ ok: true, item: { iid: "n", kindId: "samchim", grade: "low", value: 35, bound: false } });
     if (result.ok) expect(result.save.fragments).toBe(0);
     expect(craftSkillSecret(save([], { fragments: 9999 }), "nope" as never, "low", () => 0, "n", NOW)).toEqual({ ok: false, error: "not_found" });
   });

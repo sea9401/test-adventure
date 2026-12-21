@@ -117,6 +117,71 @@ describe("equippedPassiveSummary", () => {
   });
 });
 
+describe("equippedPassiveSummary: 낀 룬", () => {
+  const rows = (skillIds: string[], kindId: string, value: number, grown?: Record<string, number>) =>
+    equippedPassiveSummary(skillIds, { slotted: [{ kindId, value }], grown });
+  const labelOf = (summary: ReturnType<typeof equippedPassiveSummary>, id: string) =>
+    summary.find((row) => row.id === id)?.label;
+
+  it("용력을 끼면 용혈의 힘 증가가 룬 수치가 되고 방어력 줄이 사라진다", () => {
+    const summary = rows(["v2c_dragonknight_blood"], "yongnyeok", 12.7);
+
+    expect(labelOf(summary, "statPct:str")).toBe("힘 +12.7%");
+    expect(labelOf(summary, "defPct")).toBeUndefined();
+  });
+
+  it("다른 패시브의 같은 능력치와 합산한다", () => {
+    const summary = rows(["v2c_warrior_might", "v2c_dragonknight_blood"], "yongnyeok", 12.7);
+    const base = equippedPassiveSummary(["v2c_warrior_might"]);
+    const baseStr = Number(/\+([\d.]+)%/.exec(labelOf(base, "statPct:str") ?? "")?.[1]);
+
+    expect(labelOf(summary, "statPct:str")).toBe(`힘 +${baseStr + 12.7}%`);
+  });
+
+  it("대상 스킬을 장착하지 않은 룬은 반영하지 않는다", () => {
+    expect(rows(["v2c_warrior_might"], "yongnyeok", 12.7)).toEqual(
+      equippedPassiveSummary(["v2c_warrior_might"]),
+    );
+  });
+
+  it("단각은 더 많이 기른 능력치에만 룬 수치를 건다", () => {
+    const summary = rows(["v2c_runeknight_inscription"], "dangak", 22, { str: 10, int: 40 });
+
+    expect(labelOf(summary, "statPct:int")).toBe("지능 +22%");
+    expect(labelOf(summary, "statPct:str")).toBeUndefined();
+  });
+
+  it("사연은 절초 주기와 피해를 바꾼다", () => {
+    const summary = rows(["v2c_celestialdragon_breath"], "sayeon", 23);
+
+    expect(labelOf(summary, "comboFinisherBonusPct")).toBe("3타마다 피해 +23%");
+  });
+
+  it("동결은 빙결 지연을 빼고 빙결 피해를 룬 수치로 바꾼다", () => {
+    const summary = rows(["v2c_cryomancer_freezingpoint"], "donggyeol", 55);
+
+    expect(labelOf(summary, "freezeDamagePct")).toBe("빙결 피해 +55%");
+    expect(labelOf(summary, "freezeDelayPct")).toBeUndefined();
+  });
+
+  it("과전은 과충전의 마법 스킬 피해를 MP 조건이 붙은 줄로 바꾼다", () => {
+    const summary = rows(["v2c_lightningmage_overcharge"], "gwajeon", 6.4);
+
+    expect(labelOf(summary, "magicSkillDamagePct")).toBeUndefined();
+    expect(summary).toContainEqual({
+      id: "secret:gwajeon",
+      label: "MP 50% 이상일 때 마법 스킬 피해 +6.4%",
+      conditional: true,
+    });
+  });
+
+  it("간파는 적 마법 방어 감소를 더한다", () => {
+    const summary = rows(["v2c_veteran_armorinsight"], "ganpa", 5);
+
+    expect(labelOf(summary, "enemyMagicDefReductionPct")).toBe("적 마법 방어 -5%");
+  });
+});
+
 describe("isConditionalPassiveSkill", () => {
   it("스택·피격·전투 구간에 의존하는 패시브만 조건부로 구분한다", () => {
     expect(isConditionalPassiveSkill("v2c_beastkin_bloodscent")).toBe(true);

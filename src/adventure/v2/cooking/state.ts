@@ -13,7 +13,7 @@ export { cookingSpecialtyRank } from "./specialty";
 import { COOKING_SPECIALTY_CHANGE_COOLDOWN_MS } from "./specialty";
 import { parseCookingBranchState, type CookingBranchState } from "./branch";
 import type { CookingField } from "./types";
-import { COOKING_STANDING_DELIVERY_DAILY_LIMIT } from "./constants";
+import { COOKING_JOB_MASTERY_DAILY_LIMIT, COOKING_STANDING_DELIVERY_DAILY_LIMIT } from "./constants";
 export { COOKING_STANDING_DELIVERY_DAILY_LIMIT } from "./constants";
 
 export const COOKING_SAVE_KEY = "cooking.v2";
@@ -66,6 +66,8 @@ export type CookingStateV2 = {
     standingDeliveries: number;
     requestScores: Record<string, number>;
     completedRequestIds: string[];
+    /** 오늘 요리 직업으로 얻은 직업 숙련도(하루 한도 계산용). 얻은 적이 없으면 필드가 없다. */
+    jobMastery?: number;
   };
   weekly: {
     weekKey: string;
@@ -213,6 +215,7 @@ export function parseCookingState(
   ) as CookingStateV2["kitchenItems"];
   const dayKey = cookingDayKey(now);
   const sameDay = source.daily?.dayKey === dayKey;
+  const dailyJobMastery = safeInt(source.daily?.jobMastery, COOKING_JOB_MASTERY_DAILY_LIMIT);
   const weekKey = cookingWeekKey(now);
   const sameWeek = source.weekly?.weekKey === weekKey;
   const requestScores = sameDay
@@ -267,6 +270,7 @@ export function parseCookingState(
           completedRequestIds: Array.from(new Set(source.daily?.completedRequestIds ?? []))
             .filter((id): id is string => typeof id === "string" && id.length <= 100)
             .slice(0, COOKING_DAILY_REQUEST_COUNT),
+          ...(dailyJobMastery > 0 ? { jobMastery: dailyJobMastery } : {}),
         }
       : fallback.daily,
     weekly: sameWeek

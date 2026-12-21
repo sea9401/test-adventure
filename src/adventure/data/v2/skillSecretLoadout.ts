@@ -116,16 +116,31 @@ export function skillSecretCombatEffect(
   return { kindId: kind.id, value, skillId };
 }
 
+/** 칸에 낀 룬의 종류와 수치. 스킬 화면이 장착 패시브 합계를 전투와 같게 셈하는 데 쓴다. */
+export type SlottedSkillSecret = { kindId: string; value: number };
+
+export function slottedSkillSecrets(save: SkillSecretSave): SlottedSkillSecret[] {
+  return slotItems(save).flatMap((entry) => (entry === null ? [] : [{ kindId: entry.kindId, value: entry.value }]));
+}
+
+/** 낀 룬 가운데 대상 스킬을 장착한 것의 효과. 받은 순서대로, 모르는 종류는 건너뛴다. */
+export function skillSecretEffectsFor(
+  slotted: readonly SlottedSkillSecret[],
+  equippedSkillIds: readonly string[],
+): SkillSecretCombatEffect[] {
+  return slotted.flatMap(({ kindId, value }) => {
+    const kind = skillSecretKind(kindId);
+    const skillId = kind && activeSkillSecretTargetSkill(kind, equippedSkillIds);
+    return kind && skillId !== undefined ? [{ kindId: kind.id, value, skillId }] : [];
+  });
+}
+
 /** 전투에 실을 효과. 칸 순서대로, 대상 스킬을 장착한 것만. */
 export function activeSkillSecretEffects(
   save: SkillSecretSave,
   equippedSkillIds: readonly string[],
 ): SkillSecretCombatEffect[] {
-  return slotItems(save).flatMap((entry) => {
-    if (entry === null) return [];
-    const skillId = activeSkillSecretTargetSkill(skillSecretKind(entry.kindId)!, equippedSkillIds);
-    return skillId === undefined ? [] : [{ kindId: entry.kindId, value: entry.value, skillId }];
-  });
+  return skillSecretEffectsFor(slottedSkillSecrets(save), equippedSkillIds);
 }
 
 const ROMAN_WITH_FINAL_CONSONANT = new Set(["I", "III"]);

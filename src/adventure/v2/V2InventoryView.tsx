@@ -612,6 +612,7 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
           level?: number;
           levelsGained?: number;
           emblem?: { kind: EmblemKind; grade: number };
+          santaGift?: { labels: string[] };
         } | null;
         if (!res.ok || !data?.ok) {
           notifySystem(
@@ -636,6 +637,8 @@ export function V2InventoryView({ onBack }: { onBack: () => void }) {
             ? `✓ 수행 초기화 완료 · Lv.1로 초기화 · 숙달 포인트 +${(data.refundedPoints ?? 0).toLocaleString()}`
             : itemId === EMBLEM_BOX_ITEM_ID && data.emblem
             ? `✓ ${EMBLEM_LABELS[data.emblem.kind]} 문장 ${data.emblem.grade}등급 획득`
+            : data.santaGift
+            ? `✓ 선물 주머니: ${data.santaGift.labels.join(" · ")}`
             : `✓ ${adventureSupportUseNotice({
                 premiumItem: itemId === "adventure_support_premium_30d",
                 daysAdded: data.daysAdded ?? 30,

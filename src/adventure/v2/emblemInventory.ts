@@ -55,19 +55,8 @@ export function emblemGrowthSummary(state: EmblemState): { kind: EmblemKind; max
   return EMBLEM_KINDS.filter((kind) => totals.has(kind)).map((kind) => ({ kind, max: totals.get(kind)! }));
 }
 
-/** 합성 대상은 장착 중인 문장을 우선해 장착 칸이 바로 좋아지게 하고, 재료는 장착하지 않은 문장에서 고른다. */
-export function pickFusionPair(
-  state: EmblemState,
-  kind: EmblemKind,
-  grade: EmblemGrade,
-): { targetIid: string; materialIid: string } | null {
-  if (grade >= 5) return null;
-  const same = state.owned.filter((item) => item.kind === kind && item.grade === grade);
-  const isEquipped = (iid: string) => state.slots.includes(iid);
-  const target = same.find((item) => isEquipped(item.iid)) ?? same[0];
-  const material = same.find((item) => item.iid !== target?.iid && !isEquipped(item.iid));
-  return target && material ? { targetIid: target.iid, materialIid: material.iid } : null;
-}
+// 합성 짝 고르기는 서버의 모두 합성도 같은 규칙을 쓰므로 데이터 쪽에 둔다.
+export { pickFusionPair } from "@/adventure/data/v2/emblems";
 
 /** 장착에 쓸 문장 — 장착하지 않은 같은 문장. 모두 장착 중이면 null. */
 export function pickEquipInstance(state: EmblemState, kind: EmblemKind, grade: EmblemGrade): string | null {

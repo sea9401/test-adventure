@@ -13,6 +13,11 @@ import {
 } from "@/adventure/data/v2/coopRewards";
 import { V2_MATERIALS } from "@/adventure/data/v2/dungeonDrops";
 import {
+  UNEXPLORED_BASE_DROP_MATERIALS,
+  UNEXPLORED_BASE_MATERIAL_IDS,
+  UNEXPLORED_RARE_MATERIAL_IDS,
+} from "@/adventure/data/v2/unexploredRewards";
+import {
   REFORGE_STONE_MATERIAL_ID,
   V2_REFORGE_ENABLED,
 } from "@/adventure/data/v2/v2EquipVariance";
@@ -27,6 +32,13 @@ export const COOP_SHOP_STATE_KEY = "coop-shop.v1";
 // 2장으로는 15일이 걸렸다. 주화 값(60)은 그대로 둔다.
 export const COOP_SUMMON_SCROLL_DAILY_LIMIT = 5;
 const COOP_STAMINA_POTION_ITEM_ID = "stamina_potion";
+// 2026-12-22 건의 #998: 미개척지 기본·희귀 재료는 개척자 장비 말고 쓸 곳이 없어 쌓이기만 했다
+// (활동 142명 합계 기본 59만 개·희귀 1.4만 개, 한 달 소모 약 5,300개). 남는 재료를 보스 소환서로 바꾼다.
+// 기본 재료는 드랍 3%라 100개에 1장, 희귀 재료는 드랍 0.1%라 1개에 1장이다.
+// 재료마다 주 10장이라 열 종류를 다 채워도 주 100장이다(서버 한 주 소환서 사용량 약 5.5만 장).
+export const COOP_UNEXPLORED_BASE_MATERIAL_COST = 100;
+export const COOP_UNEXPLORED_RARE_MATERIAL_COST = 1;
+export const COOP_UNEXPLORED_EXCHANGE_WEEKLY_LIMIT = 10;
 
 export type CoopShopLimitScope = "daily" | "weekly";
 
@@ -36,7 +48,7 @@ export type CoopShopCost = {
 
 export type CoopShopEntry = {
   itemId: string;
-  category: "equipment_box" | "consumable" | "title";
+  category: "equipment_box" | "consumable" | "material_exchange" | "title";
   name: string;
   description: string;
   cost: CoopShopCost;
@@ -126,6 +138,32 @@ function equipmentBoxShopEntries(): CoopShopEntry[] {
   return [...regularEntries, tier5Entry, ...hardTier6Entries];
 }
 
+function unexploredMaterialExchangeEntries(): CoopShopEntry[] {
+  const scrollName = V2_MATERIALS[SUMMON_SCROLL_MATERIAL_ID]?.name ?? "보스 소환서";
+  const entry = (materialId: string, cost: number): CoopShopEntry => {
+    const name =
+      (UNEXPLORED_BASE_DROP_MATERIALS as Record<string, { name: string }>)[materialId]
+        ?.name ?? materialId;
+    return {
+      itemId: `exchange_${materialId}`,
+      category: "material_exchange",
+      name: `${name} 교환`,
+      description: `${name} ${cost}개를 ${scrollName} 1장으로 바꾼다. 주 ${COOP_UNEXPLORED_EXCHANGE_WEEKLY_LIMIT}장까지 교환한다.`,
+      cost: { materials: { [materialId]: cost } },
+      output: { kind: "material", materialId: SUMMON_SCROLL_MATERIAL_ID, count: 1 },
+      limit: { scope: "weekly", count: COOP_UNEXPLORED_EXCHANGE_WEEKLY_LIMIT },
+    };
+  };
+  return [
+    ...UNEXPLORED_BASE_MATERIAL_IDS.map((id) =>
+      entry(id, COOP_UNEXPLORED_BASE_MATERIAL_COST),
+    ),
+    ...UNEXPLORED_RARE_MATERIAL_IDS.map((id) =>
+      entry(id, COOP_UNEXPLORED_RARE_MATERIAL_COST),
+    ),
+  ];
+}
+
 function allBossMaterialCost(count: number): Record<string, number> {
   return Object.fromEntries(
     Object.values(COOP_BOSS_MATERIAL).map((material) => [material.id, count]),
@@ -201,6 +239,7 @@ export const COOP_SHOP_ENTRIES: readonly CoopShopEntry[] = [
     },
     limit: { scope: "weekly", count: 5 },
   },
+  ...unexploredMaterialExchangeEntries(),
   {
     itemId: "title_helping_hand",
     category: "title",
@@ -309,6 +348,22 @@ export function coopShopMaxQuantity(
       ([id, need]) => (materials[id] ?? 0) / need,
     ),
     limit ? limit.limit - limit.used : SHOP_MAX_QUANTITY,
+  );
+}
+
+/**
+ * 화면에 보일 상품. 미개척지 재료 교환은 그 재료를 가졌거나 이번 주에 바꾼 적이 있는 줄만 보인다
+ * (미개척지에 가 본 적 없는 계정에 열 줄이 늘어나지 않게).
+ */
+export function visibleCoopShopEntries(
+  materials: Record<string, number>,
+  limits: Record<string, { used: number } | undefined>,
+): CoopShopEntry[] {
+  return COOP_SHOP_ENTRIES.filter(
+    (entry) =>
+      entry.category !== "material_exchange" ||
+      (limits[entry.itemId]?.used ?? 0) > 0 ||
+      Object.keys(entry.cost.materials).some((id) => (materials[id] ?? 0) > 0),
   );
 }
 

@@ -79,8 +79,32 @@ export type EmblemMutation = {
   iid?: unknown;
   slot?: unknown;
   materialIid?: unknown;
+  /** 모두 합성(fuse_all)이 고른 묶음. */
+  kind?: unknown;
+  grade?: unknown;
   expectedRevision?: unknown;
 };
+
+/** 합성 대상은 장착 중인 문장을 우선해 장착 칸이 바로 좋아지게 하고, 재료는 장착하지 않은 문장에서 고른다. */
+export function pickFusionPair(
+  state: Pick<EmblemState, "owned" | "slots">,
+  kind: EmblemKind,
+  grade: EmblemGrade,
+): { targetIid: string; materialIid: string } | null {
+  if (grade >= 5) return null;
+  const same = state.owned.filter((item) => item.kind === kind && item.grade === grade);
+  const isEquipped = (iid: string) => state.slots.includes(iid);
+  const target = same.find((item) => isEquipped(item.iid)) ?? same[0];
+  const material = same.find((item) => item.iid !== target?.iid && !isEquipped(item.iid));
+  return target && material ? { targetIid: target.iid, materialIid: material.iid } : null;
+}
+
+/** 같은 종류 합성 한 번: 재료는 사라지고, 성공하면 대상이 한 등급 오른다. */
+function fuseOnce(owned: Emblem[], targetIid: string, materialIid: string, success: boolean): Emblem[] {
+  return owned.filter((entry) => entry.iid !== materialIid).map((entry) =>
+    success && entry.iid === targetIid ? { ...entry, grade: (entry.grade + 1) as EmblemGrade } : entry,
+  );
+}
 
 /**
  * Caller must hold the character lock. All failures leave the input unchanged.
@@ -91,7 +115,7 @@ export function mutateEmblems(
   input: EmblemMutation,
   rng: () => number = Math.random,
   nextIid: () => string = () => `mixed-${state.revision + 1}`,
-): { state: EmblemState; success?: boolean; result?: Emblem } {
+): { state: EmblemState; success?: boolean; result?: Emblem; batch?: { attempts: number; successes: number } } {
   if (input.expectedRevision !== state.revision) throw new Error("stale_state");
   const next: EmblemState = { owned: [...state.owned], slots: [...state.slots], revision: state.revision + 1 };
   if (input.action === "equip" || input.action === "unequip") {
@@ -105,6 +129,24 @@ export function mutateEmblems(
       next.slots[input.slot] = target.iid;
     }
     return { state: next };
+  }
+  if (input.action === "fuse_all") {
+    // 고른 묶음(같은 종류·같은 등급)에서 재료가 남지 않을 때까지 하나씩 합성할 때와 같은 규칙으로 잇는다.
+    //   올라간 문장은 묶음을 떠나므로 윗등급으로 이어지지 않는다.
+    if (!(EMBLEM_KINDS as readonly unknown[]).includes(input.kind)) throw new Error("invalid_action");
+    if (typeof input.grade !== "number" || !Number.isInteger(input.grade) || input.grade < 1 || input.grade > 5) throw new Error("invalid_action");
+    if (input.grade === 5) throw new Error("max_grade");
+    const kind = input.kind as EmblemKind;
+    const grade = input.grade as EmblemGrade;
+    const batch = { attempts: 0, successes: 0 };
+    for (let pair = pickFusionPair(next, kind, grade); pair; pair = pickFusionPair(next, kind, grade)) {
+      const success = unit(rng) < EMBLEM_FUSION_CHANCE[grade];
+      next.owned = fuseOnce(next.owned, pair.targetIid, pair.materialIid, success);
+      batch.attempts += 1;
+      if (success) batch.successes += 1;
+    }
+    if (batch.attempts === 0) throw new Error("invalid_material");
+    return { state: next, batch };
   }
   if (input.action !== "fuse" && input.action !== "fuse_mixed") throw new Error("invalid_action");
   const target = state.owned.find((entry) => entry.iid === input.iid);
@@ -127,9 +169,7 @@ export function mutateEmblems(
   if (!material || material.iid === target.iid || material.kind !== target.kind || material.grade !== target.grade) throw new Error("invalid_material");
   if (state.slots.includes(material.iid)) throw new Error("material_equipped");
   const success = unit(rng) < EMBLEM_FUSION_CHANCE[target.grade];
-  next.owned = state.owned.filter((entry) => entry.iid !== material.iid).map((entry) =>
-    success && entry.iid === target.iid ? { ...entry, grade: (entry.grade + 1) as EmblemGrade } : entry,
-  );
+  next.owned = fuseOnce(state.owned, target.iid, material.iid, success);
   return { state: next, success };
 }
 

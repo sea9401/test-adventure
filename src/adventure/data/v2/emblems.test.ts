@@ -124,6 +124,70 @@ describe("서로 다른 종류의 문장 합성", () => {
   });
 });
 
+describe("묶음 모두 합성", () => {
+  /** 정해 둔 값을 차례로 내놓고 몇 번 불렸는지 센다. */
+  const rolls = (...values: number[]) => {
+    let calls = 0;
+    const rng = () => values[calls++] ?? 0.99;
+    return { rng, calls: () => calls };
+  };
+  const all = (before: EmblemState, kind: Emblem["kind"], grade: number, rng: () => number = () => 0.99) =>
+    mutateEmblems(before, { action: "fuse_all", kind, grade, expectedRevision: before.revision }, rng);
+
+  it("재료가 남지 않을 때까지 이어서 합성하고 시도·성공 횟수를 알린다", () => {
+    const before = state([item("a"), item("b"), item("c"), item("d"), item("e")]);
+    const dice = rolls(0.9, 0.1, 0.9);
+    const result = all(before, "hp", 1, dice.rng);
+    // a+b 실패(b 소모) → a+c 성공(a가 2등급, c 소모) → d+e 실패(e 소모)
+    expect(result.batch).toEqual({ attempts: 3, successes: 1 });
+    expect(result.state.owned).toEqual([item("a", "hp", 2), item("d")]);
+    expect(result.state.revision).toBe(1);
+    expect(dice.calls()).toBe(3);
+    expect(before.owned).toHaveLength(5);
+  });
+
+  it("한 번 한 번의 성공률은 하나씩 합성할 때와 같다", () => {
+    expect(all(state([item("a"), item("b")]), "hp", 1, () => EMBLEM_FUSION_CHANCE[1] - 0.001).batch).toEqual({ attempts: 1, successes: 1 });
+    expect(all(state([item("a"), item("b")]), "hp", 1, () => EMBLEM_FUSION_CHANCE[1]).batch).toEqual({ attempts: 1, successes: 0 });
+    expect(all(state([item("a", "hp", 4), item("b", "hp", 4)]), "hp", 4, () => EMBLEM_FUSION_CHANCE[4] - 0.001).state.owned).toEqual([item("a", "hp", 5)]);
+  });
+
+  it("모두 실패하면 대상 하나만 남는다", () => {
+    const result = all(state([item("a"), item("b"), item("c"), item("d")]), "hp", 1);
+    expect(result.batch).toEqual({ attempts: 3, successes: 0 });
+    expect(result.state.owned).toEqual([item("a")]);
+  });
+
+  it("고른 종류·등급만 합성하고 올라간 윗등급은 이어서 합성하지 않는다", () => {
+    const before = state([item("a"), item("b"), item("c"), item("d"), item("m1", "mp"), item("m2", "mp"), item("h2", "hp", 2)]);
+    const result = all(before, "hp", 1, () => 0);
+    expect(result.batch).toEqual({ attempts: 2, successes: 2 });
+    expect(result.state.owned).toEqual([item("a", "hp", 2), item("c", "hp", 2), item("m1", "mp"), item("m2", "mp"), item("h2", "hp", 2)]);
+  });
+
+  it("장착한 문장을 먼저 대상으로 삼고 재료로는 쓰지 않는다", () => {
+    const before = state([item("a"), item("b"), item("c")], ["c"]);
+    const failed = all(before, "hp", 1);
+    expect(failed.batch).toEqual({ attempts: 2, successes: 0 });
+    expect(failed.state.owned).toEqual([item("c")]);
+    expect(failed.state.slots).toEqual(["c", null, null, null]);
+    // 장착한 d가 a를 써서 2등급이 된 뒤에는 남은 b·c끼리 이어서 합성한다.
+    const upgraded = all(state([item("a"), item("b"), item("c"), item("d")], ["d"]), "hp", 1, () => 0);
+    expect(upgraded.batch).toEqual({ attempts: 2, successes: 2 });
+    expect(upgraded.state.owned).toEqual([item("b", "hp", 2), item("d", "hp", 2)]);
+    expect(upgraded.state.slots).toEqual(["d", null, null, null]);
+  });
+
+  it("합성할 짝이 없거나 요청이 맞지 않으면 아무것도 바꾸지 않는다", () => {
+    expect(() => all(state([item("a")]), "hp", 1)).toThrow("invalid_material");
+    expect(() => all(state([item("a"), item("b")], ["a", "b"]), "hp", 1)).toThrow("invalid_material");
+    expect(() => all(state([item("a", "hp", 5), item("b", "hp", 5)]), "hp", 5)).toThrow("max_grade");
+    expect(() => all(state([item("a"), item("b")]), "nope" as Emblem["kind"], 1)).toThrow("invalid_action");
+    expect(() => all(state([item("a"), item("b")]), "hp", 1.5)).toThrow("invalid_action");
+    expect(() => mutateEmblems(state([item("a"), item("b")]), { action: "fuse_all", kind: "hp", grade: 1, expectedRevision: 3 })).toThrow("stale_state");
+  });
+});
+
 describe("emblem level growth", () => {
   it("HP 문장은 모든 등급에서 같은 등급 활력 문장의 환산 HP보다 많이 성장한다", () => {
     expect(EMBLEM_GROWTH_MAX.hp).toEqual([0, 5, 11, 20, 32, 53]);

@@ -50,6 +50,7 @@ function codexFixture(recipeCount: number): CookingResponse {
     cookingJobId: null,
     cookingJobName: null,
     cookingJobTier: 0,
+    cookingJobMastery: { today: 0, dailyLimit: 8_000 },
     cookingSkillBonuses: {
       xpBonusPct: 0,
       carefulChancePct: 0,

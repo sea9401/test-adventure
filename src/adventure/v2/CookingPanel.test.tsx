@@ -85,6 +85,7 @@ function fixture(effectTag: CookingEffectTag = "offense"): CookingResponse {
     cookingJobId: null,
     cookingJobName: null,
     cookingJobTier: 0,
+    cookingJobMastery: { today: 0, dailyLimit: 8_000 },
     cookingSkillBonuses: { xpBonusPct: 0, carefulChancePct: 0, materialReductionPct: 0, masterpieceChancePct: 0, rareIngredientSaveChancePct: 0 },
   };
 }
@@ -110,6 +111,22 @@ describe("개편 요리 연구실", () => {
     expect(html).toContain("500종의 레시피 조합");
     expect(html).toContain("발견 104/500");
     expect(html).not.toContain("발견 104/100");
+  });
+
+  it("요리 직업이면 오늘 얻은 직업 숙련도와 하루 한도를 상단에 표시한다", () => {
+    const data = fixture();
+    data.cookingJobId = "masterchef";
+    data.cookingJobName = "요리 명장";
+    data.cookingJobMastery = { today: 3_200, dailyLimit: 8_000 };
+    const html = renderToStaticMarkup(
+      <CookingWorkspace data={data} section="research" onSectionChange={vi.fn()} busy={false} mutate={vi.fn(async () => undefined)} />,
+    );
+
+    expect(html).toContain("오늘 직업 숙련도 3,200 / 8,000");
+  });
+
+  it("요리 직업이 아니면 직업 숙련도 줄을 표시하지 않는다", () => {
+    expect(renderSection("research")).not.toContain("오늘 직업 숙련도");
   });
 
   it("여섯 탭과 12시간 음식 안내를 제공한다", () => {

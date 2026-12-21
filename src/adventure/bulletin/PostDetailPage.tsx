@@ -16,7 +16,8 @@ import { Card } from "@/components/ui/Card";
 import { CosmeticAvatar } from "@/components/ui/CosmeticAvatar";
 import { formatDateTime } from "@/lib/notifications";
 import { BULLETIN_CATEGORY_LABELS } from "@/lib/bulletin-config";
-import { toggleLike } from "./api";
+import type { BulletinBuildSaveResult } from "@/lib/bulletinBuildSave";
+import { saveBuildToPresets, toggleLike } from "./api";
 import { BulletinMarkdown } from "./BulletinMarkdown";
 import { CommentsPanel } from "./CommentsPanel";
 import { CATEGORY_BADGE, type BulletinPost } from "./types";
@@ -41,6 +42,8 @@ type Props = {
   ) => void;
   onCommentCountChange: (postId: number, count: number) => void;
   onRequestSendMessage: (name: string) => void;
+  /** 세팅을 내 프리셋으로 저장하는 요청. 미리보기 화면에서만 바꿔 넣는다. */
+  onSaveBuild?: (postId: number) => Promise<BulletinBuildSaveResult>;
 };
 
 function AuthorPortrait({ post }: { post: BulletinPost }) {
@@ -84,6 +87,7 @@ export function PostDetailPage({
   onLikeUpdate,
   onCommentCountChange,
   onRequestSendMessage,
+  onSaveBuild = saveBuildToPresets,
 }: Props) {
   const [likeBusy, setLikeBusy] = useState(false);
 
@@ -214,7 +218,12 @@ export function PostDetailPage({
           </div>
         </header>
 
-        {post.build ? <BuildShareCard build={post.build} /> : null}
+        {post.build ? (
+          <BuildShareCard
+            build={post.build}
+            onSave={() => onSaveBuild(post.id)}
+          />
+        ) : null}
 
         <BulletinMarkdown content={post.content} className="mt-4" />
 

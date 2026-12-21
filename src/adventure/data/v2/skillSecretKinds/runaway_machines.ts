@@ -22,12 +22,12 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
       modifiers: [{ channel: "critPct", attack: "skill" }],
     },
     [[4, 6], [8, 10], [12, 16], [20, 24]],
-    "축전이 스킬 치명타 피해를 올리지 않고 스킬 치명타 확률이 n%p 오릅니다."),
+    "축전이 스킬 치명타 피해를 올리지 않고 스킬 치명타 확률이 n%p 오릅니다. 치명타 확률 상한 75%는 그대로입니다."),
   // 과충전
   kind("imgye", "v2c_lightningmage_overcharge", "임계", "boost",
     { frame: "conditional", modifiers: [{ channel: "critPct", attack: "skill", scale: { by: "selfMpPct", full: 100 } }] },
     [[2, 4], [6, 8], [10, 14], [18, 22]],
-    "과충전을 장착하면 MP가 많이 남아 있을수록 스킬 치명타 확률이 최대 n%p 오릅니다."),
+    "과충전을 장착하면 MP가 많이 남아 있을수록 스킬 치명타 확률이 최대 n%p 오릅니다. 치명타 확률 상한 75%는 그대로입니다."),
   // 뇌정
   kind("noemyeong", "v2c_thundersovereign_thunderclap", "뇌명", "convert",
     {
@@ -52,7 +52,7 @@ export const RUNAWAY_MACHINES_SKILL_SECRET_KINDS = [
       modifiers: [{ channel: "critPct", attack: "skill", scale: { by: "critDrought", full: 5 }, factor: 5 }],
     },
     [[1, 1], [3, 3], [5, 5], [7, 9]],
-    "치명타를 장착하면 공격 스킬이 치명타가 아닐 때마다 스킬 치명타 확률이 n%p 오릅니다(최대 5중첩, 치명타가 나면 초기화)."),
+    "치명타를 장착하면 공격 스킬이 치명타가 아닐 때마다 스킬 치명타 확률이 n%p 오릅니다(최대 5중첩, 치명타가 나면 초기화). 치명타 확률 상한 75%는 그대로입니다."),
   // 룬 각인
   kind("dangak", "v2c_runeknight_inscription", "단각", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "only" }] },

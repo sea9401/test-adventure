@@ -94,7 +94,7 @@ export const MANA_BARRIER_SKILL_SECRET_KINDS = [
   kind("myeongcheol", "v2c_arcanist_theory", "명철", "boost",
     { frame: "conditional", modifiers: [{ channel: "critPct", when: MP_HALF_UP }] },
     [[2, 2], [4, 4], [6, 8], [12, 14]],
-    "비전 이론을 장착하면 MP가 절반 이상일 때 스킬 치명타 확률이 n%p 오릅니다."),
+    "비전 이론을 장착하면 MP가 절반 이상일 때 스킬 치명타 확률이 n%p 오릅니다. 치명타 확률 상한 75%는 그대로입니다."),
   // 총명 계열
   kind("jihae", "v2c_mage_acumen", "지해", "convert",
     { frame: "split", passive: [{ op: "scale", key: "statPct.int", pct: 50 }, { op: "add", key: "maxMpPct" }] },

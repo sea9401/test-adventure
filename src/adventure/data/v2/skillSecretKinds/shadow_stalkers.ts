@@ -56,7 +56,7 @@ export const SHADOW_STALKERS_SKILL_SECRET_KINDS = [
   kind("cheonun", "v2c_assassin_fortune", "천운", "boost",
     { frame: "next", modifiers: [{ channel: "critPct", attack: "skill", when: { kind: "flag", flag: "afterDodge" } }] },
     [[5, 7], [11, 15], [19, 25], [31, 39]],
-    "행운을 장착하면 회피할 때마다 다음 공격 스킬의 치명타 확률이 n%p 오릅니다."),
+    "행운을 장착하면 회피할 때마다 다음 공격 스킬의 치명타 확률이 n%p 오릅니다. 치명타 확률 상한 75%는 그대로입니다."),
   // 검의 균형
   kind("pyeongeom", "v2c_duelist_balance", "편검", "convert",
     { frame: "split", passive: [{ op: "focusStat", mode: "only" }] },

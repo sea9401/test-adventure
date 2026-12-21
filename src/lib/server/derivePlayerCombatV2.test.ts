@@ -1787,7 +1787,7 @@ describe("derivePlayerCombatV2 preloaded (사냥 배치 char/equip 중복 select
   it("룬 저장을 preload 하지 않으면 그 키만 읽어 낀 룬을 싣는다", async () => {
     const poison = "v2c_rogue_poison";
     const secretsVal = {
-      items: [{ iid: "s1", kindId: "samchim", grade: "low", value: 27, bound: true, locked: false, obtainedAt: "", seen: true }],
+      items: [{ iid: "s1", kindId: "samchim", grade: "low", value: 33, bound: true, locked: false, obtainedAt: "", seen: true }],
       slots: ["s1", null, null],
     };
     let requestedKeys: unknown = null;
@@ -1808,7 +1808,7 @@ describe("derivePlayerCombatV2 preloaded (사냥 배치 char/equip 중복 select
       skillsRaw: { learned: [poison], equipped: [poison] },
     });
     expect(requestedKeys).not.toBeNull();
-    expect(derived?.player.skillSecrets).toEqual([{ kindId: "samchim", value: 27, skillId: "v2c_rogue_poison" }]);
+    expect(derived?.player.skillSecrets).toEqual([{ kindId: "samchim", value: 33, skillId: "v2c_rogue_poison" }]);
   });
 });
 

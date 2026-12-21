@@ -13,6 +13,8 @@ import {
   type SkillSecretKindId,
 } from "./skillSecrets";
 
+import { SKILL_SECRET_LEGACY_RANGES } from "./skillSecretLegacyRanges";
+
 export const SKILL_SECRETS_SAVE_KEY = "skill-secrets.v1";
 
 export type SkillSecretItem = {
@@ -78,6 +80,23 @@ export function normalizeSkillSecretValue(
   return kind.step === 1 ? Math.round(clamped) : Math.round(clamped * 10) / 10;
 }
 
+/**
+ * 저장된 수치를 지금 범위의 수치로 읽는다. 등급 범위를 올리기 전(2026-12-22)에 굴린 수치는 새 범위의 같은 자리로 옮기고,
+ * 그 밖에는 범위 안으로 자르기만 한다. 옛 범위가 한 값뿐이던 등급은 가운데로 옮긴다. 옮긴 값은 새 범위 안이라 다시 옮겨지지 않는다.
+ */
+export function storedSkillSecretValue(
+  kind: SkillSecretKind,
+  grade: SkillSecretGrade,
+  value: number,
+): number {
+  const legacy = SKILL_SECRET_LEGACY_RANGES[kind.id]?.[grade];
+  const [min, max] = kind.ranges[grade];
+  if (!legacy || !Number.isFinite(value) || value >= min) return normalizeSkillSecretValue(kind, grade, value);
+  const [oldMin, oldMax] = legacy;
+  const position = oldMax > oldMin ? (Math.min(oldMax, Math.max(oldMin, value)) - oldMin) / (oldMax - oldMin) : 0.5;
+  return normalizeSkillSecretValue(kind, grade, min + position * (max - min));
+}
+
 function parseItem(raw: unknown): SkillSecretItem | null {
   if (!raw || typeof raw !== "object") return null;
   const record = raw as Record<string, unknown>;
@@ -88,7 +107,7 @@ function parseItem(raw: unknown): SkillSecretItem | null {
     iid: record.iid,
     kindId: kind.id,
     grade: record.grade,
-    value: normalizeSkillSecretValue(kind, record.grade, Number(record.value)),
+    value: storedSkillSecretValue(kind, record.grade, Number(record.value)),
     bound: record.bound === true,
     locked: record.locked === true,
     obtainedAt: typeof record.obtainedAt === "string" ? record.obtainedAt : "",

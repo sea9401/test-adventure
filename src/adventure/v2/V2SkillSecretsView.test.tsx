@@ -91,7 +91,7 @@ describe("룬 화면", () => {
     expect(catalog.textContent).toContain("얻은 종류 2 / 260");
     fireEvent.change(within(catalog).getByRole("combobox", { name: "무리" }), { target: { value: "venom_colony" } });
     const poison = within(catalog).getByRole("listitem", { name: "독침" });
-    expect(poison.textContent).toContain("독침이 맞으면 25~100% 확률로 중독을 1중첩 더 겁니다.");
+    expect(poison.textContent).toContain("독침이 맞으면 31~100% 확률로 중독을 1중첩 더 겁니다.");
     expect(within(poison).getAllByText("얻음")).toHaveLength(1);
     expect(poison.textContent).toContain("전환형");
     expect(poison.textContent).toContain("강화형");
@@ -109,7 +109,7 @@ describe("룬 화면", () => {
     fireEvent.change(within(panel).getByRole("combobox", { name: "대상 스킬" }), { target: { value: "v2c_runeknight_inscription" } });
     fireEvent.click(within(panel).getByRole("button", { name: /전환형/ }));
     fireEvent.click(within(panel).getByRole("button", { name: "상급" }));
-    expect(panel.textContent).toContain("룬 각인의 힘·지능 증가가 둘 가운데 더 많이 기른 쪽에만 걸리고 21~23%가 됩니다.");
+    expect(panel.textContent).toContain("룬 각인의 힘·지능 증가가 둘 가운데 더 많이 기른 쪽에만 걸리고 24~26%가 됩니다.");
     expect(panel.textContent).toContain(SKILL_SECRET_WORDING_NOTE);
 
     fireEvent.click(screen.getByRole("button", { name: "도움말" }));
@@ -125,7 +125,7 @@ describe("룬 화면", () => {
     fireEvent.change(within(panel).getByRole("combobox", { name: "대상 스킬" }), { target: { value: "v2c_rogue_poison" } });
     fireEvent.click(within(panel).getByRole("button", { name: /강화형/ }));
     fireEvent.click(within(panel).getByRole("button", { name: "하급" }));
-    expect(panel.textContent).toContain("독침이 맞으면 25~30% 확률로 중독을 1중첩 더 겁니다.");
+    expect(panel.textContent).toContain("독침이 맞으면 31~35% 확률로 중독을 1중첩 더 겁니다.");
     respondWith(viewOf({ items: [item("made", { kindId: "samchim", value: 27 })], fragments: 9959, slots: [null, null, null] as SkillSecretSave["slots"] }), { item: item("made", { kindId: "samchim", value: 27 }) });
     fireEvent.click(within(panel).getByRole("button", { name: "제작" }));
     await screen.findByText("삼침 룬(하급)을 만들었습니다.");

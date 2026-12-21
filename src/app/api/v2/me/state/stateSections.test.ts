@@ -129,7 +129,7 @@ describe("loadoutSection — 장착 패시브 합계에 쓸 룬", () => {
     fishingCodexRaw: {},
     equipmentCodexSpBonus: 0,
   };
-  const rune = { iid: "rune-1", kindId: "yongnyeok", grade: "low", value: 12.7, bound: true };
+  const rune = { iid: "rune-1", kindId: "yongnyeok", grade: "low", value: 15.2, bound: true };
 
   it("칸에 낀 룬의 종류·수치와 전투가 쓰는 능력치 성장분을 내려 준다", () => {
     const proficiencyRaw = { grown: { str: 30, int: 5 } };
@@ -143,7 +143,7 @@ describe("loadoutSection — 장착 패시브 합계에 쓸 룬", () => {
     });
 
     expect(result.passiveSummaryRunes).toEqual({
-      slotted: [{ kindId: "yongnyeok", value: 12.7 }],
+      slotted: [{ kindId: "yongnyeok", value: 15.2 }],
       grown: parseProficiencyForChar(proficiencyRaw, base.charSave).grown,
     });
   });

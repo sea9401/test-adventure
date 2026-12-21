@@ -28,9 +28,9 @@ describe("안내서 룬 절", () => {
     const text = html();
     expect(text).toContain("철옹");
     expect(text).toContain("철벽 태세를 걸 때 n% 확률로 직접 공격을 한 번 더(4번) 막습니다.");
-    expect(text).toContain("1~5 / 10~14 / 23~28 / 42~49");
+    expect(text).toContain("12~17 / 22~27 / 32~37 / 42~49");
     expect(text).toContain("결사");
-    expect(text).toContain("45 / 55 / 65~71 / 81~87");
+    expect(text).toContain("56~60 / 64~68 / 72~76 / 81~87");
     expect((text.match(/<tr/g) ?? []).length).toBeGreaterThanOrEqual(SKILL_SECRET_KINDS.length);
   });
 

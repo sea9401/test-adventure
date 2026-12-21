@@ -7,7 +7,7 @@ import type { ReplayPayload } from "./replayPayload";
 
 /** chuseok_events 표의 행 번호. 추석 기록("chuseok-2026")과 섞이지 않게 따로 쓴다. */
 export const SANTA_RAID_EVENT_ID = "xmas-santa-2026";
-export const SANTA_RAID_STARTS_AT = Date.parse("2026-12-24T18:00:00+09:00");
+export const SANTA_RAID_STARTS_AT = Date.parse("2026-12-22T00:00:00+09:00");
 /** 1월 3일 밤까지 공격할 수 있다. */
 export const SANTA_RAID_ENDS_AT = Date.parse("2027-01-04T00:00:00+09:00");
 export const SANTA_RAID_DAILY_ATTACKS = 3;
@@ -25,8 +25,9 @@ export function santaRaidPhase(now: number): SantaRaidPhase {
 const HP_UNIT = 100_000_000;
 // 체력 근거(2026-12-22, scripts/sim-santa-raid-hp.ts): 7일 안에 접속한 191명이 모두 하루 3회 치면
 // 지금 착용 그대로 175억, 저장한 프리셋 중 가장 센 구성으로 315억. 프리셋에 없는 토벌 구성을 쓰는
-// 상위권을 실제 토벌전 기록으로 보정하면 하루 330억~540억이다. 공격할 수 있는 날이 11일이라
-// 누적 3,300억~5,500억으로 보고, 가운데 값에서 12번쯤 처치되도록 잡았다(2,500억이면 9번, 8,000억이면 17번).
+// 상위권을 실제 토벌전 기록으로 보정하면 하루 330억~540억이다. 처음 일정(12-24 저녁 시작, 공격할 수 있는
+// 날 11일)의 누적 3,300억~5,500억 가운데 값에서 12번쯤 처치되도록 잡았다(2,500억이면 9번, 8,000억이면 17번).
+// 운영자 결정으로 시작을 12-22로 당겨 13일이 됐고, 같은 가정에서 13번쯤이다.
 /** 1단계 체력(억). 첫날 저녁에 바로 잡히도록 낮게 둔다. */
 export const SANTA_RAID_FIRST_STAGE_HP_EOK = 50;
 /** 단계마다 늘어나는 체력(억). */

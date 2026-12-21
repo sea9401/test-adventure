@@ -14,8 +14,8 @@ import {
 const EOK = 100_000_000;
 
 describe("가짜 산타 토벌 규칙", () => {
-  it("12월 24일 18시에 열리고 1월 3일 밤에 닫힌다", () => {
-    expect(new Date(SANTA_RAID_STARTS_AT).toISOString()).toBe("2026-12-24T09:00:00.000Z");
+  it("12월 22일에 열리고 1월 3일 밤에 닫힌다", () => {
+    expect(new Date(SANTA_RAID_STARTS_AT).toISOString()).toBe("2026-12-21T15:00:00.000Z");
     expect(new Date(SANTA_RAID_ENDS_AT).toISOString()).toBe("2027-01-03T15:00:00.000Z");
     expect(santaRaidPhase(SANTA_RAID_STARTS_AT - 1)).toBe("pending");
     expect(santaRaidPhase(SANTA_RAID_STARTS_AT)).toBe("active");

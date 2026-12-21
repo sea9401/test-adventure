@@ -43,7 +43,7 @@ describe("가짜 산타 토벌 화면", () => {
     expect(screen.getByText("171명")).toBeTruthy();
     expect(screen.getByText("98.7억")).toBeTruthy();
     expect(screen.getByText("2개")).toBeTruthy();
-    expect(screen.getByText("12월 24일 18시 ~ 1월 3일 밤")).toBeTruthy();
+    expect(screen.getByText("12월 22일 0시 ~ 1월 3일 밤")).toBeTruthy();
     expect(
       screen.getByRole("img", { name: "선물 주머니를 메고 달아나는 가짜 산타" }).getAttribute("src"),
     ).toContain("fake-santa.webp");
@@ -72,7 +72,7 @@ describe("가짜 산타 토벌 화면", () => {
     render(<SantaRaidContent state={{ ...state, phase }} busy={false} onAttack={() => {}} />);
     expect((screen.getByRole("button", { name: /공격/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(
-      screen.getByText(phase === "pending" ? "12월 24일 18시에 시작합니다." : /가짜 산타 토벌이 끝났습니다/),
+      screen.getByText(phase === "pending" ? "12월 22일 0시에 시작합니다." : /가짜 산타 토벌이 끝났습니다/),
     ).toBeTruthy();
   });
 

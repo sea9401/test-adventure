@@ -1,3 +1,4 @@
+import { SANTA_GIFT_SACK_ITEM_ID } from "./santaGiftSack";
 import {
   ADVENTURE_SUPPORT_PASS,
   PREMIUM_ADVENTURE_SUPPORT_PASS,
@@ -24,6 +25,7 @@ export const LEVEL_100_ELIXIR_ITEM_ID = "level_100_elixir" as const;
 export const ENCHANT_SCROLL_ITEM_ID = "enchant_scroll" as const;
 export const EMBLEM_BOX_ITEM_ID = "emblem_box" as const;
 export const QUALITY_REROLL_TICKET_ITEM_ID = "quality_reroll_ticket" as const;
+export { SANTA_GIFT_SACK_ITEM_ID } from "./santaGiftSack";
 export const SEASON_PASS_PREMIUM_ITEM_ID = "season_pass_premium" as const;
 /** 시즌 패스 프리미엄 값(무슨 코인). 시즌마다 한 번 산다. */
 export const SEASON_PASS_PREMIUM_PRICE = 2500;
@@ -122,6 +124,17 @@ export const MUSEUN_CASH_ITEMS = {
     delivery: "inventory",
     tradeable: false,
     effect: { kind: "quality_reroll" },
+  },
+  [SANTA_GIFT_SACK_ITEM_ID]: {
+    id: SANTA_GIFT_SACK_ITEM_ID,
+    name: "산타의 선물 주머니",
+    description:
+      "열면 스태미나 회복약 10개와 추가 보상 하나를 얻습니다. 추가 보상의 종류와 확률은 안내서의 이벤트 항목에 있습니다. 계정 귀속 아이템입니다.",
+    coinPrice: 0,
+    delivery: "inventory",
+    tradeable: false,
+    tags: ["이벤트"],
+    effect: { kind: "santa_gift_sack" },
   },
   adventure_support_premium_30d: {
     id: "adventure_support_premium_30d",
@@ -740,6 +753,7 @@ const MUSEUN_NON_SHOP_INVENTORY_ITEM_IDS = [
   ENCHANT_SCROLL_ITEM_ID,
   EMBLEM_BOX_ITEM_ID,
   QUALITY_REROLL_TICKET_ITEM_ID,
+  SANTA_GIFT_SACK_ITEM_ID,
 ] as const;
 
 type MuseunShopInventoryItemId = Exclude<

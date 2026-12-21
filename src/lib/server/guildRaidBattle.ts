@@ -10,6 +10,7 @@ import {
   type GuildRaidBossId,
 } from "@/adventure/data/v2/guildRaidBosses";
 import { COOP_BOSS_MAX_HP_DAMAGE_MULT } from "@/adventure/data/v2/v2CombatConstants";
+import { FAKE_SANTA } from "@/adventure/data/v2/santaRaid";
 import type { V2SkillsState } from "@/adventure/data/v2/v2Skills";
 import { resolveBattle, type PlayerCombat } from "@/adventure/v2/combat/engine";
 import { pickAutoAction } from "@/adventure/v2/combat/pickAutoAction";
@@ -52,6 +53,33 @@ export async function simulateGuildRaidBattle({
   bossId: GuildRaidBossId;
   lockForUpdate?: boolean;
 }): Promise<GuildRaidBattleResult | null> {
+  return simulateSharedBossBattle({
+    tx,
+    userId,
+    boss: guildRaidBossMonster(bossId),
+    lockForUpdate,
+  });
+}
+
+/** 2026 크리스마스 가짜 산타 토벌 한 판. 저장을 바꾸는 공격이라 캐릭터를 잠근다. */
+export async function simulateSantaRaidBattle(input: {
+  tx: DbExecutor;
+  userId: string;
+}): Promise<GuildRaidBattleResult | null> {
+  return simulateSharedBossBattle({ ...input, boss: FAKE_SANTA, lockForUpdate: true });
+}
+
+async function simulateSharedBossBattle({
+  tx,
+  userId,
+  boss,
+  lockForUpdate,
+}: {
+  tx: DbExecutor;
+  userId: string;
+  boss: Monster;
+  lockForUpdate: boolean;
+}): Promise<GuildRaidBattleResult | null> {
   const charSave = lockForUpdate
     ? await lockSaveForUpdate<Record<string, unknown>>(
         tx,
@@ -79,8 +107,8 @@ export async function simulateGuildRaidBattle({
     "character-profile.v2",
     null,
   );
-  return resolveGuildRaidBattle({
-    bossId,
+  return resolveSharedBossBattle({
+    boss,
     player: prepared.player.player,
     playerMaxHp: prepared.player.maxHp,
     skills: prepared.skills,
@@ -91,10 +119,7 @@ export async function simulateGuildRaidBattle({
 // DB 없이 토벌 전투 한 판을 계산한다. 서버 공격·연습과 난이도 시뮬이 같은 경로를 쓴다.
 export function resolveGuildRaidBattle({
   bossId,
-  player,
-  playerMaxHp,
-  skills,
-  playerName,
+  ...actor
 }: {
   bossId: GuildRaidBossId;
   player: PlayerCombat;
@@ -102,7 +127,32 @@ export function resolveGuildRaidBattle({
   skills: V2SkillsState;
   playerName: string;
 }): GuildRaidBattleResult {
-  const bossForBattle = guildRaidBossMonster(bossId);
+  return resolveSharedBossBattle({ boss: guildRaidBossMonster(bossId), ...actor });
+}
+
+/** DB 없이 가짜 산타 전투 한 판을 계산한다. 체력 시뮬(scripts/sim-santa-raid-hp.ts)이 같은 경로를 쓴다. */
+export function resolveSantaRaidBattle(actor: {
+  player: PlayerCombat;
+  playerMaxHp: number;
+  skills: V2SkillsState;
+  playerName: string;
+}): GuildRaidBattleResult {
+  return resolveSharedBossBattle({ boss: FAKE_SANTA, ...actor });
+}
+
+function resolveSharedBossBattle({
+  boss: bossForBattle,
+  player,
+  playerMaxHp,
+  skills,
+  playerName,
+}: {
+  boss: Monster;
+  player: PlayerCombat;
+  playerMaxHp: number;
+  skills: V2SkillsState;
+  playerName: string;
+}): GuildRaidBattleResult {
   const bossHp = bossForBattle.hp;
   const playerMaxMp = player.maxMp ?? 0;
   const playerForBattle = {

@@ -433,6 +433,11 @@
       "source": "operator-cleared-game-art"
     },
     {
+      "path": "public/images/event/santa-gift-sack.webp",
+      "sha256": "4e5765c654766b0599f6962011c6947f87effa33a64e86efa8ddd66cd8748b68",
+      "source": "operator-cleared-game-art"
+    },
+    {
       "path": "public/images/event/winter-banner.webp",
       "sha256": "ae34ee025499c47b2f927505b59621660a4f7c866fc1cd443cc663f91fe04f0b",
       "source": "operator-cleared-game-art"
@@ -4530,6 +4535,11 @@
     {
       "path": "public/images/monster/v2/den-giant-bear.webp",
       "sha256": "bbaa77bcdfc9cdafb15b19df01087be8bb265740b5fe7a142663b3d9f83ef904",
+      "source": "operator-cleared-game-art"
+    },
+    {
+      "path": "public/images/monster/v2/fake-santa.webp",
+      "sha256": "bddf1a122a0abca8375ea59350a3a0dc44c48b1f8a115d5dc569c008bc4ffbe0",
       "source": "operator-cleared-game-art"
     },
     {

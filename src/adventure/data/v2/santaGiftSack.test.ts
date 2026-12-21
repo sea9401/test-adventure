@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import {
+  SANTA_GIFT_BONUS_TABLE,
+  SANTA_GIFT_SACK_POTIONS,
+  SANTA_GIFT_TITLE_ID,
+  drawSantaGiftBonus,
+  santaGiftBonusOdds,
+  santaGiftBonusWeight,
+  santaGiftRewardLabel,
+} from "./santaGiftSack";
+import { TITLES } from "@/adventure/data/titles";
+
+describe("산타의 선물 주머니", () => {
+  it("확정 회복약 10개와 합이 1,000인 추가 보상 표를 가진다", () => {
+    expect(SANTA_GIFT_SACK_POTIONS).toBe(10);
+    expect(santaGiftBonusWeight(false)).toBe(1000);
+    expect(SANTA_GIFT_BONUS_TABLE.every((entry) => entry.weight > 0)).toBe(true);
+  });
+
+  it("굴림 값 구간마다 표의 순서대로 보상을 고른다", () => {
+    let start = 0;
+    for (const entry of SANTA_GIFT_BONUS_TABLE) {
+      expect(drawSantaGiftBonus(false, start)).toEqual(entry.reward);
+      expect(drawSantaGiftBonus(false, start + entry.weight - 1)).toEqual(entry.reward);
+      start += entry.weight;
+    }
+  });
+
+  it("칭호를 이미 가졌으면 칭호를 빼고 다시 나눈다", () => {
+    const titleWeight = SANTA_GIFT_BONUS_TABLE.find((entry) => entry.reward.kind === "title")!.weight;
+    const total = santaGiftBonusWeight(true);
+    expect(total).toBe(1000 - titleWeight);
+    for (let roll = 0; roll < total; roll += 1) {
+      expect(drawSantaGiftBonus(true, roll).kind).not.toBe("title");
+    }
+  });
+
+  it("범위를 벗어난 굴림 값은 표 안으로 맞춘다", () => {
+    expect(drawSantaGiftBonus(false, -5)).toEqual(SANTA_GIFT_BONUS_TABLE[0].reward);
+    expect(drawSantaGiftBonus(false, 999_999)).toEqual(SANTA_GIFT_BONUS_TABLE.at(-1)!.reward);
+  });
+
+  it("칭호가 칭호 목록에 있고 보상마다 이름이 있다", () => {
+    expect(TITLES[SANTA_GIFT_TITLE_ID]).toBeDefined();
+    for (const entry of SANTA_GIFT_BONUS_TABLE) {
+      expect(santaGiftRewardLabel(entry.reward).length).toBeGreaterThan(0);
+    }
+    expect(santaGiftRewardLabel({ kind: "stamina_potion", count: 10 })).toBe("스태미나 회복약 10개");
+    expect(santaGiftRewardLabel({ kind: "adventure_support", days: 3 })).toBe("모험 지원권 3일");
+  });
+
+  it("확률 표시는 합이 100%다", () => {
+    const odds = santaGiftBonusOdds();
+    expect(odds).toHaveLength(SANTA_GIFT_BONUS_TABLE.length);
+    expect(odds.reduce((sum, entry) => sum + entry.percent, 0)).toBeCloseTo(100, 6);
+  });
+});

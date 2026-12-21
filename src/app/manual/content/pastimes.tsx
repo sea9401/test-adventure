@@ -277,7 +277,7 @@ export function PastimesContent() {
       <UL>
         <li>
           전공 생활에서 Lv.100을 넘겨 쌓이지 못하던 경험치가 명장 경험치로 쌓여
-          명장 {LIFE_MAJOR_MAX_STAGE}단계까지 오릅니다.
+          명장 {LIFE_MAJOR_MAX_STAGE}단계까지 오릅니다. 생활 의뢰 보상으로 받는 경험치도 같습니다.
         </li>
         <li>
           명장 {LIFE_MAJOR_MAX_STAGE}단계 뒤에도 주전공과 부전공 모두 경험치가 계속 쌓여{" "}

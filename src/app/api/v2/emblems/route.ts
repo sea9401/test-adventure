@@ -36,6 +36,6 @@ export async function POST(req: Request) {
       return Response.json({ ok: false, error: error.message, emblems: current }, { status: error.message === "stale_state" ? 409 : 400 });
     }
     await upsertSave(tx, userId, "character.v2", { ...character, emblems: result.state });
-    return Response.json({ ok: true, emblems: result.state, ...(result.success === undefined ? {} : { success: result.success }), ...(result.result ? { result: result.result } : {}) });
+    return Response.json({ ok: true, emblems: result.state, ...(result.success === undefined ? {} : { success: result.success }), ...(result.result ? { result: result.result } : {}), ...(result.batch ? { batch: result.batch } : {}) });
   });
 }

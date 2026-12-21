@@ -63,6 +63,30 @@ describe("emblem route", () => {
     expect(body.emblems.owned).toEqual([body.result]);
     expect(fixture.character).toMatchObject({ level: 100, emblems: { owned: [body.result], revision: 5 } });
   });
+  it("모두 합성은 요청 한 번으로 묶음을 끝까지 합성해 한 번만 저장하고 시도·성공 횟수를 싣는다", async () => {
+    const owned = ["a", "b", "c", "d", "e"].map((iid) => ({ iid, kind: "hp", grade: 1 }));
+    fixture.character = { level: 100, emblems: { revision: 2, slots: [null, null, null, null], owned: [...owned, { iid: "m", kind: "mp", grade: 1 }] } };
+    const response = await post({ action: "fuse_all", kind: "hp", grade: 1, expectedRevision: 2 });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.batch.attempts).toBeGreaterThanOrEqual(2);
+    expect(body.batch.attempts).toBeLessThanOrEqual(4);
+    expect(body.batch.successes).toBeLessThanOrEqual(2);
+    const hp = (grade: number) => body.emblems.owned.filter((entry: { kind: string; grade: number }) => entry.kind === "hp" && entry.grade === grade).length;
+    expect(hp(2)).toBe(body.batch.successes);
+    expect(hp(1)).toBe(5 - body.batch.attempts - body.batch.successes);
+    expect(hp(1)).toBeLessThan(2);
+    expect(body.emblems.owned).toContainEqual({ iid: "m", kind: "mp", grade: 1 });
+    expect(fixture.upsert).toHaveBeenCalledTimes(1);
+    expect(fixture.character).toMatchObject({ level: 100, emblems: { revision: 3 } });
+    expect(fixture.limit).toHaveBeenCalledTimes(1);
+  });
+  it("모두 합성할 짝이 없으면 저장하지 않고 거절한다", async () => {
+    const response = await post({ action: "fuse_all", kind: "mp", grade: 1, expectedRevision: 0 });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe("invalid_material");
+    expect(fixture.upsert).not.toHaveBeenCalled();
+  });
   it("honors rate limits before starting a transaction", async () => {
     fixture.limit.mockReturnValue(Response.json({ error: "rate_limited" }, { status: 429 }));
     expect((await post({ action: "unequip", slot: 0, expectedRevision: 0 })).status).toBe(429);

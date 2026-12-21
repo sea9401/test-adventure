@@ -20,6 +20,10 @@ import { GET, POST } from "@/app/api/v2/life-requests/route";
 import { LIFE_REQUESTS_SAVE_KEY, emptyLifeRequestsState } from "@/adventure/v2/lifeRequests";
 import { WOODCUTTING_LOG_KEY } from "@/adventure/v2/woodcuttingSession";
 import { MINING_LOG_KEY } from "@/adventure/v2/miningSession";
+import { FARM_SAVE_KEY, emptyFarmState } from "@/adventure/v2/farm";
+import { LIFE_MAJOR_SAVE_KEY, lifeMajorT100 } from "@/adventure/v2/lifeMajor";
+import { LIFE_LEVEL_CURVE_VERSION } from "@/adventure/v2/lifeLevelProgression";
+import { LIFE_WORKSHOP_SAVE_KEY } from "@/adventure/v2/lifeWorkshop";
 import { resetUserRateLimitForTests } from "@/lib/server/userRateLimit";
 
 function post(body: unknown) {
@@ -195,5 +199,79 @@ describe("life requests route", () => {
     expect(response.status).toBe(200);
     expect(grantedTitles).toEqual(["life_request_jimmy_regular"]);
     expect(json.result.grantedTitleNames).toEqual(["지미의 믿을 만한 손"]);
+  });
+
+  // 건의 #988 — Lv.100 전공 생활의 의뢰 경험치는 다른 생활 활동처럼 명장 경험치로 쌓인다.
+  describe("명장 경험치", () => {
+    type BoardRequest = { id: string; activity: string; grade: string; itemKind: string; itemId: string; quantity: number; rewardXp: number };
+
+    async function woodcuttingRequest(): Promise<BoardRequest> {
+      const board = await (await GET(new Request("http://test.local/api/v2/life-requests"))).json();
+      const request = board.daily.find((entry: BoardRequest) => entry.activity === "woodcutting" && entry.itemKind === "material" && entry.grade === "normal");
+      store.set("character.v2", { materials: { [request.itemId]: request.quantity } });
+      return request;
+    }
+
+    it("Lv.100 전공 생활의 의뢰 경험치를 명장 경험치로 쌓는다", async () => {
+      const t100 = lifeMajorT100("woodcutting");
+      const request = await woodcuttingRequest();
+      store.set(WOODCUTTING_LOG_KEY, { levelCurveVersion: LIFE_LEVEL_CURVE_VERSION, xp: t100 });
+      store.set(LIFE_MAJOR_SAVE_KEY, { version: 1, major: "woodcutting", minor: null, masteryXp: { woodcutting: 100 } });
+
+      const response = await post({ requestId: request.id, scope: "daily" });
+
+      expect(response.status).toBe(200);
+      expect(store.get(LIFE_MAJOR_SAVE_KEY)).toMatchObject({ masteryXp: { woodcutting: 100 + request.rewardXp } });
+      expect((store.get(WOODCUTTING_LOG_KEY) as { xp: number }).xp).toBe(t100);
+    });
+
+    it("상한에 걸쳐 넘친 만큼만 명장 경험치로 쌓는다", async () => {
+      const t100 = lifeMajorT100("woodcutting");
+      const request = await woodcuttingRequest();
+      store.set(WOODCUTTING_LOG_KEY, { levelCurveVersion: LIFE_LEVEL_CURVE_VERSION, xp: t100 - 5 });
+      // 부전공도 적립률은 같다. 전공은 Lv.100에서만 고를 수 있지만 저장 값으로 직접 둔다.
+      store.set(LIFE_MAJOR_SAVE_KEY, { version: 1, major: "mining", minor: "woodcutting" });
+
+      const response = await post({ requestId: request.id, scope: "daily" });
+
+      expect(response.status).toBe(200);
+      expect(store.get(LIFE_MAJOR_SAVE_KEY)).toMatchObject({ masteryXp: { woodcutting: request.rewardXp - 5 } });
+      expect((store.get(WOODCUTTING_LOG_KEY) as { xp: number }).xp).toBe(t100);
+    });
+
+    it("전공이 아닌 생활의 의뢰 경험치는 명장 경험치로 쌓지 않는다", async () => {
+      const t100 = lifeMajorT100("woodcutting");
+      const request = await woodcuttingRequest();
+      store.set(WOODCUTTING_LOG_KEY, { levelCurveVersion: LIFE_LEVEL_CURVE_VERSION, xp: t100 });
+      const lifeMajor = { version: 1, major: "mining", minor: null, masteryXp: { mining: 7 } };
+      store.set(LIFE_MAJOR_SAVE_KEY, lifeMajor);
+
+      const response = await post({ requestId: request.id, scope: "daily" });
+
+      expect(response.status).toBe(200);
+      expect(store.get(LIFE_MAJOR_SAVE_KEY)).toEqual(lifeMajor);
+    });
+
+    it("농사 의뢰 경험치도 명장 경험치로 쌓는다", async () => {
+      // 주간 의뢰는 주마다 둘씩 돌아가며 나온다. 농사 의뢰가 나오는 주를 찾는다.
+      let request: BoardRequest | undefined;
+      for (let week = 0; week < 10 && !request; week += 1) {
+        vi.setSystemTime(new Date(Date.parse("2026-08-06T03:00:00+09:00") + week * 7 * 86_400_000));
+        const board = await (await GET(new Request("http://test.local/api/v2/life-requests"))).json();
+        request = board.weekly.find((entry: BoardRequest) => entry.activity === "farming");
+      }
+      expect(request).toBeDefined();
+      const t100 = lifeMajorT100("farming");
+      const farm = emptyFarmState(Date.now());
+      store.set(FARM_SAVE_KEY, { ...farm, stats: { ...farm.stats, farmingXp: t100 } });
+      store.set(LIFE_WORKSHOP_SAVE_KEY, { crafting: { balances: { [request!.itemId]: request!.quantity } } });
+      store.set(LIFE_MAJOR_SAVE_KEY, { version: 1, major: "farming", minor: null });
+
+      const response = await post({ requestId: request!.id, scope: "weekly" });
+
+      expect(response.status).toBe(200);
+      expect(store.get(LIFE_MAJOR_SAVE_KEY)).toMatchObject({ masteryXp: { farming: request!.rewardXp } });
+      expect((store.get(FARM_SAVE_KEY) as { stats: { farmingXp: number } }).stats.farmingXp).toBe(t100);
+    });
   });
 });

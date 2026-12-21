@@ -40,6 +40,8 @@ import { WOODCUTTING_LOG_KEY, parseWoodcuttingLog } from "@/adventure/v2/woodcut
 import { MINING_LOG_KEY, parseMiningLog } from "@/adventure/v2/miningSession";
 import { FISHING_DAILY_CHALLENGES, FISHING_DAILY_KEY, emptyFishingDaily, parseFishingDaily, rolloverFishingDaily } from "@/adventure/data/v2/fishingDailyChallenges";
 import { grantTitleIfMissingInTx } from "@/lib/server/grantTitle";
+import { lifeMajorT100, lifeXpOverflow, type LifeMajorActivity } from "@/adventure/v2/lifeMajor";
+import { applyLifeMajorProgress } from "@/lib/server/lifeMajor";
 import { TITLES } from "@/adventure/data/titles";
 
 type CharacterSave = Record<string, unknown> & { gold?: unknown; materials?: unknown };
@@ -52,6 +54,14 @@ type Snapshot = {
   fishingDailyRaw: unknown;
   requestsRaw: unknown;
 };
+
+/** 의뢰 경험치를 Lv.100 상한까지만 더한다. 넘친 양은 전공 생활이면 명장 경험치가 된다. */
+function addRewardXp(activity: LifeMajorActivity, xp: number, rewardXp: number) {
+  const cap = lifeMajorT100(activity);
+  const before = Math.min(xp, cap);
+  const after = Math.min(cap, before + rewardXp);
+  return { xp: after, overflowXp: lifeXpOverflow({ gained: rewardXp, before, after }) };
+}
 
 function period(now: Date) {
   return { dailyKey: kstDailyKey(now), weeklyKey: kstWeeklyKey(now) };
@@ -368,12 +378,22 @@ export async function POST(req: Request) {
     char = { ...char, gold: Math.max(0, Math.floor(Number(char.gold) || 0)) + request.rewardGold };
     await upsertSave(tx, userId, "character.v2", char);
     await upsertSave(tx, userId, LIFE_WORKSHOP_SAVE_KEY, workshop);
-    if (farm) await upsertSave(tx, userId, FARM_SAVE_KEY, { ...farm, stats: { ...farm.stats, farmingXp: farm.stats.farmingXp + request.rewardXp } });
-    if (cooking) await upsertSave(tx, userId, COOKING_SAVE_KEY, { ...cooking, xp: cooking.xp + request.rewardXp });
-    if (fishing) await upsertSave(tx, userId, FISHING_PROGRESS_KEY, { ...fishing, xp: fishing.xp + request.rewardXp });
-    if (woodcutting) await upsertSave(tx, userId, WOODCUTTING_LOG_KEY, { ...woodcutting, xp: woodcutting.xp + request.rewardXp });
-    if (mining) await upsertSave(tx, userId, MINING_LOG_KEY, { ...mining, xp: mining.xp + request.rewardXp });
+    const currentXp = farm?.stats.farmingXp ?? cooking?.xp ?? fishing?.xp ?? woodcutting?.xp ?? mining?.xp ?? 0;
+    const reward = addRewardXp(request.activity, currentXp, request.rewardXp);
+    if (farm) await upsertSave(tx, userId, FARM_SAVE_KEY, { ...farm, stats: { ...farm.stats, farmingXp: reward.xp } });
+    if (cooking) await upsertSave(tx, userId, COOKING_SAVE_KEY, { ...cooking, xp: reward.xp });
+    if (fishing) await upsertSave(tx, userId, FISHING_PROGRESS_KEY, { ...fishing, xp: reward.xp });
+    if (woodcutting) await upsertSave(tx, userId, WOODCUTTING_LOG_KEY, { ...woodcutting, xp: reward.xp });
+    if (mining) await upsertSave(tx, userId, MINING_LOG_KEY, { ...mining, xp: reward.xp });
     await upsertSave(tx, userId, LIFE_REQUESTS_SAVE_KEY, nextRequests);
+    // 생활 전공 — 다른 세이브 잠금 뒤에 life-major.v1 을 잠근다. 의뢰는 채집 성공이 아니라 산물은 굴리지 않는다.
+    if (reward.overflowXp > 0) {
+      await applyLifeMajorProgress(tx, userId, request.activity, {
+        overflowXp: reward.overflowXp,
+        successes: 0,
+        rng: Math.random,
+      });
+    }
     const grantedTitleNames: string[] = [];
     const previousTrust = requests.requesterTrust[request.requesterId];
     const nextTrust = nextRequests.requesterTrust[request.requesterId];

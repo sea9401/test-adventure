@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ChoiceButton } from "@/components/ui/ChoiceButton";
+import { confirmGameAction } from "@/components/ui/gameDialog";
 import { PageShell } from "@/components/ui/PageShell";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
@@ -107,6 +108,10 @@ export function V2EmblemView() {
       if (gained) setOpenGroup(groupKey(gained.kind, gained.grade));
       setNotice({ area: gained?.kind ?? area, text: gained
         ? `${data.success ? "합성에 성공했습니다." : "등급은 오르지 않았습니다."} ${label(gained.kind, gained.grade)} 문장을 얻었습니다.`
+        : input.action === "fuse_all" && typeof input.kind === "string" && typeof input.grade === "number"
+        ? data.batch?.successes > 0
+          ? `${data.batch.attempts}번 합성해 ${data.batch.successes}번 성공했습니다. ${label(input.kind as EmblemKind, (input.grade + 1) as EmblemGrade)} 문장이 ${data.batch.successes}개 늘었습니다.`
+          : `${data.batch?.attempts ?? 0}번 합성했지만 등급이 오른 문장은 없습니다.`
         : input.action === "fuse"
         ? data.success ? "합성에 성공했습니다. 문장 등급이 올랐습니다." : "합성에 실패했습니다. 재료만 소모되고 대상 문장은 유지됩니다."
         : input.action === "equip" ? "문장을 장착했습니다. 다음 레벨업부터 성장 효과가 적용됩니다." : "문장을 해제했습니다. 이미 얻은 능력치는 유지됩니다." });
@@ -279,6 +284,14 @@ export function V2EmblemView() {
                       const pair = pickFusionPair(state, open.kind, open.grade);
                       if (pair) void mutate({ action: "fuse", iid: pair.targetIid, materialIid: pair.materialIid }, open.kind);
                     }}
+                    onFuseAll={async () => {
+                      const confirmed = await confirmGameAction({
+                        title: "모두 합성",
+                        message: `${label(open.kind, open.grade)} 문장을 재료가 남지 않을 때까지 이어서 합성합니다. 올라간 ${open.grade + 1}등급 문장은 합성하지 않습니다.`,
+                        confirmLabel: "모두 합성",
+                      });
+                      if (confirmed) void mutate({ action: "fuse_all", kind: open.kind, grade: open.grade }, open.kind);
+                    }}
                     onFuseMixed={(partnerKind) => {
                       const pair = pickMixedFusionPair(state, open.kind, partnerKind, open.grade);
                       if (pair) void mutate({ action: "fuse_mixed", ...pair }, open.kind);
@@ -296,13 +309,14 @@ export function V2EmblemView() {
   </PageShell>;
 }
 
-function GroupDetail({ group, state, busy, slotItem, onEquip, onFuse, onFuseMixed }: {
+function GroupDetail({ group, state, busy, slotItem, onEquip, onFuse, onFuseAll, onFuseMixed }: {
   group: EmblemGroup;
   state: EmblemState;
   busy: boolean;
   slotItem: (index: number) => Emblem | undefined;
   onEquip: (slot: number) => void;
   onFuse: () => void;
+  onFuseAll: () => void;
   onFuseMixed: (partnerKind: EmblemKind) => void;
 }) {
   const [partnerKind, setPartnerKind] = useState<EmblemKind | null>(null);
@@ -310,6 +324,8 @@ function GroupDetail({ group, state, busy, slotItem, onEquip, onFuse, onFuseMixe
   const partners = mixedFusionPartners(state, group.kind, group.grade);
   const partner = partners.find((entry) => entry.kind === partnerKind);
   const chance = Math.round(EMBLEM_FUSION_CHANCE[group.grade] * 100);
+  // 재료로 쓸 수 있는 문장 수. 장착한 문장이 없으면 하나는 대상이 된다. 둘 이상이어야 한 번 합성과 달라진다.
+  const materials = group.count - Math.max(group.equipped, 1);
   return (
     <div role="group" aria-label={`${EMBLEM_LABELS[group.kind]} 문장 ${group.grade}등급`} className={`${SURFACE_INSET} space-y-3 p-3 text-sm`}>
       <p className="tabular-nums">
@@ -338,7 +354,10 @@ function GroupDetail({ group, state, busy, slotItem, onEquip, onFuse, onFuseMixe
             같은 문장 2개로 {group.grade + 1}등급에 도전합니다. 성공률 {chance}%. 실패해도 재료 문장 1개는 소모되고, 대상 문장은 유지됩니다.
           </p>
           {group.fusible
-            ? <Button variant="primary" size="sm" disabled={busy} onClick={onFuse}>합성하기</Button>
+            ? <div className="flex flex-wrap gap-2">
+                <Button variant="primary" size="sm" disabled={busy} onClick={onFuse}>합성하기</Button>
+                {materials >= 2 && <Button size="sm" disabled={busy} onClick={onFuseAll}>모두 합성</Button>}
+              </div>
             : <p className="text-zinc-600 dark:text-zinc-300">장착하지 않은 같은 문장이 1개 더 필요합니다.</p>}
         </>}
       </div>

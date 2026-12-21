@@ -6,6 +6,8 @@ import { V2EmblemView } from "./V2EmblemView";
 import { V2CharacterMenu } from "./V2CharacterMenu";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const confirmGameAction = vi.hoisted(() => vi.fn(async (_input: unknown) => true));
+vi.mock("@/components/ui/gameDialog", () => ({ confirmGameAction }));
 const fetchMock = vi.fn();
 
 const sample: EmblemState = {
@@ -29,6 +31,7 @@ function lastBody() {
 
 beforeEach(() => {
   fetchMock.mockReset();
+  confirmGameAction.mockReset().mockResolvedValue(true);
   vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -119,6 +122,55 @@ describe("문장 화면", () => {
     const inventory = screen.getByRole("region", { name: "보유 문장" });
     expect((await within(inventory).findByText(/합성에 실패했습니다/)).textContent).toContain("재료만 소모");
     expect(lastBody()).toEqual({ action: "fuse", iid: "dex-a", materialIid: "dex-b", expectedRevision: 7 });
+  });
+
+  it("모두 합성은 확인을 받은 뒤 요청 한 번으로 묶음을 합성하고 시도·성공 횟수를 알려 준다", async () => {
+    respondWith(sample);
+    render(<V2EmblemView />);
+    fireEvent.click(await screen.findByRole("button", { name: /민첩 1등급.*3개/ }));
+    const detail = screen.getByRole("group", { name: "민첩 문장 1등급" });
+
+    respondWith(
+      { ...sample, owned: [...sample.owned.filter((item) => item.kind !== "dex"), { iid: "dex-a", kind: "dex", grade: 2 }], revision: 8 },
+      { batch: { attempts: 2, successes: 1 } },
+    );
+    fireEvent.click(within(detail).getByRole("button", { name: "모두 합성" }));
+
+    const inventory = screen.getByRole("region", { name: "보유 문장" });
+    expect((await within(inventory).findByRole("status")).textContent).toBe("2번 합성해 1번 성공했습니다. 민첩 2등급 문장이 1개 늘었습니다.");
+    expect(confirmGameAction.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining("민첩 1등급 문장을 재료가 남지 않을 때까지") });
+    expect(lastBody()).toEqual({ action: "fuse_all", kind: "dex", grade: 1, expectedRevision: 7 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("모두 합성을 확인하지 않으면 아무 요청도 보내지 않는다", async () => {
+    confirmGameAction.mockResolvedValue(false);
+    respondWith(sample);
+    render(<V2EmblemView />);
+    fireEvent.click(await screen.findByRole("button", { name: /민첩 1등급.*3개/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "민첩 문장 1등급" })).getByRole("button", { name: "모두 합성" }));
+    await waitFor(() => expect(confirmGameAction).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("모두 합성해도 등급이 오른 문장이 없으면 그렇게 알려 준다", async () => {
+    respondWith(sample);
+    render(<V2EmblemView />);
+    fireEvent.click(await screen.findByRole("button", { name: /민첩 1등급.*3개/ }));
+    respondWith({ ...sample, owned: sample.owned.filter((item) => item.iid !== "dex-b" && item.iid !== "dex-c"), revision: 8 }, { batch: { attempts: 2, successes: 0 } });
+    fireEvent.click(within(screen.getByRole("group", { name: "민첩 문장 1등급" })).getByRole("button", { name: "모두 합성" }));
+    const inventory = screen.getByRole("region", { name: "보유 문장" });
+    expect((await within(inventory).findByRole("status")).textContent).toBe("2번 합성했지만 등급이 오른 문장은 없습니다.");
+  });
+
+  it("합성을 한 번만 할 수 있는 묶음에는 모두 합성을 보여 주지 않는다", async () => {
+    const pairOnly: EmblemState = { ...sample, owned: sample.owned.filter((item) => item.iid !== "dex-c") };
+    respondWith(pairOnly);
+    render(<V2EmblemView />);
+    fireEvent.click(await screen.findByRole("button", { name: /민첩 1등급.*2개/ }));
+    const detail = screen.getByRole("group", { name: "민첩 문장 1등급" });
+    expect(within(detail).getByRole("button", { name: "합성하기" })).toBeTruthy();
+    expect(within(detail).queryByRole("button", { name: "모두 합성" })).toBeNull();
   });
 
   const leftovers: EmblemState = {

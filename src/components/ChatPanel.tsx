@@ -46,6 +46,8 @@ import {
   CHAT_OVERLAY_CLASS,
   CHAT_PANEL_CLASS,
   CHAT_RESIZE_HANDLE_CLASS,
+  chatDesktopMaxHeightPx,
+  chatDesktopPanelStyle,
 } from "./chat/chatPanelStyles";
 import {
   fetchCustomRoomMessages,
@@ -592,11 +594,14 @@ export function ChatPanel({
     const startX = e.clientX;
     const startY = e.clientY;
     const startW = size.w;
-    const startH = size.h;
     const maxW = Math.round(window.innerWidth * 0.95);
-    const maxH = Math.round(
-      (window.visualViewport?.height ?? window.innerHeight) * 0.9,
+    // 높이 한도는 화면에 보이는 한도와 같게(게임 머리 바 아래까지) 잡는다.
+    const maxH = chatDesktopMaxHeightPx(
+      window.visualViewport?.height ?? window.innerHeight,
+      document.querySelector("[data-game-header]")?.getBoundingClientRect().height ?? 64,
     );
+    // 저장해 둔 높이가 한도보다 크면 지금 보이는 높이에서 끌기 시작한다.
+    const startH = Math.min(size.h, maxH);
     let latest = { w: startW, h: startH };
     const onMove = (ev: PointerEvent) => {
       latest = {
@@ -1068,16 +1073,7 @@ export function ChatPanel({
         aria-label="채팅"
         className={CHAT_PANEL_CLASS}
         // 데스크톱만 크기 조절(인라인이 기본 크기보다 우선). 모바일은 전체폭 유지.
-        style={
-          isDesktop
-            ? {
-                width: size.w,
-                height: size.h,
-                maxWidth: "95vw",
-                maxHeight: "90dvh",
-              }
-            : undefined
-        }
+        style={isDesktop ? chatDesktopPanelStyle(size) : undefined}
       >
         {/* 크기 조절 핸들 — 좌상단 모서리(우하단 고정 패널). 데스크톱 전용. */}
         {isDesktop && (

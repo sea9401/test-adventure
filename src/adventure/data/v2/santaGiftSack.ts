@@ -20,9 +20,10 @@ export const SANTA_GIFT_BONUS_TABLE: readonly { weight: number; reward: SantaGif
   { weight: 200, reward: { kind: "cash_item", itemId: "enchant_scroll", count: 2 } },
   { weight: 200, reward: { kind: "cash_item", itemId: "emblem_box", count: 2 } },
   { weight: 200, reward: { kind: "mastery_certificate", count: 200 } },
-  { weight: 160, reward: { kind: "coop_coin", count: 30 } },
-  { weight: 160, reward: { kind: "boss_summon_scroll", count: 2 } },
-  { weight: 70, reward: { kind: "stamina_potion", count: 10 } },
+  { weight: 180, reward: { kind: "coop_coin", count: 30 } },
+  { weight: 180, reward: { kind: "boss_summon_scroll", count: 2 } },
+  // 확정 회복약에 더해 나오는 몫이라 드물게만 둔다.
+  { weight: 30, reward: { kind: "stamina_potion", count: 10 } },
   { weight: 10, reward: { kind: "title", titleId: SANTA_GIFT_TITLE_ID } },
 ];
 

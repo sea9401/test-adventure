@@ -55,6 +55,12 @@ describe("산타의 선물 주머니", () => {
     expect(santaGiftBonusOdds().some((entry) => entry.label.includes("지원권"))).toBe(false);
   });
 
+  it("추가 회복약은 드물게만 나온다", () => {
+    const potion = SANTA_GIFT_BONUS_TABLE.find((entry) => entry.reward.kind === "stamina_potion")!;
+    expect(potion.weight).toBe(30);
+    expect(potion.reward).toEqual({ kind: "stamina_potion", count: 10 });
+  });
+
   it("확률 표시는 합이 100%다", () => {
     const odds = santaGiftBonusOdds();
     expect(odds).toHaveLength(SANTA_GIFT_BONUS_TABLE.length);

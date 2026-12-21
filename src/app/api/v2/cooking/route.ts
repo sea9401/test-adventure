@@ -47,6 +47,8 @@ import { applyCookingDelivery, cookingRequests, cookingStandingDeliveryReward } 
 import { activeCookingBuff, addCookingFood, cookingFoodDefinition, cookingFoodDefinitions, cookingFoodId, parseCookingFoodId, parseCookingFoodInventory, removeCookingFood, type CookingFoodId, type CookingQuality } from "@/adventure/v2/cooking/food";
 import { COOKING_PANTRY_ITEMS, COOKING_PROCESSING_RECIPES, buyCookingPantryItem, processCookingIngredient, type CookingPantryItem, type CookingProcessingRecipe } from "@/adventure/v2/cooking/kitchen";
 import { COOKING_LEVEL_CAP, COOKING_SAVE_KEY, COOKING_STANDING_DELIVERY_DAILY_LIMIT, chooseCookingSpecialty, cookingLevelForXp, cookingLevelXpThreshold, cookingSpecialtyRank, emptyCookingState, parseCookingState } from "@/adventure/v2/cooking/state";
+import { COOKING_JOB_MASTERY_DAILY_LIMIT } from "@/adventure/v2/cooking/constants";
+import { cookingJobMasteryToday, gainCookingJobMastery } from "@/adventure/v2/cooking/jobMastery";
 import { COOKING_METHOD_NAMES, type CookingField, type CookingIngredientId, type CookingMethod, type CookingRecipeSecret } from "@/adventure/v2/cooking/types";
 import { cookingResearchAttemptKey } from "@/adventure/v2/cooking/researchKey";
 import {
@@ -249,6 +251,7 @@ function cookingView(userId: string, now: number, values: {
     cookingJobId: job.jobId,
     cookingJobName: job.jobId ? V2_JOB_CATALOG[job.jobId]?.name ?? job.jobId : null,
     cookingJobTier: job.tier,
+    cookingJobMastery: { today: cookingJobMasteryToday(cooking), dailyLimit: COOKING_JOB_MASTERY_DAILY_LIMIT },
     cookingSkillBonuses: equippedCookingBonuses(parseV2SkillsState(values.skillsRaw).equipped),
     branch: cookingBranchView(cooking, now),
     signature: signatureView(values.lifeMajorRaw, values.character),
@@ -699,6 +702,15 @@ export async function POST(req: Request) {
         if (diningXp.note) result = { ...result, diningXpBonus: diningXp.note };
       }
 
+      // 직업 숙련도는 그 제작으로 얻은 조리 경험치만큼 오르고, 하루 한도까지만 쌓인다(건의 #995).
+      //   요리는 재료만 있으면 한꺼번에 만들 수 있어 한도가 없으면 모아 둔 재료로 하루에 수십만을 얻는다(건의 #985).
+      let masteryGained = 0;
+      if (job.jobId && action === "craft") {
+        const gain = gainCookingJobMastery(cooking, Math.max(0, Math.floor(Number(result.earnedXp) || 0)));
+        cooking = gain.state;
+        masteryGained = gain.gained;
+      }
+
       await upsertSave(tx, userId, COOKING_SAVE_KEY, cooking);
       await upsertSave(tx, userId, FARM_SAVE_KEY, farm);
       await upsertSave(tx, userId, FISHING_STOCK_KEY, fishing);
@@ -708,19 +720,14 @@ export async function POST(req: Request) {
         await upsertSave(tx, userId, LIFE_WORKSHOP_SAVE_KEY, lifeWorkshop);
       }
 
-      let masteryGained = 0;
       let masteryAfter: number | null = null;
-      // 직업 숙련도는 벌목·채광·낚시처럼 행동 횟수로 센다: 만든 요리 1개당 1(건의 #985).
-      //   조리 경험치를 그대로 쓰면 모아 둔 재료를 한꺼번에 조리해 숙련도를 크게 얻을 수 있었다.
-      const craftedDishes = action === "craft" ? Math.max(0, Math.floor(Number(result.quantity) || 0)) : 0;
       // 특화 전용 요리는 요리 도감에 없어 도감 숙련을 쌓지 않는다.
       const codexEvents: CodexMasteryGameplayEvent[] = action === "craft" && typeof result.recipeId === "string"
         && COOKING_PUBLIC_RECIPE_BY_ID.get(result.recipeId)?.discovery !== "branch"
         ? [{ category: "cooking", entryId: result.recipeId, amount: Number(result.quantity) || 1, source: "cooking.complete" }]
         : [];
-      if (job.jobId && craftedDishes > 0) {
+      if (job.jobId && masteryGained > 0) {
         let proficiency = parseProficiencyForChar(await lockSaveForUpdate(tx, userId, "proficiency.v2", {}), character);
-        masteryGained = craftedDishes;
         proficiency = addCumLevel(proficiency, tier1ClassOf(job.cls), masteryGained);
         proficiency = addJobCumLevel(proficiency, job.jobId, masteryGained);
         masteryAfter = proficiency.jobCumLevel?.[job.jobId] ?? 0;

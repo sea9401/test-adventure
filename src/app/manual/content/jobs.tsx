@@ -1,4 +1,5 @@
 import { V2_LEVEL_CAP } from "@/adventure/data/v2/coreLoopConfig";
+import { COOKING_JOB_MASTERY_DAILY_LIMIT } from "@/adventure/v2/cooking/constants";
 import {
   TIER2_UNLOCK_CUMLEVEL,
   TIER3_UNLOCK_CUMLEVEL,
@@ -160,9 +161,11 @@ export function JobsContent() {
         </li>
         <li>
           <Em>전투 직업 숙련도</Em>는 현재 직업으로 사냥에서 승리할 때마다 1씩
-          쌓입니다. <Em>벌목·채광·낚시 직업</Em>은 성공할 때마다, <Em>요리 직업</Em>은
-          만든 요리 1개마다 숙련도가 1 오릅니다. <Em>농사 직업</Em>은 수확할 때 얻은 농사
-          경험치만큼 오릅니다. 숙련도는 전직해도 줄지 않고,
+          쌓입니다. <Em>벌목·채광·낚시 직업</Em>은 성공할 때마다 숙련도가 1 오릅니다.{" "}
+          <Em>농사 직업</Em>은 수확할 때 얻은 농사 경험치만큼, <Em>요리 직업</Em>은 요리를
+          만들 때 얻은 조리 경험치만큼 오릅니다. 요리 직업 숙련도는 하루{" "}
+          {COOKING_JOB_MASTERY_DAILY_LIMIT.toLocaleString("ko-KR")}까지만 쌓이고, 한도는 매일
+          자정에 새로 시작합니다. 숙련도는 전직해도 줄지 않고,
           전직 조건과 스탯 하한의 기준이 됩니다.
         </li>
         <li>

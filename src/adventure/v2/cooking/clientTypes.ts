@@ -54,6 +54,8 @@ export type CookingResponse = {
   cookingJobId: string | null;
   cookingJobName: string | null;
   cookingJobTier: number;
+  /** 오늘 요리 직업으로 얻은 직업 숙련도와 하루 한도. */
+  cookingJobMastery: { today: number; dailyLimit: number };
   cookingSkillBonuses: EquippedCookingBonuses;
   result?: Record<string, unknown>;
   branch: CookingBranchView;

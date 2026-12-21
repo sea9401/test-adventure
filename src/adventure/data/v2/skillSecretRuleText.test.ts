@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CRIT_PCT_CAP } from "@/adventure/data/stats";
 import type { SkillSecretFrame } from "./skillSecretFrames";
 import { SKILL_SECRET_KINDS, SKILL_SECRET_WORDING_NOTE } from "./skillSecrets";
 
@@ -59,6 +60,14 @@ describe("룬 문장의 수치 표현", () => {
     expect(text("dangak")).toBe("룬 각인의 힘·지능 증가가 둘 가운데 더 많이 기른 쪽에만 걸리고 n%가 됩니다.");
     expect(text("pyeongeom")).toBe("검의 균형의 힘·행운·민첩 증가가 힘과 행운 가운데 더 많이 기른 쪽에만 걸리고 n%가 됩니다.");
     expect(text("ilgeuk")).toBe("초월 조화의 능력치 증가가 민첩을 뺀 능력치 가운데 가장 많이 기른 하나에만 걸리고 n%가 됩니다.");
+  });
+
+  // 룬이 올린 스킬 치명타 확률도 캐릭터 치명타 확률과 합쳐 상한에서 잘린다(건의 #999).
+  it("스킬 치명타 확률을 올리는 종류는 상한이 그대로라고 적는다", () => {
+    const raising = SKILL_SECRET_KINDS.filter((kind) => (kind.frame.modifiers ?? []).some((modifier) => modifier.channel === "critPct"));
+    expect(raising.length).toBeGreaterThan(0);
+    const note = `치명타 확률 상한 ${CRIT_PCT_CAP}%는 그대로입니다.`;
+    expect(raising.filter((kind) => !kind.ruleText.endsWith(` ${note}`)).map((kind) => kind.name)).toEqual([]);
   });
 
   it("두 표현의 뜻을 한 문장으로 알린다", () => {

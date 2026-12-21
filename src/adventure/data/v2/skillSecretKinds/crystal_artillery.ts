@@ -49,7 +49,7 @@ export const CRYSTAL_ARTILLERY_SKILL_SECRET_KINDS = [
   kind("seollyu", "v2c_aeromancer_current", "선류", "boost",
     { frame: "conditional", modifiers: [{ channel: "critPct", attack: "magicSkill", when: WIND_FULL }] },
     [[2, 4], [6, 8], [10, 12], [16, 20]],
-    "기류 제어를 장착하면 기류가 가득 찼을 때 마법 스킬의 치명타 확률이 n%p 오릅니다."),
+    "기류 제어를 장착하면 기류가 가득 찼을 때 마법 스킬의 치명타 확률이 n%p 오릅니다. 치명타 확률 상한 75%는 그대로입니다."),
   // 바람의 정신
   kind("pungmak", "v2c_aeromancer_spirit", "풍막", "convert",
     {

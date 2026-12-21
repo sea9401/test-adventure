@@ -32,7 +32,7 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
       modifiers: [{ channel: "critPct", attack: "skill", scale: { by: "hitStreak", full: 3 }, factor: 3 }],
     },
     [[1, 1], [3, 3], [5, 5], [7, 9]],
-    "조준을 장착하면 공격 스킬이 맞을 때마다 스킬 치명타 확률이 n%p 오릅니다(최대 3중첩, 빗나가면 초기화)."),
+    "조준을 장착하면 공격 스킬이 맞을 때마다 스킬 치명타 확률이 n%p 오릅니다(최대 3중첩, 빗나가면 초기화). 치명타 확률 상한 75%는 그대로입니다."),
   // 매의 눈
   kind("eungan", "v2c_chief_afterimage", "응안", "convert",
     { frame: "split", passive: [{ op: "scale", key: "accuracyPct", pct: 50 }, { op: "add", key: "critPct" }] },
@@ -59,7 +59,7 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
       modifiers: [{ channel: "critPct", ownSkillOnly: true }],
     },
     [[6, 8], [12, 16], [20, 26], [34, 42]],
-    "관통사가 방어 무시 추가 피해를 주지 않고 치명타 확률이 n%p 오릅니다."),
+    "관통사가 방어 무시 추가 피해를 주지 않고 치명타 확률이 n%p 오릅니다. 치명타 확률 상한 75%는 그대로입니다."),
   kind("cheonsi", "v2c_chief_strike", "천시", "boost",
     { frame: "widen", effects: [{ op: "set", kind: "damage", field: "pierceDamagePct" }] },
     [[24, 28], [32, 38], [44, 52], [60, 72]],

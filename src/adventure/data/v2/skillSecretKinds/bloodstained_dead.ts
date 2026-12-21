@@ -43,7 +43,7 @@ export const BLOODSTAINED_DEAD_SKILL_SECRET_KINDS = [
   kind("yehu", "v2c_beastwarrior_keenscent", "예후", "convert",
     { frame: "trade", modifiers: [{ channel: "critPct", attack: "physicalSkill", when: bleeding(5) }] },
     [[2, 4], [6, 8], [10, 12], [16, 20]],
-    "예민한 후각이 적중도를 올리지 않고, 출혈 5중첩 이상인 적에게 물리 스킬 치명타 확률이 n%p 오릅니다."),
+    "예민한 후각이 적중도를 올리지 않고, 출혈 5중첩 이상인 적에게 물리 스킬 치명타 확률이 n%p 오릅니다. 치명타 확률 상한 75%는 그대로입니다."),
   kind("tamji", "v2c_beastwarrior_keenscent", "탐지", "boost",
     { frame: "widen", modifiers: [{ channel: "accuracyPct" }] },
     [[5, 5], [7, 9], [11, 13], [15, 19]],

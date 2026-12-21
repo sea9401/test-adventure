@@ -15,15 +15,21 @@ export type SantaGiftReward =
   | { kind: "boss_summon_scroll"; count: number }
   | { kind: "title"; titleId: typeof SANTA_GIFT_TITLE_ID };
 
-/** 추가 보상 하나를 고르는 표. 가중치 합은 1,000이라 10이 1%다. */
+/**
+ * 추가 보상 하나를 고르는 표. 가중치 합은 1,000이라 10이 1%다.
+ * 낱개로 세는 품목(마법부여서·문장 상자·보스 소환서)은 1개가 흔하고 2개가 드물게 나온다.
+ */
 export const SANTA_GIFT_BONUS_TABLE: readonly { weight: number; reward: SantaGiftReward }[] = [
-  { weight: 200, reward: { kind: "cash_item", itemId: "enchant_scroll", count: 2 } },
-  { weight: 200, reward: { kind: "cash_item", itemId: "emblem_box", count: 2 } },
-  { weight: 200, reward: { kind: "mastery_certificate", count: 200 } },
-  { weight: 180, reward: { kind: "coop_coin", count: 30 } },
-  { weight: 180, reward: { kind: "boss_summon_scroll", count: 2 } },
+  { weight: 140, reward: { kind: "cash_item", itemId: "enchant_scroll", count: 1 } },
+  { weight: 60, reward: { kind: "cash_item", itemId: "enchant_scroll", count: 2 } },
+  { weight: 140, reward: { kind: "cash_item", itemId: "emblem_box", count: 1 } },
+  { weight: 60, reward: { kind: "cash_item", itemId: "emblem_box", count: 2 } },
+  { weight: 200, reward: { kind: "mastery_certificate", count: 130 } },
+  { weight: 180, reward: { kind: "coop_coin", count: 20 } },
+  { weight: 120, reward: { kind: "boss_summon_scroll", count: 1 } },
+  { weight: 60, reward: { kind: "boss_summon_scroll", count: 2 } },
   // 확정 회복약에 더해 나오는 몫이라 드물게만 둔다.
-  { weight: 30, reward: { kind: "stamina_potion", count: 10 } },
+  { weight: 30, reward: { kind: "stamina_potion", count: 7 } },
   { weight: 10, reward: { kind: "title", titleId: SANTA_GIFT_TITLE_ID } },
 ];
 

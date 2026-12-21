@@ -56,8 +56,13 @@ describe("가짜 산타 토벌 화면", () => {
     expect(screen.getByText(/스태미나 회복약 10개와 아래 보상 중 하나/)).toBeTruthy();
     expect(screen.getByText("마법부여서 2장")).toBeTruthy();
     expect(screen.getByText("칭호 ‘선물을 되찾은 모험가’")).toBeTruthy();
-    expect(screen.getAllByText("20%")).toHaveLength(3);
-    expect(screen.getAllByText("18%")).toHaveLength(2);
+    expect(screen.getByText("마법부여서 1장")).toBeTruthy();
+    expect(screen.getByText("숙련 증서 130개")).toBeTruthy();
+    expect(screen.getAllByText("14%")).toHaveLength(2);
+    expect(screen.getAllByText("6%")).toHaveLength(3);
+    expect(screen.getAllByText("20%")).toHaveLength(1);
+    expect(screen.getAllByText("18%")).toHaveLength(1);
+    expect(screen.getAllByText("12%")).toHaveLength(1);
     expect(screen.getAllByText("3%")).toHaveLength(1);
     expect(screen.getAllByText("1%")).toHaveLength(1);
     expect(screen.queryByText(/지원권/)).toBeNull();

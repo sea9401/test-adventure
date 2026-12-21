@@ -45,7 +45,8 @@ describe("산타의 선물 주머니", () => {
     for (const entry of SANTA_GIFT_BONUS_TABLE) {
       expect(santaGiftRewardLabel(entry.reward).length).toBeGreaterThan(0);
     }
-    expect(santaGiftRewardLabel({ kind: "stamina_potion", count: 10 })).toBe("스태미나 회복약 10개");
+    expect(santaGiftRewardLabel({ kind: "stamina_potion", count: 7 })).toBe("스태미나 회복약 7개");
+    expect(santaGiftRewardLabel({ kind: "cash_item", itemId: "enchant_scroll", count: 1 })).toBe("마법부여서 1장");
     expect(santaGiftRewardLabel({ kind: "boss_summon_scroll", count: 2 })).toBe("보스 소환서 2장");
   });
 
@@ -58,7 +59,22 @@ describe("산타의 선물 주머니", () => {
   it("추가 회복약은 드물게만 나온다", () => {
     const potion = SANTA_GIFT_BONUS_TABLE.find((entry) => entry.reward.kind === "stamina_potion")!;
     expect(potion.weight).toBe(30);
-    expect(potion.reward).toEqual({ kind: "stamina_potion", count: 10 });
+    expect(potion.reward).toEqual({ kind: "stamina_potion", count: 7 });
+  });
+
+  it("주머니 하나의 추가 보상 기대치", () => {
+    const expected = (match: (reward: (typeof SANTA_GIFT_BONUS_TABLE)[number]["reward"]) => boolean) =>
+      SANTA_GIFT_BONUS_TABLE.reduce(
+        (sum, { weight, reward }) =>
+          match(reward) && "count" in reward ? sum + (weight / 1000) * reward.count : sum,
+        0,
+      );
+    expect(expected((r) => r.kind === "cash_item" && r.itemId === "enchant_scroll")).toBeCloseTo(0.26, 6);
+    expect(expected((r) => r.kind === "cash_item" && r.itemId === "emblem_box")).toBeCloseTo(0.26, 6);
+    expect(expected((r) => r.kind === "mastery_certificate")).toBeCloseTo(26, 6);
+    expect(expected((r) => r.kind === "coop_coin")).toBeCloseTo(3.6, 6);
+    expect(expected((r) => r.kind === "boss_summon_scroll")).toBeCloseTo(0.24, 6);
+    expect(expected((r) => r.kind === "stamina_potion")).toBeCloseTo(0.21, 6);
   });
 
   it("확률 표시는 합이 100%다", () => {

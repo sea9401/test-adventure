@@ -52,7 +52,9 @@ describe.skipIf(!url)("산타의 선물 주머니 열기", () => {
   });
 
   it("주머니 하나를 쓰고 귀속 회복약 10개와 마법부여서 2장을 준다", async () => {
-    const result = await open(rollFor((reward) => reward.kind === "cash_item" && reward.itemId === "enchant_scroll"));
+    const result = await open(
+      rollFor((reward) => reward.kind === "cash_item" && reward.itemId === "enchant_scroll" && reward.count === 2),
+    );
     expect(result.body).toMatchObject({
       ok: true,
       cashItems: { santa_gift_sack: 8, emblem_box: 1, enchant_scroll: 2 },
@@ -63,25 +65,25 @@ describe.skipIf(!url)("산타의 선물 주머니 열기", () => {
   });
 
   it("문장 상자·협동 주화·보스 소환서는 캐릭터 저장에 더한다", async () => {
-    await open(rollFor((reward) => reward.kind === "cash_item" && reward.itemId === "emblem_box"));
+    await open(rollFor((reward) => reward.kind === "cash_item" && reward.itemId === "emblem_box" && reward.count === 1));
     await open(rollFor((reward) => reward.kind === "coop_coin"));
-    await open(rollFor((reward) => reward.kind === "boss_summon_scroll"));
+    await open(rollFor((reward) => reward.kind === "boss_summon_scroll" && reward.count === 2));
     const character = await save("character.v2");
-    expect(character.cashItems).toEqual({ santa_gift_sack: 6, emblem_box: 3 });
-    expect(character.materials).toEqual({ v2_coop_coin: 35, v2_boss_summon_scroll: 2 });
+    expect(character.cashItems).toEqual({ santa_gift_sack: 6, emblem_box: 2 });
+    expect(character.materials).toEqual({ v2_coop_coin: 25, v2_boss_summon_scroll: 2 });
     expect(await save("stamina-potions.v1")).toMatchObject({ count: 30 });
   });
 
   it("추가 회복약은 확정분과 합쳐 한 줄로 알린다", async () => {
     const result = await open(rollFor((reward) => reward.kind === "stamina_potion"));
-    expect(result.body).toMatchObject({ santaGift: { potions: 20, labels: ["스태미나 회복약 20개"] } });
-    expect(await save("stamina-potions.v1")).toMatchObject({ count: 20, boundCount: 20 });
+    expect(result.body).toMatchObject({ santaGift: { potions: 17, labels: ["스태미나 회복약 17개"] } });
+    expect(await save("stamina-potions.v1")).toMatchObject({ count: 17, boundCount: 17 });
   });
 
   it("숙련 증서는 인벤토리 저장에 더한다", async () => {
     await pool.query("INSERT INTO saves_kv(user_id,key,value) VALUES ($1,'inventory.v2',$2)", [USER, { masteryCertificates: 7, other: 1 }]);
     await open(rollFor((reward) => reward.kind === "mastery_certificate"));
-    expect(await save("inventory.v2")).toEqual({ masteryCertificates: 207, other: 1 });
+    expect(await save("inventory.v2")).toEqual({ masteryCertificates: 137, other: 1 });
   });
 
   it("칭호는 한 번만 나오고 그 뒤에는 다른 보상으로 바뀐다", async () => {
@@ -90,7 +92,7 @@ describe.skipIf(!url)("산타의 선물 주머니 열기", () => {
     expect(Object.keys((await save("adventure-log.v2")).titles)).toEqual([SANTA_GIFT_TITLE_ID]);
     // 칭호 몫이 빠진 표에서는 같은 굴림 값이 표의 마지막 보상(회복약)으로 맞춰진다.
     const again = await open(titleRoll);
-    expect(again.body).toMatchObject({ santaGift: { bonus: { kind: "stamina_potion", count: 10 } } });
+    expect(again.body).toMatchObject({ santaGift: { bonus: { kind: "stamina_potion", count: 7 } } });
     expect(Object.keys((await save("adventure-log.v2")).titles)).toEqual([SANTA_GIFT_TITLE_ID]);
   });
 });

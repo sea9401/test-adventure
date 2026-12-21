@@ -13,7 +13,6 @@ export type SantaGiftReward =
   | { kind: "mastery_certificate"; count: number }
   | { kind: "coop_coin"; count: number }
   | { kind: "boss_summon_scroll"; count: number }
-  | { kind: "adventure_support"; days: number }
   | { kind: "title"; titleId: typeof SANTA_GIFT_TITLE_ID };
 
 /** 추가 보상 하나를 고르는 표. 가중치 합은 1,000이라 10이 1%다. */
@@ -21,11 +20,9 @@ export const SANTA_GIFT_BONUS_TABLE: readonly { weight: number; reward: SantaGif
   { weight: 200, reward: { kind: "cash_item", itemId: "enchant_scroll", count: 2 } },
   { weight: 200, reward: { kind: "cash_item", itemId: "emblem_box", count: 2 } },
   { weight: 200, reward: { kind: "mastery_certificate", count: 200 } },
-  { weight: 140, reward: { kind: "coop_coin", count: 30 } },
-  { weight: 140, reward: { kind: "boss_summon_scroll", count: 2 } },
+  { weight: 160, reward: { kind: "coop_coin", count: 30 } },
+  { weight: 160, reward: { kind: "boss_summon_scroll", count: 2 } },
   { weight: 70, reward: { kind: "stamina_potion", count: 10 } },
-  { weight: 30, reward: { kind: "adventure_support", days: 1 } },
-  { weight: 10, reward: { kind: "adventure_support", days: 3 } },
   { weight: 10, reward: { kind: "title", titleId: SANTA_GIFT_TITLE_ID } },
 ];
 
@@ -65,8 +62,6 @@ export function santaGiftRewardLabel(reward: SantaGiftReward): string {
       return `협동 주화 ${reward.count}개`;
     case "boss_summon_scroll":
       return `보스 소환서 ${reward.count}장`;
-    case "adventure_support":
-      return `모험 지원권 ${reward.days}일`;
     case "title":
       return "칭호 ‘선물을 되찾은 모험가’";
   }

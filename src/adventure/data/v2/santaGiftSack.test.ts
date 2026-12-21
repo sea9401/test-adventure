@@ -46,7 +46,13 @@ describe("산타의 선물 주머니", () => {
       expect(santaGiftRewardLabel(entry.reward).length).toBeGreaterThan(0);
     }
     expect(santaGiftRewardLabel({ kind: "stamina_potion", count: 10 })).toBe("스태미나 회복약 10개");
-    expect(santaGiftRewardLabel({ kind: "adventure_support", days: 3 })).toBe("모험 지원권 3일");
+    expect(santaGiftRewardLabel({ kind: "boss_summon_scroll", count: 2 })).toBe("보스 소환서 2장");
+  });
+
+  it("기간이 지나면 사라지는 모험 지원권은 넣지 않는다", () => {
+    const kinds: string[] = SANTA_GIFT_BONUS_TABLE.map((entry) => entry.reward.kind);
+    expect(kinds).not.toContain("adventure_support");
+    expect(santaGiftBonusOdds().some((entry) => entry.label.includes("지원권"))).toBe(false);
   });
 
   it("확률 표시는 합이 100%다", () => {

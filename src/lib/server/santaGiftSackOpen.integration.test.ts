@@ -84,21 +84,13 @@ describe.skipIf(!url)("산타의 선물 주머니 열기", () => {
     expect(await save("inventory.v2")).toEqual({ masteryCertificates: 207, other: 1 });
   });
 
-  it("모험 지원권은 남은 기간 뒤에 이어 붙인다", async () => {
-    await open(rollFor((reward) => reward.kind === "adventure_support" && reward.days === 1));
-    const first = (await save("character.v2")).adventureSupport;
-    expect(first.activeUntil).toBe(NOW + 24 * 60 * 60 * 1000);
-    await open(rollFor((reward) => reward.kind === "adventure_support" && reward.days === 3));
-    expect((await save("character.v2")).adventureSupport.activeUntil).toBe(NOW + 4 * 24 * 60 * 60 * 1000);
-  });
-
   it("칭호는 한 번만 나오고 그 뒤에는 다른 보상으로 바뀐다", async () => {
     const titleRoll = rollFor((reward) => reward.kind === "title");
     expect((await open(titleRoll)).body).toMatchObject({ santaGift: { bonus: { kind: "title" } } });
     expect(Object.keys((await save("adventure-log.v2")).titles)).toEqual([SANTA_GIFT_TITLE_ID]);
-    // 칭호 몫이 빠진 표에서는 같은 굴림 값이 표의 마지막 보상(지원권 3일)으로 맞춰진다.
+    // 칭호 몫이 빠진 표에서는 같은 굴림 값이 표의 마지막 보상(회복약)으로 맞춰진다.
     const again = await open(titleRoll);
-    expect(again.body).toMatchObject({ santaGift: { bonus: { kind: "adventure_support", days: 3 } } });
+    expect(again.body).toMatchObject({ santaGift: { bonus: { kind: "stamina_potion", count: 10 } } });
     expect(Object.keys((await save("adventure-log.v2")).titles)).toEqual([SANTA_GIFT_TITLE_ID]);
   });
 });

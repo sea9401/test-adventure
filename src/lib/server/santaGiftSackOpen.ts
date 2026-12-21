@@ -5,7 +5,6 @@ import {
   type MuseunCashItemCounts,
   type MuseunCashItemId,
 } from "@/adventure/data/v2/museunCashItems";
-import { grantAdventureSupport } from "@/adventure/data/v2/adventureSupport";
 import { SUMMON_SCROLL_MATERIAL_ID } from "@/adventure/data/v2/coopBosses";
 import { COOP_COIN_MATERIAL_ID } from "@/adventure/data/v2/coopRewards";
 import { MASTERY_CERTIFICATE_KEY } from "@/adventure/data/v2/masteryTower";
@@ -17,11 +16,6 @@ import {
   santaGiftRewardLabel,
   type SantaGiftReward,
 } from "@/adventure/data/v2/santaGiftSack";
-import {
-  applyRegen,
-  parseStaminaFromSave,
-  staminaConfigForCharacter,
-} from "@/adventure/v2/stamina";
 import { STAMINA_POTIONS_KEY, grantStaminaPotions } from "@/adventure/v2/staminaPotions";
 import { grantTitleIfMissingInTx, ownedTitleIdsOf } from "./grantTitle";
 import { lockSaveForUpdate, readSave, upsertSave, type DbExecutor } from "./savesKv";
@@ -29,8 +23,6 @@ import { lockSaveForUpdate, readSave, upsertSave, type DbExecutor } from "./save
 type CharacterSave = {
   cashItems?: unknown;
   materials?: unknown;
-  adventureSupport?: unknown;
-  stamina?: unknown;
   [key: string]: unknown;
 };
 
@@ -94,26 +86,6 @@ export async function openSantaGiftSack(
         bonus.kind === "coop_coin" ? COOP_COIN_MATERIAL_ID : SUMMON_SCROLL_MATERIAL_ID;
       materials[materialId] = (materials[materialId] ?? 0) + bonus.count;
       nextCharacter = { ...nextCharacter, materials };
-      break;
-    }
-    case "adventure_support": {
-      const grant = grantAdventureSupport(character.adventureSupport, bonus.days, nowMs);
-      if (!grant) throw new Error("invalid_santa_gift_support_days");
-      nextCharacter = { ...nextCharacter, adventureSupport: grant.state };
-      if (grant.firstActivation) {
-        // 지원권이 적용되기 전의 자연 회복분만 정산한다(지원권 아이템을 쓸 때와 같다).
-        const previousConfig = staminaConfigForCharacter(character, nowMs);
-        const current = applyRegen(
-          parseStaminaFromSave(character.stamina, nowMs),
-          nowMs,
-          previousConfig.max,
-          previousConfig.regenBonusPct,
-        );
-        nextCharacter = {
-          ...nextCharacter,
-          stamina: { current: current.current, lastUpdatedAt: current.lastUpdatedAt },
-        };
-      }
       break;
     }
     case "mastery_certificate":

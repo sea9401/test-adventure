@@ -10,7 +10,18 @@ import {
   COOP_TIER_LABEL,
   COOP_TIER_ORDER,
 } from "@/adventure/data/v2/coopBosses";
-import { COOP_SUMMON_SCROLL_DAILY_LIMIT } from "@/adventure/v2/coop/coopShop";
+import {
+  COOP_SUMMON_SCROLL_DAILY_LIMIT,
+  COOP_UNEXPLORED_BASE_MATERIAL_COST,
+  COOP_UNEXPLORED_EXCHANGE_WEEKLY_LIMIT,
+  COOP_UNEXPLORED_RARE_MATERIAL_COST,
+} from "@/adventure/v2/coop/coopShop";
+import { UNEXPLORED_BOSS_COOP_COIN } from "@/adventure/data/v2/unexploredBossRewards";
+import {
+  UNEXPLORED_BASE_DROP_MATERIALS,
+  UNEXPLORED_BASE_MATERIAL_IDS,
+  UNEXPLORED_RARE_MATERIAL_IDS,
+} from "@/adventure/data/v2/unexploredRewards";
 import { H2, P, UL, Em, Note, Table } from "./primitives";
 
 export function CoopContent() {
@@ -41,6 +52,27 @@ export function CoopContent() {
         인벤토리 재료 탭에 보관되며 거래소에서 사고팔 수 있습니다. 협동 교환소에서는
         협동 주화로 하루 {COOP_SUMMON_SCROLL_DAILY_LIMIT}장까지 바꿀 수 있습니다.
       </P>
+      <P>
+        미개척지에서 남는 재료도 협동 교환소에서 소환서로 바꿉니다. 기본 재료는{" "}
+        {COOP_UNEXPLORED_BASE_MATERIAL_COST}개, 희귀 재료는 {COOP_UNEXPLORED_RARE_MATERIAL_COST}개를 보스 소환서
+        1장으로 바꾸며, 재료마다 주 {COOP_UNEXPLORED_EXCHANGE_WEEKLY_LIMIT}장까지입니다. 가진 재료만 교환소에
+        보입니다.
+      </P>
+      <Table
+        head={["구분", "재료", "소환서 1장"]}
+        rows={[
+          [
+            "기본 재료",
+            UNEXPLORED_BASE_MATERIAL_IDS.map((id) => UNEXPLORED_BASE_DROP_MATERIALS[id].name).join(" · "),
+            `${COOP_UNEXPLORED_BASE_MATERIAL_COST}개`,
+          ],
+          [
+            "희귀 재료",
+            UNEXPLORED_RARE_MATERIAL_IDS.map((id) => UNEXPLORED_BASE_DROP_MATERIALS[id].name).join(" · "),
+            `${COOP_UNEXPLORED_RARE_MATERIAL_COST}개`,
+          ],
+        ]}
+      />
 
       <H2>소환과 토벌</H2>
       <UL>
@@ -108,6 +140,10 @@ export function CoopContent() {
         ])}
         caption="장비 상자는 인벤토리 소모품 영역에서 사용합니다. 1~4T 상자는 해당 구간의 정규 장비를 주며, 장비 도감에 없고 가지고 있지도 않은 종류가 먼저 나옵니다. 보스 전용 상자는 해당 보스의 전용 장비를 무작위로 줍니다."
       />
+      <P>
+        미개척지 개인 보스 여섯 종도 처치할 때마다 협동 주화 {UNEXPLORED_BOSS_COOP_COIN}개를 줍니다. 기여 단계와
+        위험도에 따라 달라지지 않으며, 미답의 왕은 협동 주화를 주지 않습니다.
+      </P>
       <Note>
         SP 열매와 상급 숙련 교본은 거래소에서 거래할 수 있습니다. 상급 숙련 교본은
         사용하면 현재 직업 숙련도가 {COOP_MASTERY_TOME_GAIN} 오릅니다. 토벌에

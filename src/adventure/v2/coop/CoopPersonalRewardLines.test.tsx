@@ -67,4 +67,46 @@ describe("개인 토벌 수령 결과", () => {
     expect(html).toContain("연결 특화 재료 ×1");
     expect(html).toContain("추적 핵");
   });
+
+  it("여섯 우두머리: 협동 주화를 받았으면 주화 줄을 보인다", () => {
+    const html = renderToStaticMarkup(
+      <ul>
+        <CoopPersonalRewardLines
+          reward={{
+            rewardMode: "unexplored_personal",
+            riskTier: 0,
+            bossCore: 1,
+            bossCoreMaterialId: "core",
+            poolMaterialId: "pool",
+            poolMaterialCount: 1,
+            coopCoin: 15,
+            uniqueIds: [],
+            uniqueNames: [],
+            titleId: "t",
+          }}
+        />
+      </ul>,
+    );
+    expect(html).toContain("협동 주화 ×15");
+  });
+
+  it("여섯 우두머리: 주화가 없던 때의 수령 기록에는 주화 줄이 없다", () => {
+    const html = renderToStaticMarkup(
+      <ul>
+        <CoopPersonalRewardLines
+          reward={{
+            rewardMode: "unexplored_personal",
+            bossCore: 1,
+            bossCoreMaterialId: "core",
+            poolMaterialId: "pool",
+            poolMaterialCount: 1,
+            uniqueIds: [],
+            uniqueNames: [],
+            titleId: "t",
+          }}
+        />
+      </ul>,
+    );
+    expect(html).not.toContain("협동 주화");
+  });
 });

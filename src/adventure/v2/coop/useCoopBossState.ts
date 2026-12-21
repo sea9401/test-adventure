@@ -180,6 +180,8 @@ export type CoopClaimReward =
       bossCoreMaterialId: string;
       poolMaterialId: string;
       poolMaterialCount: 1;
+      /** 협동 주화. 주화를 주기 전에 받은 보상에는 없다. */
+      coopCoin?: number;
       uniqueIds: V2EquipmentId[];
       uniqueNames: string[];
       titleId: string;

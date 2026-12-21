@@ -1,5 +1,6 @@
 import { EMBLEM_BOSS_DROP_COUNT, EMBLEM_DIFFICULTIES, EMBLEM_DROP_CHANCE, EMBLEM_GRADE_PCT, EMBLEM_GROWTH_MAX, EMBLEM_FUSION_CHANCE, emblemChanceLabel, emblemMixedFusionChance, type EmblemGrade } from "@/adventure/data/v2/emblems";
 import { UNEXPLORED_BOSSES } from "@/adventure/data/v2/unexploredBosses";
+import { UNEXPLORED_BOSS_COOP_COIN } from "@/adventure/data/v2/unexploredBossRewards";
 import {
   FINAL_BOSS_FRUIT_BASE_PCT,
   FINAL_BOSS_FRUIT_PER_HIGH_RISK_PCT,
@@ -491,6 +492,10 @@ export function HuntingContent() {
           }),
         )}
       />
+      <P>
+        고유 장비와 별도로 처치할 때마다 우두머리 핵, 연결 특화 재료 1개,{" "}
+        <Em>협동 주화 {UNEXPLORED_BOSS_COOP_COIN}개</Em>를 받습니다. 협동 주화는 위험도로는 늘지 않습니다.
+      </P>
       <H3>개인 보스 위험도</H3>
       <P>
         한 번이라도 처치한 개인 보스는 소환할 때 <Em>위험도</Em>를 고를 수 있습니다(캐릭터 → 개척 노드 →

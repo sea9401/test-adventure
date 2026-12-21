@@ -31,6 +31,7 @@ import {
   UNEXPLORED_BOSS_CORE_MATERIAL,
   parseUnexploredBossId,
 } from "@/adventure/data/v2/unexploredBosses";
+import { UNEXPLORED_BOSS_COOP_COIN } from "@/adventure/data/v2/unexploredBossRewards";
 import { finalBossRewardLines } from "@/adventure/data/v2/unexploredFinalBoss";
 import { SURFACE_INSET } from "@/components/ui/surfaces";
 
@@ -217,6 +218,7 @@ export function CoopRewardTable({
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-zinc-700 dark:text-zinc-200">
           <span>{UNEXPLORED_BOSS_CORE_MATERIAL.name} ×1 확정</span>
           <span>연결 특화 재료 ×1 확정</span>
+          <span>협동 주화 ×{UNEXPLORED_BOSS_COOP_COIN} 확정</span>
         </div>
         <ul className="space-y-1 text-violet-700 dark:text-violet-300">
           {boss.uniqueDrops.map((drop) => (

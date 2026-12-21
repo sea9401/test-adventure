@@ -9,7 +9,15 @@ import {
   riskBossCoreCount,
   riskJackpotChancePct,
 } from "./unexploredBossRisk";
+import { COOP_COIN_MATERIAL_ID } from "./coopRewards";
 import type { V2EquipmentId } from "./v2Equipment";
+
+/**
+ * 개인 보스 여섯 종의 처치마다 주는 협동 주화. 협동 보스 기본 보상과 같은 값이다.
+ * 소환서 30장에 15개(장당 0.5개)라 주화만 보면 산군(장당 5개)이 여전히 가장 싸다.
+ * 위험도로는 늘지 않는다. 미답의 왕은 주지 않는다(2026-12-22 건의 #998).
+ */
+export const UNEXPLORED_BOSS_COOP_COIN = 15;
 
 export type UnexploredBossReward = {
   /** 우두머리 핵 수. 위험도마다 1개씩 늘어난다(unexploredBossRisk.ts). */
@@ -17,6 +25,8 @@ export type UnexploredBossReward = {
   bossCoreMaterialId: typeof UNEXPLORED_BOSS_CORE_MATERIAL.id;
   poolMaterialId: string;
   poolMaterialCount: 1;
+  coopCoin: typeof UNEXPLORED_BOSS_COOP_COIN;
+  coopCoinMaterialId: typeof COOP_COIN_MATERIAL_ID;
   uniqueIds: V2EquipmentId[];
 };
 
@@ -56,6 +66,8 @@ export function rollUnexploredBossReward(
     bossCoreMaterialId: UNEXPLORED_BOSS_CORE_MATERIAL.id,
     poolMaterialId: UNEXPLORED_POOL_BY_ID[pools[poolIndex]].materialId,
     poolMaterialCount: 1,
+    coopCoin: UNEXPLORED_BOSS_COOP_COIN,
+    coopCoinMaterialId: COOP_COIN_MATERIAL_ID,
     uniqueIds,
   };
 }

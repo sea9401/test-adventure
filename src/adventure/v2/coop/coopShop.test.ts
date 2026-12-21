@@ -4,6 +4,7 @@ import {
   coopShopMaxQuantity,
   coopShopPurchaseCount,
   coopShopRelevantMaterialIds,
+  visibleCoopShopEntries,
   isCoopShopLimitReached,
   parseCoopShopState,
   recordCoopShopPurchase,
@@ -15,12 +16,20 @@ import {
   COOP_MASTERY_TOME_MATERIAL_ID,
   COOP_TIER5_EQUIPMENT_BOX,
 } from "@/adventure/data/v2/coopRewards";
-import type { StandardCoopBossKindId } from "@/adventure/data/v2/coopBosses";
+import {
+  SUMMON_SCROLL_MATERIAL_ID,
+  type StandardCoopBossKindId,
+} from "@/adventure/data/v2/coopBosses";
+import {
+  UNEXPLORED_BASE_MATERIAL_IDS,
+  UNEXPLORED_RARE_MATERIAL_IDS,
+} from "@/adventure/data/v2/unexploredRewards";
 
 describe("coopShop", () => {
   it("v1 상품은 협동 주화를 비용에 포함한다", () => {
     expect(COOP_SHOP_ENTRIES.length).toBeGreaterThanOrEqual(8);
     for (const entry of COOP_SHOP_ENTRIES) {
+      if (entry.category === "material_exchange") continue;
       expect(entry.cost.materials[COOP_COIN_MATERIAL_ID]).toBeGreaterThan(0);
     }
   });
@@ -269,5 +278,70 @@ describe("coopShop 수량 교환", () => {
       Object.keys(title.cost.materials).map((id) => [id, 1_000_000]),
     );
     expect(coopShopMaxQuantity(title, rich, undefined)).toBe(1);
+  });
+});
+
+describe("coopShop 미개척지 재료 교환", () => {
+  const exchanges = COOP_SHOP_ENTRIES.filter(
+    (entry) => entry.category === "material_exchange",
+  );
+  const costOf = (materialId: string) =>
+    exchanges.find((entry) => materialId in entry.cost.materials);
+
+  it("기본 재료는 100개, 희귀 재료는 1개를 보스 소환서 1장으로 바꾼다", () => {
+    expect(exchanges).toHaveLength(10);
+    for (const id of UNEXPLORED_BASE_MATERIAL_IDS) {
+      expect(costOf(id)?.cost.materials, id).toEqual({ [id]: 100 });
+    }
+    for (const id of UNEXPLORED_RARE_MATERIAL_IDS) {
+      expect(costOf(id)?.cost.materials, id).toEqual({ [id]: 1 });
+    }
+    for (const entry of exchanges) {
+      expect(entry.output).toEqual({
+        kind: "material",
+        materialId: SUMMON_SCROLL_MATERIAL_ID,
+        count: 1,
+      });
+    }
+  });
+
+  it("재료마다 주 10장까지 바꾼다", () => {
+    for (const entry of exchanges) {
+      expect(entry.limit, entry.itemId).toEqual({ scope: "weekly", count: 10 });
+    }
+    expect(new Set(exchanges.map((entry) => entry.itemId)).size).toBe(10);
+  });
+
+  it("이름과 설명에 재료 이름·수량·주간 한도를 적는다", () => {
+    const shell = costOf("v2_unexplored_star_sea_shell");
+    expect(shell?.name).toBe("성해 갑각 교환");
+    expect(shell?.description).toBe(
+      "성해 갑각 100개를 보스 소환서 1장으로 바꾼다. 주 10장까지 교환한다.",
+    );
+    const core = costOf("v2_unexplored_star_sea_core");
+    expect(core?.description).toBe(
+      "성해의 핵 1개를 보스 소환서 1장으로 바꾼다. 주 10장까지 교환한다.",
+    );
+  });
+
+  it("가진 적 없는 재료의 교환 줄은 숨기고 다른 상품은 그대로 보인다", () => {
+    const shell = costOf("v2_unexplored_star_sea_shell")!;
+    const core = costOf("v2_unexplored_star_sea_core")!;
+    const none = visibleCoopShopEntries({}, {});
+    expect(none.some((entry) => entry.category === "material_exchange")).toBe(false);
+    expect(none).toHaveLength(COOP_SHOP_ENTRIES.length - 10);
+
+    const holding = visibleCoopShopEntries({ v2_unexplored_star_sea_shell: 37 }, {});
+    expect(holding).toContain(shell);
+    expect(holding).not.toContain(core);
+  });
+
+  it("이번 주에 바꿔서 재료가 0이 된 줄은 계속 보인다", () => {
+    const core = costOf("v2_unexplored_star_sea_core")!;
+    const visible = visibleCoopShopEntries(
+      {},
+      { [core.itemId]: { used: 3 } },
+    );
+    expect(visible).toContain(core);
   });
 });

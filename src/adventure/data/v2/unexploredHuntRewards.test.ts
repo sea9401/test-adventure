@@ -5,7 +5,12 @@ import {
   buildUnexploredRewardPlan,
   rollUnexploredHuntRewards,
 } from "./unexploredHuntRewards";
-import { unexploredMonsterAtDifficulty } from "./unexploredMonsters";
+import { UNEXPLORED_BASE_MONSTER_IDS, unexploredMonsterAtDifficulty } from "./unexploredMonsters";
+import {
+  UNEXPLORED_BASE_DROP_MATERIALS,
+  UNEXPLORED_BASE_MATERIAL_IDS,
+  UNEXPLORED_RARE_MATERIAL_IDS,
+} from "./unexploredRewards";
 import { emptyEquippedLiberationEffects } from "./equipmentLiberationEffects";
 import { UNEXPLORED_BOSSES } from "./unexploredBosses";
 
@@ -111,6 +116,27 @@ describe("unexplored hunt rewards", () => {
     expect(plan.rolls.every((rule) => typeof rule.tag === "string")).toBe(true);
     expect(buildUnexploredRewardPlan(monster, effects({ traceEnabled: true })).trace)
       .toBeNull();
+  });
+
+  it("기본 재료·희귀 재료 목록은 기본 몬스터 다섯 종의 실제 드랍 분류와 같다", () => {
+    const byTag: Record<string, string[]> = { base: [], rare: [] };
+    for (const monsterId of UNEXPLORED_BASE_MONSTER_IDS) {
+      const monster = unexploredMonsterAtDifficulty({
+        source: "base",
+        poolId: null,
+        monsterId,
+        focused: false,
+        difficulty: 95,
+      });
+      for (const roll of buildUnexploredRewardPlan(monster, effects()).rolls) {
+        byTag[roll.tag]?.push(roll.id);
+      }
+    }
+    expect([...UNEXPLORED_BASE_MATERIAL_IDS].sort()).toEqual(byTag.base.sort());
+    expect([...UNEXPLORED_RARE_MATERIAL_IDS].sort()).toEqual(byTag.rare.sort());
+    expect(
+      [...UNEXPLORED_BASE_MATERIAL_IDS, ...UNEXPLORED_RARE_MATERIAL_IDS].sort(),
+    ).toEqual(Object.keys(UNEXPLORED_BASE_DROP_MATERIALS).sort());
   });
 
   it("scales special material chance to 2.15% or focused 3.225%", () => {

@@ -15,7 +15,7 @@ function item(iid: string, overrides: Partial<SkillSecretItem> = {}): SkillSecre
     iid,
     kindId: "samchim",
     grade: "low",
-    value: 27,
+    value: 33,
     bound: false,
     locked: false,
     obtainedAt: "2026-12-10T00:00:00.000Z",
@@ -27,7 +27,7 @@ function item(iid: string, overrides: Partial<SkillSecretItem> = {}): SkillSecre
 const base = parseSkillSecretSave({
   items: [
     item("poison1"),
-    item("poison2", { value: 30 }),
+    item("poison2", { value: 35 }),
     item("feast", { kindId: "tamsik", value: 71 }),
     item("insight", { kindId: "ganpa", value: 3 }),
   ],
@@ -69,7 +69,7 @@ describe("룬 칸", () => {
     const withInsight = equipSkillSecret(equipped.save, 1, "insight");
     if (!withInsight.ok) throw new Error("equip failed");
     expect(activeSkillSecretEffects(withInsight.save, ["v2c_rogue_poison"])).toEqual([
-      { kindId: "samchim", value: 27, skillId: "v2c_rogue_poison" },
+      { kindId: "samchim", value: 33, skillId: "v2c_rogue_poison" },
     ]);
     expect(activeSkillSecretEffects(withInsight.save, [])).toEqual([]);
     expect(skillSecretSlotStatus(withInsight.save, [])).toEqual([

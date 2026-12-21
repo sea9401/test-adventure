@@ -146,7 +146,7 @@ describe("사냥 한 판의 룬 드롭(저장)", () => {
   it("탐색을 찍은 무리면 룬과 숙련을 함께 적는다", async () => {
     mocks.lockSaveForUpdate.mockResolvedValue(stored(["search", "refine"]));
     const drops = await grantHuntSkillSecrets(tx, "u1", hunt as never, sequence([0, 0.7, 0, 0]));
-    expect(drops).toEqual([{ kindId: "samchim", grade: "mid", value: 40 }]);
+    expect(drops).toEqual([{ kindId: "samchim", grade: "mid", value: 49 }]);
     expect(mocks.upsertSave).toHaveBeenCalledTimes(1);
     const written = mocks.upsertSave.mock.calls[0] as unknown as [unknown, string, string, ReturnType<typeof parseSkillSecretSave>];
     expect(written.slice(1, 3)).toEqual(["u1", "skill-secrets.v1"]);

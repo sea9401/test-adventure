@@ -14,13 +14,9 @@ import { triadSecretStats } from "./skillSecretCustom/shadow_stalkers";
 import { secretFlagsAfterDodge } from "./skillSecretModifiers";
 import type { SecretFlag } from "@/adventure/data/v2/skillSecretFrames";
 import { countedMagicVulnStacks } from "./magicVulnStacks";
+import { SAYEON_COMBO_PERIOD, skillSecretValue, withSecretPassiveFields } from "./skillSecretPassiveFields";
 
-export function skillSecretValue(
-  effects: readonly SkillSecretCombatEffect[] | undefined,
-  kindId: SkillSecretKindId,
-): number | undefined {
-  return effects?.find((effect) => effect.kindId === kindId)?.value;
-}
+export { SAYEON_COMBO_PERIOD, skillSecretValue };
 
 /** 결사: 극한일격이 검의 두 개를 주는 체력 비율(기본 40%). */
 export function limitStrikeLowHpRatio(
@@ -34,45 +30,13 @@ export function limitStrikeLowHpRatio(
  *   간파: 갑주 간파 I의 방어 감소가 마법 공격에도 걸린다(마법 방어 n% 감소).
  */
 export function withSkillSecretPassives(player: PlayerCombat): PlayerCombat {
-  let next = [manaBarrierSecretStats, balancedStatsSecretStats, accuracySecretStats, hybridSecretStats, triadSecretStats, amplifySecretStats]
-    .reduce((stats, apply) => apply(stats), player);
-  const ganpa = skillSecretValue(player.skillSecrets, "ganpa");
-  if (ganpa !== undefined) {
-    next = { ...next, enemyMagicDefReductionPct: (next.enemyMagicDefReductionPct ?? 0) + ganpa };
-  }
-  // 사연: 천룡의 호흡 절초가 셋째 적중마다, 폭발 피해 30% → n%.
-  const sayeon = skillSecretValue(player.skillSecrets, "sayeon");
-  if (sayeon !== undefined) {
-    const breathPct = V2_SKILLS.v2c_celestialdragon_breath.passive?.comboFinisherBonusPct ?? 0;
-    next = {
-      ...next,
-      comboFinisherBonusPct: (next.comboFinisherBonusPct ?? 0) - breathPct + sayeon,
-      comboFinisherPeriod: SAYEON_COMBO_PERIOD,
-    };
-  }
-  // 동결: 빙점 지배의 빙결 지연 40%를 버리고(다른 출처가 더 크면 유지) 빙결 피해 50% → n%.
-  const donggyeol = skillSecretValue(player.skillSecrets, "donggyeol");
-  if (donggyeol !== undefined) {
-    const freezing = V2_SKILLS.v2c_cryomancer_freezingpoint.passive;
-    const delay = next.freezeDelayPct ?? 0;
-    next = {
-      ...next,
-      freezeDamagePct: (next.freezeDamagePct ?? 0) - (freezing?.freezeDamagePct ?? 0) + donggyeol,
-      freezeDelayPct: delay > (freezing?.freezeDelayPct ?? 0) ? delay : undefined,
-    };
-  }
-  // 과전: 과충전의 마법 스킬 피해 +5%를 빼고 MP 50% 이상일 때만 +n%(엔진 판정).
-  if (skillSecretValue(player.skillSecrets, "gwajeon") !== undefined) {
-    const overchargePct = V2_SKILLS.v2c_lightningmage_overcharge.passive?.magicSkillDamagePct ?? 0;
-    next = { ...next, magicSkillDamagePct: (next.magicSkillDamagePct ?? 0) - overchargePct };
-  }
-  return next;
+  const stats = [manaBarrierSecretStats, balancedStatsSecretStats, accuracySecretStats, hybridSecretStats, triadSecretStats, amplifySecretStats]
+    .reduce((next, apply) => apply(next), player);
+  return withSecretPassiveFields(stats, player.skillSecrets);
 }
 
 /** 잠영: 적 적중도 감소 최대 중첩. */
 export const JAMYEONG_MAX_STACKS = 3;
-/** 사연: 절초 주기. */
-export const SAYEON_COMBO_PERIOD = 3;
 
 /** 전투 안에서만 쓰는 룬 상태. 전투가 끝나면 버린다. */
 export type SkillSecretRuntime = {

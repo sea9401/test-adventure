@@ -10,7 +10,7 @@ const secrets = {
       iid: "s1",
       kindId: "samchim",
       grade: "mid",
-      value: 44,
+      value: 52,
       bound: true,
       locked: false,
       obtainedAt: "2026-12-10T00:00:00.000Z",
@@ -33,11 +33,11 @@ function derive(equipped: string[], skillSecretsRaw?: unknown, includeCookingBuf
 
 describe("룬을 전투 능력치에 싣기", () => {
   it("대상 스킬을 장착하면 효과가 실린다", () => {
-    expect(derive([poison], secrets).skillSecrets).toEqual([{ kindId: "samchim", value: 44, skillId: poison }]);
+    expect(derive([poison], secrets).skillSecrets).toEqual([{ kindId: "samchim", value: 52, skillId: poison }]);
   });
 
   it("아레나처럼 음식을 빼는 전투에도 실린다", () => {
-    expect(derive([poison], secrets, false).skillSecrets).toEqual([{ kindId: "samchim", value: 44, skillId: poison }]);
+    expect(derive([poison], secrets, false).skillSecrets).toEqual([{ kindId: "samchim", value: 52, skillId: poison }]);
   });
 
   it("대상 스킬을 빼거나 룬이 없으면 필드가 없다", () => {

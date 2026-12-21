@@ -555,9 +555,9 @@ describe("아레나 템플릿의 룬 (#970)", () => {
   const samchimSkill = skillSecretKindSkillIds(skillSecretKind("samchim")!)[0]!;
   const raw = {
     items: [
-      { iid: "r1", kindId: "samchim", grade: "low", value: 27 },
-      { iid: "r2", kindId: "tamsik", grade: "low", value: 100 },
-      { iid: "r3", kindId: "ganpa", grade: "low", value: 3 },
+      { iid: "r1", kindId: "samchim", grade: "low", value: 33 },
+      { iid: "r2", kindId: "tamsik", grade: "low", value: 106 },
+      { iid: "r3", kindId: "ganpa", grade: "low", value: 4 },
     ],
     slots: ["r3", null, null],
   };
@@ -596,8 +596,8 @@ describe("아레나 템플릿의 룬 (#970)", () => {
       saved: true,
       missing: 1,
       items: [
-        { iid: "r2", kindId: "tamsik", grade: "low", value: 100, active: false },
-        { iid: "r1", kindId: "samchim", grade: "low", value: 27, active: true },
+        { iid: "r2", kindId: "tamsik", grade: "low", value: 106, active: false },
+        { iid: "r1", kindId: "samchim", grade: "low", value: 33, active: true },
       ],
     });
   });

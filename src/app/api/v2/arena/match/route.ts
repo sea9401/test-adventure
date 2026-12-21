@@ -48,6 +48,10 @@ import {
   parseActiveArenaLoadout,
   type ArenaLoadout,
 } from "@/adventure/data/v2/arenaLoadout";
+import {
+  buildArenaOpponentSetup,
+  type ArenaOpponentSetup,
+} from "@/adventure/data/v2/arenaOpponentSetup";
 import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
 import {
   parseEquipmentSave,
@@ -303,15 +307,17 @@ export async function POST(req: Request) {
     }
 
     // 4. 본인 derive. 아레나 템플릿이 있으면 장비/스킬/패턴/룬은 템플릿을 사용하고, 직업/스탯/레벨은 현재값.
+    const myArenaEquipment = equipmentSaveForArena(myEquipmentRaw, viewerArenaLoadout);
+    const myArenaSkillSecrets = loadoutSkillSecretsForApply(
+      viewerArenaLoadout,
+      await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
+    );
     const viewerCombat = await derivePlayerCombatV2(userId, tx, {
       character: charSave,
-      equipmentSave: equipmentSaveForArena(myEquipmentRaw, viewerArenaLoadout),
+      equipmentSave: myArenaEquipment,
       proficiencyRaw: myProfRaw,
       skillsRaw: mySkills,
-      skillSecretsRaw: loadoutSkillSecretsForApply(
-        viewerArenaLoadout,
-        await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
-      ),
+      skillSecretsRaw: myArenaSkillSecrets,
       includeCookingBuff: false,
     });
     if (!viewerCombat) {
@@ -447,6 +453,8 @@ export async function POST(req: Request) {
     const pickedUserId = picked.userId;
     let opponentCombat = pickedBot != null ? pickedBot.combat : null;
     let oppSkills: V2SkillsState = emptyV2SkillsState();
+    // 전투 기록에 남길 상대 세팅(건의 #994). 봇 상대에는 없다.
+    let opponentSetup: ArenaOpponentSetup | null = null;
     if (!opponentCombat && pickedUserId) {
       const oppRows = await tx
         .select({ key: savesKv.key, value: savesKv.value })
@@ -482,14 +490,26 @@ export async function POST(req: Request) {
           await readJobUnlockContext(tx, pickedUserId),
         );
       }
+      const oppArenaEquipment = equipmentSaveForArena(oppRow("equipment.v2"), oppLoadout);
+      const oppArenaSkillSecrets = loadoutSkillSecretsForApply(
+        oppLoadout,
+        oppRow(SKILL_SECRETS_SAVE_KEY),
+      );
       opponentCombat = await derivePlayerCombatV2(pickedUserId, tx, {
         character: oppCharSave,
-        equipmentSave: equipmentSaveForArena(oppRow("equipment.v2"), oppLoadout),
+        equipmentSave: oppArenaEquipment,
         proficiencyRaw: oppRow("proficiency.v2"),
         skillsRaw: oppSkills,
-        skillSecretsRaw: loadoutSkillSecretsForApply(oppLoadout, oppRow(SKILL_SECRETS_SAVE_KEY)),
+        skillSecretsRaw: oppArenaSkillSecrets,
         includeCookingBuff: false,
       });
+      if (opponentCombat) {
+        opponentSetup = buildArenaOpponentSetup({
+          equipmentSave: oppArenaEquipment,
+          skills: oppSkills,
+          skillSecretsRaw: oppArenaSkillSecrets,
+        });
+      }
     }
     if (!opponentCombat) {
       const botPick = pickBot();
@@ -497,6 +517,7 @@ export async function POST(req: Request) {
       pickedBot = botPick?.bot ?? null;
       opponentCombat = botPick?.bot.combat ?? null;
       oppSkills = emptyV2SkillsState();
+      opponentSetup = null;
     }
     if (!picked || !opponentCombat) {
       return {
@@ -705,10 +726,14 @@ export async function POST(req: Request) {
     // 11b. 전투 로그(다시보기) — 전체 로그는 전용 테이블에 보관하고 arena-history.v2에는
     // replayId가 든 가벼운 payload만 둔다. 기록 목록 조회로 여러 판의 로그를 한꺼번에
     // 전송하지 않고, 사용자가 다시보기를 열 때 한 판만 불러온다.
+    // 양쪽 기록에 그 전투의 상대 세팅을 함께 싣는다. 목록용 가벼운 참조에는 실리지 않는다.
     const replay = await storeBattleReplay(
       tx,
       userId,
-      toPvpReplayPayload(battle.finalState, oppName),
+      {
+        ...toPvpReplayPayload(battle.finalState, oppName),
+        ...(opponentSetup ? { opponentSetup } : {}),
+      },
       BATTLE_REPLAY_RETENTION_MS.arena,
       now,
     );
@@ -717,11 +742,14 @@ export async function POST(req: Request) {
         ? await storeBattleReplay(
             tx,
             oppUserId,
-            toPvpReplayPayloadForSide(
-              battle.finalState,
-              "p2",
-              viewerName,
-            ),
+            {
+              ...toPvpReplayPayloadForSide(battle.finalState, "p2", viewerName),
+              opponentSetup: buildArenaOpponentSetup({
+                equipmentSave: myArenaEquipment,
+                skills: mySkills,
+                skillSecretsRaw: myArenaSkillSecrets,
+              }),
+            },
             BATTLE_REPLAY_RETENTION_MS.arena,
             now,
           )

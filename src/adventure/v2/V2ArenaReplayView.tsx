@@ -11,6 +11,11 @@ import type { ReplayPayload } from "@/adventure/data/v2/replayPayload";
 import type { Avatar } from "@/adventure/profile/avatars";
 import type { ProfileBorderId } from "@/adventure/data/v2/museunCosmetics";
 import { CosmeticAvatar } from "@/components/ui/CosmeticAvatar";
+import {
+  parseArenaOpponentSetup,
+  type ArenaOpponentSetup,
+} from "@/adventure/data/v2/arenaOpponentSetup";
+import { ArenaOpponentSetupCard } from "@/adventure/v2/ArenaOpponentSetupCard";
 
 type ArenaHistoryEntry = {
   id: string;
@@ -100,6 +105,18 @@ export function V2ArenaReplayView({ entryId }: { entryId: string }) {
   const [nextError, setNextError] = useState<string | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  // 그 전투에 쓰인 상대 세팅. 전체 기록과 함께 내려오며, 봇 상대나 옛 기록에는 없다.
+  const [opponentSetup, setOpponentSetup] = useState<{
+    entryId: string;
+    setup: ArenaOpponentSetup;
+  } | null>(null);
+  const onReplayResolved = useCallback(
+    (payload: ReplayPayload) => {
+      const setup = parseArenaOpponentSetup(payload.opponentSetup);
+      setOpponentSetup(setup ? { entryId, setup } : null);
+    },
+    [entryId],
+  );
 
   const loadEntry = useCallback(async () => {
     setLoading(true);
@@ -315,10 +332,15 @@ export function V2ArenaReplayView({ entryId }: { entryId: string }) {
             </div>
           </section>
 
+          {opponentSetup?.entryId === entry.id ? (
+            <ArenaOpponentSetupCard setup={opponentSetup.setup} />
+          ) : null}
+
           <ReplayBattleScene
             key={entry.id}
             presentation="page"
             payload={entry.replay}
+            onPayloadResolved={onReplayResolved}
             playerName={viewerName}
             gender={viewerGender}
             exp={0}

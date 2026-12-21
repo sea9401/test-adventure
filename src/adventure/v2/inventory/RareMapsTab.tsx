@@ -54,6 +54,7 @@ import { MasteryCertificateEntryCard } from "../MasteryCertificateUseModal";
 import type { FishId } from "@/adventure/data/v2/fish";
 import type { FishSpecimenInventory } from "@/adventure/v2/fishSpecimens";
 import { FishSpecimenSection } from "./FishSpecimenSection";
+import { SANTA_GIFT_SACK_POTIONS } from "@/adventure/data/v2/santaGiftSack";
 
 function cashItemUseLabel(itemId: MuseunCashItemId): string {
   const effect = MUSEUN_CASH_ITEMS[itemId].effect;
@@ -73,6 +74,9 @@ function cashItemUseLabel(itemId: MuseunCashItemId): string {
   }
   if (effect.kind === "enchant_scroll") return "대장간에서 골드 대신 마법부여 1회";
   if (effect.kind === "emblem_box") return "문장 1개 무작위 획득";
+  if (effect.kind === "santa_gift_sack") {
+    return `스태미나 회복약 ${SANTA_GIFT_SACK_POTIONS}개와 추가 보상 하나`;
+  }
   if (effect.kind === "quality_reroll") {
     return "장비 하나의 품질을 지금 품질 이상에서 다시 굴림";
   }

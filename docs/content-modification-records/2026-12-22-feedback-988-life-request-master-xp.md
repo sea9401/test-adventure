@@ -2,7 +2,7 @@
 
 ## 기록 상태
 
-- 상태: `pending`
+- 상태: `recorded`
 - 원본 브랜치: `fix/feedback-988-life-request-master-xp`(origin/main bcdbd0647 기준).
 - 사용자 요청: 건의 #988. 생활 의뢰 완료 경험치가 Lv.100 이후 명장·거장 경험치로 들어가지 않는다.
 - 설계 문서와 구현 계획은 따로 두지 않았다.

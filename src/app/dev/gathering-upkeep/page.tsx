@@ -57,6 +57,15 @@ const PINE_RESERVATION = {
   durationMs: 3.5 * HOUR,
   reservedAt: Date.now(),
 };
+const IRON_RESERVATION = {
+  activity: "mining" as const,
+  spotId: "iron_quarry",
+  planId: "extended" as const,
+  sourceId: "iron",
+  sourceName: "철 광맥",
+  durationMs: 2 * HOUR,
+  reservedAt: Date.now(),
+};
 const RESERVATION_PREVIEW = {
   activityName: "채광" as const,
   spotId: "iron_quarry",
@@ -108,6 +117,21 @@ export default function GatheringUpkeepPreview() {
         {...RESERVATION_PREVIEW}
         session={null}
         blockedByActivity="woodcutting"
+        reservationAllowed
+      />
+      {/* 다른 쪽이 도는 중: 같은 예약이 걸려 있음(누를 수 없음) · 다른 예약이 걸려 있음(예약 변경) */}
+      <AutoGatheringCard
+        {...RESERVATION_PREVIEW}
+        session={null}
+        blockedByActivity="woodcutting"
+        reservation={IRON_RESERVATION}
+        reservationAllowed
+      />
+      <AutoGatheringCard
+        {...RESERVATION_PREVIEW}
+        session={null}
+        blockedByActivity="woodcutting"
+        reservation={PINE_RESERVATION}
         reservationAllowed
       />
       <AutoGatheringCard

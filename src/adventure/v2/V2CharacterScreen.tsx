@@ -28,6 +28,9 @@ import type {
   ProfileShowcaseSelection,
   ProfileShowcaseSlots,
 } from "@/adventure/profile/profileShowcase";
+import type { ActiveBattlePreps } from "@/adventure/data/v2/battlePrep";
+import type { GuildDiningEffectSummary } from "@/adventure/data/v2/guildDining";
+import type { ActiveCookingBuff } from "@/adventure/v2/cooking/foodShared";
 import type { LifeSummary } from "./lifeSummary";
 import { LifeMasterySummaryCard } from "./LifeMasterySummaryCard";
 import { ContentSafetyActions } from "@/components/safety/ContentSafetyActions";
@@ -53,6 +56,10 @@ type StateResponse = {
     class?: string;
   };
   guild?: { name: string };
+  // 적용 중인 효과 — 본인 응답에만 있다. 공개 보기 응답에는 없다.
+  activeFoodBuff?: ActiveCookingBuff | null;
+  activeBattlePreps?: ActiveBattlePreps | null;
+  activeGuildDiningEffect?: GuildDiningEffectSummary | null;
   cosmetics?: MuseunCosmeticAppearance;
   profileShowcase?: ProfileShowcaseSelection | null;
   profileShowcaseSlots?: ProfileShowcaseSlots;
@@ -231,6 +238,9 @@ export function V2CharacterScreen({
           profileBorder={state?.cosmetics?.profileBorder ?? null}
           chatNameEffect={state?.cosmetics?.chatNameEffect ?? null}
           championshipBadge={state?.cosmetics?.championshipBadge ?? null}
+          activeFoodBuff={state?.activeFoodBuff ?? null}
+          activeBattlePreps={state?.activeBattlePreps ?? null}
+          activeGuildDiningEffect={state?.activeGuildDiningEffect ?? null}
           profileShowcase={state?.profileShowcase ?? null}
           profileShowcaseSlots={state?.profileShowcaseSlots}
           profileMasteryTrophies={state?.profileMasteryTrophies}

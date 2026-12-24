@@ -1658,6 +1658,7 @@ export function V2MarketplaceView({
           {sellTab === "skill_secret" ? (
             <MarketplaceSkillSecretSell
               save={ownedSkillSecrets.save}
+              search={sellSearch}
               prices={prices}
               setPrices={setPrices}
               busy={busy}

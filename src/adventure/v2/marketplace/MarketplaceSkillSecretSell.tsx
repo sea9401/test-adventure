@@ -9,6 +9,7 @@ import {
   skillSecretKind,
   skillSecretKindTargetName,
 } from "@/adventure/data/v2/skillSecrets";
+import { skillSecretMatchesSearch } from "@/adventure/v2/skillSecrets/skillSecretSearch";
 import { SKILL_SECRET_GRADE_TONE } from "@/adventure/v2/skillSecrets/skillSecretViewModel";
 import type { SkillSecretItem, SkillSecretSave } from "@/adventure/data/v2/skillSecretSave";
 import { Button } from "@/components/ui/Button";
@@ -50,25 +51,41 @@ export function useOwnedSkillSecrets(enabled: boolean): { save: SkillSecretSave 
 
 export function MarketplaceSkillSecretSell({
   save,
+  search = "",
   prices,
   setPrices,
   busy,
   onList,
 }: {
   save: SkillSecretSave | null;
+  /** 판매 화면 검색어. 거래소 경매의 룬 찾기처럼 룬 이름과 대상 스킬 이름으로 거른다. */
+  search?: string;
   prices: Record<string, string>;
   setPrices: Dispatch<SetStateAction<Record<string, string>>>;
   busy: boolean;
   onList: (item: SkillSecretItem) => void;
 }) {
-  const items = save ? sellableSkillSecrets(save) : [];
-  if (items.length === 0) {
+  const sellable = save ? sellableSkillSecrets(save) : [];
+  if (sellable.length === 0) {
     return (
       <EmptyState
         icon={<Scroll size={32} aria-hidden />}
         title="거래소에 올릴 수 있는 룬이 없습니다"
         message="한 번도 끼지 않았고 잠그지 않은 룬만 올릴 수 있습니다."
       />
+    );
+  }
+  const items = sellable.filter((item) => {
+    const kind = skillSecretKind(item.kindId);
+    return kind ? skillSecretMatchesSearch(kind, search) : !search.trim();
+  });
+  if (items.length === 0) {
+    return (
+      <Card padding="sm">
+        <div className="text-xs text-zinc-500 dark:text-zinc-400">
+          검색 결과가 없습니다. 검색어를 지우거나 다른 이름으로 검색해 주세요.
+        </div>
+      </Card>
     );
   }
   return (

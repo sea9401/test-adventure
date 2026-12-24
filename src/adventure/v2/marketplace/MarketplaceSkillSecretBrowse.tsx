@@ -103,7 +103,7 @@ export function MarketplaceSkillSecretBrowse({
                     <strong className="truncate">{kind.name} 룬</strong>
                     <span className={`text-xs font-bold ${SKILL_SECRET_GRADE_TONE[grade]}`}>{SKILL_SECRET_GRADE_LABEL[grade]}</span>
                   </p>
-                  <p className="truncate text-xs text-zinc-600 dark:text-zinc-300">
+                  <p className="break-words text-xs text-zinc-600 dark:text-zinc-300">
                     {skillSecretKindTargetName(kind)} · {UNEXPLORED_POOL_BY_ID[kind.poolId].name} · 매물 {entries.length}
                   </p>
                 </div>
@@ -112,7 +112,7 @@ export function MarketplaceSkillSecretBrowse({
                 {sorted.map(({ listing, value }) => (
                   <li key={listing.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 sm:px-4">
                     <div className="min-w-0 text-sm">
-                      <p className="truncate">{value === null ? kind.name : kind.effectText(value)}</p>
+                      <p className="break-words">{value === null ? kind.name : kind.effectText(value)}</p>
                       <p className="text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
                         수치 {value === null ? "?" : formatSkillSecretValue(value, kind.step)} · 입찰 {listing.bidCount} · {remainingLabel(listing.bidEndsAt, clockMs)}
                       </p>

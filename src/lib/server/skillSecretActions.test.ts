@@ -211,9 +211,19 @@ describe("룬 가지 API", () => {
     expect(await run({ action: "branch_allocate", presetIndex: 0, nodeId: node("refine") })).toMatchObject({ ok: true });
   });
 
+  it("룬 탐색을 되돌리면 딸린 칸도 함께 되돌리고 칸 수만큼 골드를 받는다", async () => {
+    seed({ gold: 2_000_000, bankedGold: 0 }, { mastery: 100, branch: [node("search"), node("target"), node("refine")], targets: { [IRON]: ironTarget } });
+    expect(await run({ action: "branch_refund", presetIndex: 0, nodeId: node("search") })).toMatchObject({ ok: true, save: { targets: {} } });
+    expect(stored().branchPresets[0]).toEqual([]);
+    expect((store.get("u:character.v2") as { gold: number }).gold).toBe(2_000_000 - UNEXPLORED_REFUND_GOLD_COST * 3);
+    // 한 칸 값만 있으면 아무것도 되돌리지 않는다.
+    seed({ gold: UNEXPLORED_REFUND_GOLD_COST }, { branch: [node("search"), node("target")] });
+    expect(await run({ action: "branch_refund", presetIndex: 0, nodeId: node("search") })).toEqual({ ok: false, error: "gold" });
+    expect(stored().branchPresets[0]).toHaveLength(2);
+  });
+
   it("되돌릴 수 없으면 골드를 받지 않는다", async () => {
     seed({ gold: 9_000_000 }, { branch: [node("search"), node("target")] });
-    expect(await run({ action: "branch_refund", presetIndex: 0, nodeId: node("search") })).toEqual({ ok: false, error: "has_children" });
     expect(await run({ action: "branch_refund", presetIndex: 0, nodeId: node("refine") })).toEqual({ ok: false, error: "not_allocated" });
     expect(await run({ action: "branch_refund", presetIndex: 0, nodeId: "nope" })).toEqual({ ok: false, error: "unknown" });
     expect(store.get("u:character.v2")).toEqual({ gold: 9_000_000 });

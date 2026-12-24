@@ -24,6 +24,8 @@ export type StormExpeditionAutoplayPlan = {
   riskEventDecisions?: Partial<
     Record<StormExpeditionRiskEventId, StormExpeditionRiskDecision>
   >;
+  /** 실전에서 완주하면 남은 입장을 이어서 진행한다. 패배하면 멈춘다. */
+  repeatRemaining?: boolean;
 };
 
 type StormExpeditionResources = {
@@ -193,6 +195,7 @@ export function parseStoredStormExpeditionPlan(raw: string | null): StormExpedit
       guardianRouteId: source.guardianRouteId,
       boonStrategy: source.boonStrategy,
       ...(Object.keys(riskEventDecisions).length > 0 ? { riskEventDecisions } : {}),
+      ...(source.repeatRemaining === true ? { repeatRemaining: true } : {}),
     };
   } catch {
     return null;

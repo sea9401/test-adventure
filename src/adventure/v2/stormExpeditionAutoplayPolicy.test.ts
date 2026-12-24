@@ -259,3 +259,13 @@ describe("폭풍 원정 자동 계획 저장 형식", () => {
     expect(storage.removeItem).toHaveBeenCalledWith(STORM_EXPEDITION_AUTOPLAY_PLAN_KEY);
   });
 });
+
+describe("남은 입장 이어서 진행 설정", () => {
+  it("저장했다가 다시 읽고, 예전에 저장한 계획에는 없는 것으로 읽는다", () => {
+    const saved = {
+      version: 1, mode: "normal", outerRouteId: "gale", middleRouteId: "gale", guardianRouteId: "gale", boonStrategy: "offense",
+    } as const;
+    expect(parseStoredStormExpeditionPlan(serializeStormExpeditionPlan({ ...saved, repeatRemaining: true }))?.repeatRemaining).toBe(true);
+    expect(parseStoredStormExpeditionPlan(JSON.stringify(saved))).toEqual(saved);
+  });
+});

@@ -2459,14 +2459,14 @@ function describeBleedHunt(skill: V2SkillDefinition): string[] {
     chips.push(`실제 피해의 ${mechanic.skillActualDamageHealPct}% HP 회복`);
   }
   if (mechanic.castHastePct) {
-    chips.push(`정상 시전 시 다음 행동 속도 +${mechanic.castHastePct}%`);
+    chips.push(`정상 시전 시 다음 행동 간격 -${mechanic.castHastePct}% (1회)`);
   }
   if (mechanic.directPhysicalAccuracyPct) {
     chips.push(`직접 물리 스킬 적중도 +${mechanic.directPhysicalAccuracyPct}%`);
   }
   if (mechanic.directPhysicalHastePct) {
     chips.push(
-      `직접 물리 스킬 정상 시전 시 다음 행동 속도 +${mechanic.directPhysicalHastePct}%`,
+      `직접 물리 스킬 정상 시전 시 다음 행동 간격 -${mechanic.directPhysicalHastePct}% (1회)`,
     );
   }
   if (mechanic.directPhysicalPenetrationPct) {
@@ -2538,7 +2538,7 @@ function describeV2Effect(
     case "enemyAccuracyDown":
       return `적 적중도 −${e.pct}% (${targetActionsChip(e.turns)})`;
     case "selfHaste":
-      return `내 다음 행동 속도 +${e.pct}% (1회)`;
+      return `내 다음 행동 간격 -${e.pct}% (1회)`;
     case "enemyDelay":
       return `적 다음 행동 지연 +${e.pct}% (1회)`;
     case "enemyHealReduce":
@@ -2670,7 +2670,7 @@ function describePassive(p: V2PassiveSkillEffect): string[] {
   if (p.fireBurstShieldPctMaxMp) chips.push(`겁화 붕괴 사용 시 최대 MP ${p.fireBurstShieldPctMaxMp}% 보호막`);
   if (p.vulnDurationBonusTurns) chips.push(`새로 거는 취약 지속 +${p.vulnDurationBonusTurns}행동`);
   if (p.lightningSpellMpCostReductionPct) chips.push(`전격 계보 주문 MP 소모 -${p.lightningSpellMpCostReductionPct}%`);
-  if (p.lightningCritHastePct) chips.push(`전격 계보 주문 치명타 적중 시 다음 행동 ${p.lightningCritHastePct}% 가속`);
+  if (p.lightningCritHastePct) chips.push(`전격 계보 주문 치명타 적중 시 다음 행동 간격 -${p.lightningCritHastePct}% (1회)`);
   if (p.windCurrentShieldPctPerStack) chips.push(`새 기류 1개당 최대 MP ${p.windCurrentShieldPctPerStack}% 보호막`);
   if (p.windCurrentReleaseEvades) chips.push(`기류 3개 소비 시 확정 회피 ${p.windCurrentReleaseEvades}회 확보 (누적 없음)`);
   if (p.windCurrentMpRestorePctPerStack) chips.push(`새 기류 1개당 최대 MP ${p.windCurrentMpRestorePctPerStack}% 회복`);
@@ -2779,7 +2779,7 @@ function describeTier7Mechanic(mechanic: Tier7Mechanic): string[] {
       ];
     case "shadowRefine":
       return [
-        `검영 정련 +${mechanic.refinePctPoints}%p · 발동 후 행동 가속 ${mechanic.hastePct}%`,
+        `검영 정련 +${mechanic.refinePctPoints}%p · 발동 후 다음 행동 간격 -${mechanic.hastePct}% (1회)`,
         `PvP 직접 피해 ${mechanic.pvpDirectDamagePct}% 적용`,
       ];
     case "shadowCore":
@@ -2815,11 +2815,11 @@ function describeTier7Mechanic(mechanic: Tier7Mechanic): string[] {
         `추격: 추가 피해 ${mechanic.pursuitDamagePct}% · 적 행동 지연 ${mechanic.pursuitEnemyDelayPct}%`,
         `PvP 포획: 최종 피해 +${mechanic.pvpCaptureDamagePct}% · 관통 ${mechanic.pvpCapturePenetrationPct}%`,
         `PvP 추격: 추가 피해 ${mechanic.pvpPursuitDamagePct}% · 적 행동 지연 ${mechanic.pvpPursuitEnemyDelayPct}%`,
-        `교차 적중 시 행동 가속 ${mechanic.hastePct}% · PvP ${mechanic.pvpHastePct}%`,
+        `교차 적중 시 다음 행동 간격 -${mechanic.hastePct}% (1회) · PvP -${mechanic.pvpHastePct}%`,
       ];
     case "formulaStrike":
       return [
-        `술식 ${mechanic.stages}단계 · 완전식 발동 후 행동 가속 ${mechanic.completionHastePct}%`,
+        `술식 ${mechanic.stages}단계 · 완전식 발동 후 다음 행동 간격 -${mechanic.completionHastePct}% (1회)`,
       ];
     case "manaOptimization":
       return [
@@ -2828,8 +2828,8 @@ function describeTier7Mechanic(mechanic: Tier7Mechanic): string[] {
     case "completeFormula":
       return [
         "서로 다른 직접 마법을 주기당 1회 계산 · 일반 1단계 · 오원소 폭주/오원소형 태초회귀 2단계 · 합계 3단계에서 발동",
-        `완전식: 직접 최종 피해 +${mechanic.directDamagePct}% · 관통 +${mechanic.penetrationPct}% · 행동 가속 ${mechanic.hastePct}%`,
-        `PvP: 직접 최종 피해 +${mechanic.pvpDamagePct}% · 관통 +${mechanic.pvpPenetrationPct}% · 행동 가속 ${mechanic.pvpHastePct}%`,
+        `완전식: 직접 최종 피해 +${mechanic.directDamagePct}% · 관통 +${mechanic.penetrationPct}% · 다음 행동 간격 -${mechanic.hastePct}% (1회)`,
+        `PvP: 직접 최종 피해 +${mechanic.pvpDamagePct}% · 관통 +${mechanic.pvpPenetrationPct}% · 다음 행동 간격 -${mechanic.pvpHastePct}% (1회)`,
       ];
     case "pvpDirectDamage":
       return [`PvP 직접 피해 ${mechanic.pvpDirectDamagePct}% 적용`];
@@ -3055,7 +3055,7 @@ export function describeV2Skill(skill: V2SkillDefinition): string[] {
   if (skill.windCurrent?.kind === "gather") {
     chips.push("기류 패시브 장착 시 적중 후 기류 +1 (최대 3)");
   } else if (skill.windCurrent?.kind === "release") {
-    chips.push(`적중 시 기류 전부 소비 · 기류당 자체 피해 +${skill.windCurrent.damagePctPerStack}%, 다음 행동 가속 +${skill.windCurrent.hastePctPerStack}%`);
+    chips.push(`적중 시 기류 전부 소비 · 기류당 자체 피해 +${skill.windCurrent.damagePctPerStack}%, 다음 행동 간격 -${skill.windCurrent.hastePctPerStack}% (1회)`);
   }
   if (skill.consumesFortressImpact) chips.push("명중 시 충격 전부 소비");
   if (skill.mutationWeightGain) {

@@ -74,7 +74,7 @@ export const FROZEN_LEGION_SKILL_SECRET_KINDS = [
   // 완전식
   kind("yaksik", "v2c_primordialsage_completeformula", "약식", "convert", { frame: "stacks" },
     [[1.5, 2.1], [2.7, 3.3], [3.9, 4.5], [5.2, 6]],
-    "완전식이 합계 2단계로 완성되고 완성 주문의 피해 증가가 n%가 됩니다. 완성 주문이 다음 행동을 앞당기지 않습니다.",
+    "완전식이 합계 2단계로 완성되고 완성 주문의 피해 증가가 n%가 됩니다. 완성 주문이 다음 행동 간격을 줄이지 않습니다.",
     { step: 0.1 }),
   kind("jeongsik", "v2c_primordialsage_completeformula", "정식", "boost", { frame: "widen" },
     [[37.1, 37.9], [38.7, 39.5], [40.3, 41.1], [41.9, 43.1]],

@@ -1501,7 +1501,7 @@ export function castV2SkillOnAttackerTurnPvPBody(
     if (crossover.bonus !== "none") {
       nextLog = appendLog(nextLog, {
         kind: "info",
-        text: `[교차·${crossover.bonus === "capture" ? "포획" : "추격"}] 행동 가속 ${crossover.hastePct}%`,
+        text: `[교차·${crossover.bonus === "capture" ? "포획" : "추격"}] 다음 행동 간격 -${crossover.hastePct}%`,
         side: who,
       });
     }

@@ -2,6 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
+  MUSEUN_ADMIN_GIFT_ITEM_IDS,
+  MUSEUN_CASH_ITEMS,
+} from "@/adventure/data/v2/museunCashItems";
+import {
   inboxActionErrorLabel,
   type InboxItem,
 } from "@/adventure/marketplace/api";
@@ -428,5 +432,29 @@ describe("상점 선물 수령 안내", () => {
 
   it("상점 선물이 없는 수령에는 아무것도 더하지 않는다", () => {
     expect(shopGiftClaimNotes({})).toEqual({ parts: [], skippedNotice: null });
+  });
+});
+
+describe("우편 보상 품목 이름", () => {
+  it("상점에서 팔지 않는 품목도 ID가 아니라 이름으로 보인다", () => {
+    const unnamed = MUSEUN_ADMIN_GIFT_ITEM_IDS.filter((itemId) => {
+      const html = renderToStaticMarkup(
+        createElement(InboxMailCard, {
+          item: inboxItem({
+            kind: "admin_gift",
+            payload: { cashItems: [{ itemId, count: 1 }] },
+            hasReward: true,
+            claimState: "claimable",
+          }),
+          busy: false,
+          onOpen: vi.fn(),
+          onClaim: vi.fn(),
+          onRespondInvite: vi.fn(),
+          onDelete: vi.fn(),
+        }),
+      );
+      return !html.includes(MUSEUN_CASH_ITEMS[itemId].name) || html.includes(itemId);
+    });
+    expect(unnamed).toEqual([]);
   });
 });

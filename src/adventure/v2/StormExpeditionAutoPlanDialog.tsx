@@ -72,6 +72,8 @@ function OpenStormExpeditionAutoPlanDialog({
     visitedNodeIds,
   );
   const modeLocked = lockedMode !== undefined;
+  // 진행 중인 원정은 입장을 이미 썼으므로 남은 입장에 이번 원정이 더해진다.
+  const canRepeat = effectiveValue.mode === "normal" && attemptsLeft >= (modeLocked ? 1 : 2);
   const closeIfIdle = () => {
     if (!busy) onClose();
   };
@@ -105,6 +107,33 @@ function OpenStormExpeditionAutoPlanDialog({
             {modeLocked && <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-300">진행 중인 원정에서는 모드를 변경할 수 없습니다.</p>}
             {!modeLocked && attemptsLeft <= 0 && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">오늘의 실전 입장 횟수를 모두 사용했습니다.</p>}
           </fieldset>
+
+          {canRepeat && (
+            <fieldset className={`${SURFACE_INSET} p-3`}>
+              <legend className="px-1 text-sm font-bold">진행 횟수</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {([false, true] as const).map((repeatRemaining) => {
+                  const label = modeLocked
+                    ? repeatRemaining ? `이번 원정과 남은 ${attemptsLeft}회` : "이번 원정만"
+                    : repeatRemaining ? `남은 ${attemptsLeft}회 모두` : "1회만";
+                  return (
+                    <PlanButton
+                      key={label}
+                      label={label}
+                      selected={(effectiveValue.repeatRemaining === true) === repeatRemaining}
+                      disabled={busy}
+                      onClick={() => onChange({ ...effectiveValue, repeatRemaining })}
+                    >
+                      {label}
+                    </PlanButton>
+                  );
+                })}
+              </div>
+              {effectiveValue.repeatRemaining && (
+                <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-300">패배하면 멈추고 남은 입장은 쓰지 않습니다.</p>
+              )}
+            </fieldset>
+          )}
 
           <RouteStage
             label="외곽 항로"

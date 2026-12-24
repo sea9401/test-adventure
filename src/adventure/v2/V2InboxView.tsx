@@ -19,7 +19,7 @@ import { V2_MATERIALS } from "@/adventure/data/v2/dungeonDrops";
 import { V2_EQUIPMENT } from "@/adventure/data/v2/v2Equipment";
 import {
   MUSEUN_CASH_ITEMS,
-  isMuseunShopItemId,
+  isMuseunCashItemId,
 } from "@/adventure/data/v2/museunCashItems";
 import {
   deleteCompletedInbox,
@@ -162,7 +162,7 @@ function equipName(id: string): string {
 }
 
 function cashItemName(id: string): string {
-  return isMuseunShopItemId(id) ? MUSEUN_CASH_ITEMS[id].name : id;
+  return isMuseunCashItemId(id) ? MUSEUN_CASH_ITEMS[id].name : id;
 }
 
 function cookingIngredientName(id: string): string {

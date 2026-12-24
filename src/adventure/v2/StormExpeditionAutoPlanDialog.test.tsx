@@ -168,4 +168,18 @@ describe("StormExpeditionAutoPlanDialog", () => {
       <StormExpeditionAutoPlanDialog open={false} value={plan} attemptsLeft={2} busy={false} onChange={vi.fn()} onSubmit={vi.fn()} onClose={vi.fn()} />,
     )).toBe("");
   });
+
+  it("실전 입장이 두 번 이상 남았을 때만 이어서 진행할지 고른다", () => {
+    const onChange = vi.fn();
+    const props = { open: true, busy: false, onChange, onSubmit: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(<StormExpeditionAutoPlanDialog {...props} value={plan} attemptsLeft={3} />);
+    fireEvent.click(screen.getByRole("button", { name: "남은 3회 모두" }));
+    expect(onChange).toHaveBeenCalledWith({ ...plan, repeatRemaining: true });
+    rerender(<StormExpeditionAutoPlanDialog {...props} value={plan} attemptsLeft={1} />);
+    expect(screen.queryByText("진행 횟수")).toBeNull();
+    rerender(<StormExpeditionAutoPlanDialog {...props} value={plan} lockedMode="normal" attemptsLeft={1} />);
+    expect(screen.getByRole("button", { name: "이번 원정과 남은 1회" })).toBeTruthy();
+    rerender(<StormExpeditionAutoPlanDialog {...props} value={{ ...plan, mode: "practice" }} attemptsLeft={3} />);
+    expect(screen.queryByText("진행 횟수")).toBeNull();
+  });
 });

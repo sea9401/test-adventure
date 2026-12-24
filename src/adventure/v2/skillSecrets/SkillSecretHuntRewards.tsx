@@ -5,7 +5,7 @@ import { RewardNotice } from "@/adventure/v2/RewardNotice";
 import { SECRET_MASTERY_SCORE } from "@/adventure/data/v2/skillSecretMastery";
 import { skillSecretDisplayName, type SkillSecretGrade } from "@/adventure/data/v2/skillSecrets";
 
-export type SkillSecretHuntDrop = { kindId: string; grade: SkillSecretGrade; value: number };
+export type SkillSecretHuntDrop = { kindId: string; grade: SkillSecretGrade; value: number; pointsGained?: number };
 
 /**
  * 사냥 결과의 룬 줄. 극의는 유니크 획득과 같은 카드, 나머지는 보상 알림 한 줄에 모은다.
@@ -14,6 +14,7 @@ export type SkillSecretHuntDrop = { kindId: string; grade: SkillSecretGrade; val
 export function SkillSecretHuntRewards({ drops }: { drops: readonly SkillSecretHuntDrop[] }) {
   if (drops.length === 0) return null;
   const mastery = drops.reduce((sum, drop) => sum + SECRET_MASTERY_SCORE[drop.grade], 0);
+  const pointsGained = drops.reduce((sum, drop) => sum + (drop.pointsGained ?? 0), 0);
   const apex = drops.filter((drop) => drop.grade === "apex");
   const others = drops.filter((drop) => drop.grade !== "apex");
   return (
@@ -33,6 +34,11 @@ export function SkillSecretHuntRewards({ drops }: { drops: readonly SkillSecretH
         </RewardNotice>
       )}
       {others.length === 0 && <RewardNotice className="mb-2">탐색 숙련 +{mastery}</RewardNotice>}
+      {pointsGained > 0 && (
+        <RewardNotice className="mb-2">
+          탐색 포인트 +{pointsGained} · 탐사망의 룬 가지에서 쓸 수 있습니다.
+        </RewardNotice>
+      )}
     </>
   );
 }

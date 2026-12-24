@@ -146,12 +146,20 @@ describe("사냥 한 판의 룬 드롭(저장)", () => {
   it("탐색을 찍은 무리면 룬과 숙련을 함께 적는다", async () => {
     mocks.lockSaveForUpdate.mockResolvedValue(stored(["search", "refine"]));
     const drops = await grantHuntSkillSecrets(tx, "u1", hunt as never, sequence([0, 0.7, 0, 0]));
-    expect(drops).toEqual([{ kindId: "samchim", grade: "mid", value: 49 }]);
+    expect(drops).toEqual([{ kindId: "samchim", grade: "mid", value: 49, pointsGained: 1 }]);
     expect(mocks.upsertSave).toHaveBeenCalledTimes(1);
     const written = mocks.upsertSave.mock.calls[0] as unknown as [unknown, string, string, ReturnType<typeof parseSkillSecretSave>];
     expect(written.slice(1, 3)).toEqual(["u1", "skill-secrets.v1"]);
     expect(written[3]).toMatchObject({ mastery: 7, fragments: 2, discovered: ["samchim"] });
     expect(written[3].items).toHaveLength(1);
+  });
+
+  it("숙련이 올라 탐색 포인트를 얻은 판에만 얻은 수를 싣는다", async () => {
+    // 숙련 4에서 하급(1)을 얻으면 5가 되어 세 번째 포인트를 얻는다.
+    mocks.lockSaveForUpdate.mockResolvedValue(stored(["search"]));
+    expect(await grantHuntSkillSecrets(tx, "u1", hunt as never, () => 0)).toMatchObject([{ grade: "low", pointsGained: 1 }]);
+    mocks.lockSaveForUpdate.mockResolvedValue({ ...stored(["search"]), mastery: 5 });
+    expect((await grantHuntSkillSecrets(tx, "u1", hunt as never, () => 0))[0]).not.toHaveProperty("pointsGained");
   });
 
   it("사냥한 탐사망 프리셋의 가지만 본다", async () => {

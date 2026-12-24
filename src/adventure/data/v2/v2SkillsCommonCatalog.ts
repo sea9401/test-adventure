@@ -319,7 +319,7 @@ export type V2CommonSkillId =
   | "v2c_eternal_body" // 영겁의 육신 (최대 HP + 활력 + 받피감)
   | "v2c_blooddemon_reign" // 혈마군림 (HP 소모 + 처형 + 피해 회복)
   | "v2c_blooddemon_immortalblood" // 불사마혈 (최대 HP + 흡혈 + 방어)
-  | "v2c_absolute_unity" // 만상귀일 (올스탯 피해 + 취약 + 행동 가속)
+  | "v2c_absolute_unity" // 만상귀일 (올스탯 피해 + 취약 + 행동 간격 감소)
   | "v2c_absolute_harmony" // 절대 조화 (올스탯 + HP·MP)
   // ── 변이자 수집형 킷 ──
   | "v2c_mutant_morphstrike"
@@ -464,9 +464,9 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     id: "v2c_primalpredator_primalfeast", name: "원시 포식", stat: "str", category: "attack", tier: 3,
     description: "본능만으로 약점을 꿰뚫고 사냥감의 생명을 빼앗아 다음 도약을 앞당긴다.", mpCost: 60, cooldown: 0, procChance: 35, tempo: "payoff",
     detail: {
-      mechanics: ["출혈 10중첩인 대상에게 방어 관통 12%를 적용하고, 실제 피해의 18%만큼 회복하며 시전 뒤 다음 행동을 15% 앞당긴다."],
+      mechanics: ["출혈 10중첩인 대상에게 방어 관통 12%를 적용하고, 실제 피해의 18%만큼 회복하며 시전 뒤 다음 행동 간격을 15% 줄인다."],
       synergies: ["출혈을 빠르게 10중첩까지 쌓고 유지하는 혈흔 계열 스킬과 함께 사용할 때 모든 추가 효과가 활성화된다."],
-      limitations: ["대상의 출혈이 10중첩보다 낮으면 방어 관통·피해 회복·행동 가속이 적용되지 않는다."],
+      limitations: ["대상의 출혈이 10중첩보다 낮으면 방어 관통·피해 회복·행동 간격 감소가 적용되지 않는다."],
     },
     effects: [dmg(2.89, 380)],
     bleedHunt: { minStacks: 10, skillPenetrationPct: 12, skillActualDamageHealPct: 18, castHastePct: 15 },
@@ -526,7 +526,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     effects: [], passive: {},
     weightCycle: { onRelease: { hastePctPerStack: 5, hasteMaxPct: 15 } },
     detail: {
-      mechanics: ["중량을 모두 소모하는 스킬을 사용하면 소모한 중량 1당 다음 행동이 5% 빨라지며 최대 15%까지 빨라진다."],
+      mechanics: ["중량을 모두 소모하는 스킬을 사용하면 소모한 중량 1당 다음 행동 간격이 5% 줄고 최대 15%까지 줄어든다."],
       synergies: ["지각 붕괴를 포함한 모든 해방 스킬에서 발동하므로 해방 스킬과 함께 장착해야 효과가 난다."],
       limitations: ["소모한 중량이 0이면 발동하지 않는다."],
     },
@@ -615,9 +615,9 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
       condition: { kind: "self_resource", resource: "weight", op: "atLeast", value: 3 },
     },
     detail: {
-      mechanics: ["중량을 모두 소모하고 소모한 중량 1당 최종 피해가 20% 증가한다. 중량 3을 소모하면 방어 관통이 12%p 증가하고 시전 뒤 다음 행동이 15% 빨라진다."],
-      synergies: ["짐 벗기와 함께 장착하면 중량 3 해방 뒤 다음 행동이 합계 30% 빨라진다."],
-      limitations: ["중량을 3보다 적게 소모하면 관통과 행동 가속이 적용되지 않는다."],
+      mechanics: ["중량을 모두 소모하고 소모한 중량 1당 최종 피해가 20% 증가한다. 중량 3을 소모하면 방어 관통이 12%p 증가하고 시전 뒤 다음 행동 간격이 15% 줄어든다."],
+      synergies: ["짐 벗기와 함께 장착하면 중량 3 해방 뒤 다음 행동 간격이 합계 30% 줄어든다."],
+      limitations: ["중량을 3보다 적게 소모하면 관통과 행동 간격 감소가 적용되지 않는다."],
     },
   },
   v2c_primevalgolem_apex: {
@@ -2851,7 +2851,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "전투 중 쌓은 공격·환류·침식·수호 각인을 모두 해방해 개수와 조합에 따른 효과를 일으킨다.",
     detail: {
       mechanics: ["각인 합계가 3 이상일 때만 발동하며, 공격·환류·침식·수호 각인을 모두 소비한다.", "공격은 스택마다 추가 타격, 환류는 스택마다 최대 MP 회복, 침식은 스택마다 마법 취약, 수호는 스택마다 최대 MP 비례 보호막을 부여한다."],
-      synergies: ["서로 다른 각인 종류가 2·3·4개면 피해 보상이 단계적으로 커지고, 네 종류를 모두 해방하면 추가 타격과 가속을 얻는다."],
+      synergies: ["서로 다른 각인 종류가 2·3·4개면 피해 보상이 단계적으로 커지고, 네 종류를 모두 해방하면 추가 타격과 행동 간격 감소를 얻는다."],
       limitations: ["각 각인은 최대 2스택, 전체는 최대 8스택이며 발동 뒤 보유 각인을 모두 잃는다."],
     },
     mpCost: 86, fixedMpCost: 200, cooldown: 0, procChance: 100, learnCost: 12000, spCost: 10,
@@ -3244,10 +3244,10 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_shadowblade_traceless: {
     id: "v2c_shadowblade_traceless", name: "무흔", stat: "luk", category: "attack", tier: 3,
-    description: "흔적 없이 다섯 번 베어 기존 검영을 한 번 정련한다. 정련된 검영이 발동하면 다음 행동이 20% 빨라진다. PvP 직접 피해는 별도 계수를 적용한다.",
+    description: "흔적 없이 다섯 번 베어 기존 검영을 한 번 정련한다. 정련된 검영이 발동하면 다음 행동 간격이 20% 줄어든다. PvP 직접 피해는 별도 계수를 적용한다.",
     detail: {
       mechanics: ["다섯 번 직접 피해를 주고, 이미 기록된 검영이 있으면 그 검영을 한 번 정련해 기록률을 15%p 높인다."],
-      synergies: ["정련된 검영이 발동하면 다음 행동을 20% 앞당긴다."],
+      synergies: ["정련된 검영이 발동하면 다음 행동 간격을 20% 줄인다."],
       limitations: ["기록된 검영이 없으면 정련 효과를 적용할 대상이 없다."],
       pvp: ["PvP에서는 직접 피해에 전용 보정 계수를 적용한다."],
     },
@@ -3322,9 +3322,9 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "별처럼 떨어지는 화살로 적을 꿰뚫는다. 체술 뒤 사용하면 포획이 발동해 피해·적중도·관통이 강화된다.",
     detail: {
       mechanics: ["자체 관통 35%를 갖는 원거리 계열 단일 공격이다. 교차를 장착하고 체술 계열 기술 다음에 적중하면 포획을 발동한다."],
-      synergies: ["포획은 최종 피해 20%, 적중도 25%, 관통 45%를 더하고 적중 뒤 다음 행동을 15% 앞당긴다."],
+      synergies: ["포획은 최종 피해 20%, 적중도 25%, 관통 45%를 더하고 적중 뒤 다음 행동 간격을 15% 줄인다."],
       limitations: ["같은 원거리 계열을 연속 사용하면 포획이 발동하지 않는다. 직전 체술 기술은 시전만 하면 되며 적중 여부는 무관하다."],
-      pvp: ["PvP 포획은 최종 피해 12%, 관통 10%, 행동 가속 10%로 조정된다."],
+      pvp: ["PvP 포획은 최종 피해 12%, 관통 10%, 행동 간격 감소 10%로 조정된다."],
     },
     // #683: 교차를 공유하는 6차 조합보다 고유 액티브의 직접 피해를 높인다.
     // 두 액티브와 교차를 함께 장착하는 부담을 반영해 액티브별 최종 비용은 11 SP.
@@ -3338,9 +3338,9 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "세 번의 연타 뒤 강력한 마지막 타격으로 허공을 깨뜨리고 적의 다음 행동을 늦춘다. 원거리 기술 뒤 사용하면 추격이 발동한다.",
     detail: {
       mechanics: ["체술 계열 네 번 공격으로, 마지막 타격의 민첩 계수는 앞선 각 타격의 2.5배다. 적의 다음 행동을 10% 늦추며, 교차를 장착하고 원거리 계열 기술 다음에 적중하면 추격을 발동한다."],
-      synergies: ["추격은 추가 피해 40%와 적 행동 지연 20%를 적용하고 적중 뒤 다음 행동을 15% 앞당긴다."],
+      synergies: ["추격은 추가 피해 40%와 적 행동 지연 20%를 적용하고 적중 뒤 다음 행동 간격을 15% 줄인다."],
       limitations: ["같은 체술 계열을 연속 사용하면 추격이 발동하지 않는다. 직전 원거리 기술은 시전만 하면 되며 적중 여부는 무관하다."],
-      pvp: ["PvP 추격은 추가 피해 25%, 적 행동 지연 10%, 행동 가속 10%로 조정된다."],
+      pvp: ["PvP 추격은 추가 피해 25%, 적 행동 지연 10%, 행동 간격 감소 10%로 조정된다."],
     },
     mpCost: 65, cooldown: 0, procChance: 60, learnCost: 20000, spCost: 13, spCostDiscount: 6,
     effects: [
@@ -3354,10 +3354,10 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     id: "v2c_skyascendant_crossover", name: "교차", stat: "dex", category: "passive", tier: 3,
     description: "원거리와 체술을 번갈아 적중시키면 포획 또는 추격이 발동하고 다음 행동이 빨라진다.",
     detail: {
-      mechanics: ["원거리와 체술 계열 공격을 번갈아 적중시키면 낙성에는 포획, 파공에는 추격을 적용하고 다음 행동을 15% 앞당긴다."],
+      mechanics: ["원거리와 체술 계열 공격을 번갈아 적중시키면 낙성에는 포획, 파공에는 추격을 적용하고 다음 행동 간격을 15% 줄인다."],
       synergies: ["포획은 피해·적중·관통을, 추격은 추가 피해와 적 행동 지연을 제공한다."],
       limitations: ["계열 전환 공격이 실제로 적중해야 하며 같은 계열을 연속 사용하면 교차 보너스가 없다."],
-      pvp: ["PvP에서는 포획·추격의 피해, 관통, 지연과 행동 가속 수치가 별도로 낮아진다."],
+      pvp: ["PvP에서는 포획·추격의 피해, 관통, 지연과 행동 간격 감소 수치가 별도로 낮아진다."],
     },
     mpCost: 0, cooldown: 0, learnCost: 20000, spCost: 20,
     effects: [], passive: { statPct: { dex: 20, str: 12 }, critPct: 8, accuracyPct: 20 },
@@ -3370,10 +3370,10 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_primordialsage_greatorb: {
     id: "v2c_primordialsage_greatorb", name: "대마력구", stat: "int", category: "attack", tier: 3,
-    description: "거대한 마력구를 압축해 던진다. 새로운 주문식 한 단계를 쌓고 완전식을 완성하면 다음 행동이 15% 빨라진다.",
+    description: "거대한 마력구를 압축해 던진다. 새로운 주문식 한 단계를 쌓고 완전식을 완성하면 다음 행동 간격이 15% 줄어든다.",
     detail: {
       mechanics: ["직접 마법 피해를 주고 현재 주기에 아직 계산하지 않은 주문이라면 주문식 1단계를 쌓는다."],
-      synergies: ["완전식의 합계 3단계를 완성한 시전이면 강화된 피해와 관통을 적용하고 다음 행동을 15% 앞당긴다."],
+      synergies: ["완전식의 합계 3단계를 완성한 시전이면 강화된 피해와 관통을 적용하고 다음 행동 간격을 15% 줄인다."],
       limitations: ["같은 직접 마법은 한 주기에 한 번만 주문식 단계에 계산된다."],
     },
     // 설계 기준은 비전 붕괴 직접 피해의 85%다. 비전 붕괴가 2026-12-05에 공격력·지능 계수를 직접
@@ -3402,9 +3402,9 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     description: "서로 다른 직접 마법을 주기당 한 번씩 계산해 합계 3단계를 완성한 현재 주문을 강화한다. 일반 주문은 1단계, 오원소 폭주와 오원소형 태초회귀는 2단계를 전개한다. 직접 피해·관통·다음 행동 속도가 오른다.",
     detail: {
       mechanics: ["서로 다른 직접 마법을 주기당 한 번 계산해 일반 주문은 1단계, 오원소 폭주와 오원소형 태초회귀는 2단계를 쌓고 합계 3단계를 완성한 현재 주문을 강화한다."],
-      synergies: ["완성 주문은 직접 최종 피해 50%, 관통 35%를 얻고 다음 행동을 20% 앞당긴다."],
+      synergies: ["완성 주문은 직접 최종 피해 50%, 관통 35%를 얻고 다음 행동 간격을 20% 줄인다."],
       limitations: ["직접 마법이 아닌 효과와 같은 주문의 주기 내 재사용은 단계에 포함되지 않으며, 완성 뒤 새 주기를 시작한다."],
-      pvp: ["PvP에서는 직접 최종 피해 30%, 관통 20%, 행동 가속 12%로 조정된다."],
+      pvp: ["PvP에서는 직접 최종 피해 30%, 관통 20%, 행동 간격 감소 12%로 조정된다."],
     },
     mpCost: 0, cooldown: 0, learnCost: 20000, spCost: 22,
     effects: [], passive: { statPct: { int: 20, spi: 10 }, magicSkillDamagePct: 24 },

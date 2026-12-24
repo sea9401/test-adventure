@@ -74,7 +74,7 @@ export const PRECISION_HUNTERS_SKILL_SECRET_KINDS = [
   // 추격 본능
   kind("chuheun", "v2c_tracker_instinct", "추흔", "convert", CUSTOM,
     [[4, 4.4], [4.8, 5.2], [5.6, 6], [6.4, 7]],
-    "추격 본능이 다음 행동을 앞당기지 않고, 출혈 5중첩 이상인 적에게 직접 물리 스킬 피해가 n% 늘어납니다.",
+    "추격 본능이 다음 행동 간격을 줄이지 않고, 출혈 5중첩 이상인 적에게 직접 물리 스킬 피해가 n% 늘어납니다.",
     { step: 0.1 }),
   kind("pochak", "v2c_tracker_instinct", "포착", "boost",
     { frame: "conditional", modifiers: [{ channel: "accuracyPct", when: BLEED_HUNT }] },

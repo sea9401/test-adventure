@@ -12,6 +12,7 @@ import type { StormExpeditionActionRequest } from "./stormExpeditionViewModel";
 import {
   nextStormExpeditionAutoplayStep,
   runStormExpeditionAutoplay,
+  runStormExpeditionAutoplaySeries,
   type StormExpeditionAutoplayActive,
   type StormExpeditionAutoplayStatus,
 } from "./stormExpeditionAutoplay";
@@ -403,3 +404,57 @@ describe("폭풍 원정 일괄 진행의 심층 단계", () => {
   });
 });
 
+describe("남은 입장 이어서 진행", () => {
+  const started = (attemptsLeft: number) => status(active(), { attemptsLeft });
+  const cleared = (attemptsLeft: number) => status(null, { bossClear: true, attemptsLeft });
+  const run = async (
+    responses: StormExpeditionAutoplayStatus[],
+    options: { repeat?: boolean; mode?: "normal" | "practice"; stopAfter?: number } = {},
+  ) => {
+    let sent = 0;
+    const request = vi.fn(async (_action: StormExpeditionActionRequest) => responses[sent++]);
+    const onRunEnd = vi.fn();
+    const result = await runStormExpeditionAutoplaySeries({
+      initialStatus: status(null, { attemptsLeft: 3 }),
+      plan: { ...plan, mode: options.mode ?? "normal", repeatRemaining: options.repeat ?? true },
+      request,
+      onStatus: () => {},
+      shouldStop: () => options.stopAfter !== undefined && sent >= options.stopAfter,
+      onRunStart: () => {},
+      onRunEnd,
+      waitForRateLimit: async () => {},
+    });
+    return { result, request, ends: onRunEnd.mock.calls.map(([kind]) => kind) };
+  };
+
+  it("완주하면 남은 입장이 없을 때까지 다음 원정을 시작한다", async () => {
+    const { result, request, ends } = await run([started(2), cleared(2), started(1), cleared(1), started(0), cleared(0)]);
+    expect(result.kind).toBe("complete");
+    expect(ends).toEqual(["complete", "complete", "complete"]);
+    expect(request.mock.calls.map(([action]) => action.action)).toEqual(["start", "fight", "start", "fight", "start", "fight"]);
+  });
+
+  it("패배하면 남은 입장을 쓰지 않고 멈춘다", async () => {
+    const { result, request, ends } = await run([started(2), cleared(2), started(1), status(null, { failed: true, attemptsLeft: 1 })]);
+    expect(result.kind).toBe("defeated");
+    expect(ends).toEqual(["complete", "defeated"]);
+    expect(request).toHaveBeenCalledTimes(4);
+  });
+
+  it("고르지 않았거나 연습이거나 중단을 누르면 한 번에서 끝난다", async () => {
+    const cases: { repeat?: boolean; mode?: "practice"; stopAfter?: number }[] = [{ repeat: false }, { mode: "practice" }, { stopAfter: 2 }];
+    for (const options of cases) {
+      const first = status(active({ mode: options.mode ?? "normal" }), { attemptsLeft: 2 });
+      const { result, request } = await run([first, cleared(2)], options);
+      expect(result.kind).toBe("complete");
+      expect(request).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("요청 제한에 걸리면 기다렸다가 같은 요청을 다시 보낸다", async () => {
+    const limited = { ok: false, error: "rate_limited", retryAfterSec: 7 };
+    const { result, request } = await run([started(2), limited, cleared(0)]);
+    expect(result.kind).toBe("complete");
+    expect(request.mock.calls.map(([action]) => action.action)).toEqual(["start", "fight", "fight"]);
+  });
+});

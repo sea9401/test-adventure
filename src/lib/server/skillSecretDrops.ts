@@ -4,7 +4,7 @@
 //   huntExecution.ts·huntRequest.ts는 모듈 예산이 꽉 차 있어 판정·합치기·소식 고르기를 여기 둔다.
 import { randomUUID } from "node:crypto";
 import { secretBranchState } from "@/adventure/data/v2/skillSecretBranch";
-import { grantSecretMastery } from "@/adventure/data/v2/skillSecretMastery";
+import { grantSecretMastery, secretPointsForMastery } from "@/adventure/data/v2/skillSecretMastery";
 import {
   mintSkillSecretItem,
   rollSkillSecretDrop,
@@ -29,6 +29,8 @@ export type SkillSecretDropSummary = {
   kindId: SkillSecretKindId;
   grade: SkillSecretGrade;
   value: number;
+  /** 이 룬으로 오른 숙련 덕에 새로 얻은 탐색 포인트. 얻었을 때만 싣는다. */
+  pointsGained?: number;
 };
 
 /** 드롭한 룬을 저장에 넣고 탐색 숙련을 올린다. 숙련은 여기서만 오른다. */
@@ -80,7 +82,8 @@ export async function grantHuntSkillSecrets(
   const dropped = withDroppedSecret(save, rolled, randomUUID(), new Date());
   await upsertSave(tx, userId, SKILL_SECRETS_SAVE_KEY, dropped.save);
   const { kindId, grade, value } = dropped.item;
-  return [{ kindId, grade, value }];
+  const pointsGained = secretPointsForMastery(dropped.save.mastery) - secretPointsForMastery(save.mastery);
+  return [{ kindId, grade, value, ...(pointsGained > 0 ? { pointsGained } : {}) }];
 }
 
 /** 일괄 사냥: 요약은 마지막 판 것을 쓰되, 판마다 얻은 룬은 모두 모은다. */

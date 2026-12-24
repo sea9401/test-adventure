@@ -167,8 +167,9 @@ export function MarketToolsDialog({
     void onCreateAlert(group, target);
   };
 
+  // 게임 상단 바(z-60)보다 위에 둔다. 아래에 두면 낮은 창에서 닫기 버튼이 가린다.
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={onClose}>
       <div
         className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-5 shadow-xl sm:rounded-2xl dark:border-zinc-700 dark:bg-zinc-900"
         onClick={(event) => event.stopPropagation()}

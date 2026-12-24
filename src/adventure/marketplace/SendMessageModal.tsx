@@ -60,7 +60,7 @@ export function SendMessageModal({
       aria-modal="true"
       aria-labelledby="send-message-title"
       onClick={onClose}
-      className="ui-modal-reveal fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-3 sm:items-center sm:p-4"
+      className="ui-modal-reveal fixed inset-0 z-[100] flex items-end justify-center bg-black/40 p-3 sm:items-center sm:p-4"
     >
       <div
         ref={contentRef}

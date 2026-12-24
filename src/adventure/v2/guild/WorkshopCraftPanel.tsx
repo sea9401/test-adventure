@@ -83,6 +83,7 @@ import {
   type CraftServerSync,
   type WorkshopCraftControl,
 } from "./useWorkshopCraftAction";
+import { loadSkipInspection, storeSkipInspection } from "./workshopInspectionPreference";
 
 type WorkshopTierFilter = "all" | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -353,6 +354,7 @@ export function WorkshopCraftPanel({
   );
   const [favoriteBusyId, setFavoriteBusyId] =
     useState<GuildWorkshopRecipeId | null>(null);
+  const [skipInspection, setSkipInspection] = useState(loadSkipInspection);
   const [craftControls, setCraftControls] = useState<
     Partial<Record<GuildWorkshopRecipeId, WorkshopCraftControl>>
   >({});
@@ -901,6 +903,25 @@ export function WorkshopCraftPanel({
                 <div className="text-zinc-500 dark:text-zinc-400">
                   명장 제작 적용은 대장장이 Lv 26에 해금됩니다.
                 </div>
+              ) : null}
+              {masterwork && techniques.inspectionUnlocked ? (
+                <label className={`${SURFACE_INSET} flex items-start gap-2 p-2`}>
+                  <input
+                    type="checkbox"
+                    checked={skipInspection}
+                    onChange={(event) => {
+                      setSkipInspection(event.target.checked);
+                      storeSkipInspection(event.target.checked);
+                    }}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <strong>최종 검수 건너뛰기</strong>
+                    <span className="mt-0.5 block text-zinc-600 dark:text-zinc-300">
+                      후보를 고르지 않고 바로 완성합니다. 모든 명장 제작에 적용됩니다.
+                    </span>
+                  </span>
+                </label>
               ) : null}
             </div>
           ) : null}

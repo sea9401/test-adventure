@@ -228,10 +228,27 @@ export function allocateSecretBranch(
   return withPresetBranch(save, presetIndex, [...branch, node.id]);
 }
 
-export type SecretBranchRefundError = "unknown" | "not_allocated" | "has_children";
+export type SecretBranchRefundError = "unknown" | "not_allocated";
+
+/** 함께 되돌아가는 칸. 탐색은 그 무리의 나머지 칸이 기대고 있으므로 모두 딸려 간다. */
+function refundedNodeIds(current: readonly string[], node: { id: string; kind: SecretBranchNodeKind; poolId: string }): string[] {
+  if (node.kind !== "search") return [node.id];
+  return current.filter((id) => NODE_BY_ID.get(id)?.poolId === node.poolId);
+}
+
+/** 이 칸을 되돌릴 때 함께 되돌아가는 칸 수(비용은 칸마다 낸다). 찍지 않은 칸이면 0. */
+export function secretBranchRefundCount(
+  save: SkillSecretSave,
+  presetIndex: UnexploredPresetIndex,
+  nodeId: string,
+): number {
+  const node = NODE_BY_ID.get(nodeId);
+  const current = secretBranchOf(save, presetIndex);
+  return node && current.includes(node.id) ? refundedNodeIds(current, node).length : 0;
+}
 
 /**
- * 되돌리면 그 프리셋에 탐색 포인트가 돌아온다. 탐색은 그 무리의 나머지 칸을 먼저 되돌려야 한다.
+ * 되돌리면 그 프리셋에 탐색 포인트가 돌아온다. 탐색을 되돌리면 그 무리의 나머지 칸도 함께 되돌아간다.
  * 표적은 무리마다 하나라서, 표적 지정 칸이 남은 프리셋이 없을 때만 지운다.
  */
 export function refundSecretBranch(
@@ -243,14 +260,10 @@ export function refundSecretBranch(
   if (!node) return { error: "unknown" };
   const current = secretBranchOf(save, presetIndex);
   if (!current.includes(node.id)) return { error: "not_allocated" };
-  if (
-    node.kind === "search" &&
-    current.some((id) => id !== node.id && NODE_BY_ID.get(id)?.poolId === node.poolId)
-  ) {
-    return { error: "has_children" };
-  }
-  const next = withPresetBranch(save, presetIndex, current.filter((id) => id !== node.id));
-  if (node.kind !== "target" || next.branchPresets.some((branch) => branch.includes(node.id))) return next;
+  const refunded = refundedNodeIds(current, node);
+  const next = withPresetBranch(save, presetIndex, current.filter((id) => !refunded.includes(id)));
+  const targetNodeId = refunded.find((id) => NODE_BY_ID.get(id)?.kind === "target");
+  if (!targetNodeId || next.branchPresets.some((branch) => branch.includes(targetNodeId as never))) return next;
   const targets = { ...save.targets };
   delete targets[node.poolId];
   return { ...next, targets };

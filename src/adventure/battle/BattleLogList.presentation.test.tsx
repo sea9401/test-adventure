@@ -12,7 +12,7 @@ const entries: BattleLogEntry[] = [
   cast,
   { kind: "player_attack", effect: "extra_damage", text: "[교차·추격] 6499 추가 피해.", turn: "player", t: 100 },
   hit(3472),
-  { kind: "info", text: "[교차·추격] 행동 가속 15%", turn: "player", t: 100 },
+  { kind: "info", text: "[교차·추격] 다음 행동 간격 -15%", turn: "player", t: 100 },
   hit(3472), hit(3472), hit(5831),
   { kind: "info", text: "[강화] 공격력 +20% (3행동)", turn: "player", t: 100 },
 ];

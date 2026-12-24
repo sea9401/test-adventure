@@ -26,7 +26,7 @@ export function SparringFullLogDialog({
 
   return createPortal(
     <div
-      className="ui-modal-reveal fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center sm:p-5"
+      className="ui-modal-reveal fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-3 sm:items-center sm:p-5"
       onMouseDown={onClose}
     >
       <div

@@ -354,6 +354,7 @@ describe("희귀 탐사 지도 전환", () => {
     // 조합비가 빠진 골드를 화면 위쪽 보유 골드에도 맞춘다.
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(screen.queryByLabelText("지도 단계")).toBeNull();
+    // 남은 조각이 열 개 미만이라 조합 단추는 없어진다.
     expect(screen.queryByRole("button", { name: /^지도 조합/ })).toBeNull();
 
     fireEvent.click(entry);
@@ -362,7 +363,79 @@ describe("희귀 탐사 지도 전환", () => {
     );
   });
 
-  it("희귀 탐사를 진행하는 동안에는 지도 조합 단추를 보이지 않는다", async () => {
+  it.each([
+    { label: "지도 1개", count: 1 },
+    { label: "보유 한도 5개", count: 5 },
+  ])("$label: 희귀 탐사 단추는 조합 단추를 밀어내지 않고 그 왼쪽에 나온다", async ({ count }) => {
+    // Break caught: 조합 단추 자리에 희귀 탐사 단추가 바뀌어 나와, 사냥 버튼 오른쪽 끝을
+    // 연달아 누르던 모험가가 지도가 나와도 일반 사냥을 계속한다.
+    const now = Date.now();
+    fetchMock.mockResolvedValueOnce(
+      response({
+        ok: true,
+        rareMaps: Array.from({ length: count }, (_, i) => ({
+          iid: `map-${i}`, kind: "worn_map", depth: 10, runsLeft: 30, foundAt: now + i,
+        })),
+        serverNow: now,
+        combine: { fragments: 500, spendableGold: 5_000_000 },
+      }),
+    );
+    render(
+      <V2DungeonFloorView
+        floorId={10}
+        outpostId="outpost-1"
+        playerName="모험가"
+        playerGender="male"
+        stamina={{ current: 100, lastUpdatedAt: 0 }}
+        setStamina={vi.fn()}
+        onBack={vi.fn()}
+        onEnterRareMap={vi.fn()}
+      />,
+    );
+    const entry = await screen.findByRole("button", { name: /^희귀 탐사 입장/ });
+    const combine = screen.getByRole("button", { name: /^지도 조합/ });
+    const settings = screen.getByRole("button", { name: "전투 설정" });
+    expect([...settings.parentElement!.children]).toEqual([entry, combine, settings]);
+  });
+
+  it("지도 목록과 조합 칸은 한 번에 하나만 펼쳐진다", async () => {
+    localStorage.setItem("v2-rare-map-entry-mode.v1", "list");
+    const now = Date.now();
+    fetchMock.mockImplementation(async () =>
+      response({
+        ok: true,
+        rareMaps: [
+          { iid: "a", kind: "worn_map", depth: 10, runsLeft: 30, foundAt: now },
+        ],
+        serverNow: now,
+        combine: { fragments: 500, spendableGold: 5_000_000 },
+      }),
+    );
+    render(
+      <V2DungeonFloorView
+        floorId={10}
+        outpostId="outpost-1"
+        playerName="모험가"
+        playerGender="male"
+        stamina={{ current: 100, lastUpdatedAt: 0 }}
+        setStamina={vi.fn()}
+        onBack={vi.fn()}
+        frontierDepth={12}
+        onEnterRareMap={vi.fn()}
+      />,
+    );
+    const entry = await screen.findByRole("button", { name: /^희귀 탐사 지도 1개/ });
+    const combine = screen.getByRole("button", { name: /^지도 조합/ });
+    fireEvent.click(entry);
+    fireEvent.click(combine);
+    expect(screen.queryByRole("button", { name: "낡은 탐사로 입장" })).toBeNull();
+    expect(screen.getByLabelText("지도 단계")).toBeDefined();
+    fireEvent.click(entry);
+    expect(screen.queryByLabelText("지도 단계")).toBeNull();
+    expect(screen.getByRole("button", { name: "낡은 탐사로 입장" })).toBeDefined();
+  });
+
+  it("희귀 탐사를 진행하는 동안에도 지도 조합 단추가 자리를 지킨다", async () => {
     const now = Date.now();
     fetchMock.mockResolvedValueOnce(
       response({
@@ -388,7 +461,7 @@ describe("희귀 탐사 지도 전환", () => {
       />,
     );
     await screen.findByText(/희귀 탐사 진행 중 · 1회 전투/);
-    expect(screen.queryByRole("button", { name: /^지도 조합/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^지도 조합/ })).toBeDefined();
   });
 
   it("부모가 탐사 콜백을 새로 만들어도 희귀 지도 목록을 다시 요청하지 않는다", async () => {

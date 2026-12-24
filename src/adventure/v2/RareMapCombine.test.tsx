@@ -46,18 +46,17 @@ afterEach(() => {
 });
 
 describe("사냥 화면 지도 조합", () => {
-  it("사냥형 지도가 없고 조각과 빈자리가 있을 때만 조합할 수 있다", () => {
-    expect(canCombineRareMaps({ fragments: 10, heldMaps: [] })).toBe(true);
-    expect(canCombineRareMaps({ fragments: 9, heldMaps: [] })).toBe(false);
-    // 들어갈 지도가 있으면 같은 자리에 희귀 탐사 단추가 나온다.
+  it("조각이 한 장 분량 이상이면 조합할 수 있다", () => {
+    expect(canCombineRareMaps(10)).toBe(true);
+    expect(canCombineRareMaps(9)).toBe(false);
+  });
+
+  it("지도를 한도까지 가졌으면 조합을 막고 이유를 적는다", () => {
+    render(<RareMapCombinePanel {...panelProps} capacity={0} />);
     expect(
-      canCombineRareMaps({ fragments: 100, heldMaps: [map("a", "worn_map")] }),
-    ).toBe(false);
-    // 비밀 상점 지도는 사냥터로 들어가는 지도가 아니라 조합을 막지 않는다. 보유 한도는 차지한다.
-    const shops = (count: number) =>
-      Array.from({ length: count }, (_, i) => map(`s${i}`, "secret_shop_map"));
-    expect(canCombineRareMaps({ fragments: 100, heldMaps: shops(1) })).toBe(true);
-    expect(canCombineRareMaps({ fragments: 100, heldMaps: shops(5) })).toBe(false);
+      (screen.getByRole("button", { name: /^1장 조합/ }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText("희귀 지도는 5장까지만 가질 수 있습니다.")).toBeDefined();
   });
 
   it("단추는 가진 조각 수를 알리고 조합 칸을 여닫는다", () => {

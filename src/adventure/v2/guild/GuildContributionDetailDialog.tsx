@@ -135,7 +135,7 @@ export function GuildContributionDetailDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="guild-contribution-detail-title"
-      className="ui-modal-reveal fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center"
+      className="ui-modal-reveal fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center"
       onClick={onClose}
     >
       <div

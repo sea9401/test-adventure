@@ -5,7 +5,7 @@ import { Compass } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
 import { confirmGameAction } from "@/components/ui/gameDialog";
 import { SURFACE_CARD, SURFACE_INSET } from "@/components/ui/surfaces";
-import { secretBranchNode, secretBranchState } from "@/adventure/data/v2/skillSecretBranch";
+import { secretBranchNode, secretBranchRefundCount, secretBranchState } from "@/adventure/data/v2/skillSecretBranch";
 import { skillSecretTarget } from "@/adventure/data/v2/skillSecretTargets";
 import { UNEXPLORED_POOL_BY_ID } from "@/adventure/data/v2/unexploredMonsterPools";
 import { craftChoices, walletTotal } from "../skillSecrets/skillSecretViewModel";
@@ -24,15 +24,15 @@ export function SecretBranchDetail({ controller, nodeId }: { controller: SecretB
   const pool = UNEXPLORED_POOL_BY_ID[node.poolId];
   const branch = secretBranchState(view.save, controller.presetIndex);
   const targetId = branch.targetOf(node.poolId);
-  const hasChildren = node.kind === "search" && model.nodes.some((entry) => entry.poolId === node.poolId && entry.kind !== "search" && entry.state === "active");
-  const refundCost = view.branch.refundGoldCost;
+  const refundCount = secretBranchRefundCount(view.save, controller.presetIndex, node.id);
+  const refundCost = view.branch.refundGoldCost * refundCount;
   const canAffordRefund = walletTotal(view) >= refundCost;
   const targets = craftChoices(node.poolId, view.equippedSkillIds);
 
   async function refund() {
     const ok = await confirmGameAction({
       title: "가지 되돌리기",
-      message: `골드 ${refundCost.toLocaleString("ko-KR")}을 내고 ${node.name}을 되돌립니다. 탐색 포인트 1을 돌려받습니다.`,
+      message: `골드 ${refundCost.toLocaleString("ko-KR")}을 내고 ${refundCount > 1 ? `${node.name}과 이 무리의 나머지 ${refundCount - 1}칸을 함께` : `${node.name}을`} 되돌립니다. 탐색 포인트 ${refundCount}${refundCount === 2 || refundCount === 4 ? "를" : "을"} 돌려받습니다.`,
       confirmLabel: "되돌리기",
       tone: "warning",
     });
@@ -57,11 +57,10 @@ export function SecretBranchDetail({ controller, nodeId }: { controller: SecretB
               <Button size="sm" variant="primary" disabled={busy} onClick={() => setTargetOpen(true)}>표적 고르기</Button>
             </div>
           )}
-          <Button fullWidth variant="secondary" disabled={busy || hasChildren || !canAffordRefund} onClick={() => void refund()}>
-            되돌리기 · 골드 {refundCost.toLocaleString("ko-KR")}
+          <Button fullWidth variant="secondary" disabled={busy || !canAffordRefund} onClick={() => void refund()}>
+            {refundCount > 1 ? `${refundCount}칸 ` : ""}되돌리기 · 골드 {refundCost.toLocaleString("ko-KR")}
           </Button>
-          {hasChildren && <p className="text-sm text-zinc-600 dark:text-zinc-300">이 무리의 나머지 칸을 먼저 되돌려야 합니다.</p>}
-          {!hasChildren && !canAffordRefund && <p className="text-sm text-red-600 dark:text-red-400">골드가 모자랍니다.</p>}
+          {!canAffordRefund && <p className="text-sm text-red-600 dark:text-red-400">골드가 모자랍니다.</p>}
         </>
       ) : (
         <>

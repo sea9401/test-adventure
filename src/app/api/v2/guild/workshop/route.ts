@@ -95,6 +95,7 @@ export async function POST(req: Request) {
     optionFocus?: unknown;
     structure?: unknown;
     useCatalyst?: unknown;
+    skipInspection?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -125,6 +126,7 @@ export async function POST(req: Request) {
   const optionFocus = body.optionFocus as BlacksmithOptionFocusId | undefined;
   const structure = body.structure as BlacksmithStructureId | undefined;
   const useCatalyst = body.useCatalyst === true;
+  const skipInspection = body.skipInspection === true;
 
   const resolved = await resolveWorkshopAccess(
     userId,
@@ -535,6 +537,7 @@ export async function POST(req: Request) {
         });
     const crafterName = profile?.name?.trim() || undefined;
     const shouldCreateInspection =
+      !skipInspection &&
       craftMode === "masterwork" &&
       currentBlacksmithLevel >= 30 &&
       techniqueView.eligible;

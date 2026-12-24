@@ -43,6 +43,15 @@ describe("거래소 룬 분류", () => {
     expect(screen.queryByText("올라온 룬이 없습니다")).toBeNull();
   });
 
+  it("룬 효과 설명을 자르지 않고 줄을 바꿔 모두 보인다", () => {
+    render(<MarketplaceSkillSecretBrowse listings={LISTINGS} clockMs={Date.parse(NOW)} busy={false} onBid={vi.fn()} />);
+    for (const entry of LISTINGS.map((row) => readSkillSecretListing(row)!)) {
+      const effect = screen.getByText(entry.kind.effectText(entry.value!));
+      expect(effect.className).not.toContain("truncate");
+      expect(effect.className).toContain("break-words");
+    }
+  });
+
   it("매물이 하나도 없으면 올리는 조건을 알린다", () => {
     render(<MarketplaceSkillSecretBrowse listings={[]} clockMs={Date.parse(NOW)} busy={false} onBid={vi.fn()} />);
     expect(screen.getByText("올라온 룬이 없습니다")).toBeTruthy();

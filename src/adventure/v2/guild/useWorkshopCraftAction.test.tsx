@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkshopState } from "./guildWorkshopPanelModel";
 import { useWorkshopCraftAction } from "./useWorkshopCraftAction";
+import { storeSkipInspection } from "./workshopInspectionPreference";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -134,5 +135,24 @@ describe("연속 제작 (#840)", () => {
       itemName: "시험 대검",
       craftQualityLevel: 1,
     });
+  });
+});
+
+describe("최종 검수 건너뛰기", () => {
+  it("켜 두면 명장 제작 요청에만 싣는다", async () => {
+    storeSkipInspection(true);
+    const fetchMock = vi.fn(async () => okCraft(1));
+    vi.stubGlobal("fetch", fetchMock);
+    const { hook } = setup();
+    const lastBody = () => JSON.parse((fetchMock.mock.lastCall as unknown as [string, RequestInit])[1].body as string);
+
+    await act(async () => { await hook.result.current.craft("tier2_weapon" as never, "masterwork"); });
+    expect(lastBody()).toMatchObject({ mode: "masterwork", skipInspection: true });
+    await act(async () => { await hook.result.current.craft("tier2_weapon" as never, "normal"); });
+    expect(lastBody()).not.toHaveProperty("skipInspection");
+
+    storeSkipInspection(false);
+    await act(async () => { await hook.result.current.craft("tier2_weapon" as never, "masterwork"); });
+    expect(lastBody()).not.toHaveProperty("skipInspection");
   });
 });

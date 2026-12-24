@@ -54,7 +54,7 @@ export const LEGACY_SKILL_SECRET_KINDS = [
     (n) => `마력탄을 두 번 쏘고 한 발 피해가 원래의 ${n}%가 됩니다.`),
   kind("eungchuk", "v2c_stormbringer_burst", "응축", "convert", CUSTOM,
     [[22.6, 23.4], [24.2, 25], [25.8, 26.6], [27.3, 28.5]],
-    (n) => `템페스트 버스트가 중첩당 가속을 주지 않고 중첩당 피해가 ${n}%가 됩니다.`,
+    (n) => `템페스트 버스트가 중첩당 다음 행동 간격을 줄이지 않고 중첩당 피해가 ${n}%가 됩니다.`,
     { step: 0.1 }),
   // 정밀 사냥단 · 궁술
   kind("gyeolbak", "v2c_archer_volley", "결박", "convert", CUSTOM,
@@ -104,7 +104,7 @@ export const LEGACY_SKILL_SECRET_KINDS = [
     (n) => `상처 덧내기가 맞으면 ${n}% 확률로 출혈을 2중첩 겁니다.`),
   kind("tamsik", "v2c_primalpredator_primalfeast", "탐식", "convert", CUSTOM,
     [[106, 109], [112, 114], [117, 120], [122, 126]],
-    (n) => `원시 포식의 사냥 효과가 출혈 8중첩부터 걸리고 관통 효과가 원래의 ${n}%가 됩니다(가속과 회복은 그대로).`),
+    (n) => `원시 포식의 사냥 효과가 출혈 8중첩부터 걸리고 관통 효과가 원래의 ${n}%가 됩니다(행동 간격 감소와 회복은 그대로).`),
   kind("hyeolhyang", "v2c_beastkin_bloodscent", "혈향", "boost", CUSTOM,
     [[0.4, 0.6], [0.8, 1], [1.2, 1.4], [1.6, 1.8]],
     (n) => `피 냄새가 기본 공격에도 걸려 출혈 중첩마다 기본 공격 피해가 ${n}% 늘어납니다.`,

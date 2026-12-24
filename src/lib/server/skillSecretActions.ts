@@ -8,6 +8,7 @@ import { spendGold, spendGoldWalletFirstWithBank } from "@/adventure/data/v2/cor
 import {
   allocateSecretBranch,
   refundSecretBranch,
+  secretBranchRefundCount,
   setSecretTarget,
   type SecretBranchAllocateError,
   type SecretBranchRefundError,
@@ -253,9 +254,11 @@ export async function runSkillSecretAction(
   if (body.action === "branch_refund") {
     const character = await lockSaveForUpdate<CharacterSave>(tx, userId, "character.v2", {});
     const save = await lockSecrets(tx, userId);
-    const refunded = refundSecretBranch(save, body.presetIndex ?? activeUnexploredPreset(character), body.nodeId);
+    const presetIndex = body.presetIndex ?? activeUnexploredPreset(character);
+    const refunded = refundSecretBranch(save, presetIndex, body.nodeId);
     if ("error" in refunded) return { ok: false, error: refunded.error };
-    const payment = spendGold(Number(character.gold) || 0, Number(character.bankedGold) || 0, UNEXPLORED_REFUND_GOLD_COST);
+    const cost = UNEXPLORED_REFUND_GOLD_COST * secretBranchRefundCount(save, presetIndex, body.nodeId);
+    const payment = spendGold(Number(character.gold) || 0, Number(character.bankedGold) || 0, cost);
     if (!payment.ok) return { ok: false, error: "gold" };
     await upsertSave(tx, userId, "character.v2", { ...character, gold: payment.gold, bankedGold: payment.bankedGold });
     await upsertSave(tx, userId, SKILL_SECRETS_SAVE_KEY, refunded);

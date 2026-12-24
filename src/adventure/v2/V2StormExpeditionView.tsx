@@ -58,7 +58,7 @@ import {
   type StormExpeditionNodeDialogAction,
   type StormExpeditionNodeDialogModel,
 } from "./StormExpeditionNodeDialog";
-import { runStormExpeditionAutoplay } from "./stormExpeditionAutoplay";
+import { runStormExpeditionAutoplaySeries } from "./stormExpeditionAutoplay";
 import { StormExpeditionGuideDialog } from "./StormExpeditionGuideDialog";
 import {
   clearStormExpeditionAutoplayPlan,
@@ -352,7 +352,10 @@ export function V2StormExpeditionView() {
   );
   const [resumePlan, setResumePlan] = useState<StormExpeditionAutoplayPlan | null>(null);
   const [autoplay, setAutoplay] = useState<StormExpeditionAutoplayDisplay>({ kind: "idle" });
-  const [autoplayResult, setAutoplayResult] = useState<StormExpeditionAutoplayResultModel | null>(null);
+  const [autoplayResult, setAutoplayResult] = useState<{
+    models: readonly StormExpeditionAutoplayResultModel[];
+    interrupted: boolean;
+  } | null>(null);
   const stopAutoplayRef = useRef(false);
   const autoplayRunIdRef = useRef(0);
   const latestAutoplayActiveRef = useRef<ActiveExpedition | null>(null);
@@ -408,6 +411,8 @@ export function V2StormExpeditionView() {
         setResult({ ok: false, error: `http ${response.status}` });
         return null;
       }
+      // 일괄 진행은 제한이 풀릴 때까지 기다렸다가 스스로 다시 보낸다.
+      if (options.suppressReplay && json.error === "rate_limited") return json;
       setStatus((current) => stormExpeditionStatusAfterResponse(current, json));
       setResult(stormExpeditionResultAfterResponse(
         request.action,
@@ -442,7 +447,6 @@ export function V2StormExpeditionView() {
 
   const runAutoplay = useCallback(async (plan: StormExpeditionAutoplayPlan) => {
     if (!status || autoplayLocked) return;
-    storeStormExpeditionAutoplayPlan(window.localStorage, plan);
     setAutoPlan(plan);
     setSelectedMode(plan.mode);
     setResumePlan(null);
@@ -456,7 +460,13 @@ export function V2StormExpeditionView() {
     latestAutoplayActiveRef.current = status.state?.active ?? null;
     setAutoplay({ kind: "running", label: "계획 확인 중" });
 
-    const runResult = await runStormExpeditionAutoplay({
+    const isCurrentRun = () => autoplayRunIdRef.current === runId;
+    const showLabel = (label: string) => setAutoplay((current) => ({
+      kind: current.kind === "stopping" ? "stopping" : "running",
+      label,
+    }));
+    const finishedRuns: StormExpeditionAutoplayResultModel[] = [];
+    const runResult = await runStormExpeditionAutoplaySeries({
       initialStatus: status,
       plan,
       deepStage,
@@ -466,27 +476,37 @@ export function V2StormExpeditionView() {
         return response;
       },
       onStatus: (nextStatus, label) => {
-        if (autoplayRunIdRef.current !== runId) return;
+        if (!isCurrentRun()) return;
         const nextActive = nextStatus.state?.active;
         if (nextActive) latestAutoplayActiveRef.current = nextActive as ActiveExpedition;
-        setAutoplay((current) => current.kind === "stopping"
-          ? { kind: "stopping", label }
-          : { kind: "running", label });
+        showLabel(finishedRuns.length > 0 ? `${finishedRuns.length + 1}회차 · ${label}` : label);
       },
-      shouldStop: () => stopAutoplayRef.current || autoplayRunIdRef.current !== runId,
+      shouldStop: () => stopAutoplayRef.current || !isCurrentRun(),
+      // 원정이 끝날 때마다 저장된 계획이 지워지므로 다음 원정을 시작할 때 다시 저장한다.
+      onRunStart: () => storeStormExpeditionAutoplayPlan(window.localStorage, plan),
+      onRunEnd: (kind, endStatus) => {
+        finishedRuns.push(buildStormExpeditionAutoplayResultModel(
+          kind,
+          endStatus as ExpeditionStatus,
+          latestAutoplayActiveRef.current,
+        ));
+      },
+      waitForRateLimit: async (retryAfterSec) => {
+        const until = Date.now() + retryAfterSec * 1_000;
+        if (isCurrentRun()) showLabel(`요청이 많아 ${retryAfterSec}초 기다리는 중`);
+        while (Date.now() < until && !stopAutoplayRef.current && isCurrentRun()) {
+          await new Promise((resolve) => window.setTimeout(resolve, 250));
+        }
+      },
     });
 
-    if (autoplayRunIdRef.current !== runId) return;
-    const finalStatus = runResult.status as ExpeditionStatus;
-    if (runResult.kind === "complete" || runResult.kind === "defeated") {
+    if (!isCurrentRun()) return;
+    const finished = runResult.kind === "complete" || runResult.kind === "defeated";
+    if (finishedRuns.length > 0) setAutoplayResult({ models: finishedRuns, interrupted: !finished });
+    if (finished) {
       clearStormExpeditionAutoplayPlan(window.localStorage);
       setResumePlan(null);
       setAutoplay({ kind: "idle" });
-      setAutoplayResult(buildStormExpeditionAutoplayResultModel(
-        runResult.kind,
-        finalStatus,
-        latestAutoplayActiveRef.current,
-      ));
       return;
     }
     if (runResult.kind === "conflict") {
@@ -495,6 +515,7 @@ export function V2StormExpeditionView() {
       setAutoplay({ kind: "error", message: runResult.message });
       return;
     }
+    if (runResult.status.error === "rate_limited") setResult(runResult.status as ExpeditionStatus);
     setResumePlan(plan);
     setAutoplay({ kind: "resume" });
     if (runResult.kind === "stale") void refresh();
@@ -768,7 +789,8 @@ export function V2StormExpeditionView() {
       {autoplayResult && (
         <StormExpeditionAutoplayResultDialog
           open
-          model={autoplayResult}
+          models={autoplayResult.models}
+          interrupted={autoplayResult.interrupted}
           onClose={() => setAutoplayResult(null)}
         />
       )}

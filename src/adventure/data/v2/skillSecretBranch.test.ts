@@ -9,6 +9,7 @@ import {
   SECRET_TARGET_SHARE,
   allocateSecretBranch,
   refundSecretBranch,
+  secretBranchRefundCount,
   secretBranchNodeId,
   secretBranchState,
   setSecretTarget,
@@ -125,12 +126,17 @@ describe("가지 되돌리기", () => {
     return save;
   };
 
-  it("탐색을 되돌리려면 나머지 칸을 먼저 되돌려야 한다", () => {
-    expect(refundSecretBranch(full(), 0, id(IRON, "search"))).toEqual({ error: "has_children" });
-    let save = full();
-    for (const kind of ["salvage", "refine", "target", "search"] as const) save = ok(refundSecretBranch(save, 0, id(IRON, kind)));
-    expect(save.branchPresets[0]).toEqual([]);
-    expect(secretBranchState(save, 0).pointsLeft).toBe(secretBranchState(withMastery(100), 0).pointsLeft);
+  it("탐색을 되돌리면 그 무리의 나머지 칸과 표적도 함께 되돌린다", () => {
+    const targeted = ok(setSecretTarget(ok(allocateSecretBranch(full(), 0, id(VENOM, "search"))), 0, IRON, ironTarget));
+    expect(secretBranchRefundCount(targeted, 0, id(IRON, "search"))).toBe(4);
+    const save = ok(refundSecretBranch(targeted, 0, id(IRON, "search")));
+    expect(save.branchPresets[0]).toEqual([id(VENOM, "search")]);
+    expect(save.targets).toEqual({});
+  });
+
+  it("탐색이 아닌 칸은 그 칸만 되돌린다", () => {
+    expect(secretBranchRefundCount(full(), 0, id(IRON, "refine"))).toBe(1);
+    expect(ok(refundSecretBranch(full(), 0, id(IRON, "refine"))).branchPresets[0]).toHaveLength(3);
   });
 
   it("찍지 않은 노드와 없는 노드를 거절한다", () => {

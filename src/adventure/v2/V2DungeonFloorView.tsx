@@ -567,6 +567,7 @@ export function V2DungeonFloorView({
   };
   const toggleCombine = () => {
     setSettingsOpen(false);
+    setRareMapListOpen(false);
     if (!combineOpen) setRareMapReloadKey((key) => key + 1);
     setCombineOpen(!combineOpen);
   };
@@ -579,7 +580,7 @@ export function V2DungeonFloorView({
     }));
     setCombineOpen(false);
     // 목록에서 고르기를 쓰면 나온 지도를 같은 자리에서 바로 고르게 한다.
-    setRareMapListOpen(rareMapEntryMode === "list");
+    setRareMapListOpen(!activeRareMapIid && rareMapEntryMode === "list");
     const hasLocation = result.rareMaps.some(
       (map) => RARE_MAP_KINDS[map.kind]?.category === "location",
     );
@@ -854,9 +855,9 @@ export function V2DungeonFloorView({
     rareMapListOpen &&
     sortHuntRareMaps(heldRareMaps).length > 0;
   const combineShown =
-    rareMapEntryShown &&
+    rareMapEntryEnabled &&
     combineStock != null &&
-    canCombineRareMaps({ fragments: combineStock.fragments, heldMaps: heldRareMaps });
+    canCombineRareMaps(combineStock.fragments);
   const combinePanelShown = combineShown && combineOpen;
   const huntPanelShown = settingsOpen || rareMapListShown || combinePanelShown;
   useFixedBarHeightVar("[data-hunt-action-bar]", !huntPanelShown);
@@ -1586,7 +1587,7 @@ export function V2DungeonFloorView({
           <RareMapCombinePanel
             fragments={combineStock.fragments}
             spendableGold={combineStock.spendableGold}
-            capacity={RARE_MAP_CAP - heldRareMaps.length}
+            capacity={Math.max(0, RARE_MAP_CAP - heldRareMaps.length)}
             frontierDepth={frontierDepth}
             defaultDepth={
               !isUnexplored && craftedRareMapDepthOptions(frontierDepth).includes(depth)
@@ -1636,25 +1637,22 @@ export function V2DungeonFloorView({
             <HuntButtonLabel text={huntButtonText} />
           </button>
           {/* 희귀 탐사 단추는 설정 버튼과 같은 칸에 나란히 둔다. 지도가 있어도 버튼 줄 높이가 그대로다.
-              지도가 없고 조각이 모였으면 같은 자리에 지도 조합 단추가 나온다. */}
+              조합 단추는 자리를 지키고 희귀 탐사 단추가 그 왼쪽에 나온다. 그래야 사냥 버튼 오른쪽 끝을
+              연달아 누르다가 지도가 나오면 그 자리에서 바로 들어간다. */}
           <div className="flex items-center gap-2">
-            {combineShown && (
-              <RareMapCombineButton
-                fragments={combineStock.fragments}
-                open={combineOpen}
-                disabled={oneActionDisabled || autoHunt || offlineLocked}
-                onToggle={toggleCombine}
-              />
-            )}
             {rareMapEntryShown && (
               <RareMapEntryButton
                 maps={heldRareMaps}
                 clockOffsetMs={rareMapClockOffset}
                 mode={rareMapEntryMode}
-                onEnter={onEnterRareMap}
+                onEnter={(map) => {
+                  setCombineOpen(false);
+                  onEnterRareMap(map);
+                }}
                 open={rareMapListShown}
                 onToggle={() => {
                   setSettingsOpen(false);
+                  setCombineOpen(false);
                   setRareMapListOpen((open) => !open);
                 }}
                 onExpire={(expiredMap) =>
@@ -1662,6 +1660,14 @@ export function V2DungeonFloorView({
                     current.filter((map) => map.iid !== expiredMap.iid),
                   )
                 }
+              />
+            )}
+            {combineShown && (
+              <RareMapCombineButton
+                fragments={combineStock.fragments}
+                open={combineOpen}
+                disabled={oneActionDisabled || autoHunt || offlineLocked}
+                onToggle={toggleCombine}
               />
             )}
             <button

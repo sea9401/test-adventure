@@ -29,7 +29,7 @@ export const WIND_MAGE_SKILLS: Record<WindMageSkillId, V2SkillDefinition> = {
   v2c_stormbringer_burst: {
     id: "v2c_stormbringer_burst", name: "템페스트 버스트", stat: "int", category: "attack", tier: 3,
     description: "모아 둔 기류를 거대한 폭풍으로 터뜨린다.",
-    detail: { mechanics: ["단일 마법 피해. 적중 시 기류를 전부 소비하며 소비량당 자체 피해 20%와 다음 행동 간격 감소 15%(최대 45%)를 얻는다."], synergies: ["기류 패시브의 피해 증가와 합산된다."], limitations: ["기류가 없어도 기본 피해를 준다. 빗나가면 소비·소비 가속이 발생하지 않는다."] },
+    detail: { mechanics: ["단일 마법 피해. 적중 시 기류를 전부 소비하며 소비량당 자체 피해 20%와 다음 행동 간격 감소 15%(최대 45%)를 얻는다."], synergies: ["기류 패시브의 피해 증가와 합산된다."], limitations: ["기류가 없어도 기본 피해를 준다. 빗나가면 기류 소비와 행동 간격 감소가 발생하지 않는다."] },
     mpCost: 64, cooldown: 0, procChance: 30, learnCost: 12000,
     windCurrent: { kind: "release", damagePctPerStack: 20, hastePctPerStack: 15 },
     defaultPattern: { priority: 510, condition: { kind: "self_resource", resource: "windCurrent", op: "atLeast", value: 3 } },

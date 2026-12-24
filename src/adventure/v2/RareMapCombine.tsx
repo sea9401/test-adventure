@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { GameIcon } from "@/adventure/v2/GameIcon";
-import { sortHuntRareMaps } from "@/adventure/v2/RareMapQuickEntry";
 import { huntStageName } from "@/adventure/data/v2/dungeon";
 import { maxForgeCombinationQuantity } from "@/adventure/data/v2/forgeCombination";
 import {
@@ -29,21 +28,11 @@ export type RareMapCombineResult = {
 };
 
 /**
- * 사냥 화면에 지도 조합 단추를 띄울지 정한다. 들어갈 지도가 있으면 같은 자리에 희귀 탐사 단추가
- * 나오므로 조합은 지도를 다 쓴 뒤에만 보인다. 골드가 모자란 경우는 조합 칸에서 이유를 알린다.
+ * 사냥 화면에 지도 조합 단추를 띄울지 정한다. 가진 지도 수에 따라 단추가 사라지면 옆의 희귀 탐사
+ * 단추 자리가 바뀌므로 조각 수만 본다. 지도 한도나 골드에 걸리면 조합 칸에서 이유를 알린다.
  */
-export function canCombineRareMaps({
-  fragments,
-  heldMaps,
-}: {
-  fragments: number;
-  heldMaps: readonly RareMapInstance[];
-}): boolean {
-  return (
-    fragments >= TORN_MAP_FRAGMENT_COMBINE_COST &&
-    heldMaps.length < RARE_MAP_CAP &&
-    sortHuntRareMaps(heldMaps).length === 0
-  );
+export function canCombineRareMaps(fragments: number): boolean {
+  return fragments >= TORN_MAP_FRAGMENT_COMBINE_COST;
 }
 
 /** 조합으로 나온 지도를 종류별로 묶은 문구. 예: "낡은 탐사로 2장, 비밀 상점 지도 1장". */
@@ -55,7 +44,7 @@ export function combinedRareMapsText(maps: readonly RareMapInstance[]): string {
     .join(", ");
 }
 
-/** 희귀 탐사 단추와 같은 자리에 놓는 지도 조합 단추. 누르면 버튼 줄 위로 조합 칸이 펼쳐진다. */
+/** 희귀 탐사 단추와 설정 버튼 사이에 놓는 지도 조합 단추. 누르면 버튼 줄 위로 조합 칸이 펼쳐진다. */
 export function RareMapCombineButton({
   fragments,
   open,
@@ -226,7 +215,9 @@ export function RareMapCombinePanel({
         </p>
       ) : (
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          {goldShort
+          {capacity < 1
+            ? ERROR_TEXT.rare_map_full
+            : goldShort
             ? `골드가 부족합니다. 한 장에 ${COMBINE_GOLD_COST.toLocaleString()} G가 듭니다.`
             : `지도 종류는 무작위이고, 조합한 뒤 ${RARE_MAP_TTL_MS / 60_000}분 안에 써야 합니다.`}
         </p>

@@ -8,6 +8,7 @@ const TALL_DIALOGS = [
   "src/adventure/v2/EquipmentCodexBulkDialog.tsx",
   "src/adventure/v2/SparringFullLogDialog.tsx",
   "src/adventure/v2/StormExpeditionAutoPlanDialog.tsx",
+  "src/adventure/v2/StormExpeditionAutoplayResultDialog.tsx",
   "src/adventure/v2/StormExpeditionGuideDialog.tsx",
   "src/adventure/v2/StormExpeditionNodeDialog.tsx",
   "src/adventure/v2/V2InboxView.tsx",

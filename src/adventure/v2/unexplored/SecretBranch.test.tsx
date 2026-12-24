@@ -110,7 +110,7 @@ describe("가지 노드 상세", () => {
     expect((within(detail).getByRole("button", { name: "찍기 · 탐색 포인트 1" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("되돌리기는 골드를 확인받고, 탐색은 나머지 칸을 먼저 되돌려야 한다", async () => {
+  it("되돌리기는 골드를 확인받고, 탐색은 딸린 칸까지 칸 수만큼의 골드로 함께 되돌린다", async () => {
     const controller = controllerOf(viewOf({ branch: [node("search"), node("target")] }));
     const { rerender } = render(<SecretBranchDetail controller={controller} nodeId={node("target")} />);
     mocks.confirmGameAction.mockResolvedValueOnce(true);
@@ -118,8 +118,10 @@ describe("가지 노드 상세", () => {
     await waitFor(() => expect(controller.refund).toHaveBeenCalledWith(node("target")));
     expect(mocks.confirmGameAction.mock.calls[0][0].message).toContain("탐색 포인트 1을 돌려받습니다");
     rerender(<SecretBranchDetail controller={controller} nodeId={node("search")} />);
-    expect((screen.getByRole("button", { name: "되돌리기 · 골드 500,000" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("region", { name: "룬 가지 상세" }).textContent).toContain("이 무리의 나머지 칸을 먼저 되돌려야 합니다.");
+    mocks.confirmGameAction.mockResolvedValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "2칸 되돌리기 · 골드 1,000,000" }));
+    await waitFor(() => expect(controller.refund).toHaveBeenCalledWith(node("search")));
+    expect(mocks.confirmGameAction.mock.calls[1][0].message).toContain("탐색 포인트 2를 돌려받습니다");
   });
 
   it("골드가 모자라면 되돌리기를 막고 알린다", () => {

@@ -216,7 +216,7 @@ export function describeMutantLine(m: MutantLineMechanic): string[] {
   if (m.bloomMagicDefPiercePct) chips.push(`만개가 마법 방어력 ${m.bloomMagicDefPiercePct}% 무시`);
   if (m.bloomDamagePct) chips.push(`만개 피해 +${m.bloomDamagePct}%`);
   if (m.bloomHaste) {
-    chips.push(`홀씨 ${m.bloomHaste.minSpores}개 이상 만개 시 다음 행동 ${m.bloomHaste.pct}% 가속`);
+    chips.push(`홀씨 ${m.bloomHaste.minSpores}개 이상 만개 시 다음 행동 간격 -${m.bloomHaste.pct}% (1회)`);
   }
   if (m.sporesRetained) chips.push(`만개 뒤 홀씨 ${m.sporesRetained}개가 남음`);
 
@@ -224,14 +224,14 @@ export function describeMutantLine(m: MutantLineMechanic): string[] {
   if (m.shed) {
     chips.push(
       `명중 시 허물 1겹을 벗고 피해 +${m.shed.damagePct}%` +
-        (m.shed.hastePct ? `, 다음 행동 ${m.shed.hastePct}% 가속` : ""),
+        (m.shed.hastePct ? `, 다음 행동 간격 -${m.shed.hastePct}% (1회)` : ""),
     );
   }
   if (m.damagePctPerHusk) chips.push(`남은 허물 1겹당 피해 +${m.damagePctPerHusk}%`);
   if (m.damagePctPerMolt) chips.push(`탈피 1회당 피해 +${m.damagePctPerMolt}%`);
   if (m.fullMolt?.piercePct) chips.push(`탈피 ${MOLT_MAX}이면 방어 관통 +${m.fullMolt.piercePct}%p`);
   if (m.fullMolt?.hastePct) {
-    chips.push(`탈피 ${MOLT_MAX}이면 다음 행동 ${m.fullMolt.hastePct}% 가속`);
+    chips.push(`탈피 ${MOLT_MAX}이면 다음 행동 간격 -${m.fullMolt.hastePct}% (1회)`);
   }
   if (m.huskReductionPctPerLayer) {
     chips.push(`허물 1겹당 받는 직접 피해 -${m.huskReductionPctPerLayer}%`);
@@ -267,7 +267,7 @@ export function describeMutantLine(m: MutantLineMechanic): string[] {
       chips.push(`교감 ${BOND_MAX} 소모 시 방어 관통 +${m.bondSpend.fullPiercePct}%p`);
     }
   }
-  if (m.strikeHastePct) chips.push(`공생체가 공격하면 내 다음 행동 ${m.strikeHastePct}% 가속`);
+  if (m.strikeHastePct) chips.push(`공생체가 공격할 때마다 내 다음 행동 간격 -${m.strikeHastePct}%`);
   if (m.strikeActualDamageHealPct) {
     chips.push(`공생체가 준 실제 피해의 ${m.strikeActualDamageHealPct}% HP 회복`);
   }
@@ -278,6 +278,6 @@ export function describeMutantLine(m: MutantLineMechanic): string[] {
   }
 
   if (m.piercePct) chips.push(`방어 관통 +${m.piercePct}%p`);
-  if (m.castHastePct) chips.push(`시전 뒤 다음 행동 ${m.castHastePct}% 가속`);
+  if (m.castHastePct) chips.push(`시전 뒤 다음 행동 간격 -${m.castHastePct}% (1회)`);
   return chips;
 }

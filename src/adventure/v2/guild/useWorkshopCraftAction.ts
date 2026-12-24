@@ -10,6 +10,7 @@ import {
   type CraftResultView,
   type WorkshopState,
 } from "./guildWorkshopPanelModel";
+import { loadSkipInspection } from "./workshopInspectionPreference";
 
 /** 제작 응답 중 부모 워크숍 상태에 반영할 조각 — 부모 콜백(applyCraftServerState)의 입력. */
 export type CraftServerSync = {
@@ -35,12 +36,14 @@ export function workshopCraftRequestBody({
   useMaterialSubstitution,
   outpostId,
   control,
+  skipInspection = false,
 }: {
   recipeId: GuildWorkshopRecipeId;
   craftMode: GuildWorkshopCraftMode;
   useMaterialSubstitution: boolean;
   outpostId?: string;
   control?: WorkshopCraftControl;
+  skipInspection?: boolean;
 }) {
   return {
     recipeId,
@@ -50,6 +53,7 @@ export function workshopCraftRequestBody({
     ...(control?.optionFocus ? { optionFocus: control.optionFocus } : {}),
     ...(control?.structure ? { structure: control.structure } : {}),
     ...(control?.useCatalyst ? { useCatalyst: true } : {}),
+    ...(skipInspection ? { skipInspection: true } : {}),
   };
 }
 
@@ -152,6 +156,7 @@ export function useWorkshopCraftAction({
             ?.masterworkTechniquesUnlocked
             ? (controlFor?.(recipeId) ?? { useCatalyst: false })
             : undefined,
+        skipInspection: craftMode === "masterwork" && loadSkipInspection(),
       })),
     });
     return res.json();

@@ -48,7 +48,6 @@ const ERROR_STATUS: Record<SkillSecretActionError, number> = {
   needs_search: 409,
   already: 409,
   not_allocated: 409,
-  has_children: 409,
   no_target_node: 409,
   wrong_pool: 400,
 };

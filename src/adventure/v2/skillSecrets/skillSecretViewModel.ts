@@ -274,7 +274,6 @@ export const SKILL_SECRET_ERRORS: Record<string, string> = {
   needs_search: "룬 탐색을 먼저 찍어야 합니다.",
   already: "이미 찍은 칸입니다.",
   not_allocated: "찍지 않은 칸입니다.",
-  has_children: "이 무리의 나머지 칸을 먼저 되돌려야 합니다.",
   no_target_node: "표적 지정을 먼저 찍어야 합니다.",
   wrong_pool: "이 무리에서 룬이 나오는 스킬만 표적으로 고를 수 있습니다.",
   unauthorized: "로그인 상태를 확인해 주세요.",

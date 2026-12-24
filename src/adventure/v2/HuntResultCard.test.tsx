@@ -444,4 +444,14 @@ describe("사냥 결과의 룬 줄", () => {
     expect(html).toContain("극의 「독류 룬」 획득!");
     expect(html).toContain("룬 획득 · 사연 룬(하급)");
   });
+
+  it("탐색 포인트를 얻은 사냥에서만 얻은 포인트를 따로 알린다", () => {
+    const html = renderToStaticMarkup(
+      <HuntResultCard result={{ ...BASE_RESULT, won: true }} skillSecretDrops={[{ ...drops[0], pointsGained: 2 }, drops[1]]} />,
+    );
+    expect(html).toContain("탐색 포인트 +2");
+    expect(renderToStaticMarkup(
+      <HuntResultCard result={{ ...BASE_RESULT, won: true }} skillSecretDrops={drops} />,
+    )).not.toContain("탐색 포인트");
+  });
 });

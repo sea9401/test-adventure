@@ -107,7 +107,7 @@ export function mutationTransitionLogLines(
     );
   }
   if ((transition.log?.releaseHastePct ?? 0) > 0) {
-    lines.push(`[짐 벗기] 다음 행동 ${transition.log!.releaseHastePct}% 가속`);
+    lines.push(`[짐 벗기] 다음 행동 간격 -${transition.log!.releaseHastePct}%`);
   }
   if ((transition.log?.releaseShieldPct ?? 0) > 0) {
     lines.push(`[암벽 갑주] 보호막 +${transition.log!.releaseShieldPct}%`);

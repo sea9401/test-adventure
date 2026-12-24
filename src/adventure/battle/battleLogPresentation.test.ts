@@ -19,7 +19,7 @@ describe("전투 로그 표시용 변환", () => {
   it("기록된 행동 수와 대상/효과 수치를 유지하고 즉시 효과에는 행동 수를 만들지 않는다", () => {
     expect(compactDurationEffect("공격력 +20% (3행동)")).toBe("공격력 +20% · 3행동");
     expect(compactDurationEffect("적 지속/저주 피해 +28% (적 행동 2회)")).toBe("적 지속/저주 피해 +28% · 적 2행동");
-    expect(compactDurationEffect("행동 가속 15%")).toBeNull();
+    expect(compactDurationEffect("다음 행동 간격 -15%")).toBeNull();
     expect(compactDurationEffect("다음 공격 2회 회피")).toBeNull();
   });
 });

@@ -391,4 +391,23 @@ describe("guild workshop specialization crafting", () => {
     expect(store.get("character.v2")).toEqual(paidCharacter);
     expect(recordCodexMasteryGameplayBatch).toHaveBeenCalledTimes(1);
   });
+
+  it("최종 검수를 건너뛰면 후보 없이 바로 완성하고 다음 제작을 막지 않는다", async () => {
+    seed();
+    const character = store.get("character.v2") as Record<string, unknown>;
+    store.set("character.v2", { ...character, materials: guildWorkshopRecipeMaterialCost(RECIPE, "masterwork") });
+    const response = await POST(
+      request({ mode: "masterwork", structure: "extreme", skipInspection: true }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      iid: expect.any(String),
+      craftQuality: { level: expect.any(Number) },
+      pendingInspection: null,
+    });
+    const [crafted] = (store.get("equipment.v2") as { owned: Record<string, unknown>[] }).owned;
+    expect(crafted).toMatchObject({ craftedBy: { masterwork: true } });
+    expect(store.get("crafting.v2")).not.toHaveProperty("blacksmithProgression.pendingInspection.inspectionId");
+  });
 });

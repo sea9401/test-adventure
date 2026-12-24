@@ -157,14 +157,14 @@ export function describeWeightCycle(mechanic: WeightCycleMechanic): string[] {
       chips.push(`중량 3 소모 시 실제 피해의 ${release.fullActualDamageHealPct}% HP 회복`);
     }
     if (release.fullCastHastePct) {
-      chips.push(`중량 3 소모 시 다음 행동 ${release.fullCastHastePct}% 가속`);
+      chips.push(`중량 3 소모 시 다음 행동 간격 -${release.fullCastHastePct}% (1회)`);
     }
   }
   if (onRelease) {
     if (onRelease.hastePctPerStack) {
       chips.push(
-        `해방 시 소모 1당 다음 행동 ${onRelease.hastePctPerStack}% 가속` +
-          (onRelease.hasteMaxPct != null ? ` (최대 ${onRelease.hasteMaxPct}%)` : ""),
+        `해방 시 소모 1당 다음 행동 간격 -${onRelease.hastePctPerStack}% (1회` +
+          (onRelease.hasteMaxPct != null ? `, 최대 -${onRelease.hasteMaxPct}%)` : ")"),
       );
     }
     if (onRelease.shieldMaxHpPctPerStack) {

@@ -106,7 +106,7 @@ describe("describeWeightCycle", () => {
   it("해방 가속을 표시한다", () => {
     expect(
       describeWeightCycle({ onRelease: { hastePctPerStack: 5, hasteMaxPct: 15 } }),
-    ).toEqual(["해방 시 소모 1당 다음 행동 5% 가속 (최대 15%)"]);
+    ).toEqual(["해방 시 소모 1당 다음 행동 간격 -5% (1회, 최대 -15%)"]);
   });
 
   it("SPD 완화를 표시한다", () => {
@@ -127,7 +127,7 @@ describe("describeWeightCycle", () => {
     ).toEqual([
       "중량 전부 소모 · 소모 1당 최종 피해 +20%",
       "중량 3 소모 시 방어 관통 +12%p",
-      "중량 3 소모 시 다음 행동 15% 가속",
+      "중량 3 소모 시 다음 행동 간격 -15% (1회)",
     ]);
   });
 });

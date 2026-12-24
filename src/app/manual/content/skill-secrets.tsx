@@ -129,11 +129,11 @@ export function SkillSecretsContent() {
           얻습니다.
         </li>
         <li>
-          그 뒤 포인트는 <Em>탐색 숙련</Em>으로 얻습니다. 숙련은 사냥에서 떨어진 룬만 셉니다(
+          그 뒤 포인트는 <Em>탐색 숙련</Em>으로 얻고, 얻은 사냥의 결과에 표시됩니다. 숙련은 사냥에서 떨어진 룬만 셉니다(
           {SKILL_SECRET_GRADES.map((grade) => `${SKILL_SECRET_GRADE_LABEL[grade]} ${SECRET_MASTERY_SCORE[grade]}`).join(" · ")}). 합성·제작·거래·분해로는
           오르지 않습니다.
         </li>
-        <li>찍은 칸은 골드를 내고 되돌릴 수 있습니다. 룬 탐색은 그 무리의 다른 칸을 먼저 되돌려야 합니다.</li>
+        <li>찍은 칸은 골드를 내고 되돌릴 수 있습니다. 룬 탐색을 되돌리면 그 무리의 다른 칸도 함께 되돌아가며, 골드는 칸마다 냅니다.</li>
       </UL>
       <Table
         head={["탐색 포인트", "필요한 누적 숙련"]}

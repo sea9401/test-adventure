@@ -131,7 +131,7 @@ describe("beastkin tier 2-6 skill packages", () => {
         "출혈 10중첩 이상",
         "이 스킬 방어 관통 +12%p",
         "실제 피해의 18% HP 회복",
-        "정상 시전 시 다음 행동 속도 +15%",
+        "정상 시전 시 다음 행동 간격 -15% (1회)",
       ]),
     );
     expect(describeV2Skill(V2_SKILLS.v2c_primalpredator_apex)).toEqual(

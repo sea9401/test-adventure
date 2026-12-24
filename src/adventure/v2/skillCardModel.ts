@@ -49,14 +49,14 @@ export function buildSkillCardModel(skillId: string) {
       ? {
           name: "교차·추격",
           condition: "교차 장착 + 원거리→체술 교대 공격 적중 시",
-          effects: [`추가 피해 ${core.pursuitDamagePct}%`, `적 행동 지연 ${core.pursuitEnemyDelayPct}%`, `내 행동 가속 ${core.hastePct}%`],
-          pvp: [`추가 피해 ${core.pvpPursuitDamagePct}%`, `적 행동 지연 ${core.pvpPursuitEnemyDelayPct}%`, `내 행동 가속 ${core.pvpHastePct}%`],
+          effects: [`추가 피해 ${core.pursuitDamagePct}%`, `적 행동 지연 ${core.pursuitEnemyDelayPct}%`, `내 다음 행동 간격 -${core.hastePct}%`],
+          pvp: [`추가 피해 ${core.pvpPursuitDamagePct}%`, `적 행동 지연 ${core.pvpPursuitEnemyDelayPct}%`, `내 다음 행동 간격 -${core.pvpHastePct}%`],
         }
       : {
           name: "교차·포획",
           condition: "교차 장착 + 체술→원거리 교대 공격 적중 시",
-          effects: [`최종 피해 +${core.captureDamagePct}%`, `적중 +${core.captureAccuracyPct}%`, `관통 ${core.capturePenetrationPct}%`, `내 행동 가속 ${core.hastePct}%`],
-          pvp: [`최종 피해 +${core.pvpCaptureDamagePct}%`, `적중 +${core.captureAccuracyPct}%`, `관통 ${core.pvpCapturePenetrationPct}%`, `내 행동 가속 ${core.pvpHastePct}%`],
+          effects: [`최종 피해 +${core.captureDamagePct}%`, `적중 +${core.captureAccuracyPct}%`, `관통 ${core.capturePenetrationPct}%`, `내 다음 행동 간격 -${core.hastePct}%`],
+          pvp: [`최종 피해 +${core.pvpCaptureDamagePct}%`, `적중 +${core.captureAccuracyPct}%`, `관통 ${core.pvpCapturePenetrationPct}%`, `내 다음 행동 간격 -${core.pvpHastePct}%`],
         }
     : null;
   return {

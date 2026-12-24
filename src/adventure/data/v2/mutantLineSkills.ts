@@ -124,7 +124,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
   v2c_bloommancer_springbreeze: passive("v2c_bloommancer_springbreeze", "spi", 3, {
     name: "봄바람", description: "꽃이 활짝 피어나는 순간의 바람을 타고 움직인다.", passive: { statPct: { int: 12 } },
     mutantLine: { bloomHaste: { minSpores: 4, pct: 20 } },
-    detail: { mechanics: ["지능이 12% 증가하고, 홀씨가 4개 이상 터진 만개 뒤에는 다음 행동이 20% 빨라진다."] },
+    detail: { mechanics: ["지능이 12% 증가하고, 홀씨가 4개 이상 터진 만개 뒤에는 다음 행동 간격이 20% 줄어든다."] },
   }),
   v2c_flowerlord_petalrain: active("v2c_flowerlord_petalrain", "spi", 3, {
     name: "꽃비", description: "하늘 가득 꽃잎을 내려 적을 홀씨로 뒤덮는다.", mpCost: 54, tempo: "control",
@@ -175,7 +175,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     mutantLine: { shed: { damagePct: 30, hastePct: 15 } },
     defaultPattern: atMost("molt", 2),
     detail: {
-      mechanics: ["남은 허물이 있으면 피해가 30% 늘고 다음 행동이 15% 빨라진다. 명중하면 허물 1겹을 벗어 탈피가 1 오른다."],
+      mechanics: ["남은 허물이 있으면 피해가 30% 늘고 다음 행동 간격이 15% 줄어든다. 명중하면 허물 1겹을 벗어 탈피가 1 오른다."],
       synergies: ["맞기를 기다리지 않고 탈피를 앞당길 수 있다."],
       limitations: ["단단한 허물을 장착해야 허물이 생긴다. 허물이 없으면 기본 피해만 준다."],
     },
@@ -267,7 +267,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     mutantLine: { damagePctPerMolt: 8, fullMolt: { piercePct: 10, hastePct: 12 } },
     defaultPattern: atLeast("molt", 3),
     detail: {
-      mechanics: ["탈피 1회당 피해가 8% 늘어난다. 탈피가 3이면 방어 관통이 10%p 증가하고 시전 뒤 다음 행동이 12% 빨라진다."],
+      mechanics: ["탈피 1회당 피해가 8% 늘어난다. 탈피가 3이면 방어 관통이 10%p 증가하고 시전 뒤 다음 행동 간격이 12% 줄어든다."],
       synergies: ["기본 전투 패턴은 탈피가 3일 때 이 스킬을 먼저 사용한다."],
     },
   }),
@@ -324,7 +324,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     name: "맥박 나누기", description: "공생체의 맥박이 내 몸을 재촉한다.", passive: { statPct: { luk: 12 } },
     mutantLine: { strikeHastePct: 4 },
     detail: {
-      mechanics: ["행운이 12% 증가하고, 공생체가 제 박자로 공격할 때마다 내 다음 행동이 4% 앞당겨진다."],
+      mechanics: ["행운이 12% 증가하고, 공생체가 제 박자로 공격할 때마다 내 다음 행동 간격이 4% 줄어든다."],
       limitations: ["스킬로 부른 즉시 공격에는 적용되지 않는다."],
     },
   }),
@@ -375,7 +375,7 @@ export const MUTANT_LINE_SKILLS: Record<MutantLineSkillId, V2SkillDefinition> = 
     effects: [hit("luk", 1.35, 280)],
     mutantLine: { strikePct: 150, piercePct: 8, castHastePct: 10 },
     detail: {
-      mechanics: ["방어 관통이 8%p 높은 공격을 한다. 명중하면 공생체가 150% 위력으로 즉시 한 번 공격한다. 시전 뒤 다음 행동이 10% 빨라진다."],
+      mechanics: ["방어 관통이 8%p 높은 공격을 한다. 명중하면 공생체가 150% 위력으로 즉시 한 번 공격한다. 시전 뒤 다음 행동 간격이 10% 줄어든다."],
       limitations: ["공생 본능을 장착하지 않으면 즉시 공격은 일어나지 않는다."],
     },
   }),

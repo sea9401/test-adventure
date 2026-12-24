@@ -45,6 +45,8 @@ export type StormExpeditionAutoplayActive = {
 export type StormExpeditionAutoplayStatus = {
   ok?: boolean;
   error?: string;
+  retryAfterSec?: number;
+  attemptsLeft?: number;
   failed?: boolean;
   bossClear?: boolean;
   practiceCompleted?: boolean;
@@ -73,6 +75,8 @@ type StormExpeditionAutoplayRunnerOptions = {
   plan: StormExpeditionAutoplayPlan;
   /** 새 원정을 출발할 때 쓸 심층 단계. 0이면 심층이 아니다. */
   deepStage?: number;
+  /** 요청 제한에 걸렸을 때 기다리는 함수. 주면 같은 요청을 다시 보내고, 없으면 오류로 끝낸다. */
+  waitForRateLimit?: (retryAfterSec: number) => Promise<void>;
   request: (request: StormExpeditionActionRequest) => Promise<StormExpeditionAutoplayStatus>;
   onStatus: (status: StormExpeditionAutoplayStatus, label: string) => void;
   shouldStop: () => boolean;
@@ -169,6 +173,8 @@ export function nextStormExpeditionAutoplayStep(
   };
 }
 
+const MAX_RATE_LIMIT_WAITS = 3;
+
 export async function runStormExpeditionAutoplay({
   initialStatus,
   plan,
@@ -176,8 +182,10 @@ export async function runStormExpeditionAutoplay({
   request,
   onStatus,
   shouldStop,
+  waitForRateLimit,
 }: StormExpeditionAutoplayRunnerOptions): Promise<StormExpeditionAutoplayRunResult> {
   let status = freshStormExpeditionAutoplayStatus(initialStatus);
+  let rateLimitWaits = 0;
   while (true) {
     const step = nextStormExpeditionAutoplayStep(status, plan, deepStage);
     if (step.kind === "complete" || step.kind === "defeated") return { kind: step.kind, status };
@@ -185,7 +193,14 @@ export async function runStormExpeditionAutoplay({
     if (step.kind === "conflict") return { kind: "conflict", status, message: step.message };
 
     try {
-      status = await request(step.request);
+      const response = await request(step.request);
+      if (response.error === "rate_limited" && waitForRateLimit && rateLimitWaits < MAX_RATE_LIMIT_WAITS) {
+        rateLimitWaits += 1;
+        await waitForRateLimit(Math.max(1, Math.ceil(Number(response.retryAfterSec) || 1)));
+        continue;
+      }
+      rateLimitWaits = 0;
+      status = response;
       onStatus(status, step.label);
     } catch (error) {
       return { kind: "error", status, error };
@@ -195,6 +210,31 @@ export async function runStormExpeditionAutoplay({
     if (status.ok === false || status.error) {
       return { kind: "error", status, error: new Error(status.error ?? "storm_expedition_request_failed") };
     }
+  }
+}
+
+/** 계획에서 골랐으면 실전 완주 뒤 남은 입장을 이어서 진행한다. 패배·중단·오류면 그 자리에서 끝난다. */
+export async function runStormExpeditionAutoplaySeries({
+  onRunStart,
+  onRunEnd,
+  ...options
+}: StormExpeditionAutoplayRunnerOptions & {
+  onRunStart: () => void;
+  onRunEnd: (kind: "complete" | "defeated", status: StormExpeditionAutoplayStatus) => void;
+}): Promise<StormExpeditionAutoplayRunResult> {
+  const { plan, shouldStop } = options;
+  let initialStatus = options.initialStatus;
+  while (true) {
+    onRunStart();
+    const result = await runStormExpeditionAutoplay({ ...options, initialStatus });
+    if (result.kind === "complete" || result.kind === "defeated") onRunEnd(result.kind, result.status);
+    const hasNextRun =
+      result.kind === "complete" &&
+      plan.repeatRemaining === true &&
+      plan.mode === "normal" &&
+      (result.status.attemptsLeft ?? 0) > 0;
+    if (!hasNextRun || shouldStop()) return result;
+    initialStatus = result.status;
   }
 }
 

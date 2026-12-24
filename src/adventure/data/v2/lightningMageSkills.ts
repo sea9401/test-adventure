@@ -62,8 +62,8 @@ export const LIGHTNING_MAGE_SKILLS: Record<LightningMageSkillId, V2SkillDefiniti
     id: "v2c_thundersovereign_heart", name: "뇌신의 심장", stat: "int", category: "passive", tier: 3,
     description: "벼락이 급소에 꽂히는 순간 그 반동을 타고 다음 주문을 앞당긴다.",
     detail: {
-      mechanics: ["천뢰격·연쇄 뇌격·만뢰 강림이 치명타로 적중하면 다음 행동이 20% 빨라진다."],
-      limitations: ["빗나가거나 치명타가 아니면 발생하지 않는다. 다른 가속과 겹치면 큰 값 하나만 적용한다."],
+      mechanics: ["천뢰격·연쇄 뇌격·만뢰 강림이 치명타로 적중하면 다음 행동 간격이 20% 줄어든다."],
+      limitations: ["빗나가거나 치명타가 아니면 발생하지 않는다. 다른 행동 간격 감소와 겹치면 큰 값 하나만 적용한다."],
     },
     mpCost: 0, cooldown: 0, learnCost: 12000, effects: [],
     passive: { lightningCritHastePct: 20 },

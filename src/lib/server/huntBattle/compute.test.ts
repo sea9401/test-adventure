@@ -9,8 +9,7 @@ const LOADOUT_SIZE = 6;
 const skillIds = Object.keys(V2_SKILLS) as V2SkillId[];
 const loadouts = Array.from({ length: Math.ceil(skillIds.length / LOADOUT_SIZE) }, (_, index) =>
   skillIds.slice(index * LOADOUT_SIZE, (index + 1) * LOADOUT_SIZE));
-const monsters = unexploredSpecialMonsters(90, "normal").map((entry) =>
-  "monster" in entry ? entry.monster as HuntBattleInput["enemy"] : entry);
+const monsters = unexploredSpecialMonsters(90, "mechanics").map((entry) => entry.monster);
 
 function battleInput(index: number, fullReplay: boolean): HuntBattleInput {
   const equipped = loadouts[index % loadouts.length];

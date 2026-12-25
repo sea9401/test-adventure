@@ -2365,7 +2365,10 @@ function damageFormulaChip(
     e.kind === "damage" && e.primaryStatCoef != null
       ? e.primaryStatCoef
       : pureFormula.primaryStatCoef;
-  return `${attackTerm} + ${primaryStatLabel}×${formatSkillCoefficient(primaryStatCoef)}`;
+  const primaryStatCoefText = formatSkillCoefficient(primaryStatCoef);
+  // 공격력 계수가 크면 주스탯 직접 계수가 0이 된다(주스탯은 공격력에 이미 반영). "힘×0"은 쓰지 않는다.
+  if (primaryStatCoefText === "0") return attackTerm;
+  return `${attackTerm} + ${primaryStatLabel}×${primaryStatCoefText}`;
 }
 function actionsChip(actions: number): string {
   return `${actions}행동`;

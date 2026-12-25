@@ -1,17 +1,19 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   isSkillDisplayed,
   formatJobSpGraceRemaining,
   loadoutExclusiveConflictMessage,
   parseHiddenSkillIds,
   toggleHiddenSkill,
+  V2_SKILL_SORT_STORAGE_KEY,
   V2LoadoutPanel,
   waitForLoadoutRefresh,
 } from "./V2LoadoutPanel";
+import { classifySkillForLibrary } from "./skillLibraryFilters";
 import {
   V2_SKILLS,
   spCostOf,
@@ -865,5 +867,74 @@ describe("장착 패시브 합계", () => {
 
     expect(html).toContain("장착 패시브 합계");
     expect(html).toContain("장착된 전투 패시브가 없어요.");
+  });
+});
+
+describe("스킬 목록 정렬", () => {
+  const idAtTier = (tier: string) =>
+    (Object.keys(V2_SKILLS) as V2SkillId[]).find(
+      (id) =>
+        classifySkillForLibrary(id)?.tier === tier &&
+        V2_SKILLS[id].category !== undefined,
+    )!;
+  const ids = ["common", "1", "3", "7"].map(idAtTier);
+  const loadout = {
+    spBudget: 400,
+    spUsed: 0,
+    equipped: [],
+    library: realLoadoutLibrary(ids),
+  };
+  const shownIds = (container: HTMLElement) =>
+    [...container.querySelectorAll("[data-skill-drop-id]")].map((row) =>
+      row.getAttribute("data-skill-drop-id"),
+    );
+
+  beforeEach(() => localStorage.clear());
+
+  it("차수 높은순을 고르면 높은 차수부터, 공용은 맨 뒤에 보인다", () => {
+    const { container } = render(<V2LoadoutPanel previewMode loadout={loadout} />);
+    expect(shownIds(container)).toEqual(ids);
+
+    fireEvent.change(screen.getByLabelText("정렬"), { target: { value: "tier" } });
+
+    expect(shownIds(container)).toEqual([ids[3], ids[2], ids[1], ids[0]]);
+    expect(localStorage.getItem(V2_SKILL_SORT_STORAGE_KEY)).toBe("tier");
+    expect(
+      screen
+        .getByRole("button", { name: `${V2_SKILLS[ids[0]].name} 순서 이동` })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+  });
+
+  it("내 순서로 돌아오면 직접 정한 순서가 그대로 남아 있다", () => {
+    const { container } = render(<V2LoadoutPanel previewMode loadout={loadout} />);
+    const select = screen.getByLabelText("정렬");
+    fireEvent.change(select, { target: { value: "tier" } });
+    fireEvent.change(select, { target: { value: "custom" } });
+    expect(shownIds(container)).toEqual(ids);
+  });
+
+  it("이 기기에서 고른 정렬을 다시 들어와도 쓴다", async () => {
+    localStorage.setItem(V2_SKILL_SORT_STORAGE_KEY, "tier");
+    const { container } = render(<V2LoadoutPanel previewMode loadout={loadout} />);
+    await waitFor(() => expect(shownIds(container)[0]).toBe(ids[3]));
+  });
+
+  it("즐겨찾기 우선을 누르면 내 순서로 바꿔 결과를 바로 보여 준다", () => {
+    const { container } = render(
+      <V2LoadoutPanel
+        previewMode
+        loadout={{
+          ...loadout,
+          library: loadout.library.map((skill) => ({
+            ...skill,
+            favorite: skill.skillId === ids[1],
+          })),
+        }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("정렬"), { target: { value: "tier" } });
+    fireEvent.click(screen.getByRole("button", { name: "즐겨찾기 우선" }));
+    expect(shownIds(container)).toEqual([ids[1], ids[0], ids[2], ids[3]]);
   });
 });

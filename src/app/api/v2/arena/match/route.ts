@@ -42,6 +42,10 @@ import {
   CHARACTER_STATE_KEY,
 } from "@/lib/storage-keys";
 import {
+  arenaCharacter,
+  arenaProficiency,
+} from "@/adventure/data/v2/arenaCombatBody";
+import {
   loadoutEquipmentForApply,
   loadoutSkillSecretsForApply,
   loadoutSkillsForApply,
@@ -295,27 +299,30 @@ export async function POST(req: Request) {
       "proficiency.v2",
       emptyProficiency(),
     );
+    // Lv.100보다 낮으면 보관해 둔 마지막 Lv.100 전투 직업 상태로 싸운다(건의 #1013).
+    const myArenaChar = arenaCharacter(charSave);
+    const myArenaProf = arenaProficiency(charSave, myProfRaw);
     let mySkills = skillsStateForArena(mySkillsBaseRaw, viewerArenaLoadout);
     if (V2_CORE_LOOP_V2) {
       mySkills = sanitizeCombatLoadout(
         mySkills,
-        charSave,
-        myProfRaw,
+        myArenaChar,
+        myArenaProf,
         (await readCodexSpBonus(tx, userId)).total,
         await readJobUnlockContext(tx, userId),
       );
     }
 
-    // 4. 본인 derive. 아레나 템플릿이 있으면 장비/스킬/패턴/룬은 템플릿을 사용하고, 직업/스탯/레벨은 현재값.
+    // 4. 본인 derive. 아레나 템플릿이 있으면 장비/스킬/패턴/룬은 템플릿을 사용한다.
     const myArenaEquipment = equipmentSaveForArena(myEquipmentRaw, viewerArenaLoadout);
     const myArenaSkillSecrets = loadoutSkillSecretsForApply(
       viewerArenaLoadout,
       await readSave<unknown>(tx, userId, SKILL_SECRETS_SAVE_KEY, {}),
     );
     const viewerCombat = await derivePlayerCombatV2(userId, tx, {
-      character: charSave,
+      character: myArenaChar,
       equipmentSave: myArenaEquipment,
-      proficiencyRaw: myProfRaw,
+      proficiencyRaw: myArenaProf,
       skillsRaw: mySkills,
       skillSecretsRaw: myArenaSkillSecrets,
       includeCookingBuff: false,
@@ -326,7 +333,7 @@ export async function POST(req: Request) {
         body: { ok: false as const, error: "no_character" as const },
       };
     }
-    const myLevel = levelOf(charSave);
+    const myLevel = levelOf(myArenaChar);
 
     // 5. 본인 프로필 이름 — 전투 로그·결과 카드용.
     const viewerProfileRow = await tx
@@ -382,7 +389,7 @@ export async function POST(req: Request) {
     const realCandidates: CandidateInternal[] = candidateChars.map((r) => ({
       userId: r.userId,
       name: "모험가", // 추첨 후 갱신
-      level: levelOf(r.value),
+      level: levelOf(arenaCharacter(r.value)),
       score: scoreByUser.get(r.userId) ?? ARENA_INITIAL_RATING,
     }));
 
@@ -475,17 +482,19 @@ export async function POST(req: Request) {
         );
       const oppRow = (k: string) => oppRows.find((r) => r.key === k)?.value;
       const oppLoadout = parseActiveArenaLoadout(oppRow(ARENA_LOADOUTS_KEY));
-      const oppCharSave =
+      const oppCharSaved =
         (oppRow(CHARACTER_STATE_KEY) as SavedCharacterV2 | undefined) ??
         (candidateChars.find((r) => r.userId === pickedUserId)?.value as
           | SavedCharacterV2
           | undefined);
+      const oppCharSave = arenaCharacter(oppCharSaved);
+      const oppProf = arenaProficiency(oppCharSaved, oppRow("proficiency.v2"));
       oppSkills = skillsStateForArena(oppRow("skills.v2"), oppLoadout);
       if (V2_CORE_LOOP_V2) {
         oppSkills = sanitizeCombatLoadout(
           oppSkills,
           oppCharSave ?? {},
-          oppRow("proficiency.v2"),
+          oppProf,
           (await readCodexSpBonus(tx, pickedUserId)).total,
           await readJobUnlockContext(tx, pickedUserId),
         );
@@ -498,7 +507,7 @@ export async function POST(req: Request) {
       opponentCombat = await derivePlayerCombatV2(pickedUserId, tx, {
         character: oppCharSave,
         equipmentSave: oppArenaEquipment,
-        proficiencyRaw: oppRow("proficiency.v2"),
+        proficiencyRaw: oppProf,
         skillsRaw: oppSkills,
         skillSecretsRaw: oppArenaSkillSecrets,
         includeCookingBuff: false,

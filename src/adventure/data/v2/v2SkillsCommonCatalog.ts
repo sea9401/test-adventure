@@ -23,6 +23,9 @@ import { V2_DOT_PRESETS, V2_DEBUFF_PRESETS } from "./statusEffects";
 
 export const MARKSMAN_INSIGHT_ACCURACY_THRESHOLD = 50;
 export const MARKSMAN_INSIGHT_ACCURACY_TO_ATK_COEF = 0.45;
+/** 근원공명 — 이 값을 넘긴 정신만 적중도로 바꾼다(건의 #1017). */
+export const PRIMORDIAL_RESONANCE_SPI_THRESHOLD = 500;
+export const PRIMORDIAL_RESONANCE_ACCURACY_PER_SPI = 1;
 
 // 공용 스킬 id — 직군 prefix(v2c_<job>_<slug>). 예기는 패시브(derive)라 여기 없음.
 export type V2CommonSkillId =
@@ -2795,7 +2798,7 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
   },
   v2c_primordialmage_resonance: {
     id: "v2c_primordialmage_resonance", name: "근원공명", stat: "int", category: "passive", tier: 3,
-    description: "원소의 근원을 몸에 새긴다. 지능 +24%, 정신 +12%, 마법 스킬 피해 +16%, 최대 MP +20%. 태초회귀와 함께 장착하면 추가 마법 피해를 주고 최대 MP의 8%를 실제 소비 MP 이하로 회복하며 선택된 주문식 재료가 공명한다.",
+    description: `원소의 근원을 몸에 새긴다. 지능 +24%, 정신 +12%, 마법 스킬 피해 +16%, 최대 MP +20%. 정신 ${PRIMORDIAL_RESONANCE_SPI_THRESHOLD} 초과분의 ${PRIMORDIAL_RESONANCE_ACCURACY_PER_SPI * 100}%만큼 적중도가 오른다. 태초회귀와 함께 장착하면 추가 마법 피해를 주고 최대 MP의 8%를 실제 소비 MP 이하로 회복하며 선택된 주문식 재료가 공명한다.`,
     detail: {
       mechanics: ["태초회귀와 함께 장착하면 주문식에 필요한 원소 재료를 흡수해 유효 SP 비용 2로 취급한다."],
       synergies: ["오원소 폭주는 주문식 촉매로 흡수할 수 있으며, 태초 회로 조건이 원소 공명보다 우선한다."],
@@ -2804,7 +2807,10 @@ export const V2_COMMON_SKILLS: Record<V2CommonSkillId, V2SkillDefinition> = {
     mpCost: 0, cooldown: 0, learnCost: 12000,
     spCostDiscount: 4,
     effects: [],
-    passive: { statPct: { int: 24, spi: 12 }, magicSkillDamagePct: 16, maxMpPct: 20 },
+    passive: {
+      statPct: { int: 24, spi: 12 }, magicSkillDamagePct: 16, maxMpPct: 20,
+      accuracyPerExcessSpiCoef: PRIMORDIAL_RESONANCE_ACCURACY_PER_SPI,
+    },
   },
   v2c_primordialmage_amplification: {
     id: "v2c_primordialmage_amplification", name: "원초 증폭", stat: "int", category: "passive", tier: 3,

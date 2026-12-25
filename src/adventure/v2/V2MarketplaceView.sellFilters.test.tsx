@@ -136,6 +136,7 @@ describe("거래소 판매 탭 장비 걸러 보기", () => {
       "티어 · 높은순",
       "품질 · 높은순",
       "위력 · 높은순",
+      "강화 · 높은순",
     ]);
 
     fireEvent.change(sort, { target: { value: "acquired" } });

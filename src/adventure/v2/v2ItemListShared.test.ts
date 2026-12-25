@@ -62,6 +62,7 @@ describe("parseStoredSortMode", () => {
       "tier",
       "roll",
       "power",
+      "enhance",
     ] as const) {
       expect(parseStoredSortMode(mode)).toBe(mode);
     }
@@ -157,5 +158,22 @@ describe("equipment list sorting", () => {
       "unlocked-iron",
       "locked-iron",
     ]);
+  });
+
+  it("강화 단계가 높은 장비부터, 같은 단계는 티어 높은 순으로 정렬한다", () => {
+    const instances: V2EquipInstance[] = [
+      { iid: "plain", id: "v2_iron_sword" },
+      { iid: "plus9", id: "v2_iron_sword", enhance: { level: 9, bonusPct: 18 } },
+      { iid: "plus12-low", id: "v2_iron_sword", enhance: { level: 12, bonusPct: 34 } },
+      { iid: "plus12-high", id: "v2_crafted_sunforge_blade", enhance: { level: 12, bonusPct: 34 } },
+    ];
+
+    expect(sortEquipInstances(instances, "enhance").map((item) => item.iid)).toEqual([
+      "plus12-high",
+      "plus12-low",
+      "plus9",
+      "plain",
+    ]);
+    expect(instances[0].iid).toBe("plain");
   });
 });

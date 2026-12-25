@@ -18,6 +18,7 @@ export const INVENTORY_SORT_OPTIONS: ReadonlyArray<EquipmentSortOption> = [
   { key: "tier", label: "티어 · 높은순" },
   { key: "roll", label: "품질 · 높은순" },
   { key: "power", label: "위력 · 높은순" },
+  { key: "enhance", label: "강화 · 높은순" },
   { key: "locked", label: "잠금 우선 · 잠금부터" },
 ];
 

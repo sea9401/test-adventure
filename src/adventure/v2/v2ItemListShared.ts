@@ -53,16 +53,18 @@ export type SortMode =
   | "tier"
   | "roll"
   | "power"
+  | "enhance"
   | "locked";
 
 // 정렬 순환 — 단일 버튼이 누를 때마다 다음으로
-// (기본 → 획득순 → 티어순 → 품질순 → 위력순 → 기본).
+// (기본 → 획득순 → 티어순 → 품질순 → 위력순 → 강화순 → 기본).
 export const SORT_CYCLE: ReadonlyArray<{ key: SortMode; label: string }> = [
   { key: "default", label: "기본" },
   { key: "acquired", label: "획득순" },
   { key: "tier", label: "티어순" },
   { key: "roll", label: "품질순" },
   { key: "power", label: "위력순" },
+  { key: "enhance", label: "강화순" },
 ];
 
 // localStorage 에 저장해 둔 정렬 기준 복원(건의 #812). 없거나 버튼 순환에 없는 값이면 기본.
@@ -120,6 +122,7 @@ function compareEquipInstancesDefault(
 //   tier:   표시 티어 높은 순, 동률은 default 순서.
 //   roll:    굴림 품질 높은 순(굴림 없는 상점템은 뒤로).
 //   power:   굴림 반영 실효 위력 높은 순.
+//   enhance: 강화 단계 높은 순, 동률은 티어 높은 순 → default 순서.
 //   locked:  잠금 장비 먼저, 각 그룹은 default 순서.
 export function sortEquipInstances(
   list: V2EquipInstance[],
@@ -147,8 +150,12 @@ export function sortEquipInstances(
       const pb = ib ? effectiveStats(ib, b.roll).power : 0;
       return pb - pa;
     });
-  } else if (mode === "tier") {
+  } else if (mode === "tier" || mode === "enhance") {
     sorted.sort((a, b) => {
+      if (mode === "enhance") {
+        const byLevel = (b.enhance?.level ?? 0) - (a.enhance?.level ?? 0);
+        if (byLevel !== 0) return byLevel;
+      }
       const ia = V2_EQUIPMENT[a.id];
       const ib = V2_EQUIPMENT[b.id];
       if (!ia || !ib) return 0;

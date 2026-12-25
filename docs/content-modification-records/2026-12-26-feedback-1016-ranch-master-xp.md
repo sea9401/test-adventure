@@ -2,7 +2,7 @@
 
 ## 기록 상태
 
-- 상태: `pending`
+- 상태: `recorded`
 - 원본 브랜치: `fix/feedback-1016-ranch-master-xp`(origin/main ad9f9f4b5 기준).
 - 사용자 요청: 건의 #1016. 목장 수확 경험치가 농사 Lv.100 이후 반영되지 않는다.
 - 이 문서는 내부 변경 기록이며 공식 내용수정신고 접수 증빙은 아니다.

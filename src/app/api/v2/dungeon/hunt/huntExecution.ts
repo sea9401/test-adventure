@@ -33,7 +33,6 @@ import { evaluateOutpostEntry } from "@/adventure/data/v2/outpostPolicy";
 import { effectiveLevelCap } from "@/adventure/data/v2/proficiency";
 import { RARE_MAP_KINDS, parseRareMaps, type RareMapInstance } from "@/adventure/data/v2/rareMaps";
 import { referralHuntTaskIds } from "@/adventure/data/v2/referralTutorial";
-import { toReplayPayload, toReplayPayloadLite } from "@/adventure/data/v2/replayPayload";
 import type { DungeonEnemy,DungeonFloorId } from "@/adventure/data/v2/types";
 import {
 UNEXPLORED_REGULAR_EQUIPMENT_DROP_MULTIPLIER,
@@ -44,8 +43,6 @@ import { announceExplorationGrade } from "@/lib/server/unexploredGradeAnnounce";
 import { parseUnexploredSave } from "@/adventure/data/v2/unexploredState";
 import { parseEquipmentSave, type EquipmentSave } from "@/adventure/data/v2/v2Equipment";
 import { V2_MONSTERS } from "@/adventure/data/v2/v2Monsters";
-import { resolveBattle } from "@/adventure/v2/combat/engine";
-import { pickAutoAction } from "@/adventure/v2/combat/pickAutoAction";
 import { activeCookingBuff } from "@/adventure/v2/cooking/food";
 import { applyHpRegen, canHuntWithHp, parseHpRegenSince } from "@/adventure/v2/hpRegen";
 import {
@@ -65,11 +62,12 @@ type CodexMasteryGameplayEvent,
 import { readGuildCombatSupplyBonuses } from "@/lib/server/guildCombatSupply";
 import { consumeGuildDiningEffect } from "@/lib/server/guildDining";
 import { incrementGuildExplorationProgressForUser } from "@/lib/server/guildExplorationWeekly";
+import { resolveHuntBattle } from "@/lib/server/huntBattle";
 import { applyPctBonus, bonusDelta, readActiveHotTime } from "@/lib/server/opsSettings";
 import { rewardReferralTutorialTasks } from "@/lib/server/referrals";
 import { createRequestPhaseTracker } from "@/lib/server/runtimeProfiler/requestPhases";
 import type { ProfileStage } from "@/lib/server/runtimeProfiler/stageMetrics";
-import { profileAsyncSequence, recordProfileCounter } from "@/lib/server/runtimeProfiler/stages";
+import { profileAsyncSequence } from "@/lib/server/runtimeProfiler/stages";
 import { lockSaveForUpdate, readSave, upsertSave } from "@/lib/server/savesKv";
 import { grantHuntSkillSecrets } from "@/lib/server/skillSecretDrops";
 import { applyUnexploredHuntRewards } from "./huntUnexploredRewards";
@@ -657,24 +655,17 @@ async function runOneHuntPhased(
   // v2Skills 는 위(derive 직전)에서 이미 lock-read·parse 했다. cast hook 이 그대로 사용.
   phases.enter("hunt.battle");
   enterStage("hunt.battle");
-  const battleResult = resolveBattle(
-    playerForBattle,
-    enemyMonster,
+  const battleResult = await resolveHuntBattle({
+    player: playerForBattle,
+    enemy: enemyMonster,
     playerName,
-    {
-      pickAction: (state) =>
-        pickAutoAction(state, { rules: [], potions: {} }),
-      potions: {},
-      v2Skills,
-      depth, // ATB 몬스터 SPD 깊이 보정(레거시 무시)
-      logMode: fullReplay ? "full" : "summary",
-    },
-  );
+    v2Skills,
+    depth,
+    fullReplay,
+  });
 
   phases.enter("hunt.settlement");
   enterStage("hunt.rewards");
-  recordProfileCounter("hunt.resolvedBattles");
-  recordProfileCounter("hunt.turns", battleResult.turns);
   const won = battleResult.outcome === "win";
   const timedOut = battleResult.endReason === "timeout";
   // 희귀 탐사는 실제 전투를 한 번만 해결하고, 승리 뒤 저장된 runsLeft만큼 기존 보상을
@@ -870,13 +861,13 @@ async function runOneHuntPhased(
   // 사냥 후 hp/mp — finalState 시작. 충전식 모델 (1g=1충전, 1000 cap):
   // inventory.v2.{hpCharges, mpCharges} 보유량 만큼 부족분 자동 회복. 옛 POTIONS
   // 카탈로그 (heal_s/m/l 등) 폐기 후 단순 카운터.
-  let afterHp = Math.max(0, battleResult.finalState.playerHp);
+  let afterHp = Math.max(0, battleResult.playerHp);
   // MP 실자원화 — 전투 후 잔여 MP 를 mpCharges 로 충당(HP 와 대칭). 충전약이 남아 있으면
   // 사실상 매 전투 풀충전처럼 보이고, 떨어지면 MP 가 줄어 마법 위력이 빠진다.
   const maxMp = player.player.maxMp ?? 0;
   let afterMp = Math.max(
     0,
-    Math.min(maxMp, battleResult.finalState.playerMp),
+    Math.min(maxMp, battleResult.playerMp),
   );
 
   ({ afterHp, afterMp } = applyLiberationPostHuntRestore({
@@ -1239,9 +1230,7 @@ async function runOneHuntPhased(
         // (enemy.{name,hp,image}, playerMaxHp, log). 클라가 buildBattleStateFromReplay
         // 로 BattleState 형태로 재구성. 온라인 전투는 전체 로그를 보존하고, 일괄 사냥의
         // 긴 로그만 트랜잭션 커밋 후 replayId 참조로 치환한다.
-        replay: fullReplay
-          ? toReplayPayload(battleResult.finalState, { depth })
-          : toReplayPayloadLite(battleResult.finalState, { depth }),
+        replay: battleResult.replay,
         // replay UI 의 시작 HP — 사전 회복 적용 후 사냥 진입 시점.
         startPlayerHp,
         // 이 사냥의 시작 EXP/maxExp — replay UI 의 EXP 바 표시용

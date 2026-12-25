@@ -5,6 +5,7 @@ import { fetchGameState } from "./fetchGameState";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { StatusBanner } from "@/components/ui/StatusBanner";
+import { BattleLogScrollTopButton } from "./BattleLogScrollTopButton";
 import { SubViewHeader } from "@/components/ui/SubViewHeader";
 import {
   SURFACE_ACCENT,
@@ -1092,6 +1093,7 @@ export function V2SkillLearnView({
           {msg}
         </StatusBanner>
       )}
+      <BattleLogScrollTopButton />
     </Wrapper>
   );
 }

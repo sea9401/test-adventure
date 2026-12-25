@@ -66,7 +66,10 @@ import {
   usablePoints,
 } from "@/adventure/data/v2/proficiency";
 import { parseV2Class } from "@/adventure/data/v2/classes";
+import { arenaCharacter, arenaProficiency } from "@/adventure/data/v2/arenaCombatBody";
+import { derivePlayerCombatV2FromSaves } from "@/lib/server/derivePlayerCombatV2FromSaves";
 import {
+  LEGACY_CLASS_SPEC_BY_JOB,
   TIER5_UNLOCK_CUMLEVEL,
   TIER6_UNLOCK_CUMLEVEL,
 } from "@/adventure/data/v2/v2JobCatalog";
@@ -601,5 +604,76 @@ describe("advance-class — 6차 전직 조건", () => {
     expect(char.class).toBe("survivor");
     expect(char.specChoice).toBe("eternal");
     expect(char.level).toBe(1);
+  });
+});
+
+describe("advance-class — 아레나용 Lv.100 전투 상태 보관 (#1013)", () => {
+  const survivor = { jobCumLevel: { warrior: 200, survivor: 99999 }, jobHistory: ["warrior", "miner"] };
+  const character = () => store.get("character.v2") as Record<string, unknown>;
+  const arenaCombat = () =>
+    derivePlayerCombatV2FromSaves({
+      character: arenaCharacter(character()),
+      equipmentSave: null,
+      proficiencyRaw: arenaProficiency(character(), store.get("proficiency.v2")),
+      skillsRaw: store.get("skills.v2"),
+      includeCookingBuff: false,
+    })!;
+  function seedCombat() {
+    seed("warrior", "warrior", 5000);
+    store.set("proficiency.v2", {
+      ...(store.get("proficiency.v2") as Record<string, unknown>),
+      ...survivor,
+      // 전직하면 모든 직군이 1차로 정리되므로, 비교가 섞이지 않게 처음부터 1차로 둔다.
+      groups: { warrior: { cultivations: 3, tier: 1, cumLevel: 200 } },
+      caps: { str: 400, vit: 300, int: 40 },
+      grown: { str: 250, vit: 180, int: 30 },
+      emblemCycleGrowth: { hp: 70, mp: 9 },
+      lifeResourceGrowth: { version: 2, rolledLevel: 100, baseHp: 400, baseMp: 200, gainedHp: 5000, gainedMp: 900 },
+    });
+  }
+
+  it("전투직 Lv.100에서 전직한 뒤에도 아레나 전투 수치는 전직 직전과 같다", async () => {
+    seedCombat();
+    const before = arenaCombat();
+    expect((await POST(advanceReq("survivor"))).status).toBe(200);
+    expect(character()).toMatchObject({
+      class: "survivor",
+      level: 1,
+      arenaCombatBody: { class: "warrior", level: 100 },
+    });
+    const after = arenaCombat();
+    expect(after.maxHp).toBe(before.maxHp);
+    expect(after.player).toEqual(before.player);
+    // 아레나 밖에서는 전직한 직업의 Lv.1 그대로다.
+    const outside = derivePlayerCombatV2FromSaves({
+      character: character(),
+      equipmentSave: null,
+      proficiencyRaw: store.get("proficiency.v2"),
+      skillsRaw: store.get("skills.v2"),
+    })!;
+    expect(outside.maxHp).toBeLessThan(before.maxHp);
+  });
+
+  it("Lv.1에서 떠나는 재방문 직업이나 Lv.100인 생활 직업은 보관한 상태를 덮어쓰지 않는다", async () => {
+    seedCombat();
+    await POST(advanceReq("survivor"));
+    const body = character().arenaCombatBody;
+    store.set("character.v2", { ...character(), revisitJobId: "survivor" });
+    expect((await POST(advanceReq("warrior"))).status).toBe(200);
+    expect(character().level).toBe(1);
+    expect(character().arenaCombatBody).toEqual(body);
+
+    const miner = LEGACY_CLASS_SPEC_BY_JOB.miner!;
+    store.set("character.v2", { ...character(), class: miner.class, specChoice: miner.spec, level: 100 });
+    expect((await POST(advanceReq("warrior"))).status).toBe(200);
+    expect(character().arenaCombatBody).toEqual(body);
+  });
+
+  it("보관한 뒤 수행을 초기화하면 아레나 스탯도 지금 수행 한계를 넘지 못한다", async () => {
+    seedCombat();
+    const before = arenaCombat();
+    await POST(advanceReq("survivor"));
+    store.set("proficiency.v2", { ...(store.get("proficiency.v2") as object), caps: {} });
+    expect(arenaCombat().maxHp).toBeLessThan(before.maxHp);
   });
 });

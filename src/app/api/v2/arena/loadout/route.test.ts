@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { skillSecretKind, skillSecretKindSkillIds } from "@/adventure/data/v2/skillSecrets";
 import { SKILL_SECRETS_SAVE_KEY } from "@/adventure/data/v2/skillSecretSave";
-import { ARENA_LOADOUTS_KEY } from "@/lib/storage-keys";
+import { ARENA_LOADOUTS_KEY, CHARACTER_STATE_KEY } from "@/lib/storage-keys";
 
 const mocks = vi.hoisted(() => ({
   user: vi.fn(),
@@ -110,6 +110,19 @@ describe("/api/v2/arena/loadout 룬 (#970)", () => {
     };
     const body = await (await GET()).json();
     expect(body.loadout.summary.runes.items).toHaveLength(2);
+  });
+
+  it("Lv.100보다 낮으면 어떤 전투 직업 상태로 싸우는지 알려 준다 (#1013)", async () => {
+    const character = { class: "survivor", specChoice: "legendaryminer", level: 1 };
+    mocks.saves[CHARACTER_STATE_KEY] = character;
+    expect((await (await GET()).json()).combatBody).toEqual({ level: 1, storedJobName: null });
+    mocks.saves[CHARACTER_STATE_KEY] = {
+      ...character,
+      arenaCombatBody: { class: "warrior", specChoice: null, level: 100, growth: {} },
+    };
+    expect((await (await GET()).json()).combatBody).toEqual({ level: 1, storedJobName: "견습 병사" });
+    mocks.saves[CHARACTER_STATE_KEY] = { class: "warrior", level: 100 };
+    expect((await (await GET()).json()).combatBody).toBeNull();
   });
 
   it("저장된 템플릿이 없으면 loadout은 null이다", async () => {

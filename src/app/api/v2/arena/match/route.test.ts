@@ -77,6 +77,36 @@ async function runeSlotsInMatch() {
   ]);
 }
 
+describe("/api/v2/arena/match 전투 상태 (#1013)", () => {
+  const lifeJob = {
+    class: "survivor", specChoice: "legendaryminer", level: 1,
+    stamina: { current: 50, updatedAt: Date.now() },
+    arenaCombatBody: { class: "warrior", specChoice: "hegemon", level: 100, growth: { grown: { str: 77 } } },
+  };
+  const profOf = (growth: number) => ({ grown: { str: growth }, caps: { str: 500 } });
+
+  it("생활 직업으로 공격해도, 생활 직업인 상대를 공격해도 보관한 Lv.100 전투 직업으로 싸운다", async () => {
+    const side = () => ({ ...saves(), [CHARACTER_STATE_KEY]: lifeJob, "proficiency.v2": profOf(0) });
+    mocks.saves = { viewer: side(), opponent: side() };
+    await runeSlotsInMatch();
+    expect(mocks.derive).toHaveBeenCalledTimes(2);
+    for (const [, , input] of mocks.derive.mock.calls) {
+      expect(input.character).toMatchObject({ class: "warrior", specChoice: "hegemon", level: 100 });
+      expect(input.proficiencyRaw).toMatchObject({ grown: { str: 77 }, caps: { str: 500 } });
+    }
+  });
+
+  it("지금 Lv.100이면 보관한 상태가 있어도 지금 상태로 싸운다", async () => {
+    const side = () => ({ ...saves(), [CHARACTER_STATE_KEY]: { ...lifeJob, class: "mage", specChoice: null, level: 100 }, "proficiency.v2": profOf(5) });
+    mocks.saves = { viewer: side(), opponent: side() };
+    await runeSlotsInMatch();
+    for (const [, , input] of mocks.derive.mock.calls) {
+      expect(input.character).toMatchObject({ class: "mage", level: 100 });
+      expect(input.proficiencyRaw).toEqual(profOf(5));
+    }
+  });
+});
+
 describe("/api/v2/arena/match 룬 (#970)", () => {
   beforeEach(() => {
     mocks.saves = {};

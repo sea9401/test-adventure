@@ -71,7 +71,7 @@ export function PeddlerCargoPicker({
 
   const preferredIds = route.preferred.map((item) => item.id);
   const totals = peddlerSelectionTotals(cargo, selection, preferredIds);
-  const tokens = peddlerTokenReward({ ...totals, hours, carry: tokenCarry }).tokens;
+  const tokens = peddlerTokenReward({ ...totals, hours, carry: tokenCarry, rank: route.rank }).tokens;
   const over = totals.points > route.capacity;
   const tooManyKinds = totals.kinds > PEDDLER_CARGO_KIND_LIMIT;
   const canDepart = totals.points >= PEDDLER_MIN_CARGO_POINTS && !over && !tooManyKinds;

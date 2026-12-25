@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SURFACE_CARD } from "@/components/ui/surfaces";
-import type { PeddlerRouteView, PeddlerShopView } from "./peddlerClient";
+import { peddlerRankConditionText, type PeddlerRouteView, type PeddlerShopView } from "./peddlerClient";
 import { PEDDLER_SHOP_QUANTITY_LIMIT } from "./peddlerRules";
 
 function formatNumber(value: number): string {
@@ -41,6 +41,10 @@ function ShopRow({ item, tokens, quantity: picked, busy, onQuantity, onBuy }: Sh
         </p>
         {item.locked && item.unlock ? (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">교역 {item.unlock.rank}등급에 열립니다.</p>
+        ) : item.nextLimit ? (
+          <p className="text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+            {`${peddlerRankConditionText(item.nextLimit.at)}부터 주 ${item.nextLimit.weeklyLimit}개`}
+          </p>
         ) : null}
       </div>
       <input

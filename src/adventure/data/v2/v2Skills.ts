@@ -39,6 +39,7 @@ import { TIER7_THIRD_EXPANSION_SKILLS, type Tier7ThirdExpansionSkillId } from ".
 import { passiveForJob, type LineagePassiveBonus } from "./lineagePassives";
 import {
   MARKSMAN_INSIGHT_ACCURACY_THRESHOLD,
+  PRIMORDIAL_RESONANCE_SPI_THRESHOLD,
   V2_COMMON_SKILLS,
   type V2CommonSkillId,
 } from "./v2SkillsCommonCatalog";
@@ -158,6 +159,8 @@ export type V2PassiveSkillEffect = {
   accuracyPct?: number;
   /** 임계치 초과 적중도를 공격력으로 전환하는 계수(명궁의 안목). */
   accuracyToAtkCoef?: number;
+  /** 임계치 초과 정신 1당 적중도 가산(근원공명). 적중도 % 패시브로 증폭하지 않는다. */
+  accuracyPerExcessSpiCoef?: number;
   // ── SPI 부활(신술 지원) — 회복 강화. healMult 에 곱연산(딜 아님 → INT 와 역할 분리·파워크립 차단).
   /** 회복 +% 가산(치유 강화) — healMult ×(1+합산%/100). 신술 지원 라인 패시브. */
   healPowerPct?: number;
@@ -987,6 +990,8 @@ export function skillPowerScore(def: V2SkillDefinition): number {
     // 적중도의 공격력 전환은 저회피 상대에게도 작동한다. 계수 0.45는 후반 DEX에서
     // 약 0.16 ATK/DEX에 해당하고 기본·장비 적중도까지 전환하므로 별도로 평가한다.
     mag += (p.accuracyToAtkCoef ?? 0) * 5;
+    // 정신의 적중도 전환(accuracyPerExcessSpiCoef)은 고회피 상대에게만 작동하는 마법 계보 보강이라
+    // 기존 근원공명 9 SP 구성이 깨지지 않게 별도 비용을 더하지 않는다.
     mag += (p.healPowerPct ?? 0) / 16;
     mag += (p.damageTakenReductionPct ?? 0) / 8;
     mag += (p.magicDefPct ?? 0) / 12;
@@ -1792,6 +1797,7 @@ export function aggregateEquippedPassives(
   lawInscription: boolean;
   accuracyPct: number;
   accuracyToAtkCoef: number;
+  accuracyPerExcessSpiCoef: number;
   healPowerPct: number;
   damageTakenReductionPct: number;
   statusDamageReductionPct: number;
@@ -1870,6 +1876,7 @@ export function aggregateEquippedPassives(
   let lawInscription = false;
   let accuracyPct = 0;
   let accuracyToAtkCoef = 0;
+  let accuracyPerExcessSpiCoef = 0;
   let healPowerPct = 0;
   let damageTakenReductionPct = 0;
   let statusDamageReductionPct = 0;
@@ -1977,6 +1984,7 @@ export function aggregateEquippedPassives(
     if (p.lawInscription) lawInscription = true;
     accuracyPct += p.accuracyPct ?? 0;
     accuracyToAtkCoef += p.accuracyToAtkCoef ?? 0;
+    accuracyPerExcessSpiCoef += p.accuracyPerExcessSpiCoef ?? 0;
     healPowerPct += p.healPowerPct ?? 0;
     damageTakenReductionPct += p.damageTakenReductionPct ?? 0;
     statusDamageReductionPct += p.statusDamageReductionPct ?? 0;
@@ -2078,6 +2086,7 @@ export function aggregateEquippedPassives(
     lawInscription,
     accuracyPct,
     accuracyToAtkCoef,
+    accuracyPerExcessSpiCoef,
     healPowerPct,
     damageTakenReductionPct,
     statusDamageReductionPct,
@@ -2365,7 +2374,10 @@ function damageFormulaChip(
     e.kind === "damage" && e.primaryStatCoef != null
       ? e.primaryStatCoef
       : pureFormula.primaryStatCoef;
-  return `${attackTerm} + ${primaryStatLabel}×${formatSkillCoefficient(primaryStatCoef)}`;
+  const primaryStatCoefText = formatSkillCoefficient(primaryStatCoef);
+  // 공격력 계수가 크면 주스탯 직접 계수가 0이 된다(주스탯은 공격력에 이미 반영). "힘×0"은 쓰지 않는다.
+  if (primaryStatCoefText === "0") return attackTerm;
+  return `${attackTerm} + ${primaryStatLabel}×${primaryStatCoefText}`;
 }
 function actionsChip(actions: number): string {
   return `${actions}행동`;
@@ -2745,6 +2757,11 @@ function describePassive(p: V2PassiveSkillEffect): string[] {
   if (p.accuracyToAtkCoef) {
     chips.push(
       `적중도 ${MARKSMAN_INSIGHT_ACCURACY_THRESHOLD} 초과분의 ${p.accuracyToAtkCoef * 100}%를 공격력으로 전환`,
+    );
+  }
+  if (p.accuracyPerExcessSpiCoef) {
+    chips.push(
+      `정신 ${PRIMORDIAL_RESONANCE_SPI_THRESHOLD} 초과분의 ${p.accuracyPerExcessSpiCoef * 100}%만큼 적중도 증가`,
     );
   }
   if (p.spdPerLukCoef)

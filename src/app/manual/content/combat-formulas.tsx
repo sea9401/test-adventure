@@ -30,6 +30,10 @@ import {
 } from "@/adventure/data/v2/v2CombatConstants";
 import { V2_DOT_PRESETS } from "@/adventure/data/v2/statusEffects";
 import {
+  PRIMORDIAL_RESONANCE_ACCURACY_PER_SPI,
+  PRIMORDIAL_RESONANCE_SPI_THRESHOLD,
+} from "@/adventure/data/v2/v2SkillsCommonCatalog";
+import {
   V2_BASE_HP,
   V2_HP_PER_LEVEL,
 } from "@/adventure/data/v2/v2Stats";
@@ -262,7 +266,8 @@ export function CombatFormulasContent() {
         </li>
         <li>
           기본 적중도는 <Code>{ACC_BASE_RATING} + 민첩 × {ACCURACY_PCT_PER_DEX} + 힘 × {ACC_PER_STR} + 지능 × {ACC_PER_INT} + 정신 × {ACC_PER_SPI} + 장비 적중도</Code>이며,
-          적중도 증가 패시브가 전체를 곱해 올립니다.
+          적중도 증가 패시브가 전체를 곱해 올립니다. <Em>근원공명</Em>을 장착하면 정신 {PRIMORDIAL_RESONANCE_SPI_THRESHOLD} 초과분의{" "}
+          {PRIMORDIAL_RESONANCE_ACCURACY_PER_SPI * 100}%를 그 뒤에 더합니다.
         </li>
         <li>
           사냥 회피 경감률은 <Code>85% × 회피도 ÷ (회피도 + 적중도 × 2.5)</Code>,

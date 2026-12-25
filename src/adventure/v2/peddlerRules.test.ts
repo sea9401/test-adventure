@@ -17,6 +17,7 @@ import {
   peddlerNextRankAt,
   peddlerPreferredItemIds,
   peddlerRankForPoints,
+  peddlerRankTokenBonusPct,
   PEDDLER_PREFERRED_BONUS_PCT,
   peddlerCargoBonusPct,
   peddlerTokenReward,
@@ -147,6 +148,24 @@ describe("행상 증표 계산", () => {
   });
 });
 
+describe("행상 등급별 증표 보너스(건의 #1014)", () => {
+  it("등급마다 3%씩 오르고 10등급에 30%다", () => {
+    expect([0, 1, 5, 7, 10, 11].map(peddlerRankTokenBonusPct)).toEqual([0, 3, 15, 21, 30, 30]);
+  });
+
+  it("적재 점수와 우대·품질 추가분 모두에 곱한다", () => {
+    // 4,000점 4시간 20개 × 1.3 = 26개
+    expect(peddlerTokenReward({ points: 4_000, bonusWeight: 0, hours: 4, carry: 0, rank: 10 })).toEqual({ tokens: 26, carry: 0 });
+    // 우대 품목만 4,000점이면 30개 × 1.3 = 39개
+    expect(peddlerTokenReward({ points: 4_000, bonusWeight: 4_000 * 50, hours: 4, carry: 0, rank: 10 })).toEqual({ tokens: 39, carry: 0 });
+  });
+
+  it("예전에 이월해 둔 나머지를 같은 단위로 이어서 쓴다", () => {
+    // 나머지의 단위(증표 1개 = 200,000)는 보너스가 생긴 뒤에도 같다.
+    expect(peddlerTokenReward({ points: 2_000, bonusWeight: 0, hours: 4, carry: 100_000, rank: 5 })).toEqual({ tokens: 12, carry: 0 });
+  });
+});
+
 describe("행상 우대 품목", () => {
   const weeks = Array.from({ length: 80 }, (_, index) =>
     new Date(Date.parse("2026-11-09T00:00:00.000Z") + index * 7 * 86_400_000).toISOString().slice(0, 10),
@@ -208,7 +227,7 @@ describe("행상 증표 교환 품목", () => {
     const byId = Object.fromEntries(PEDDLER_SHOP_ITEMS.map((item) => [item.id, item]));
     expect(byId.cut_gem_flawless).toMatchObject({
       tokenCost: 400,
-      weeklyLimit: 1,
+      weeklyLimit: 3,
       unlock: { routeId: "river", rank: 10 },
       output: { kind: "material", itemId: CUT_GEMS.flawless.id, count: 1 },
     });
@@ -220,7 +239,7 @@ describe("행상 증표 교환 품목", () => {
     });
     expect(byId.guild_fame_300).toMatchObject({
       tokenCost: 400,
-      weeklyLimit: 1,
+      weeklyLimit: 2,
       unlock: { routeId: "ridge", rank: 10 },
       output: { kind: "guild_fame", count: 300 },
     });
@@ -232,9 +251,25 @@ describe("행상 증표 교환 품목", () => {
     });
     expect(byId.stamina_potion).toMatchObject({
       tokenCost: 50,
-      weeklyLimit: 2,
+      weeklyLimit: 4,
       unlock: { routeId: "harbor", rank: 10 },
       output: { kind: "stamina_potion", count: 1 },
+    });
+  });
+
+  it("등급이 오르면 주간 한도가 느는 품목(건의 #1014)", () => {
+    const raises = Object.fromEntries(
+      PEDDLER_SHOP_ITEMS.flatMap((item) => (item.limitRaise ? [[item.id, item.limitRaise]] : [])),
+    );
+    const total = { weeklyLimit: 10, at: { kind: "total_rank", rank: 15 } };
+    expect(raises).toEqual({
+      master_crop: total,
+      master_wood: total,
+      master_alloy: total,
+      master_catch: total,
+      cut_gem_refined: { weeklyLimit: 3, at: { kind: "route_rank", routeId: "river", rank: 7 } },
+      guild_fame_100: { weeklyLimit: 3, at: { kind: "route_rank", routeId: "ridge", rank: 7 } },
+      mithril_shard: { weeklyLimit: 5, at: { kind: "route_rank", routeId: "harbor", rank: 7 } },
     });
   });
 

@@ -79,6 +79,7 @@ import {
   spendTier7FirstUnlockMaterial,
   tier7AdvancementStatus,
 } from "@/adventure/data/v2/tier7Advancement";
+import { captureArenaCombatBody } from "@/adventure/data/v2/arenaCombatBody";
 import { rollInitialLifeResourceGrowth } from "@/adventure/data/v2/lifeResourceGrowth";
 import { lifeResourceRangesForProficiency } from "@/adventure/data/v2/statGrowth";
 import { tier7MilestoneJobId } from "@/adventure/data/v2/profileHistory";
@@ -287,6 +288,8 @@ export async function POST(req: Request) {
           ? spendTier7FirstUnlockMaterial(charSave.materials, tier7Status)
           : null;
 
+      const arenaCombatBody = captureArenaCombatBody(charSave, prof);
+
       // 재전직 — class/spec 갈아끼우고 레벨1·exp0·grown 리셋(스탯은 floor 부터 재성장).
       await upsertSave(tx, userId, "character.v2", {
         ...charSave,
@@ -295,6 +298,7 @@ export async function POST(req: Request) {
         level: 1,
         exp: 0,
         revisitJobId: revisitingTarget ? targetJobId : null,
+        ...(arenaCombatBody ? { arenaCombatBody } : {}),
         ...(V2_UNEXPLORED && lvl >= V2_LEVEL_CAP
           ? {
               unexplored: withFirstExplorationPoint(

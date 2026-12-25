@@ -42,6 +42,7 @@ import {
   skillJobFilterGroups,
   skillLibrarySearchText,
   skillSourceJobLabel,
+  sortSkillsByTierDesc,
   type SkillCategory,
   type SkillConditionFilter,
   type SkillDamageTypeFilter,
@@ -183,6 +184,10 @@ const SKILL_LIBRARY_VIEW_MODES: ReadonlyArray<{
 
 export const V2_SKILL_VISIBILITY_STORAGE_KEY =
   "adventure.v2.loadoutHiddenSkillIds";
+export const V2_SKILL_SORT_STORAGE_KEY = "adventure.v2.loadoutSkillSort";
+
+// custom = 직접 끌어 정한 순서(서버 저장). tier = 보기만 바꾸고 저장된 순서는 건드리지 않는다.
+type SkillLibrarySort = "custom" | "tier";
 
 function isLifestyleSkillId(skillId: string): boolean {
   const skill = V2_SKILLS[skillId as V2SkillId];
@@ -293,6 +298,7 @@ export function V2LoadoutPanel({
     useState<SkillDamageTypeFilter>("all");
   const [skillJobFilter, setSkillJobFilter] = useState<SkillJobFilter>("all");
   const [includeEarlierLineage, setIncludeEarlierLineage] = useState(false);
+  const [librarySort, setLibrarySort] = useState<SkillLibrarySort>("custom");
   const [domain, setDomain] = useState<SkillDomain>("combat");
   const [viewMode, setViewMode] =
     useState<SkillLibraryViewMode>("compact");
@@ -361,6 +367,9 @@ export function V2LoadoutPanel({
       try {
         const raw = localStorage.getItem(V2_SKILL_VISIBILITY_STORAGE_KEY);
         setHiddenSkillIds(parseHiddenSkillIds(raw));
+        if (localStorage.getItem(V2_SKILL_SORT_STORAGE_KEY) === "tier") {
+          setLibrarySort("tier");
+        }
       } catch {}
     }, 0);
     return () => window.clearTimeout(timer);
@@ -449,11 +458,14 @@ export function V2LoadoutPanel({
   );
   const domainLibrary = useMemo(
     () =>
-      orderedLibrary.filter(
+      (librarySort === "tier"
+        ? sortSkillsByTierDesc(orderedLibrary)
+        : orderedLibrary
+      ).filter(
         (skill) =>
           isLifestyleSkillId(skill.skillId) === (domain === "lifestyle"),
       ),
-    [domain, orderedLibrary],
+    [domain, librarySort, orderedLibrary],
   );
   const displayedDomainLibrary = useMemo(
     () =>
@@ -654,6 +666,13 @@ export function V2LoadoutPanel({
     }
   }
 
+  function changeLibrarySort(next: SkillLibrarySort) {
+    setLibrarySort(next);
+    try {
+      localStorage.setItem(V2_SKILL_SORT_STORAGE_KEY, next);
+    } catch {}
+  }
+
   function setHiddenSkills(next: Set<string>) {
     setHiddenSkillIds(next);
     try {
@@ -851,6 +870,8 @@ export function V2LoadoutPanel({
       seen.add(id);
       next.push(id);
     }
+    // 바뀐 순서가 바로 보이도록 내 순서로 돌린다.
+    changeLibrarySort("custom");
     commitSkillPrefs(next, favoriteIds);
   }
 
@@ -1315,6 +1336,21 @@ export function V2LoadoutPanel({
         <div className="mt-2 grid grid-cols-2 gap-2 sm:max-w-xl sm:grid-cols-3">
           <label className="space-y-1">
             <span className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              정렬
+            </span>
+            <select
+              value={librarySort}
+              onChange={(event) =>
+                changeLibrarySort(event.target.value as SkillLibrarySort)
+              }
+              className="h-8 w-full rounded-md border border-zinc-300 bg-white px-2 text-xs text-zinc-800 outline-none focus:border-sky-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            >
+              <option value="custom">내 순서</option>
+              <option value="tier">차수 높은순</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
               스킬 차수
             </span>
             <select
@@ -1586,9 +1622,10 @@ export function V2LoadoutPanel({
                       role="button"
                       tabIndex={0}
                       aria-label={`${s.name} 순서 이동`}
+                      aria-disabled={busy || librarySort !== "custom"}
                       title="드래그해서 순서 변경"
                       onPointerDown={(e) => {
-                        if (busy || e.button !== 0) return;
+                        if (busy || librarySort !== "custom" || e.button !== 0) return;
                         e.preventDefault();
                         e.currentTarget.setPointerCapture(e.pointerId);
                         startPointerDrag(
@@ -1620,7 +1657,7 @@ export function V2LoadoutPanel({
                         stopAutoScroll();
                       }}
                       className={`row-span-2 flex h-11 w-11 shrink-0 touch-none cursor-grab items-center justify-center self-center rounded-md border border-zinc-300 bg-white text-zinc-500 active:cursor-grabbing sm:row-span-1 sm:h-9 sm:w-8 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 ${
-                        busy
+                        busy || librarySort !== "custom"
                           ? "pointer-events-none opacity-40"
                           : "hover:bg-zinc-50 dark:hover:bg-zinc-800"
                       }`}

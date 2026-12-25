@@ -181,6 +181,7 @@ function deriveWithoutSkillSecrets(
     passiveLawInscription: passiveAgg.lawInscription,
     passiveAccuracyPct: passiveAgg.accuracyPct,
     passiveAccuracyToAtkCoef: cheonyangAccuracyToAtkCoef(passiveAgg.accuracyToAtkCoef, skillSecrets),
+    passiveAccuracyPerExcessSpiCoef: passiveAgg.accuracyPerExcessSpiCoef,
     passiveHealPowerPct: passiveAgg.healPowerPct,
     passiveDamageTakenReductionPct: passiveAgg.damageTakenReductionPct,
     passiveStatusDamageReductionPct: passiveAgg.statusDamageReductionPct,

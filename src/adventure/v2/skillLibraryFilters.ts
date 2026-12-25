@@ -144,6 +144,20 @@ export function classifySkillForLibrary(
     lineage: lineage as SkillLibraryClassification["lineage"],
   };
 }
+
+/** 차수 높은 스킬부터. 공용은 뒤, 분류할 수 없는 스킬은 맨 뒤. 같은 차수는 받은 순서를 지킨다. */
+export function sortSkillsByTierDesc<T extends { skillId: string }>(
+  skills: readonly T[],
+): T[] {
+  const rank = new Map(
+    skills.map(({ skillId }) => {
+      const tier = classifySkillForLibrary(skillId)?.tier;
+      return [skillId, tier == null ? -1 : tier === "common" ? 0 : Number(tier)];
+    }),
+  );
+  return [...skills].sort((a, b) => rank.get(b.skillId)! - rank.get(a.skillId)!);
+}
+
 export function matchesSkillLibraryClassification(
   skillId: string,
   tierFilter: SkillJobTierFilter,

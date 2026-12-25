@@ -18,8 +18,9 @@ ExecStart=/bin/bash -c 'set -a; source /run/adventure-rpg/production.env; source
 SuccessExitStatus=143
 Restart=always
 RestartSec=3
-MemoryHigh=1200M
-MemoryMax=1536M
+# 전투 계산 스레드(최대 힙 256MB)를 포함한 한도. 호스트 메모리 8GB 기준이다.
+MemoryHigh=1536M
+MemoryMax=1920M
 TasksMax=256
 LimitNOFILE=65536
 User=ec2-user

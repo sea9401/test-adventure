@@ -310,6 +310,13 @@ RUNTIME_PROFILER_INTERVAL_MS=60000
   등 기능명으로만
   남아 원본 경로나 사용자 입력이 기록되지 않는다.
 - `runtime.cpuPercent/eventLoopDelayMs`: Node 연산 또는 이벤트 루프 포화 판단 기준.
+  `cpuPercent`는 프로세스 전체 값이라 전투 계산 스레드가 함께 돌면 100%를 넘을 수 있다.
+  화면이 느린지는 `eventLoopDelayMs`로 판단한다.
+- `hunt.battle`: 전투 계산 스레드의 대기 시간까지 포함한다. 여러 명이 50회 사냥을 겹쳐 돌리면
+  이 값만 커지고 `eventLoopDelayMs`는 낮게 유지되는 것이 정상이다.
+- `[hunt-battle-worker] falling back to request thread`: 전투 계산 스레드가 죽거나 뜨지 못해
+  1분 동안 예전처럼 요청 스레드에서 계산한다는 뜻이다. 사냥은 계속되지만 반복되면 메모리를
+  확인한다. 스레드를 아예 끄려면 런타임 환경 변수 `HUNT_BATTLE_WORKER=off`를 넣고 재시작한다.
 - `runtime.databasePool.waiting`: DB 커넥션 풀 대기 요청 수. 여러 기능에서 동시에
   상승하면 DB 포화나 풀 고착을 우선 확인한다.
 - `responseBytes`는 nginx 앞의 Node 소켓 `bytesWritten` 차이이므로 네트워크 크기의

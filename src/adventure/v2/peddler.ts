@@ -16,6 +16,8 @@ import {
   peddlerShopItem,
   peddlerTokenReward,
   type PeddlerDispatchHours,
+  type PeddlerLimitRaise,
+  type PeddlerRankCondition,
   type PeddlerRouteId,
   type PeddlerShopItem,
   type PeddlerShopItemId,
@@ -131,14 +133,13 @@ export function peddlerRouteCapacity(state: PeddlerState, routeId: PeddlerRouteI
 
 export function peddlerRouteUnlocked(state: PeddlerState, routeId: PeddlerRouteId): boolean {
   const unlock = PEDDLER_ROUTES.find((route) => route.id === routeId)!.unlock;
-  switch (unlock.kind) {
-    case "start":
-      return true;
-    case "route_rank":
-      return peddlerRouteRank(state, unlock.routeId) >= unlock.rank;
-    case "total_rank":
-      return peddlerTotalRank(state) >= unlock.rank;
-  }
+  return unlock.kind === "start" || peddlerRankReached(state, unlock);
+}
+
+function peddlerRankReached(state: PeddlerState, condition: PeddlerRankCondition): boolean {
+  const rank =
+    condition.kind === "route_rank" ? peddlerRouteRank(state, condition.routeId) : peddlerTotalRank(state);
+  return rank >= condition.rank;
 }
 
 export type PeddlerDispatchError = "route_locked" | "route_busy" | "cargo_too_small" | "over_capacity";
@@ -166,6 +167,7 @@ export function startPeddlerDispatch(
     bonusWeight: Math.min(input.points * PEDDLER_MAX_BONUS_PCT, Math.max(0, input.bonusWeight)),
     hours: input.hours,
     carry: state.tokenCarry,
+    rank: peddlerRouteRank(state, input.routeId),
   });
   return {
     tokens: reward.tokens,
@@ -237,6 +239,19 @@ export function peddlerShopItemUnlocked(state: PeddlerState, itemId: PeddlerShop
   return !unlock || peddlerRouteRank(state, unlock.routeId) >= unlock.rank;
 }
 
+/** 아직 닿지 않은 한도 증가. 이미 늘었거나 늘지 않는 품목이면 null. */
+export function peddlerShopNextLimit(state: PeddlerState, itemId: PeddlerShopItemId): PeddlerLimitRaise | null {
+  const raise = peddlerShopItem(itemId)?.limitRaise ?? null;
+  return raise && !peddlerRankReached(state, raise.at) ? raise : null;
+}
+
+/** 지금 등급에서의 주간 한도. null이면 한도가 없다. */
+export function peddlerShopWeeklyLimit(state: PeddlerState, itemId: PeddlerShopItemId): number | null {
+  const item = peddlerShopItem(itemId);
+  if (!item) return null;
+  return item.limitRaise && !peddlerShopNextLimit(state, itemId) ? item.limitRaise.weeklyLimit : item.weeklyLimit;
+}
+
 export type PeddlerBuyError =
   | "unknown_item"
   | "invalid_quantity"
@@ -262,7 +277,8 @@ export function buyPeddlerShopItem(
   }
   if (!peddlerShopItemUnlocked(state, item.id)) return { error: "item_locked" };
   const bought = state.shop.purchases[item.id] ?? 0;
-  if (item.weeklyLimit !== null && bought + quantity > item.weeklyLimit) return { error: "weekly_limit" };
+  const weeklyLimit = peddlerShopWeeklyLimit(state, item.id);
+  if (weeklyLimit !== null && bought + quantity > weeklyLimit) return { error: "weekly_limit" };
   const cost = item.tokenCost * quantity;
   if (state.tokens < cost) return { error: "not_enough_tokens" };
   return {

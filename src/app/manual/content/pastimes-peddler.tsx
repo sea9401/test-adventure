@@ -1,6 +1,6 @@
 import { TITLES, PEDDLER_MASTER_TITLE_ID, PEDDLER_REGULAR_TITLE_ID } from "@/adventure/data/titles";
 import { peddlerCargoItemName, peddlerShopItemName } from "@/adventure/v2/peddlerCargoNames";
-import { PEDDLER_DISH_QUALITY_BONUS_TEXT, peddlerRouteUnlockText } from "@/adventure/v2/peddlerClient";
+import { PEDDLER_DISH_QUALITY_BONUS_TEXT, peddlerRankConditionText } from "@/adventure/v2/peddlerClient";
 import {
   PEDDLER_CARGO_GROUP_NAMES,
   PEDDLER_CARGO_ITEMS,
@@ -17,9 +17,12 @@ import {
   PEDDLER_ROUTES,
   PEDDLER_SHOP_ITEMS,
   PEDDLER_TOKEN_LOAD_POINTS,
+  PEDDLER_TOKEN_BONUS_PCT_PER_RANK,
   PEDDLER_TOKENS_PER_LOAD,
   peddlerCapacityForRank,
+  peddlerRankTokenBonusPct,
   type PeddlerCargoGroup,
+  type PeddlerShopItem,
 } from "@/adventure/v2/peddlerRules";
 import { H2, UL, Em, Table } from "./primitives";
 
@@ -31,7 +34,7 @@ const ROUTE_ROWS = PEDDLER_ROUTES.map((route) => [
   route.name,
   route.unlock.kind === "start"
     ? `농사, 벌목, 채광, 낚시, 요리 중 하나가 Lv.${PEDDLER_REQUIRED_LIFE_LEVEL} 이상`
-    : peddlerRouteUnlockText(route.unlock).replace("에 열립니다.", ""),
+    : peddlerRankConditionText(route.unlock),
 ]);
 
 const CARGO_GROUPS = [...new Set(PEDDLER_CARGO_ITEMS.map((item) => item.group))];
@@ -57,14 +60,22 @@ const RANK_ROWS = [0, ...PEDDLER_RANK_THRESHOLDS].map((threshold, rank) => [
   `${rank}`,
   number(threshold),
   number(peddlerCapacityForRank(rank)),
+  `+${peddlerRankTokenBonusPct(rank)}%`,
 ]);
 
 const ROUTE_NAME = Object.fromEntries(PEDDLER_ROUTES.map((route) => [route.id, route.name]));
 
+function weeklyLimitText({ weeklyLimit, limitRaise }: PeddlerShopItem): string {
+  if (weeklyLimit === null) return "없음";
+  return limitRaise
+    ? `${weeklyLimit} (${peddlerRankConditionText(limitRaise.at)}부터 ${limitRaise.weeklyLimit})`
+    : `${weeklyLimit}`;
+}
+
 const SHOP_ROWS = PEDDLER_SHOP_ITEMS.map((item) => [
   peddlerShopItemName(item),
   `${item.tokenCost}`,
-  item.weeklyLimit === null ? "없음" : `${item.weeklyLimit}`,
+  weeklyLimitText(item),
   item.unlock ? `${ROUTE_NAME[item.unlock.routeId]} ${item.unlock.rank}등급` : "처음부터",
 ]);
 
@@ -103,8 +114,9 @@ export function PeddlerManualSection() {
           받는 증표는 적재 점수에 비례합니다. 계산하고 남은 나머지는 버리지 않고 다음 파견에 더합니다.
         </li>
         <li>
-          보낸 적재 점수만큼 그 교역로의 교역 점수가 쌓이고, <Em>교역 등급</Em>이 오르면 적재량이
-          늘어납니다. 교역 등급 합계 {PEDDLER_REGULAR_TITLE_TOTAL_RANK}에 칭호{" "}
+          보낸 적재 점수만큼 그 교역로의 교역 점수가 쌓이고, <Em>교역 등급</Em>이 오를 때마다 적재량이
+          늘고 그 교역로에서 받는 증표가 {PEDDLER_TOKEN_BONUS_PCT_PER_RANK}%씩 늘어납니다. 증표는 출발할 때의
+          등급으로 계산합니다. 교역 등급 합계 {PEDDLER_REGULAR_TITLE_TOTAL_RANK}에 칭호{" "}
           {TITLES[PEDDLER_REGULAR_TITLE_ID].name}, 합계 {PEDDLER_MASTER_TITLE_TOTAL_RANK}에 칭호{" "}
           {TITLES[PEDDLER_MASTER_TITLE_ID].name}을 얻습니다.
         </li>
@@ -117,7 +129,8 @@ export function PeddlerManualSection() {
         </li>
         <li>
           교역로의 교역 등급이 오르면 그 교역로의 교환 품목이 열립니다. 증표 교환 탭에서 교역로별로 묶어
-          보여 주고, 아직 열리지 않은 품목에는 여는 등급을 적습니다.
+          보여 주고, 아직 열리지 않은 품목에는 여는 등급을 적습니다. 일부 품목은 등급이 더 오르면 주간 한도가
+          늘어나며, 이미 한도까지 바꾼 주에도 늘어난 만큼 더 바꿀 수 있습니다.
         </li>
         <li>
           <Em>길드 명성</Em>은 속한 길드의 누적 명성과 사용 가능 명성에 더해지고, 길드 활동과 교역 기여에
@@ -130,7 +143,7 @@ export function PeddlerManualSection() {
         head={["파견 시간", `적재 ${number(PEDDLER_TOKEN_LOAD_POINTS)}점당 행상 증표`]}
         rows={DISPATCH_ROWS}
       />
-      <Table head={["교역 등급", "누적 적재 점수", "적재량"]} rows={RANK_ROWS} />
+      <Table head={["교역 등급", "누적 적재 점수", "적재량", "증표 추가"]} rows={RANK_ROWS} />
       <Table head={["교환 품목", "행상 증표", "주간 한도", "여는 조건"]} rows={SHOP_ROWS} />
     </>
   );

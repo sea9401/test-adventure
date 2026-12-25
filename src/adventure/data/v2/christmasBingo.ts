@@ -137,7 +137,7 @@ export const BINGO_TASKS = {
   market_win: { label: "낙찰", task: "거래소에서 5번 낙찰받기", metric: "marketBought", goal: 5, unit: "번", go: MARKET },
   life_request: { label: "생활 의뢰", task: "생활 의뢰 15건 납품", metric: "lifeRequests", goal: 15, unit: "건", go: { label: "조합 작업장으로 가기", href: "/town/life-workshop" } },
   daily_quest: { label: "퀘스트", task: "일일 퀘스트 묶음 보상 15일 받기", metric: "questDays", goal: 15, unit: "일", go: { label: "퀘스트로 가기", href: "/quests" } },
-  advent: { label: "출석", task: "15일 접속하기", metric: "loginDays", goal: 15, unit: "일", go: null },
+  advent: { label: "접속", task: "15일 접속하기", metric: "loginDays", goal: 15, unit: "일", go: null },
 } as const satisfies Record<string, BingoTask>;
 
 export type BingoTaskId = keyof typeof BINGO_TASKS;
@@ -329,7 +329,7 @@ export type BingoEventKind = "trap" | "coop" | "tower" | "quest";
 
 export type BingoSyncInput = {
   nowMs: number;
-  /** 집계하는 날의 KST 날짜. 출석 칸이 센다. */
+  /** 집계하는 날의 KST 날짜. 접속 칸이 센다. */
   dayKey: string;
   /** 누적 값. 판을 시작하려면 꼭 있어야 한다. */
   totals?: Record<BingoTotalMetric, number>;

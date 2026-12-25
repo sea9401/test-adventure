@@ -304,6 +304,20 @@ describe("peddler route", () => {
     expect(addGuildFame).not.toHaveBeenCalled();
   });
 
+  it("조회는 지금 등급의 한도와 다음에 느는 한도를 돌려준다(건의 #1014)", async () => {
+    const shopItem = async (id: string) => {
+      const json = await (await GET()).json();
+      return json.shop.find((item: { id: string }) => item.id === id);
+    };
+    store.set(PEDDLER_SAVE_KEY, withRoutes({ river: 209_999 }, 0));
+    expect(await shopItem("cut_gem_refined")).toMatchObject({
+      weeklyLimit: 1,
+      nextLimit: { weeklyLimit: 3, at: { kind: "route_rank", routeId: "river", rank: 7 } },
+    });
+    store.set(PEDDLER_SAVE_KEY, withRoutes({ river: 210_000 }, 0));
+    expect(await shopItem("cut_gem_refined")).toMatchObject({ weeklyLimit: 3, nextLimit: null });
+  });
+
   it("지난주 구매 기록은 한도에 넣지 않는다", async () => {
     store.set(PEDDLER_SAVE_KEY, {
       ...emptyPeddlerState("2026-11-02"),

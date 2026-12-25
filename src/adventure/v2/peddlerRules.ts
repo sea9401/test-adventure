@@ -12,10 +12,12 @@ import { LIFE_PROCESSED_MATERIAL_ID } from "./lifeWorkshopMaterials";
 export const PEDDLER_ROUTE_IDS = ["river", "ridge", "harbor"] as const;
 export type PeddlerRouteId = (typeof PEDDLER_ROUTE_IDS)[number];
 
-export type PeddlerRouteUnlock =
-  | { kind: "start" }
+/** 교역로 하나의 등급 또는 세 교역로 등급 합계로 정하는 조건. */
+export type PeddlerRankCondition =
   | { kind: "route_rank"; routeId: PeddlerRouteId; rank: number }
   | { kind: "total_rank"; rank: number };
+
+export type PeddlerRouteUnlock = { kind: "start" } | PeddlerRankCondition;
 
 export type PeddlerRoute = { id: PeddlerRouteId; name: string; unlock: PeddlerRouteUnlock };
 
@@ -201,14 +203,18 @@ export function peddlerTokenReward({
   bonusWeight,
   hours,
   carry,
+  rank = 0,
 }: {
   points: number;
   /** 품목마다 적재 점수 × 추가 비율(%)을 더한 값. 우대 품목과 품질 높은 요리가 여기에 들어간다. */
   bonusWeight: number;
   hours: PeddlerDispatchHours;
   carry: number;
+  /** 보내는 교역로의 교역 등급. */
+  rank?: number;
 }): { tokens: number; carry: number } {
-  const weighted = points * 100 + bonusWeight;
+  // 이월 나머지의 단위(TOKEN_DENOMINATOR)를 바꾸지 않으려고 등급 보너스는 가중 점수에 곱하고 정수로 내린다.
+  const weighted = Math.floor(((points * 100 + bonusWeight) * (100 + peddlerRankTokenBonusPct(rank))) / 100);
   const numerator = weighted * PEDDLER_TOKENS_PER_LOAD[hours] + Math.max(0, Math.floor(carry));
   return { tokens: Math.floor(numerator / TOKEN_DENOMINATOR), carry: numerator % TOKEN_DENOMINATOR };
 }
@@ -231,6 +237,8 @@ export const PEDDLER_RANK_THRESHOLDS: readonly number[] = [
 export const PEDDLER_MAX_RANK = PEDDLER_RANK_THRESHOLDS.length;
 export const PEDDLER_BASE_CAPACITY = 2_000;
 export const PEDDLER_CAPACITY_PER_RANK = 200;
+/** 교역 등급마다 그 교역로에서 더 받는 증표 비율(%). 우대 품목과 요리 품질 배율에 곱한다. */
+export const PEDDLER_TOKEN_BONUS_PCT_PER_RANK = 3;
 /** 교역 등급 합계 칭호 조건. */
 export const PEDDLER_REGULAR_TITLE_TOTAL_RANK = 15;
 export const PEDDLER_MASTER_TITLE_TOTAL_RANK = 30;
@@ -250,6 +258,10 @@ export function peddlerNextRankAt(rank: number): number | null {
 
 export function peddlerCapacityForRank(rank: number): number {
   return PEDDLER_BASE_CAPACITY + PEDDLER_CAPACITY_PER_RANK * Math.max(0, Math.min(PEDDLER_MAX_RANK, rank));
+}
+
+export function peddlerRankTokenBonusPct(rank: number): number {
+  return PEDDLER_TOKEN_BONUS_PCT_PER_RANK * Math.max(0, Math.min(PEDDLER_MAX_RANK, rank));
 }
 
 // ── 우대 품목 ──
@@ -318,11 +330,15 @@ export type PeddlerShopOutput =
   /** 산 사람이 속한 길드의 누적 명성과 사용 가능 명성. */
   | { kind: "guild_fame"; count: number };
 
+export type PeddlerLimitRaise = { weeklyLimit: number; at: PeddlerRankCondition };
+
 export type PeddlerShopItem = {
   id: PeddlerShopItemId;
   tokenCost: number;
-  /** null이면 한도가 없다. */
+  /** 처음 주간 한도. null이면 한도가 없다. */
   weeklyLimit: number | null;
+  /** 조건을 채우면 주간 한도가 이 값으로 는다. */
+  limitRaise: PeddlerLimitRaise | null;
   /** 이 교역로의 교역 등급이 이 값 이상이어야 살 수 있다. null이면 처음부터 판다. */
   unlock: { routeId: PeddlerRouteId; rank: number } | null;
   output: PeddlerShopOutput;
@@ -330,18 +346,32 @@ export type PeddlerShopItem = {
 
 const MASTER_PRODUCT_TOKEN_COST = 30;
 const MASTER_PRODUCT_WEEKLY_LIMIT = 5;
+const MASTER_PRODUCT_RAISED_WEEKLY_LIMIT = 10;
+/** 명장 산물의 주간 한도가 느는 교역 등급 합계. */
+const MASTER_PRODUCT_RAISE_TOTAL_RANK = 15;
+/** 교역로 품목의 주간 한도가 느는 교역 등급. */
+const ROUTE_LIMIT_RAISE_RANK = 7;
+
+function routeLimitRaise(routeId: PeddlerRouteId, weeklyLimit: number): PeddlerLimitRaise {
+  return { weeklyLimit, at: { kind: "route_rank", routeId, rank: ROUTE_LIMIT_RAISE_RANK } };
+}
 
 function masterProduct(id: PeddlerShopItemId, itemId: string): PeddlerShopItem {
   return {
     id,
     tokenCost: MASTER_PRODUCT_TOKEN_COST,
     weeklyLimit: MASTER_PRODUCT_WEEKLY_LIMIT,
+    limitRaise: {
+      weeklyLimit: MASTER_PRODUCT_RAISED_WEEKLY_LIMIT,
+      at: { kind: "total_rank", rank: MASTER_PRODUCT_RAISE_TOTAL_RANK },
+    },
     unlock: null,
     output: { kind: "material", itemId, count: 1 },
   };
 }
 
 // 교역로 등급에 묶인 품목은 건의 #983(2026-12-18 오너 승인)으로 더했다. 교역로마다 5·10등급에 하나씩 연다.
+// 7등급과 등급 합계 15에서 한도가 느는 것은 건의 #1014(2026-12-26 오너 승인)로 더했다.
 export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
   masterProduct("master_crop", LIFE_MAJOR_PRODUCT_ID.farming),
   masterProduct("master_wood", LIFE_MAJOR_PRODUCT_ID.woodcutting),
@@ -351,6 +381,7 @@ export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
     id: "cut_gem_polished",
     tokenCost: 40,
     weeklyLimit: 5,
+    limitRaise: null,
     unlock: null,
     output: { kind: "material", itemId: CUT_GEMS.polished.id, count: 1 },
   },
@@ -358,6 +389,7 @@ export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
     id: "cut_gem_refined",
     tokenCost: 120,
     weeklyLimit: 1,
+    limitRaise: routeLimitRaise("river", 3),
     unlock: null,
     output: { kind: "material", itemId: CUT_GEMS.refined.id, count: 1 },
   },
@@ -365,13 +397,15 @@ export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
     id: "compound_feed",
     tokenCost: 10,
     weeklyLimit: null,
+    limitRaise: null,
     unlock: null,
     output: { kind: "farm", itemId: "compound_feed", count: 10 },
   },
   {
     id: "cut_gem_flawless",
     tokenCost: 400,
-    weeklyLimit: 1,
+    weeklyLimit: 3,
+    limitRaise: null,
     unlock: { routeId: "river", rank: 10 },
     output: { kind: "material", itemId: CUT_GEMS.flawless.id, count: 1 },
   },
@@ -379,13 +413,15 @@ export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
     id: "guild_fame_100",
     tokenCost: 150,
     weeklyLimit: 1,
+    limitRaise: routeLimitRaise("ridge", 3),
     unlock: { routeId: "ridge", rank: 5 },
     output: { kind: "guild_fame", count: 100 },
   },
   {
     id: "guild_fame_300",
     tokenCost: 400,
-    weeklyLimit: 1,
+    weeklyLimit: 2,
+    limitRaise: null,
     unlock: { routeId: "ridge", rank: 10 },
     output: { kind: "guild_fame", count: 300 },
   },
@@ -393,13 +429,15 @@ export const PEDDLER_SHOP_ITEMS: readonly PeddlerShopItem[] = [
     id: "mithril_shard",
     tokenCost: 80,
     weeklyLimit: 2,
+    limitRaise: routeLimitRaise("harbor", 5),
     unlock: { routeId: "harbor", rank: 5 },
     output: { kind: "material", itemId: GUILD_WORKSHOP_MATERIAL_ID.mithrilShard, count: 1 },
   },
   {
     id: "stamina_potion",
     tokenCost: 50,
-    weeklyLimit: 2,
+    weeklyLimit: 4,
+    limitRaise: null,
     unlock: { routeId: "harbor", rank: 10 },
     output: { kind: "stamina_potion", count: 1 },
   },

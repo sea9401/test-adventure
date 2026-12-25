@@ -14,6 +14,8 @@ import {
   peddlerCargoBonusPct,
   type PeddlerCargoGroup,
   type PeddlerDispatchHours,
+  type PeddlerLimitRaise,
+  type PeddlerRankCondition,
   type PeddlerRouteId,
   type PeddlerRouteUnlock,
   type PeddlerShopItemId,
@@ -53,7 +55,10 @@ export type PeddlerShopView = {
   id: PeddlerShopItemId;
   name: string;
   tokenCost: number;
+  /** 지금 등급에서의 주간 한도. null이면 한도가 없다. */
   weeklyLimit: number | null;
+  /** 등급이 더 오르면 느는 한도. 없으면 null. */
+  nextLimit: PeddlerLimitRaise | null;
   purchased: number;
   /** 이 교역로의 등급이 이 값 이상이어야 열린다. null이면 처음부터 판다. */
   unlock: { routeId: PeddlerRouteId; rank: number } | null;
@@ -120,17 +125,14 @@ export function peddlerErrorLabel(error: string | undefined): string {
   return (error && ERROR_LABELS[error]) || "요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
 }
 
+export function peddlerRankConditionText(condition: PeddlerRankCondition): string {
+  if (condition.kind === "total_rank") return `교역 등급 합계 ${condition.rank}`;
+  const name = PEDDLER_ROUTES.find((route) => route.id === condition.routeId)!.name;
+  return `${name} 교역 ${condition.rank}등급`;
+}
+
 export function peddlerRouteUnlockText(unlock: PeddlerRouteUnlock): string {
-  switch (unlock.kind) {
-    case "start":
-      return "";
-    case "route_rank": {
-      const name = PEDDLER_ROUTES.find((route) => route.id === unlock.routeId)!.name;
-      return `${name} 교역 ${unlock.rank}등급에 열립니다.`;
-    }
-    case "total_rank":
-      return `교역 등급 합계 ${unlock.rank}에 열립니다.`;
-  }
+  return unlock.kind === "start" ? "" : `${peddlerRankConditionText(unlock)}에 열립니다.`;
 }
 
 /** 요리 품질별 증표 배율 안내. 화면 도움말과 안내서가 같이 쓴다. */

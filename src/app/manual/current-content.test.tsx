@@ -301,12 +301,15 @@ describe("최신 게임 안내서 내용", () => {
     expect(html).toContain("대상인");
     // 건의 #983 — 교역로 등급에 묶인 교환 품목.
     const cells = html.replace(/<\/td><td[^>]*>/g, " | ");
-    expect(cells).toContain("완벽한 보석 | 400 | 1 | 강나루 장터 10등급");
-    expect(cells).toContain("길드 명성 100 | 150 | 1 | 산마루 광산촌 5등급");
-    expect(cells).toContain("미스릴 조각 | 80 | 2 | 남쪽 항구 5등급");
-    expect(cells).toContain("스태미나 회복약 | 50 | 2 | 남쪽 항구 10등급");
+    expect(cells).toContain("완벽한 보석 | 400 | 3 | 강나루 장터 10등급");
+    expect(cells).toContain("길드 명성 100 | 150 | 1 (산마루 광산촌 교역 7등급부터 3) | 산마루 광산촌 5등급");
+    expect(cells).toContain("미스릴 조각 | 80 | 2 (남쪽 항구 교역 7등급부터 5) | 남쪽 항구 5등급");
+    expect(cells).toContain("스태미나 회복약 | 50 | 4 | 남쪽 항구 10등급");
     expect(cells).toContain("배합 사료 10개 | 10 | 없음 | 처음부터");
     expect(html).toContain("길드에 속해 있어야");
+    // 건의 #1014 — 등급별 증표 보너스와 늘어나는 한도.
+    expect(cells).toContain("10 | 600,000 | 4,000 | +30%");
+    expect(cells).toContain("(교역 등급 합계 15부터 10)");
   });
 
   it("보석 세공의 확률·조건과 마법부여 줄 고정을 안내한다", () => {

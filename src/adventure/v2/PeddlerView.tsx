@@ -27,6 +27,8 @@ import {
   PEDDLER_PREFERRED_BONUS_PCT,
   PEDDLER_REQUIRED_LIFE_LEVEL,
   PEDDLER_ROUTES,
+  PEDDLER_TOKEN_BONUS_PCT_PER_RANK,
+  peddlerRankTokenBonusPct,
   type PeddlerDispatchHours,
   type PeddlerRouteId,
 } from "./peddlerRules";
@@ -164,9 +166,12 @@ export function PeddlerView({ onBack }: { onBack: () => void }) {
               {(100 + PEDDLER_PREFERRED_BONUS_PCT) / 100}배로 계산합니다.
             </li>
             <li>{PEDDLER_DISH_QUALITY_BONUS_TEXT}</li>
-            <li>보낸 적재 점수만큼 그 교역로의 교역 점수가 쌓이고, 교역 등급이 오르면 적재량이 늘어납니다.</li>
+            <li>
+              보낸 적재 점수만큼 그 교역로의 교역 점수가 쌓입니다. 교역 등급이 오를 때마다 적재량이 늘고, 그
+              교역로에서 받는 증표가 {PEDDLER_TOKEN_BONUS_PCT_PER_RANK}%씩 늘어납니다.
+            </li>
             <li>출발한 수레는 되돌릴 수 없습니다. 행상 증표는 주가 바뀌어도 남습니다.</li>
-            <li>교역 등급이 오르면 그 교역로의 교환 품목이 열립니다. 길드 명성은 속한 길드에 더해집니다.</li>
+            <li>교역 등급이 오르면 그 교역로의 교환 품목이 열리고 주간 한도가 늘어납니다. 길드 명성은 속한 길드에 더해집니다.</li>
           </ul>
         }
       />
@@ -273,6 +278,7 @@ function RouteCard({
           {route.unlocked ? (
             <p className="text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
               교역 {route.rank}등급 · 적재량 {formatNumber(route.capacity)}점
+              {route.rank > 0 ? ` · 증표 +${peddlerRankTokenBonusPct(route.rank)}%` : ""}
             </p>
           ) : (
             <p className="text-xs text-zinc-600 dark:text-zinc-300">{peddlerRouteUnlockText(unlock)}</p>

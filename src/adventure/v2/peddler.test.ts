@@ -9,6 +9,7 @@ import {
   peddlerRouteRank,
   peddlerRouteUnlocked,
   peddlerShopItemUnlocked,
+  peddlerShopWeeklyLimit,
   peddlerTotalRank,
   startPeddlerDispatch,
   type PeddlerState,
@@ -122,7 +123,14 @@ describe("행상 파견", () => {
     expect(attempt({}, started(base).state)).toEqual({ error: "route_busy" });
     expect(attempt({ points: 199 })).toEqual({ error: "cargo_too_small" });
     expect(attempt({ points: 2_001 })).toEqual({ error: "over_capacity" });
-    expect(attempt({ points: 2_600 }, withStanding({ river: 32_000 }))).toMatchObject({ tokens: 18 });
+    expect(attempt({ points: 2_600 }, withStanding({ river: 32_000 }))).toMatchObject({ tokens: 19 });
+  });
+
+  it("증표 보너스는 보내는 교역로의 등급만 본다(건의 #1014)", () => {
+    const state = withStanding({ river: 600_000, ridge: 6_000 });
+    expect(started(state, { hours: 4, points: 4_000 }).tokens).toBe(26);
+    // 산마루는 1등급이라 10 × 1.03 = 10.3개
+    expect(started(state, { routeId: "ridge", hours: 4 }).tokens).toBe(10);
   });
 });
 
@@ -187,7 +195,29 @@ describe("행상 증표 교환", () => {
     const flawless = buyPeddlerShopItem(rankTen, "cut_gem_flawless", 1);
     if ("error" in flawless) throw new Error(flawless.error);
     expect(flawless.state).toMatchObject({ tokens: 600, shop: { purchases: { cut_gem_flawless: 1 } } });
-    expect(buyPeddlerShopItem(flawless.state, "cut_gem_flawless", 1)).toEqual({ error: "weekly_limit" });
+    expect(buyPeddlerShopItem({ ...flawless.state, tokens: 2_000 }, "cut_gem_flawless", 3)).toEqual({ error: "weekly_limit" });
+  });
+
+  it("7등급이 되면 그 교역로 품목의 주간 한도가 는다(건의 #1014)", () => {
+    const before = withStanding({ river: 209_999, ridge: 209_999, harbor: 209_999 });
+    const after = withStanding({ river: 210_000, ridge: 210_000, harbor: 210_000 });
+    const limits = (state: PeddlerState) =>
+      (["cut_gem_refined", "guild_fame_100", "mithril_shard"] as const).map((id) => peddlerShopWeeklyLimit(state, id));
+    expect(limits(before)).toEqual([1, 1, 2]);
+    expect(limits(after)).toEqual([3, 3, 5]);
+    // 이미 한도까지 산 주에도 늘어난 만큼 더 산다.
+    const bought = { ...after, tokens: 1_000, shop: { weekId: WEEK, purchases: { cut_gem_refined: 1 } } };
+    expect(buyPeddlerShopItem(bought, "cut_gem_refined", 2)).toMatchObject({ state: { tokens: 760 } });
+    expect(buyPeddlerShopItem(bought, "cut_gem_refined", 3)).toEqual({ error: "weekly_limit" });
+  });
+
+  it("교역 등급 합계 15부터 명장 산물을 10개까지 산다(건의 #1014)", () => {
+    const fourteen = { ...withStanding({ river: 90_000, ridge: 90_000, harbor: 56_000 }), tokens: 1_000 };
+    const fifteen = { ...withStanding({ river: 90_000, ridge: 90_000, harbor: 90_000 }), tokens: 1_000 };
+    expect(buyPeddlerShopItem(fourteen, "master_crop", 6)).toEqual({ error: "weekly_limit" });
+    expect(buyPeddlerShopItem(fifteen, "master_crop", 10)).toMatchObject({ state: { tokens: 700 } });
+    expect(buyPeddlerShopItem(fifteen, "master_crop", 11)).toEqual({ error: "weekly_limit" });
+    expect(peddlerShopWeeklyLimit(fifteen, "compound_feed")).toBeNull();
   });
 
   it("교환 품목이 열렸는지는 그 교역로의 등급으로 정한다", () => {

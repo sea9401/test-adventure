@@ -72,16 +72,18 @@ function viewData(overrides: Partial<PeddlerViewData> = {}): PeddlerViewData {
       { id: "farm:milk", group: "ranch", name: "우유", points: 40, held: 20 },
     ],
     shop: [
-      { id: "master_alloy", name: "명장 합금", tokenCost: 30, weeklyLimit: 5, purchased: 4, unlock: null, locked: false },
-      { id: "compound_feed", name: "배합 사료 10개", tokenCost: 10, weeklyLimit: null, purchased: 0, unlock: null, locked: false },
+      { id: "master_alloy", name: "명장 합금", tokenCost: 30, weeklyLimit: 5, purchased: 4, unlock: null, locked: false,
+        nextLimit: { weeklyLimit: 10, at: { kind: "total_rank", rank: 15 } } },
+      { id: "compound_feed", name: "배합 사료 10개", tokenCost: 10, weeklyLimit: null, purchased: 0, unlock: null, locked: false, nextLimit: null },
       {
         id: "cut_gem_flawless",
         name: "완벽한 보석",
         tokenCost: 400,
-        weeklyLimit: 1,
+        weeklyLimit: 3,
         purchased: 0,
         unlock: { routeId: "river", rank: 10 },
         locked: true,
+        nextLimit: null,
       },
       {
         id: "mithril_shard",
@@ -91,6 +93,7 @@ function viewData(overrides: Partial<PeddlerViewData> = {}): PeddlerViewData {
         purchased: 0,
         unlock: { routeId: "harbor", rank: 5 },
         locked: false,
+        nextLimit: { weeklyLimit: 5, at: { kind: "route_rank", routeId: "harbor", rank: 7 } },
       },
     ],
     ...overrides,
@@ -132,6 +135,7 @@ describe("PeddlerView", () => {
     const river = await screen.findByRole("region", { name: "강나루 장터" });
     expect(within(river).getByText(/교역 3등급/)).toBeTruthy();
     expect(within(river).getByText(/적재량 2,600점/)).toBeTruthy();
+    expect(within(river).getByText(/증표 \+9%/)).toBeTruthy();
     expect(within(river).getByText(/우유, 석탄/)).toBeTruthy();
     expect(within(river).getByText(/다음 등급까지 16,000점/)).toBeTruthy();
     expect(screen.getByText("120")).toBeTruthy();
@@ -161,12 +165,12 @@ describe("PeddlerView", () => {
 
     fireEvent.change(within(river).getByLabelText("철광석 수량"), { target: { value: "500" } });
     fireEvent.click(within(river).getByRole("button", { name: "우유 최대" }));
-    // 500×2 + 20×40 = 1,800점. 우유는 우대 품목이라 (1,800 + 400) × 14 ÷ 2,000 = 15.4
+    // 500×2 + 20×40 = 1,800점. 우유는 우대 품목이라 (1,800 + 400) × 14 ÷ 2,000 × 1.09(3등급) = 16.8
     expect(within(river).getByText(/1,800 \/ 2,600점/)).toBeTruthy();
-    expect(within(river).getByText(/받을 증표 15개/)).toBeTruthy();
+    expect(within(river).getByText(/받을 증표 16개/)).toBeTruthy();
 
     fireEvent.click(within(river).getByRole("button", { name: "12시간" }));
-    expect(within(river).getByText(/받을 증표 18개/)).toBeTruthy();
+    expect(within(river).getByText(/받을 증표 20개/)).toBeTruthy();
     fireEvent.click(depart);
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toEqual({
@@ -258,12 +262,12 @@ describe("PeddlerView", () => {
     expect(row("투박한 밀빵 (일반)").textContent).not.toContain("증표 +");
     expect(row("철광석").textContent).not.toContain("증표 +");
 
-    // 200×10 = 2,000점, 8시간 14개. 걸작이면 14 × 1.2 = 16.8개.
+    // 200×10 = 2,000점, 8시간 14 × 1.09(3등급) = 15.3개. 걸작이면 그 1.2배인 18.3개.
     fireEvent.change(within(river).getByLabelText("투박한 밀빵 (일반) 수량"), { target: { value: "10" } });
-    expect(within(river).getByText("받을 증표 14개")).toBeTruthy();
+    expect(within(river).getByText("받을 증표 15개")).toBeTruthy();
     fireEvent.change(within(river).getByLabelText("투박한 밀빵 (일반) 수량"), { target: { value: "0" } });
     fireEvent.change(within(river).getByLabelText("투박한 밀빵 (걸작) 수량"), { target: { value: "10" } });
-    expect(within(river).getByText("받을 증표 16개")).toBeTruthy();
+    expect(within(river).getByText("받을 증표 18개")).toBeTruthy();
   });
 
   // 건의 #920 — 자주 싣는 품목을 별표로 목록 맨 위에 모은다.
@@ -315,6 +319,16 @@ describe("PeddlerView", () => {
     fireEvent.change(within(river).getByLabelText("철광석 수량"), { target: { value: "1400" } });
     expect(within(river).getByText(/2,800 \/ 2,600점/)).toBeTruthy();
     expect((within(river).getByRole("button", { name: "출발" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("증표 교환 줄에 한도가 느는 등급을 적고, 잠긴 품목에는 여는 등급만 적는다(건의 #1014)", async () => {
+    stubFetch(viewData());
+    render(<PeddlerView onBack={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "증표 교환" }));
+    expect(screen.getByTestId("peddler-shop-master_alloy").textContent).toContain("교역 등급 합계 15부터 주 10개");
+    expect(screen.getByTestId("peddler-shop-mithril_shard").textContent).toContain("남쪽 항구 교역 7등급부터 주 5개");
+    expect(screen.getByTestId("peddler-shop-cut_gem_flawless").textContent).toContain("교역 10등급에 열립니다.");
+    expect(screen.getByTestId("peddler-shop-compound_feed").textContent).not.toContain("부터");
   });
 
   it("도착한 수레를 받는다", async () => {

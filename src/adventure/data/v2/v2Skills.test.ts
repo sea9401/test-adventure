@@ -866,6 +866,16 @@ describe("describeV2Skill — 상세 옵션 칩", () => {
     }
   });
 
+  it("주스탯 직접 계수가 0인 스킬은 피해 공식에서 그 항을 뺀다", () => {
+    const chips = Object.values(V2_SKILLS).flatMap((skill) =>
+      describeV2Skill(skill).map((chip) => `${skill.name}: ${chip}`),
+    );
+    expect(chips.filter((chip) => /×0(?![.\d])/.test(chip))).toEqual([]);
+    expect(describeV2Skill(V2_SKILLS.v2c_ruinblade_limitstrike)).toContain(
+      "피해 공격력×6.18 · 방어 무시 추가 피해 +20%",
+    );
+  });
+
   it("혈전 툴팁은 정확한 피해 공식과 혈전 준비 획득을 함께 설명한다", () => {
     expect(describeV2Skill(V2_SKILLS.v2c_warlord_bloodbath)).toEqual([
       "명중 시 현재 HP 15% 소모 (소모 후 HP로 피해 계산)",

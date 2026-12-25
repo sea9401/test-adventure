@@ -26,10 +26,14 @@ const bracket = {
   matches: [], championUserId: null, rewards: [],
 } as unknown as ArenaTournamentBracket;
 
-async function frozenRuneSlots(skillSecrets?: (string | null)[]) {
+async function frozenRuneSlots(
+  skillSecrets?: (string | null)[],
+  character: Record<string, unknown> = { level: 100 },
+) {
   const row = { seasonId: season.id, bracket, snapshots: {}, rewardsGrantedAt: null };
   const saves = {
-    [CHARACTER_STATE_KEY]: { level: 100 },
+    [CHARACTER_STATE_KEY]: character,
+    "proficiency.v2": { grown: { str: 1 } },
     [SKILL_SECRETS_SAVE_KEY]: {
       items: [
         { iid: "saved", kindId: "samchim", grade: "low", value: 27 },
@@ -67,5 +71,19 @@ describe("본선 세팅 확정의 룬 (#970)", () => {
 
   it("룬 저장 전에 만든 템플릿은 확정할 때 낀 룬을 쓴다", async () => {
     expect(await frozenRuneSlots()).toEqual(["worn", null, null]);
+  });
+});
+
+describe("본선 세팅 확정의 전투 상태 (#1013)", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("확정할 때 생활 직업이면 보관한 Lv.100 전투 직업으로 확정한다", async () => {
+    await frozenRuneSlots(undefined, {
+      class: "survivor", specChoice: "legendaryminer", level: 1,
+      arenaCombatBody: { class: "warrior", specChoice: "hegemon", level: 100, growth: { grown: { str: 77 } } },
+    });
+    const input = mocks.derive.mock.calls[0]![2];
+    expect(input.character).toMatchObject({ class: "warrior", specChoice: "hegemon", level: 100 });
+    expect(input.proficiencyRaw.grown).toEqual({ str: 77 });
   });
 });

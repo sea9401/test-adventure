@@ -18,6 +18,7 @@ import {
   type V2EquipInstance,
   type V2EquipSlot,
 } from "@/adventure/data/v2/v2Equipment";
+import type { ArenaCombatBodySummary } from "@/adventure/data/v2/arenaCombatBody";
 import type { ArenaRuneSummary } from "@/adventure/data/v2/arenaLoadout";
 import {
   V2ItemCard,
@@ -154,8 +155,20 @@ export function ArenaLoadoutRunes({ runes }: { runes: ArenaRuneSummary }) {
   );
 }
 
+/** Lv.100보다 낮을 때 아레나에서 어떤 레벨·스탯으로 싸우는지 알린다. */
+export function ArenaCombatBodyNote({ body }: { body: ArenaCombatBodySummary }) {
+  return (
+    <p className={`${SURFACE_INSET} p-3 text-sm leading-6`}>
+      {body.storedJobName
+        ? `지금은 Lv.${body.level}이라 아레나에서는 마지막으로 Lv.100이었던 ${body.storedJobName}의 레벨과 스탯으로 싸웁니다.`
+        : `지금은 Lv.${body.level}이라 아레나에서도 이 레벨과 스탯으로 싸웁니다. Lv.100 전투 직업에서 전직하면 그때의 레벨과 스탯이 보관되어, 다시 Lv.100이 될 때까지 아레나에 쓰입니다.`}
+    </p>
+  );
+}
+
 export function V2ArenaLoadoutTab() {
   const [loadout, setLoadout] = useState<Loadout | null>(null);
+  const [combatBody, setCombatBody] = useState<ArenaCombatBodySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -173,9 +186,12 @@ export function V2ArenaLoadoutTab() {
       const j = (await res.json().catch(() => null)) as {
         ok?: boolean;
         loadout?: Loadout | null;
+        combatBody?: ArenaCombatBodySummary | null;
       } | null;
-      if (j?.ok) setLoadout(j.loadout ?? null);
-      else setErr(true);
+      if (j?.ok) {
+        setLoadout(j.loadout ?? null);
+        setCombatBody(j.combatBody ?? null);
+      } else setErr(true);
     } catch {
       setErr(true);
     } finally {
@@ -275,6 +291,8 @@ export function V2ArenaLoadoutTab() {
           )}
         </div>
       </div>
+
+      {combatBody ? <ArenaCombatBodyNote body={combatBody} /> : null}
 
       {notice && (
         <div className={`${SURFACE_INSET} p-2 text-sm`}>

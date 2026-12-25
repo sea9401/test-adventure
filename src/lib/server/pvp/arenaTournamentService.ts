@@ -13,6 +13,10 @@ import {
 } from "@/db/schema";
 import { ARENA_LOADOUTS_KEY, CHARACTER_STATE_KEY } from "@/lib/storage-keys";
 import {
+  arenaCharacter,
+  arenaProficiency,
+} from "@/adventure/data/v2/arenaCombatBody";
+import {
   loadoutEquipmentForApply,
   loadoutSkillSecretsForApply,
   loadoutSkillsForApply,
@@ -207,13 +211,15 @@ async function buildCombatEntrants(
   for (let index = 0; index < ranked.length && entrants.length < 32; index += 1) {
     const rating = ranked[index]!;
     const saves = savesByUser.get(rating.userId);
-    const character = saves?.get(CHARACTER_STATE_KEY) as
+    const savedCharacter = saves?.get(CHARACTER_STATE_KEY) as
       | SavedCharacterV2
       | undefined;
-    if (!character || character.level == null) continue;
+    if (!savedCharacter || savedCharacter.level == null) continue;
+    // Lv.100보다 낮으면 보관해 둔 마지막 Lv.100 전투 직업 상태로 확정한다(건의 #1013).
+    const character = arenaCharacter(savedCharacter);
     const loadout = parseActiveArenaLoadout(saves?.get(ARENA_LOADOUTS_KEY));
     const equipmentRaw = saves?.get("equipment.v2") as EquipmentSave | undefined;
-    const proficiencyRaw = saves?.get("proficiency.v2");
+    const proficiencyRaw = arenaProficiency(savedCharacter, saves?.get("proficiency.v2"));
     let skills = skillsStateForArena(saves?.get("skills.v2"), loadout);
     if (V2_CORE_LOOP_V2) {
       skills = sanitizeCombatLoadout(

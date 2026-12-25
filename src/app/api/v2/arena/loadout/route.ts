@@ -6,7 +6,8 @@ import {
   readSaves,
   upsertSave,
 } from "@/lib/server/savesKv";
-import { ARENA_LOADOUTS_KEY } from "@/lib/storage-keys";
+import { arenaCombatBodySummary } from "@/adventure/data/v2/arenaCombatBody";
+import { ARENA_LOADOUTS_KEY, CHARACTER_STATE_KEY } from "@/lib/storage-keys";
 import {
   ARENA_LOADOUT_NAME_MAX,
   ARENA_LOADOUT_TEMPLATE_ID,
@@ -123,6 +124,7 @@ export async function GET() {
   }
   const saves = await readSaves(db, userId, {
     [ARENA_LOADOUTS_KEY]: null as unknown,
+    [CHARACTER_STATE_KEY]: null as unknown,
     "equipment.v2": null as unknown,
     "skills.v2": null as unknown,
     [SKILL_SECRETS_SAVE_KEY]: null as unknown,
@@ -136,6 +138,7 @@ export async function GET() {
       skillSecretsRaw: saves[SKILL_SECRETS_SAVE_KEY],
     }),
     loadouts: loadout ? [loadout] : [],
+    combatBody: arenaCombatBodySummary(saves[CHARACTER_STATE_KEY]),
   });
 }
 

@@ -1,3 +1,4 @@
+import { V2_LEVEL_CAP } from "@/adventure/data/v2/coreLoopConfig";
 import { ARENA_SHOP_CONSUMABLES } from "@/adventure/v2/arenaShop";
 import {
   actionRate,
@@ -94,6 +95,12 @@ export function ArenaContent() {
       <UL>
         <li>
           상대는 점수·레벨이 비슷한 다른 모험가 중에서 무작위로 잡힙니다.
+        </li>
+        <li>
+          생활 직업이거나 전직한 직후처럼 <Em>Lv.{V2_LEVEL_CAP}보다 낮으면</Em> 투기장과 챔피언십에서는
+          마지막으로 Lv.{V2_LEVEL_CAP}이었던 전투 직업의 레벨과 스탯으로 싸웁니다. Lv.{V2_LEVEL_CAP}{" "}
+          전투 직업에서 전직할 때 자동으로 보관되며, 보관된 상태가 없으면 지금 레벨과 스탯으로
+          싸웁니다.
         </li>
         <li>
           투기장·친선 대련·챔피언십에서는 양쪽 모두 <Em>최대 HP가 {ARENA_MAX_HP_MULTIPLIER}배</Em>인

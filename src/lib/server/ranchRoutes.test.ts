@@ -42,6 +42,7 @@ import {
   type FarmState,
 } from "@/adventure/v2/farm";
 import { addRanchFeed, unlockRanchSlot } from "@/adventure/v2/ranch";
+import { LIFE_MAJOR_SAVE_KEY, lifeMajorT100 } from "@/adventure/v2/lifeMajor";
 import {
   LIFE_WORKSHOP_SAVE_KEY,
   emptyLifeWorkshopState,
@@ -177,6 +178,29 @@ describe("ranch routes", () => {
     expect(second.status).toBe(409);
     expect(await second.json()).toMatchObject({ error: "nothing_to_collect" });
     expect((store.get(FARM_SAVE_KEY) as FarmState).inventory.egg).toBe(12);
+  });
+
+  // 건의 #1016 — Lv.100 전공 농사의 목장 경험치는 밭 수확처럼 명장 경험치로 쌓인다.
+  it.each([
+    { name: "주전공, 상한 도달", below: 0, major: "farming", minor: null, gained: 12 },
+    { name: "부전공, 상한에 걸침", below: 5, major: "mining", minor: "farming", gained: 7 },
+    { name: "상한 전", below: 100, major: "farming", minor: null, gained: 0 },
+    { name: "전공 아님", below: 0, major: "mining", minor: null, gained: 0 },
+  ])("목장 경험치의 넘친 양을 명장 경험치로 쌓는다: $name", async ({ below, major, minor, gained }) => {
+    const t100 = lifeMajorT100("farming");
+    const base = emptyFarmState(NOW - 12 * HOUR);
+    store.set(FARM_SAVE_KEY, {
+      ...base,
+      stats: { ...base.stats, farmingXp: t100 - below },
+      ranch: addRanchFeed(base.ranch, "slot-1", 6, NOW - 12 * HOUR),
+    });
+    store.set(LIFE_MAJOR_SAVE_KEY, { version: 1, major, minor, masteryXp: { farming: 100 } });
+
+    const response = await collect(request("/api/v2/farm/ranch/collect", {}));
+
+    expect(response.status).toBe(200);
+    expect(store.get(LIFE_MAJOR_SAVE_KEY)).toMatchObject({ masteryXp: { farming: 100 + gained } });
+    expect((store.get(FARM_SAVE_KEY) as FarmState).stats.farmingXp).toBe(Math.min(t100, t100 - below + 12));
   });
 
   it("constructs a selected level-qualified building once with available reputation", async () => {

@@ -25,6 +25,7 @@ import { V2_EQUIPMENT, weaponTypeOf } from "@/adventure/data/v2/v2Equipment";
 import { type V2JobPassiveEffect } from "@/adventure/data/v2/v2JobPassives";
 import {
   MARKSMAN_INSIGHT_ACCURACY_THRESHOLD,
+  PRIMORDIAL_RESONANCE_SPI_THRESHOLD,
 } from "@/adventure/data/v2/v2SkillsCommonCatalog";
 import { V2_STAT_KEYS } from "@/adventure/data/v2/v2StatKeys";
 import {
@@ -383,7 +384,10 @@ export function derivePlayerCombatV2Pure(
     (specEff.accuracyPctAdd ?? 0) + (input.passiveAccuracyPct ?? 0);
   const accRating =
     baseAccuracyRating * (1 + Math.max(0, accuracyIncreasePct) / 100) +
-    (liberation?.flat.accuracy ?? 0);
+    (liberation?.flat.accuracy ?? 0) +
+    // 근원공명 — 마법 유저가 키운 정신을 회피 대항력으로 바꾼다. % 패시브로는 증폭하지 않는다.
+    Math.max(0, totalStats.spi - PRIMORDIAL_RESONANCE_SPI_THRESHOLD) *
+      (input.passiveAccuracyPerExcessSpiCoef ?? 0);
   if (input.passiveAccuracyToAtkCoef) {
     const excessAccuracy = Math.max(0, accRating - MARKSMAN_INSIGHT_ACCURACY_THRESHOLD);
     specAtk += Math.floor(excessAccuracy * input.passiveAccuracyToAtkCoef);

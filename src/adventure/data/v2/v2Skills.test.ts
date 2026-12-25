@@ -1870,6 +1870,18 @@ describe("태초술사 공명 개편", () => {
     expect(spCostOf(resonance)).toBe(9);
   });
 
+  it("근원공명은 정신 500 초과분만큼 적중도를 올린다 (건의 #1017)", () => {
+    const resonance = V2_SKILLS.v2c_primordialmage_resonance;
+
+    expect(resonance.passive?.accuracyPerExcessSpiCoef).toBe(1);
+    expect(resonance.description).toContain("정신 500 초과분의 100%만큼 적중도");
+    expect(describeV2Skill(resonance)).toContain("정신 500 초과분의 100%만큼 적중도 증가");
+    expect(
+      aggregateEquippedPassives(["v2c_primordialmage_resonance"]).accuracyPerExcessSpiCoef,
+    ).toBe(1);
+    expect(aggregateEquippedPassives([]).accuracyPerExcessSpiCoef).toBe(0);
+  });
+
   it("MP 회복 패시브는 실제 소비량 상한을 안내한다", () => {
     expect(
       V2_SKILLS.v2c_primordialmage_resonance.description,

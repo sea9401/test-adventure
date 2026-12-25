@@ -227,6 +227,30 @@ describe("aggregateV2Equipment (PR-4a 위력/무게/옵션)", () => {
     expect(belowThreshold.atk).toBe(belowThresholdWithoutAim.atk);
   });
 
+  it("근원공명의 정신 전환은 500 초과분만 적중도 증가 패시브 뒤에 더한다 (건의 #1017)", () => {
+    const derive = (spi: number, coef?: number) =>
+      derivePlayerCombatV2Pure({
+        level: 100,
+        allocatedStats: { spi },
+        v2Equipped: {},
+        passiveAccuracyPct: 30,
+        passiveAccuracyPerExcessSpiCoef: coef,
+      });
+    const gain = (spi: number) =>
+      (derive(spi, 1).player.accRating ?? 0) - (derive(spi).player.accRating ?? 0);
+
+    // 배분 외 기본 정신이 있으므로 최종 정신으로 기대값을 잡는다.
+    const spiOf = (spi: number) => derive(spi).totalStats.spi;
+    expect(spiOf(300)).toBeLessThan(500);
+    expect(gain(300)).toBe(0);
+    expect(gain(1_200)).toBeCloseTo(spiOf(1_200) - 500, 6);
+    // 적중도 말고 다른 전투 수치는 그대로다.
+    const strip = (combat: ReturnType<typeof derive>) => ({
+      ...combat.player, accRating: 0, accuracyPct: 0,
+    });
+    expect(strip(derive(1_200, 1))).toEqual(strip(derive(1_200)));
+  });
+
   it("속도 비례 공격력 전환은 1,024 아래부터 작동하고 고속에서 점감한다", () => {
     const derive = (allocatedDex: number, maxPct = 0) =>
       derivePlayerCombatV2Pure({

@@ -160,6 +160,8 @@ export type DerivePlayerCombatV2PureInput = {
   passiveAccuracyPct?: number;
   /** 명궁의 안목 장착 시 적중도 50 초과분을 공격력으로 전환하는 계수. */
   passiveAccuracyToAtkCoef?: number;
+  /** 근원공명 장착 시 정신 500 초과분을 적중도로 더하는 계수. */
+  passiveAccuracyPerExcessSpiCoef?: number;
   /** 회복 강화 +%(신술 지원 패시브, SPI 부활) — healMult 에 곱연산(×(1+%/100)). 미지정 = 무적용. */
   passiveHealPowerPct?: number;
   /** 받는 피해 -%(방벽 패시브) — totalDamageTakenReductionPct 에 합산. PvE/PvP 양쪽(#835). */
